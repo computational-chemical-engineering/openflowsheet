@@ -44,6 +44,7 @@ from openflowsheet.assessment.spec import load_assessment
 from openflowsheet.assessment.views import view_of
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
+from openflowsheet.dynamic.checkpoint import Envelope
 from openflowsheet.models.revision_flowsheet import lowered_document, si_unit
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.run.manifest import policy_sha256
@@ -87,6 +88,7 @@ from openflowsheet.studies.nlp.request import (
     request_starts,
     static_readiness,
 )
+from openflowsheet.studies.nlp.resume import BODY_SCHEMA, StartCheckpoints
 from openflowsheet.studies.nlp.revision_host import ROUTE, DecisionMap, RevisionNlpHost
 from openflowsheet.studies.nlp.verification import CandidateVerification
 from openflowsheet.verify.verdict import CheckPolicy
@@ -113,6 +115,10 @@ BOUNDARY_NOTE: Final = (
 )
 
 Progress = Callable[[str, Mapping[str, Any]], None]
+
+#: The run kind and the solver route (ADR 0066 D10), as the checkpoints name them.
+_RUN_KIND: Final = ("optimization", "1.0.0")
+_SOLVER_ROUTE: Final = ("nlp-ipopt", "1.0.0")
 
 #: §4.10: the least Ipopt `max_wall_time` a job's remaining wall time sets (Ipopt needs > 0).
 MIN_WALL_TIME_S: Final = 1e-3
@@ -186,6 +192,7 @@ def optimize_revision(
     solver_probe: SolverProbe = audited_solver,
     surrogates: Any = None,
     wall_time_remaining: Callable[[], float | None] | None = None,
+    checkpoints: StartCheckpoints | None = None,
 ) -> OptimizationOutcome:
     """Optimise `document` (a stored revision) by `request` (§4.12). See the module docstring.
 
@@ -198,6 +205,9 @@ def optimize_revision(
     re-raised once Ipopt has returned (`greybox.solve_start`); `progress(stage, info)` is told
     each stage. `wall_time_remaining` (a job's, §4.10) caps each start's Ipopt `max_wall_time`
     at the job's remaining wall time; `None` (or a `None` answer) leaves the request's.
+    `checkpoints` (a job's, with a `directory`) is told each start that ends, and has what Ipopt
+    gave from the starts of the job that this one resumes (`resume`); it raises
+    `CheckpointError` for a checkpoint of another optimisation.
 
     The stages after static readiness are methods of `_OptimizationRun`: `start_phase`,
     `solve` and `report_and_record`; every exit goes through its `finish`.
@@ -241,6 +251,7 @@ def optimize_revision(
         sha=sha,
         interruptions=interruptions,
         wall_time_remaining=wall_time_remaining,
+        checkpoints=checkpoints,
     )
     progress("resolve", {"ready": static.ready, "codes": list(static.codes)})
     if not static.ready or static.formulation is None or static.decisions is None:
@@ -259,6 +270,8 @@ def optimize_revision(
         sink=sink,
         surrogates=surrogates,
     )
+    if checkpoints is not None:
+        checkpoints.begin(_envelope(identity, host, static.solver))
     started = optimization.start_phase(formulation, host, sink)
     if isinstance(started, OptimizationOutcome):
         return started
@@ -289,6 +302,7 @@ class _OptimizationRun:
     sha: str
     interruptions: tuple[type[BaseException], ...]
     wall_time_remaining: Callable[[], float | None] | None
+    checkpoints: StartCheckpoints | None = None
 
     def finish(
         self, report: OptimizationReport, points: tuple[StartPoints, ...]
@@ -435,19 +449,33 @@ class _OptimizationRun:
                         f"opt-{self.sha[:16]}-r{index}",
                     )
 
-            run = adapter.solve_start(
-                host,
-                formulation,
-                readiness,
-                index,
-                options=options,
-                before_verification=place,
-                interrupt=self.check,
-                interruptions=self.interruptions,
-            )
+            stored = None if self.checkpoints is None else self.checkpoints.stored(index)
+            if stored is not None:
+                run = adapter.resumed_start(host, formulation, readiness, index, stored, place)
+            else:
+                run = adapter.solve_start(
+                    host,
+                    formulation,
+                    readiness,
+                    index,
+                    options=options,
+                    before_verification=place,
+                    interrupt=self.check,
+                    interruptions=self.interruptions,
+                )
+            self._ended(index, host, formulation, run)
             runs.append(run)
             evidence.append(run.evidence())
         return _Solved(adapter, solver, runs, evidence)
+
+    def _ended(
+        self, index: int, host: RevisionNlpHost, formulation: NlpFormulation, run: Any
+    ) -> None:
+        """The checkpoint after a start, whose record members stand beside its bundles then."""
+        if self.checkpoints is not None and self.record is not None:
+            self.record.start_members(index, host, formulation, run)
+            files = self.record.path(f"starts/{index}")
+            self.checkpoints.ended(index, files, run.wall_time_s)
 
     def report_and_record(
         self, bound: _Bound, host: RevisionNlpHost, starts: list[StartReadiness], solved: _Solved
@@ -525,6 +553,19 @@ class _OptimizationRun:
             for index, run in enumerate(runs):
                 if run is not None:
                     self.record.start_members(index, host, formulation, run)
+
+
+def _envelope(
+    identity: Mapping[str, str], host: RevisionNlpHost, solver: SolverAvailability
+) -> Envelope:
+    """What an optimisation and its checkpoints have in common: the record's identity, the solver
+    and the starts' problem."""
+    inputs = {name: value for name, value in identity.items() if name != "route"}
+    inputs["solver"] = document_sha256(dict(solver.versions))
+    rows = [("run_kind", *_RUN_KIND), ("solver_route", *_SOLVER_ROUTE)]
+    return Envelope(
+        _RUN_KIND, _SOLVER_ROUTE, inputs, host.model_record()["model_version"], rows, BODY_SCHEMA
+    )
 
 
 class _StartPhase(NamedTuple):

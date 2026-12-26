@@ -123,6 +123,7 @@ from openflowsheet.application.jobs.run_host import (
     CheckpointReferenceError,
     JobRunHost,
     checkpoint_refusal,
+    stored_checkpoint,
 )
 from openflowsheet.application.jobs.worker_result import (
     WorkerResult,
@@ -164,6 +165,7 @@ from openflowsheet.run.bundle import MANIFEST_NAME, BundleError, read_artifact
 from openflowsheet.run.manifest import RunManifest, policy_sha256
 from openflowsheet.runs.route import load_route
 from openflowsheet.studies.nlp.replay import is_optimization_record, replay_optimization
+from openflowsheet.studies.nlp.resume import StartCheckpoints
 from openflowsheet.studies.surrogate.iterations import predecessors as iteration_predecessors
 from openflowsheet.studies.surrogate.plan import REGISTERED_PLANS, PlanRefusedError
 from openflowsheet.studies.surrogate.study import run_study
@@ -200,6 +202,8 @@ OPTIMIZE_STAGES: Final[tuple[str, ...]] = ("resolve", "starts", "optimize", "rec
 RUN_STAGES: Final[tuple[str, ...]] = ("resolve", "run")
 #: An `optimize` job's record directory under the job's, and its artifact id prefix.
 OPTIMIZATION_DIR: Final[str] = "optimization"
+#: Its checkpoints' directory, beside the record, whose manifest does not know them.
+CHECKPOINT_DIR: Final[str] = "checkpoints"
 PARTIAL_TRACE: Final[str] = ARTIFACT_FILE_NAMES["partial_solve_trace"] or ""
 REPLAY_REPORT: Final[str] = ARTIFACT_FILE_NAMES["replay_report"] or ""
 CERTIFICATE: Final[str] = ARTIFACT_FILE_NAMES["solution_certificate"] or ""
@@ -1156,6 +1160,7 @@ class _Body:
                 progress=self._optimize_progress,
                 surrogates=surrogate_resolver(store, self.context.root),
                 wall_time_remaining=remaining,
+                checkpoints=self._start_checkpoints(body.resume_from),
             )
             for row in self._optimization_record(record_dir):
                 self._emit(output=row.as_ref())
@@ -1166,6 +1171,8 @@ class _Body:
             except _FenceLost:
                 return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
             return interrupted_result(interrupted, None)
+        except (CheckpointError, CheckpointReferenceError) as error:
+            return _failed(checkpoint_refusal(error), None)
         except _TYPED_ENDS as error:
             return _typed_end(error, None)
         except _FenceLost:
@@ -1173,6 +1180,35 @@ class _Body:
         return WorkerResult(
             status="completed", reason="operation_completed", interruption=None, error=None
         )
+
+    def _start_checkpoints(self, resume_from: Mapping[str, Any] | None) -> StartCheckpoints:
+        """The checkpoints of an `optimize` job, `<job_id>:checkpoints/<k>.json` (ADR 0066 D14),
+        each an output event when it is written, and the one it resumes from."""
+        store, root, job_id = self.context.store, self.context.root, self.job.job_id
+
+        def write(start: int, document: dict[str, Any]) -> None:
+            name = f"{CHECKPOINT_DIR}/{start}.json"
+            path = self.directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(canonical_json(document))
+            row = ArtifactRow(
+                artifact_id=f"{job_id}:{name}",
+                job_id=job_id,
+                kind="run_checkpoint",
+                name=path.name,
+                sha256=file_sha256(path),
+                size_bytes=path.stat().st_size,
+                relpath=path.relative_to(root).as_posix(),
+            )
+            self._emit_row(row)
+
+        checkpoint = source = None
+        if resume_from is not None:
+            checkpoint = stored_checkpoint(store, root, resume_from)
+            row = store.artifact(resume_from["artifact_id"])
+            assert row is not None  # `stored_checkpoint` has read it
+            source = (root / row.relpath).parent.parent / OPTIMIZATION_DIR
+        return StartCheckpoints(write, lambda: store.event_count(job_id), checkpoint, source)
 
     def _optimize_progress(self, stage: str, info: Mapping[str, Any]) -> None:
         """`optimize_revision`'s progress callback (§4.10): a per-start event (`_step`) as a

@@ -26,7 +26,7 @@ from test_t07_conformance import differences, stable
 
 from openflowsheet.application.authz import grant
 from openflowsheet.application.errors import ApplicationError
-from openflowsheet.application.job_requests import JobRequest
+from openflowsheet.application.job_requests import JobRequest, OptimizeBody
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.application.policy_types import CapabilityReference, Limits, Right
@@ -83,6 +83,12 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
     )
     study = json.loads((REPO_ROOT / "benchmarks/opt/requests/OPT-A2.json").read_text("utf-8"))
     made = job_request(_request("optimization", options={"request": study}))
+    null = job_request(_request("optimization", options={"request": study}, resume_from=None))
+    assert null == made and "resume_from" not in made["body"]
+    resumed = _request("optimization", options={"request": study}, resume_from=CHECKPOINT)
+    going_on = OptimizeBody.from_document(job_request(resumed)["body"])
+    assert going_on.as_document()["resume_from"] == CHECKPOINT
+    assert "resume_from" not in OptimizeBody.from_document(made["body"]).as_document()
     body = {"revision_id": "r-1", "request": study}
     assert made == {"operation": "optimize", "idempotency_key": "k-1", "body": body}
 
@@ -125,12 +131,11 @@ CHECKPOINT: dict[str, Any] = {
 
 
 def test_a_kind_without_checkpoints_refuses_resume_from() -> None:
-    for kind in ("simulation", "optimization"):
-        error = _refused(_request(kind, resume_from=CHECKPOINT))
-        detail = {"code": "checkpoint_unsupported", "kind": kind, "pointer": "/resume_from"}
-        assert (error.code, error.detail) == ("unsupported", detail)
-        assert error.message == f"checkpoint_unsupported({kind})"
-        assert "cannot resume from a checkpoint" in str(ApplicationError(error))
+    error = _refused(_request("simulation", resume_from=CHECKPOINT))
+    detail = {"code": "checkpoint_unsupported", "kind": "simulation", "pointer": "/resume_from"}
+    assert (error.code, error.detail) == ("unsupported", detail)
+    assert error.message == "checkpoint_unsupported(simulation)"
+    assert "cannot resume from a checkpoint" in str(ApplicationError(error))
     # A declared kind is refused as unavailable first; null is no resume.
     error = _refused(_request("transient", resume_from=CHECKPOINT))
     assert error.detail["code"] == "run_kind_unavailable"

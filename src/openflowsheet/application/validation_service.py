@@ -230,6 +230,7 @@ class ValidationService:
         self, body: OptimizeBody, request: JobRequest, caller: CapabilityReference, active: int
     ) -> EffectiveBudgets | ApiError:
         """`admit_optimize`: the optimization's budgets, or the refusal."""
+        self._check_checkpoint(body.resume_from, "/body/resume_from")
         optimize = admit_optimize(
             body, budgets=request.budgets, limits=caller.limits, active_jobs=active
         )

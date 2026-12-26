@@ -547,6 +547,55 @@ def solve_start(
         )
     if nlp is None or run.final_primal is None:
         return run
+    return _verified(run, nlp, host, formulation, readiness, before_verification)
+
+
+def resumed_start(
+    flowsheet: NlpHost | Syn001Flowsheet,
+    formulation: NlpFormulation,
+    readiness: StartReadiness,
+    index: int,
+    stored: Mapping[str, Any],
+    before_verification: Callable[[], None] | None = None,
+) -> StartRun:
+    """`solve_start` without Ipopt: what it gave is `stored`, the record's `optimizer.json` of this
+    start with its `wall_time_s`; then V1-V6 on it."""
+    run = StartRun(index, tuple(readiness.start))
+    run.options, run.ipopt_status = dict(stored["options"]), stored["ipopt_status"]
+    run.ipopt_message, run.iterations = stored["ipopt_message"], stored["iterations"]
+    final = stored["ipopt_final"]
+    run.ipopt_final = None if final is None else {name: float(v) for name, v in final.items()}
+    run.detail = stored["detail"]
+    run.evaluations = dict(stored["evaluations"])
+    run.wall_time_s = stored["wall_time_s"]
+    names = ("obj", "inf_pr", "inf_du", "mu", "alpha_pr")
+    run.iteration_rows = [
+        (row["iter"], *(float(row[name]) for name in names)) for row in stored["iteration_rows"]
+    ]
+    if stored["final_primal"] is None:
+        return run
+    if readiness.point is None:
+        raise ValueError(f"start {index} is not a verified start; readiness should have refused")
+    host = as_host(flowsheet)
+    nlp = FullSpaceNlp(host, formulation, readiness.point, readiness.start)
+    run.primal_ids = nlp.primal_ids
+    run.final_primal = np.array([float(stored["final_primal"][name]) for name in run.primal_ids])
+    found = _verified(run, nlp, host, formulation, readiness, before_verification)
+    found.detail = stored["detail"]  # it has the verification's notes already
+    return found
+
+
+def _verified(
+    run: StartRun,
+    nlp: FullSpaceNlp,
+    host: NlpHost,
+    formulation: NlpFormulation,
+    readiness: StartReadiness,
+    before_verification: Callable[[], None] | None,
+) -> StartRun:
+    """`run` with its final decisions and V1-V6 on them."""
+    assert run.final_primal is not None
+    assert readiness.point is not None and readiness.regimes is not None
     if not np.all(np.isfinite(run.final_primal)):
         run.note("Ipopt returned a non-finite primal; no decisions to verify")
         return run
