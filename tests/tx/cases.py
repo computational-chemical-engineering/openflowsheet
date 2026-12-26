@@ -25,6 +25,7 @@ from loop_support import (  # type: ignore[import-not-found]  # noqa: E402,E501
     opened,
 )
 
+from openflowsheet.dynamic import options  # noqa: E402
 from openflowsheet.dynamic.control import (  # noqa: E402
     ControlSettings,
     ErrorControl,
@@ -41,6 +42,7 @@ from openflowsheet.dynamic.formula import (  # noqa: E402
 from openflowsheet.dynamic.functional import FunctionalOutput  # noqa: E402
 from openflowsheet.dynamic.inputs import TimeInput, input_values, segments_at  # noqa: E402
 from openflowsheet.dynamic.ledger import Balance  # noqa: E402
+from openflowsheet.dynamic.options import norm_of, options_of  # noqa: E402
 from openflowsheet.dynamic.reader import Volume  # noqa: E402
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
 from openflowsheet.dynamic.run_state import RunEndError  # noqa: E402
@@ -58,14 +60,13 @@ POLICY = TX_DYNAMIC_V1
 
 
 def corrector_settings(norm: WeightedNorm, **numbers: Any) -> RowCorrectorSettings:
-    changed = dataclasses.replace(POLICY.integrator.corrector, **numbers)
-    return RowCorrectorSettings(norm, changed, POLICY.event_noise.at(norm.rtol))
+    """`numbers` in place of the policy's."""
+    given = options.corrector_settings(norm, POLICY)
+    return dataclasses.replace(given, numbers=dataclasses.replace(given.numbers, **numbers))
 
 
-def control_settings(norm: WeightedNorm, **options: Any) -> ControlSettings:
-    return ControlSettings(
-        norm, POLICY.integrator.steps, **{"max_order": 5, "max_steps": 100_000} | options
-    )
+def control_settings(norm: WeightedNorm, **document: Any) -> ControlSettings:
+    return options.control_settings(options_of(document), norm, POLICY)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -84,8 +85,11 @@ class Case:
 
     def settings(self, rtol: float, **numbers: Any) -> RowCorrectorSettings:
         """The registration's weights: atol_q = rtol s_q. `numbers` in place of the policy's."""
-        atol = rtol * np.array([self.scales[v] for v in self.problem.variable_ids])
-        return corrector_settings(WeightedNorm(rtol, atol), **numbers)
+        return corrector_settings(self.norm(rtol=rtol), **numbers)
+
+    def norm(self, kinds: Mapping[str, str] | None = None, **document: Any) -> WeightedNorm:
+        """The weights that the options `document` give; `kinds` of the columns, for `atol`."""
+        return norm_of(options_of(document), self.problem, kinds or {})
 
     @property
     def balances(self) -> list[Balance]:
@@ -391,13 +395,15 @@ def chosen(
     *,
     corrector: Any = None,
     blocks: Any = None,
-    **numbers: Any,
+    kinds: Mapping[str, str] | None = None,
+    **document: Any,
 ) -> Chosen:
-    """The run to `t_end` at `rtol`; `blocks` are of its norm, `numbers` of `ControlSettings`."""
+    """The run to `t_end` with the options `document` beside `rtol`; `blocks` are of its norm,
+    `kinds` of the columns."""
     given = case.posed(t_end)
-    norm = dataclasses.replace(case.settings(rtol).norm, blocks=blocks)
+    norm = dataclasses.replace(case.norm(kinds, rtol=rtol, **document), blocks=blocks)
     corrector = corrector or corrector_settings(norm)
-    control = ErrorControl(control_settings(norm, **numbers))
+    control = ErrorControl(control_settings(norm, **document))
     loop = finished(given, opened(case.problem, case.start), corrector, control)
     return Chosen(case, loop.result, control, loop.state)
 

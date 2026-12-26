@@ -36,8 +36,8 @@ from cubic_drum import (  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic import stepper
 from openflowsheet.dynamic.control import ErrorControl
+from openflowsheet.dynamic.options import flowsheet_norm, options_of
 from openflowsheet.dynamic.search import StepSearch
-from openflowsheet.dynamic.weights import WeightedNorm, blocks_of
 from openflowsheet.units_v2.binding import owner_of
 
 POINT = "drum#contents"
@@ -73,9 +73,7 @@ def _run(rtol: float, changes: Sequence[tuple[str, Any]] = ()) -> Chosen:
     revision = outlet_pressures(documents([volume, *changes]), P_OUT)
     given, opening = opened(filled(revision, [duty([40.0], [-1.4e4, 1.0e4])], 80.0))
     problem = given.problem
-    leaves = {c["id"]: c["from"]["instance"] for c in revision["connections"]}
-    atol = rtol * np.array([problem.scaling.column[v] for v in problem.variable_ids])
-    norm = WeightedNorm(rtol, atol, blocks_of(problem.variable_ids, owner_of, leaves))
+    norm = flowsheet_norm(options_of({"rtol": rtol}), problem, revision)
     control = ErrorControl(control_settings(norm))
     loop = finished(given, opening, corrector_settings(norm), control)
     return Chosen(given, loop.result, control, loop.state)

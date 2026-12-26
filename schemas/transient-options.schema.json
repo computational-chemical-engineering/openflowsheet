@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/transient-options.schema.json",
+  "title": "TransientOptions",
+  "description": "Preview. ADR 0083 D4: the `options` of a run of kind `transient` (`docs/design/TX-design.md` section 4). Every member is optional; `default` is the value of one that is absent, and `openflowsheet.dynamic.options` reads it from here. The numbers of the integrator that are no options stand in the policy document `TX-dynamic-v1`. That a kind of `atol` is the kind of a column, and that a name of `atol_columns` is a column, is judged against the compiled problem (`tolerance_target_unknown`). Closed object.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "rtol": {
+      "description": "The relative tolerance of the local error, per step.",
+      "type": "number",
+      "minimum": 1e-10,
+      "maximum": 1e-3,
+      "default": 1e-6
+    },
+    "atol": {
+      "description": "Absolute tolerance per quantity kind, in the kind's SI unit. The kind of a rate state or of an attribute's holdup is `integral(<kind>)`. A kind that is absent has `rtol` times its nominal in the policy.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "default": {}
+    },
+    "atol_columns": {
+      "description": "Absolute tolerance per variable id, in the SI unit of the variable. It wins over `atol`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "default": {}
+    },
+    "max_order": {
+      "description": "The highest order of the integration formula.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "default": 5
+    },
+    "h_max": {
+      "description": "The longest step, s; `null`: up to the horizon.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "default": null
+    },
+    "h_initial": {
+      "description": "The first step after the start and after every restart, s; `null`: chosen from the slope there.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "default": null
+    },
+    "max_steps": {
+      "description": "The largest number of accepted steps; a run that needs more ends `time_step_refused(step_limit)`.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 100000
+    },
+    "checkpoint_every": {
+      "description": "Accepted steps from one checkpoint to the next.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 100
+    }
+  }
+}
