@@ -156,7 +156,7 @@ class _Loop:
         noise = settings.corrector.event_noise
         reader = WatchReader(problem, spec, given.policy, given.volumes, noise, (start, t0))
         rows = [pair.row for pair in spec.differential_map]
-        ledger = Ledger(given.balances, problem.variable_ids, rows)
+        ledger = Ledger(given.balances, problem.variable_ids, rows, settings.corrector.usual_sizes)
         corrector = corrector_for(problem, spec.differential_map, settings.corrector)
         self._columns = corrector.columns
         first = HistoryRow(0.0, 0, start, start[self._columns], ledger.zero())

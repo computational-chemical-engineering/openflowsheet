@@ -56,15 +56,21 @@ class Balance:
 
 class Ledger:
     """The balances of a run over the columns `variable_ids`; `rows` is the order the rates come in
-    (the differential map's)."""
+    (the differential map's). `sizes`, one per variable: a closure is judged against no less than
+    the usual size of its column (`usual_sizes` of the corrector's settings)."""
 
     def __init__(
-        self, balances: Sequence[Balance], variable_ids: Sequence[str], rows: Sequence[str]
+        self,
+        balances: Sequence[Balance],
+        variable_ids: Sequence[str],
+        rows: Sequence[str],
+        sizes: npt.NDArray[np.float64] | None = None,
     ) -> None:
         self.balances = tuple(balances)
         self._at = {name: at for at, name in enumerate(variable_ids)}
         self._rates = [list(rows).index(balance.row) for balance in self.balances]
         self._columns = [self._at[balance.column] for balance in self.balances]
+        self._floor = np.zeros(len(self.balances)) if sizes is None else sizes[self._columns]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
 
@@ -108,9 +114,10 @@ class Ledger:
 
     def closures(self, start: npt.NDArray[np.float64], end: HistoryRow) -> npt.NDArray[np.float64]:
         """|closure| of every balance from the state `start` of the run to `end`, over what is held
-        at both and what passed (`docs/design/TX-design.md` section 3, "Gross")."""
+        at both and what passed, which is not taken below the floor: rounding over rounding says
+        nothing (`docs/design/TX-design.md` section 3, "Gross" and "Floor of gross")."""
         before, after = start[self._columns], end.x[self._columns]
-        gross = np.abs(before) + np.abs(after) + self.throughput
+        gross = np.maximum(np.abs(before) + np.abs(after) + self.throughput, self._floor)
         missed = np.abs((after - before) - end.q.sum(axis=0))
         return np.asarray(missed / np.where(gross > 0.0, gross, 1.0), dtype=np.float64)
 

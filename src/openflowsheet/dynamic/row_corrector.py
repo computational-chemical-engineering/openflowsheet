@@ -66,6 +66,11 @@ class RowCorrectorSettings:
         is known to `limit` of its weights only, but the noise is far below that."""
         return max(1e-11, 6e-3 * self.norm.rtol**2)
 
+    @property
+    def usual_sizes(self) -> npt.NDArray[np.float64]:
+        """s_q = atol_q / rtol: below it the weights are no longer relative (TX-design 2.2)."""
+        return np.asarray(self.norm.atol / self.norm.rtol, dtype=np.float64)
+
 
 def settled(size: float, last: float | None, settings: RowCorrectorSettings) -> bool:
     """Whether an update of norm `size` after one of norm `last` is the last one."""

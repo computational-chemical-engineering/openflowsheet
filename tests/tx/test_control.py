@@ -349,3 +349,23 @@ def test_the_slope_of_the_algebraic_columns() -> None:
     row = slope.row(HistoryRow(0.0, 0, x, x[:1], np.array([[0.0], [5.0]])), 2.0)
     assert (row.s, row.x[0], row.own[0]) == (-2.0, 2.1 - 2.0 * rate, 2.1 - 2.0 * rate)
     assert row.q.tolist() == [[0.0], [5.0 - 2.0 * rate]]
+
+
+# -- the floor of gross ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("lost", "passes"), [(5e-11, True), (2e-10, False)])
+def test_a_loss_is_judged_against_the_usual_size(lost: float, passes: bool) -> None:
+    """A column of 300 mol usually that holds and passes 1e-6 mol: `lost` of the usual size was not
+    booked. Without a floor the smaller loss would be 1.5 % of what was there."""
+    size = 300.0
+    balances = [Balance("n", "row", "amount", ())]
+    ledger = Ledger(balances, "n", ["row"], np.array([size]))
+    held = 1e-6 + lost * size
+    end = HistoryRow(1.0, 1, np.array([held]), np.array([held]), np.array([[0.0], [1e-6]]))
+    start = np.array([0.0])
+    (closure,) = ledger.closures(start, end)
+    assert closure == pytest.approx(lost, rel=1e-6)
+    assert (closure <= 1e-10) == passes
+    (bare,) = Ledger(balances, "n", ["row"]).closures(start, end)
+    assert bare > 1e-2

@@ -75,6 +75,11 @@ class CorrectorSettings:
         known to, in scales."""
         return self.tolerance
 
+    @property
+    def usual_sizes(self) -> None:
+        """None are known: a closure is judged against what was held and passed alone."""
+        return None
+
 
 class StepRefusedError(Exception):
     """No accepted solution at this step length. `removed` are the labels of the slots that the

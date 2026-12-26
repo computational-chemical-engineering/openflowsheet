@@ -71,6 +71,12 @@ def test_the_ledger_closes_at_every_step(case_id: str, rtol: float) -> None:
     assert made.state.closure.max() <= GROSS
 
 
+@pytest.mark.parametrize("rtol", RTOLS)
+def test_an_integral_at_rest_closes_too(rtol: float) -> None:
+    """TX-7B's r is 0 until the pulse and gets rounding only; over that alone its closure is 1."""
+    assert registered("TX-7B", rtol).state.closure.max() <= 1e-10
+
+
 # -- the events ------------------------------------------------------------------------------------
 
 
