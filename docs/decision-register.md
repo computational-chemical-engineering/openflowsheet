@@ -22236,3 +22236,15 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Open.** A18 and A25 at 1e6 m³ (the solve does not always converge) and A34 (a tolerance of 0 can be met): assertions unchanged, for the design lane.
 
 **Rejected.** `refill` as an argument down to the copy (raises the debt of `v2_compiled_run.py`); changing the three assertions in the build lane.
+
+## R-1346: A18, A25 and A34 assert what holds whether a run converges by rounding or not (LINE08-D08-X13-R8) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R8.) Text and numbers: `docs/derivations/X13-rulings.md` ruling 15; X13-spec A18, A25, A34 and 13.10. Answers what R-1342 left open; amends R-1231 and R-1337 in what they say of these tests.
+
+**What.** A18 at 1e6 m³: converged or LINE_SEARCH_FAILED; in both ends the extent within 3.1e-8, the notice, never VERIFIED, and nothing beyond a tolerance but the two rows of the rate, each at most 3.1e-7. V6 is given for a converged run only. The solver with a K 1 % off (A18's control, A25) is judged at 1e3 m³, where every run converges and V6 alone fails. A34: limits of −1 instead of 0; the exit is `newton`, or `steps` if and only if the last two Newton steps are exactly 0.
+
+**Why.** One unit in the last place of the enthalpy moves the rate's row at 1e6 m³ by three times its tolerance: of 134 runs 10 did not converge, 52 converged FAILED, 72 UNVERIFIED, all with the right extent. A limit of 0 is met where potentials round to equality.
+
+**Rejected.** "V6 passes" at 1e6 m³ (its row comes to within 1.5 of its tolerance by rounding); A25 at 1e4 m³ (a margin of 5, not 50); a negative limit with `newton` as the only exit (26 of 756 solves end in `steps`); "either exit" (passes a kernel that never counts a miss); any change of a tolerance of the program.
+
+**Open: X13-TWO-NOTICES.** A failed run of such a tank also gives `steady_state_not_found(R, flowsheet)`, whose advice does not fit. Default: a small build-lane order; 0.8.0's X13 stays.

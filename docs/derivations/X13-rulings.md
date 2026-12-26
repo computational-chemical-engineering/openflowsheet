@@ -1,9 +1,9 @@
-# X13 rulings: questions raised by the four reactor units (D08-X13-R5, D08-X13-R6, D08-X13-R7)
+# X13 rulings: questions raised by the four reactor units (D08-X13-R5 to D08-X13-R8)
 
 **Authority and scope.** Design-lane rulings of 2026-12-25 on brief `docs/briefs/LINE08-D08-X13-R5.md` (six questions), the seventh question
 X13-IGNITED-START, and one defect found on the way (ruling 8). The texts they change are already changed: X13-spec (sections 3.2 to 6.4, A16, A18, A24,
 A42 to A47, log 13.6), ADR 0082 Amendment 1, ADR 0065 notes 14-1 and 14-2. Register R-1230 to R-1236. Code anchors are at 5308b9879.
-Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252. Ruling 13 (brief `LINE08-D08-X13-R7.md`, 2026-12-26): R-1336 to R-1338; it replaces the numbers that rulings 11 and 12 give for A36, A49 and A50.
+Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252. Ruling 13 (brief `LINE08-D08-X13-R7.md`, 2026-12-26): R-1336 to R-1338; it replaces the numbers that rulings 11 and 12 give for A36, A49 and A50. Ruling 15 (brief `LINE08-D08-X13-R8.md`, same day): R-1346; it replaces what rulings 2 and 13 say of the tests of A18, A25 and A34.
 Numbers marked [g] are claims or values of `docs/derivations/scripts/x13_ignition.py` (99 claims, 60 s, `--check`); the others were measured once
 through the service with throwaway scripts and are quoted as such.
 
@@ -25,7 +25,7 @@ through the service with throwaway scripts and are quoted as such.
 | up to 2e5 | VERIFIED |
 | 2.5e5, 3.5e5, 4e5, 1e6, 3e6 | converged, UNVERIFIED: `ILL_CONDITIONED`, `relative` (reciprocal condition 2.1e-3/V) |
 | 3e5 | converged, FAILED: row 1.29e-9 |
-| 5e5, 1e7, 1e8 | LINE_SEARCH_FAILED |
+| 5e5, 1e7, 1e8 | LINE_SEARCH_FAILED (one run each, on one machine: from 2.5e5 on, which end a run has is rounding's; ruling 15) |
 | 3e7 | V6 3.6e-8, above 3.1e-8 |
 
 The norm of the inverse is 65 at every V: the state is well determined, and ξ is right within A18's tolerance. The control is far from this band:
@@ -269,11 +269,12 @@ The others were read once, for a case that is registered to *fail* and for a dig
 | A46's control, `discretisation_unresolved(R, 8)` | tried, 9 feed temperatures: the same refusal each time. It is of A36's kind (Newton from a cold start), so it can move on another machine |
 | A48, "not converged" | stays: odds below 1e-7 by ruling 11, not a proof; its S is repaired above |
 | 6.6, the controls J2, J6, Q8−1e-9, M1, C1, and N3 and N1 (`xfail`, strict) | tried, 7 pressures each: the same end each time |
-| A27, A31's control, A34, S7's control (typed exits) | read, not perturbed: A27 and A34 set a limit that nothing can meet; A31's and S7's take a rule away, as those of 6.6 |
+| A27, A31's control, A34, S7's control (typed exits) | read, not perturbed: A27 sets a limit that nothing can meet; A31's and S7's take a rule away, as those of 6.6. **A34 was read wrongly: 0 is met (ruling 15)** |
 | A50 (b) and (c), "three solves", "two solves" | repaired: the earlier solves are counted as failed |
-| A18 (row of KC2 at 1e6 m³), A22, A30 (p̂ from grids 1e-10 apart, floor 1e-14) | stay: not asserted, or 1000 times above the scatter |
+| A22, A30 (p̂ from grids 1e-10 apart, floor 1e-14) | stay: 1000 times above the scatter |
+| A18 (KC2 at 1e6 m³) | **read as "stay", wrongly: the row was not asserted, but "converged" was (ruling 15)** |
 
-Shown to move by the two means: the three of the brief and, with them, A49, S and KC2 at 1e7 m³ (20 values of k_ref one ulp apart on Haswell: 2 converge, none VERIFIED, the notice in all). At 1e6 m³ (A18) all 20 converge.
+Shown to move by the two means: the three of the brief and, with them, A49, S and KC2 at 1e7 m³ (20 values of k_ref one ulp apart on Haswell: 2 converge, none VERIFIED, the notice in all). At 1e6 m³ (A18) all 20 converge; 20 were too few (ruling 15).
 
 **Not verified.** Windows and ARM. That no kernel takes stage 1 cold on N = 4 or 16. The four cases are complete for one reaction and a rate that rises to the right of x until it is beyond 20 D; for two reactions nothing is shown.
 
@@ -305,3 +306,43 @@ Newton's first step is then the solution plus a multiple of the null vector that
 Tests: **A52** (X13-spec 7), and A50 (a) and (b) on Windows in CI. Bitwise unchanged: A42, A50 (c), (d), A51. If A50 fails on Windows after W9, the run must log for each solve: `AttemptRecord.iterations` and `observations`, ξ and the rate row at each iterate, and the ends of the marches.
 
 **Not verified.** Windows itself: the stagnation there is taken to be this one, since the same two solves fail; its log shows the first solve's residuals only. Two tanks in a loop and the preheated loop at the changed start. Loops with a separator already use its split.
+
+## 15. A18, A25 and A34: a run that converges by rounding, and a limit of 0 (R-1346; brief D08-X13-R8)
+
+The rehearsal (`scripts/platform_rehearsal.py`: `exp` and `log` moved by one unit in the last place) made three tests fail. No wrong result was served. Rulings 2 and 13 read A18 and A34 as "stay"; they are amended above. No file under `src/` changes.
+
+**A18, KC2 at 1e6 m³.** The run ends CONVERGED or LINE_SEARCH_FAILED by rounding. The solver stops at 1e-9 on the row ξ − V(r_f − r_b), and one unit in the last place of ĥ moves the row by 3.1e-9 (ruling 2). Measured: 134 runs, of which 42 are the registered case under seeds 0 to 20 on Haswell and Nehalem, and 92 have k_ref moved by 1 to 4 units in the last place.
+
+| End | Runs | Certificate | What the run still gives |
+| --- | --- | --- | --- |
+| CONVERGED | 124 | UNVERIFIED 72, FAILED 52 (the row `residual.R.rate[r1]` alone) | ξ, notice, regularity, the balances, **V6** |
+| LINE_SEARCH_FAILED | 10 | FAILED (the same row; phase and stream checks `unsupported`) | ξ, notice, regularity, the balances; **no V6**: the outlet's phase is not claimed at a state that did not converge |
+
+In all 134 ξ is within 3e-15 mol/s of the registered value, and none is VERIFIED: the reciprocal condition 2.1e-9 is a property of the tank, not of rounding.
+*V6 "passes" is rounding's too.* Its row is the same difference with the verifier's own terms: at most 2.0e-8, root mean square 5.0e-9, against 3.1e-8. It passed in all 124, but a margin of 1.5 in 124 runs is how A18 was read before. Its sign test is not rounding's: the tank approaches from ξ < ξ_eq.
+**The statement,** in both ends: ξ within 3.1e-8; the notice; `ILL_CONDITIONED`, `relative`; never VERIFIED; no check fails but the two rows of the rate, each at most 3.1e-7 (100 units in the last place of ĥ, 15 times the largest measured). Converged: V6 is given and its sign test passes. Failed: the outcome is LINE_SEARCH_FAILED and there is no V6.
+*Not a widening.* A solver with a K 1 % off has ξ wrong by 7.1e-4, 2e4 times the limit, and in a converged run V6's row at 3.2e3, 1e10 times 3.1e-7. The new bound admits a relative error of K of 1e-12, no more. V6's own tolerance in the program stays 3.1e-8. The failed end is also made by hand, so that its branch runs on every platform.
+
+**What a user sees** at such a volume: the right extent, with one of three verdicts, by rounding: "converged, UNVERIFIED", "converged, FAILED" or "LINE_SEARCH_FAILED". In every case the notice `rate_beyond_resolution` names the unit and the reaction, says that rounding decides, and advises `std.equilibrium_reactor` or a smaller k_ref or V. The program never says VERIFIED.
+A failed run gives a second notice, `steady_state_not_found(R, flowsheet)`, which advises a better start of the other units. For this cause that is wrong advice. **X13-TWO-NOTICES** (open, build lane, *needs the user's preference* on wording only). *Default:* 0.8.0's X13 stays as it is; a small order leaves out the reason `flowsheet` for a tank that `rate_beyond_resolution` names, and L-X13-3 says that such a run can also fail.
+
+**A25 (K 1 % off) and A18's control: V = 1e3 m³ (JUDGED_AT).** Here the run must converge, or V6 has nothing to judge. Two limits, δ = 0.01 the error of K:
+- *Above:* the scatter of the row is proportional to V: 2.0e-8 at 1e6, so 2e-11 at 1e3, 50 times below the solver's 1e-9. At 1e4 the factor would be 5.
+- *Below:* V6's sign test must see the wrong sign. For the solver's K, ln(K'/Q) = −ln(1 − r/r_f) ≈ ξ/(V r_f), and V r_f = 3.2e5 mol/s at 1e6 m³; the verifier finds ln(K/Q) = ln(K'/Q) − δ. At 1e3 that is 2.9e-3 − 9.95e-3 = −7.1e-3, wrong in sign for V above about 290 m³.
+- *V6's row* is V r_f δ = 3.2 mol/s against 3.1e-8: 1e8 times.
+
+Measured at 1e3 m³, 24 runs each: K' = 1.01 K and 0.99 K converge; the rows are 3.1748 and 3.2293, the same to 3e-11; the sign test 7.0907e-3 against 1e-8, and 0; the solver's row at most 1.7e-10, which is where Newton stops. With the right K VERIFIED, V6's row at most 1.5e-10.
+**The statement:** converged; V6 is all that fails, by row and sign (K too high) or by the row (too low); FAILED; with the right K VERIFIED. It is stronger than before, when the solver's row could fail beside V6.
+
+**A34, the limits.** A limit of 0 is met wherever the potentials round to exact equality. **A limit of −1 is met by no state**: M, σ and |μ̄ − Bᵀλ| are not negative, and `Controls` admits it unchanged. That alone is not enough. With it the exit `newton` was found in 730 of 756 solves (nine states; seeds 0 to 40, 20 twice, on both kernels), and `steps` in 26.
+*Why.* A full unresolved step contracts if M ≤ M₀/2 (2.4). At M = M₀ = 0 that is 0 ≤ 0, so a Newton step of exactly 0 is accepted for ever and the 400 steps end it. In the program this cannot happen, as M = 0 meets (i).
+**The statement:** no state is returned; the exit is `steps` if the last two steps are exactly 0, else `newton`. It held in all 756. It now covers EQ3, EQ4, VL1 and IS1, which the test left out; the only two that gave `steps` are IS1 (24 of 84) and VL1 (2 of 84).
+*Rejected:* only a negative limit with the exit `newton`: decided by rounding for IS1. "Either exit": it would pass a kernel that never counts a miss.
+
+**Failures under the rehearsal,** seeds 0 to 20 on Haswell and Nehalem (42 runs). *Before:* 26 runs red: A34 in 17, A18's control in 9 (of 84), A18 in 2, A25 in 2 (of 84). *After:* 0 red of the 8 runs finished when this was written (the two changed files whole)..
+**Injected faults,** each shown once in a copy; the test named fails. A18: no notice; the verifier's ln K off by 1e-9 (V6's row, 3.2e-4); the solver's ln K off by 1e-6 (the extent, in both ends). A25 and A18's control: V6 without its row; V6 without its sign test (K too high). A34: misses not counted; a step below 1e-14 taken as contracting; the limit of (i) not below 1e-12; the 1e-10 of (ii) not read.
+
+**The rows of ruling 13, read again** for these two forms (a case registered to converge near its tolerance; a limit thought impossible to meet). One is of A34's form: 6.6's control J2 sets `joint_reach` to 0, which is met if two steps are exactly 0. In 21 seeds the least value was 1.8e-12, so it never was; the limit is now −1, which cannot be met, with the same end. A27 stays: EQ3 needs 6 balancing iterations and 7 steps, and gets 1 and 2.
+Run under the same 42 libraries: not finished when this was written; one run (seed 0, Haswell) passes.
+
+**Not verified.** Windows, macOS and ARM themselves. That LINE_SEARCH_FAILED is the only failed end: of 124 single solves recorded at 1e6 m³ 40 failed, and all 40 ended so; STAGNATION needs five accepted steps in a row that lower the merit by less than 1 %, which a row of pure rounding does not give, but it is not excluded by proof.
