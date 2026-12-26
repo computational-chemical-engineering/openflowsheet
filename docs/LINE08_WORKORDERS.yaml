@@ -829,10 +829,23 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-B.md (wp/F7)'
     closes: ['B1 to B6, B8 and the rulings of F7-REVIEW-B']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 213
     branch: 'wp/F7-FIXC'
     brief: 'docs/briefs/LINE08-F7-FIX-C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:284'
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-R4'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, F7-FIX-C-2, -3, -4, -8, -9 (wp/F7)'
+    closes: ['the scaling of the index guard; the optional members of a checkpoint']
+    lane: specifier
+    status: open
+    order: 215
+    branch: 'wp/F7'
+    brief: null
     judgment: null
     merge: null
     note: 'before the merge of wp/F7'
