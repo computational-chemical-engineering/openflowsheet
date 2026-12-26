@@ -5628,12 +5628,67 @@ The run stopped at 35.2 s: no further time step could be solved (domain).
 Example:
 
 ```text
+The run stopped at 35.2 s: the step needed for the tolerance is too short to be taken (step_too_short).
+  Why:     The solver shortens a step until its estimated error is within the tolerances. Here no step was short enough before it became so short that rounding hides it. A value that jumps, or that grows without limit, does this; so does a tolerance far below the accuracy of the property method. The results up to this moment are kept.
+  Do:      Look at the last results before 35.2 s for a value that changes very fast. If that is right for your process, set a larger rtol, or a larger absolute tolerance for that quantity (atol for its kind, atol_columns for one variable). Otherwise correct the input or the event that causes the change.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 35.2 s: it has made the largest number of steps it may make (step_limit).
+  Why:     The option max_steps limits the accepted steps of a run. It was reached before the end time. The results up to this moment are kept.
+  Do:      If the results up to 35.2 s look right, run again with a larger max_steps, or with a larger rtol, which needs fewer steps. If they show an event that repeats quickly, widen the gap between the values that switch it on and off.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
 The run stopped at 35.2 s: no further time step could be solved (balance_row_not_closed, row drum~holdup[A]).
   Why:     In every solved step the balance row drum~holdup[A] missed by more than the solver's tolerance allows, at every step length tried. The results up to this moment are kept.
   Do:      Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+<a id="tolerance_target_unknown"></a>
+
+## `tolerance_target_unknown`: A tolerance is given for something the flowsheet does not have
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The run's options give an absolute tolerance for &lt;name&gt;, which this flowsheet does not have.
+- **Why:** An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+- **Do:** Correct the name &lt;name&gt;, or remove it: a variable without a tolerance of its own gets one from rtol.
+- **Parameters:** `name` (text), `member` (text, optional)
+
+Example:
+
+```text
+The option atol gives a tolerance for the quantity kind pressures, which no variable of this flowsheet has.
+  Why:     An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+  Do:      Use the kind of a variable of this flowsheet, for example amount, energy, pressure or temperature; the integral of a controller has the kind integral(<kind>). For one variable, use atol_columns with its id. Or remove pressures: a kind without a tolerance of its own gets one from rtol.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    tolerance_target_unknown (openflowsheet explain tolerance_target_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tolerance_target_unknown
+```
+
+Example:
+
+```text
+The option atol_columns gives a tolerance for drum~x[P], which is not a variable of this flowsheet.
+  Why:     An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+  Do:      Use the id of a variable exactly as the results show it, with its capital and small letters. For all variables of one quantity kind, use atol with the kind. Or remove drum~x[P]: a variable without a tolerance of its own gets one from rtol.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    tolerance_target_unknown (openflowsheet explain tolerance_target_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tolerance_target_unknown
 ```
 
 <a id="too_few_components"></a>
