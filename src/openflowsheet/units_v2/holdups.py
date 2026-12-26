@@ -16,6 +16,11 @@ defect of the unit's code. Besides `serialize.differential_map_problem`'s reason
 - `unpaired_row`: a differential row of a dynamic unit has no pair;
 - `holdup_kind`: a pair names an unregistered kind, or its column is of another quantity kind;
 - `column_role`: a pair's column has another role than the pair's kind (`holdup`, `rate_state`);
+- `column_index`: a holdup's column has another index than its row: the text in the brackets of
+  `a_hold[<k>]` is that of `~A[<k>]`. A row without brackets has a column without an index, or is
+  the only one of its kind of holdup: a unit names a single component's row without it. Two
+  attributes exchanged differ in nothing else, and the run would close its ledger. The volume is
+  not compared: no unit has two (X13 or X26 adds it);
 - `dimension`: the row's dimension is not the column's per time;
 - `volume_amounts`: the columns of the `amount` pairs, in the order of the rows, are not the
   `amounts` of the control volumes. A volume's `amounts` follow the carried order of its inlet
@@ -30,6 +35,8 @@ integer-valued state, `discrete_state:<id>`: no row of the compiler is selected 
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
@@ -127,6 +134,23 @@ type _Found = tuple[str, str | None]
 """A reason of the module docstring and the row it holds for, where it is one row's."""
 
 
+def _index(name: str) -> tuple[str, ...]:
+    """The index of a row id or a rendered `VariableId`, whose other parts have no bracket. Of
+    several parts a `VariableId` has `[k][c]`; a row id may have `[k,c]` too."""
+    inside = name.partition("[")[2].removesuffix("]")
+    return tuple(re.split(r"\]\[|,", inside)) if inside else ()
+
+
+def _misindexed(pairs: Sequence[DifferentialPair]) -> Iterator[_Found]:
+    """The holdup rows whose column has another index."""
+    alone = {kind for kind, n in Counter(pair.holdup_kind for pair in pairs).items() if n == 1}
+    for pair in pairs:
+        row, column = _index(pair.row), _index(pair.column)
+        unnamed = not row and pair.holdup_kind in alone
+        if pair.kind == "holdup" and row != column and not unnamed:
+            yield "column_index", pair.row
+
+
 def _pair_problem(
     pair: DifferentialPair,
     row: RowSpecV2,
@@ -193,6 +217,7 @@ def _dynamic_problems(
         if state.values is None and parameters.get(state.id) != state.initial:
             yield "discrete_state", None
     yield from _pair_problems(contribution, rows, kinds)
+    yield from _misindexed(contribution.differential_pairs)
     yield from _misplaced_amounts(contribution, rows)
 
 

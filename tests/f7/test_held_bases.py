@@ -9,6 +9,7 @@ refuses that is this test's comparison with the inlet's layout."""
 
 from __future__ import annotations
 
+import itertools
 import sys
 from collections.abc import Callable
 from dataclasses import replace
@@ -41,7 +42,12 @@ from openflowsheet.units_v2.compile import (  # noqa: E402
     UnitToCompile,
     compile_units,
 )
-from openflowsheet.units_v2.holdups import lowered_map, mass_entries, unit_problem  # noqa: E402
+from openflowsheet.units_v2.holdups import (  # noqa: E402
+    _misindexed,
+    lowered_map,
+    mass_entries,
+    unit_problem,
+)
 from openflowsheet.units_v2.types import ContributionV2, OwnedVariable, RowSpecV2  # noqa: E402
 
 _CO2, _H2O, _MEA, _H = 0.0440095, 0.018015, 0.0610831, 0.001008
@@ -181,6 +187,40 @@ def test_the_map_of_each_basis(basis: str) -> None:
     rows, columns, values = zip(*entries, strict=True)
     assert set(values) == {1.0}
     assert len(set(rows)) == len(set(columns)) == len(pairs) == len(spec.equation_ids)
+
+
+def test_two_attributes_exchanged_are_refused() -> None:
+    """FINDING F7-FIX-A-4: the two columns have the same kind, dimension and role, and no amount is
+    moved, so only the index of the row says which it holds."""
+    decl, contribution = _parts(_unit("attributes"))
+    pairs = contribution.differential_pairs
+    held = [k for k, pair in enumerate(pairs) if pair.holdup_kind == "attribute"]
+    assert len(held) == 6
+    for first, second in itertools.combinations(held, 2):
+        found = list(pairs)
+        found[first] = replace(pairs[first], column=pairs[second].column)
+        found[second] = replace(pairs[second], column=pairs[first].column)
+        refused = unit_problem(decl, replace(contribution, differential_pairs=tuple(found)), KINDS)
+        assert refused is not None and refused.code == "differential_map_invalid"
+        params = {"reason": "column_index", "instance": "V1", "row": pairs[first].row}
+        assert dict(refused.params) == params
+
+
+@pytest.mark.parametrize(
+    ("row", "others", "refused"),
+    [
+        ("a_hold[probe.moments,P,1]", (), False),
+        ("a_hold[probe.moments][P][1]", (), False),
+        ("a_hold[P]", (), True),
+        ("a_hold", (), False),  # the only attribute: a row without a name for it
+        ("a_hold", ("attribute",), True),
+        ("a_hold", ("amount",), False),
+    ],
+)
+def test_the_index_of_a_row(row: str, others: tuple[str, ...], refused: bool) -> None:
+    pairs = [DifferentialPair(row, "V@liq#cv~A[probe.moments][P][1]", "holdup", "attribute")]
+    pairs += [DifferentialPair(f"r[{k}]", f"V@liq#cv~N[{k}]", "holdup", k) for k in others]
+    assert list(_misindexed(pairs)) == ([("column_index", row)] if refused else [])
 
 
 def _with(column: str, row: str, flows: tuple[str, ...]) -> Change:

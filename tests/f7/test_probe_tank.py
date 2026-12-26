@@ -347,7 +347,7 @@ def _rate_of_a_pressure(c: ContributionV2) -> ContributionV2:
 @pytest.mark.parametrize(
     ("change", "reason", "row"),
     [
-        (_columns(_exchanged), "volume_amounts", 0),
+        (_columns(_exchanged), "column_index", 0),
         (_volume(_exchanged), "volume_amounts", 0),
         (_all_attributes, "volume_amounts", None),
         (_rate_of_a_pressure, "column_role", "p_rate"),
