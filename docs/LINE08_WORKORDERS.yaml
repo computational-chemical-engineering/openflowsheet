@@ -1400,11 +1400,11 @@ workorders:
     package: 'X07b'
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the reactor environment on every platform']
-    lane: Sonnet
-    status: open
+    lane: Opus
+    status: running
     order: 254
     branch: 'wp/X07b-WIN'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-8.md'
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
