@@ -235,6 +235,7 @@ class _Loop:
         """The checkpoint's body at the accepted state. This integrator has no numbers of its
         own."""
         settings = self._settings
+        self.state.checkpointed()
         return write_checkpoint(self.state, self.result, settings.integrator, settings.h)
 
     def _accept(self, trial: Trial, found: Found) -> None:
@@ -249,6 +250,7 @@ class _Loop:
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         self.result.rows.append(row)
+        state.flowed(row.x)
         self.on_row(self.state)
         self.regroup.recorded(found.recorded)
         state.stepped(trial.watches, {hit.key for hit in (*found.hits, *found.recorded)})
@@ -260,7 +262,7 @@ class _Loop:
         """A flow kept at 0 against its law has a row that does not hold: such a step is not
         accepted and the run ends at the state before it. An outlet's comes here only with an event
         in the same step; else `StepSearch` has gone to the instant of its reversal."""
-        back = solved.reversed
+        back = self.state.turned(solved)
         if not back:
             return
         if back[0] in self.state.outlets:
@@ -274,5 +276,6 @@ class _Loop:
             self._checkpoints.restarted()
         row = HistoryRow(self.state.t, 0, x, self.state.history[0].q)
         self.state.history = [row]
+        self.state.flowed(x)
         self.result.rows.append(row)
         self.on_row(self.state)

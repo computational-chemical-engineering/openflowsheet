@@ -7,15 +7,19 @@ from typing import Any
 
 import numpy as np
 import pytest
+from document_support import REVISION, SCENARIO, bound, changed
 from drum_reference import Loop, Reference
-from drum_runs import DUTY, INTEGRAL, PRESSURE, at_rest, drum, drum_run, example, feed
+from drum_runs import (
+    AMOUNT, DUTY, ENERGY, FEED, INTEGRAL, PRESSURE, at_rest, drum, drum_run, example, feed,
+)  # fmt: skip
 from loop_support import bdf, over_limit
 from test_drum_phases import long_run
 
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.opening import open_run
 from openflowsheet.dynamic.reader import WatchReader
-from openflowsheet.dynamic.stepper import RunResult, StepSettings
+from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 
 COLUMNS = ("drum~x[p]", "drum~x[level]", "LV~s", "V@mixed~n[H2O]", "L@mixed~n[H2O]")
 #: `docs/derivations/F7-rulings.md` 3.3: P in bar, level, valve, vapour and liquid in mol/s.
@@ -207,6 +211,46 @@ def test_a_flow_that_turns_round_ends_the_run(h: float, volume: float, duty: flo
             assert x[at(f"drum~x[{flow}]")] == pytest.approx(carried, abs=1e-6)
     for entry in result.ledger_document()["balances"]:
         assert abs(entry["closure"]) <= 1e-13 * entry["throughput"]
+
+
+def _cooled_at(size: float) -> tuple[Any, RunResult]:
+    """`_cooled(1.0)` with every extensive quantity times `size`."""
+    drum_, first = "/instances/1/parameters", "/instances/0/parameters"
+    revision = changed(
+        REVISION,
+        [
+            (f"{drum_}/volume/value", 0.5 * size),
+            (f"{drum_}/vapor_capacity/value", 80.0 * size),
+            (f"{drum_}/liquid_capacity/value", 120.0 * size),
+            ("/specifications/0/value", 100.0 * size),
+            ("/specifications/1/value", DUTY * size),
+            (f"{first}/t_spec/value", FEED[0]),
+            (f"{first}/p_spec/value", FEED[1]),
+        ],
+    )
+    inputs = [_step("q_drum", DUTY * size, -2.0e6 * size)]
+    found = bound(revision, changed(SCENARIO, [("/t_end", 60.0), ("/inputs", inputs)]))
+    given, state = run_problem(found), at_rest(found)
+    for name in state.keys() - {AMOUNT, ENERGY}:  # at_rest scales the contents with the volume
+        if any(part in name for part in ("~n[", "flow_", "~Q[")):
+            state[name] *= size
+    problem: Any = given.problem
+    x = np.array([state[v] for v in problem.variable_ids])
+    held = {name: state[name] for name in (AMOUNT, ENERGY, INTEGRAL)}
+    opening = open_run(problem, found.spec.differential_map, found.policy.solve, x, held)
+    return problem, run(given, opening, StepSettings(1.0))
+
+
+@pytest.mark.parametrize("size", [1.0, 1e-2, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8])
+def test_a_small_outlet_that_turns_round_ends_the_run_too(size: float) -> None:
+    """F7-REVIEW-B, B2: judged in the column's scale alone, 3 mol/s, the run at 1e-6 ended at 16 s
+    by the wrong port, that at 1e-7 at 26 s, and that at 1e-8 never."""
+    problem, result = _cooled_at(size)
+    assert result.end is not None and result.end.code == "outlet_flow_reversal"
+    assert dict(result.end.params) == {"unit": "drum", "port": "vapor"}
+    assert result.rows[-1].t == pytest.approx(15.8075, abs=1e-3)
+    pressure = result.rows[-1].x[problem.variable_ids.index("drum~x[p]")]
+    assert pressure == pytest.approx(5.0e5, rel=1e-6)
 
 
 def test_the_instant_of_a_reversal_converges_at_first_order() -> None:

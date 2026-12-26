@@ -143,7 +143,7 @@ class StepSearch:
         if trial is None or found.hits:
             return found
         for column in self._state.outlets:  # each location leaves only what turns round earlier
-            if column in trial.solved.reversed:
+            if column in self._state.turned(trial.solved):
                 trial, name = self._reversal(trials, trial, column), column
         if name is None:
             return found
