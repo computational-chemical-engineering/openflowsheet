@@ -810,6 +810,32 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:242'
     merge: null
     note: ''
+  - id: 'F7-REVIEW-B'
+    aliases: []
+    package: 'F7'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
+    closes: ['review of the step loop, events, ledger']
+    lane: reviewer
+    status: running
+    order: 211
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-REVIEW-B.md'
+    judgment: null
+    merge: null
+    note: 'before the merge of wp/F7'
+  - id: 'F7-REVIEW-C'
+    aliases: []
+    package: 'F7'
+    source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
+    closes: ['review of jobs, stored files, public interface']
+    lane: reviewer
+    status: briefed
+    order: 212
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-REVIEW-C.md'
+    judgment: null
+    merge: null
+    note: 'before the merge of wp/F7'
   - id: 'F7-WO9'
     aliases: []
     package: 'F7'
@@ -1449,8 +1475,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-3
-    status: partly
-    evidence: 'docs/LINE08_DECISIONS.md:18'
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO2a', 'F7-WO6a']
     moved_by: null
     note: 'open: absent from the ledger (WO6a)'
@@ -1461,8 +1487,8 @@ exits:
     moved_by: null
     note: ''
   - id: E-F7-5
-    status: open
-    evidence: null
+    status: partly
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO6a']
     moved_by: null
     note: '(b) up to the drain event; (a), (c) moved to X26 (ADR 0066 Amendment 1, A-5)'
@@ -1473,38 +1499,38 @@ exits:
     moved_by: null
     note: 'moved to X26 (ADR 0066 Amendment 1, A-5)'
   - id: E-F7-7
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO1']
     moved_by: null
     note: ''
   - id: E-F7-8
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO7b']
     moved_by: null
     note: ''
   - id: E-F7-9
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO8']
     moved_by: null
     note: ''
   - id: E-F7-10
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO8']
     moved_by: null
     note: ''
   - id: E-F7-11
-    status: met
-    evidence: 'docs/LINE08_DECISIONS.md:92'
+    status: partly
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO5']
     moved_by: null
     note: ''
   - id: E-F7-12
-    status: open
-    evidence: null
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
     by: ['F7-WO1']
     moved_by: null
     note: ''
