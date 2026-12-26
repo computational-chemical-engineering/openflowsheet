@@ -103,6 +103,12 @@ class RunState:
         self.stop, self.history = self._stop_after(self.t_r), [row]
         self.slope = None
 
+    def drop_slope(self) -> None:
+        """After a further group before the first step: the slope was made in the set that is left,
+        so it and its row are made again (TX-design 2.5)."""
+        if self.slope is not None:
+            self.slope, self.history = None, self.history[:1]
+
     def lay_slope(self, h: float) -> None:
         """Puts the slope row of a first step of length `h` in the history, in place of that of an
         attempt before it."""

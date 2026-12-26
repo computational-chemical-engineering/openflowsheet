@@ -163,6 +163,7 @@ class _Loop:
         if found.trial is None:
             if found.reopen is not None:  # the opening at t was not the step's: a further group
                 self.regroup.reopened(found.reopen)
+                self.state.drop_slope()
             return
         self._accept(found.trial, found)
         if found.turned is not None:
