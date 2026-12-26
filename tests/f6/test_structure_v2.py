@@ -371,7 +371,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: joins the set; `units_v2/{manifest,holdups,compile,types}.py`, `serialize.py` and
 #: `compile/structure_v2.py`; A1 in `units_v2/manifest.py`, f67f37698, moved it to c4d88972 before;
 #: no computed bit moves; old 97cd71c4; `docs/F7_DECISIONS.md` "F7-FIX-A-PIN").
-COMPILER_SHA256_PIN = "aaf8915b601a756b31522a9dee68eac02e46f99fc8691f2a269ef7089cb2fc11"
+#: -> e20fb280 (F7-FIX-B: `units_v2/holdups.py` compares the index of a holdup's row and column; no
+#: computed bit moves; old aaf8915b; `docs/F7_DECISIONS.md` "F7-FIX-B-PIN").
+COMPILER_SHA256_PIN = "e20fb28064d60d2053a092335611e20c928b75e263a6221443ffe96e9c75230c"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
