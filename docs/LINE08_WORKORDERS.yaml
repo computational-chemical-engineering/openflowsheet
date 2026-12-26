@@ -790,11 +790,11 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-A.md'
     closes: ['A1: the steady manifest check; pins; manifest re-taken']
     lane: Sonnet
-    status: open
+    status: judged-pass
     order: 182
     branch: 'wp/X13'
     brief: null
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:199'
     merge: null
     note: 'after X13-CLOSE; gates the merge of X13'
   - id: 'F7-FIX-A'
@@ -881,11 +881,11 @@ workorders:
     source: 'docs/LINE08_RULES.md (merge)'
     closes: ['evidence manifest, support matrix, preflight of X13']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 180
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-CLOSE.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:198'
     merge: null
     note: ''
   - id: 'TX-WO1a'
