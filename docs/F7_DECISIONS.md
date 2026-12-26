@@ -867,3 +867,10 @@ Authority: `docs/reviews/LINE08-F7-review-B.md`. Each item is a commit "F7-FIX-C
   - **DECISION F7-FIX-C-5.** Closed is every amount of a unit without reactions; transfers are refused at compilation (A-5). When X26 builds them, `balances_of` must ask for them too.
 - **B6 (8), repaired.** `Recorder` settles its held solve in the same way.
 - **DECISION F7-FIX-C-6, the note of 4(a) is here, not at `_misindexed`.** `units_v2/holdups.py` is in `COMPILER_MODULES`: a comment there moves `compiler_sha256` and the PERF-2 pins. Text for the next change of that file: "when X26 lets a unit have two volumes, `alone` must count per volume and kind". Alternative: write it now and re-take the pins.
+
+**Question 5's faults, those not run by the review** (ten test files of `tests/f7`, one fault at a time). `near_threshold` never set: noticed by `test_events_a_little_apart`. The slide guard off: the run of a test did not end in 1500 s, so noticed as a hang only. Not noticed by 163 tests: no stability test after a prescribed set, `_check_direction` left out, a record-only event past the group recorded at once. Each has a test now in `test_stepper.py`, seen to fail with its fault.
+
+**Bit equality.** Every test of `tests/f7` at the base and here, hashed as in F7-FIX-B: 182 tests with runs or solves. Every record is equal but those of one: `test_a_phase_that_no_step_holds_ends_typed` (B4, one firing more). 13 runs, all with a feed that ramps from 0 or a heater that wakes, differ in the new notice `dae_index_near_singular` of their group only; with it left out they are equal.
+FINDING F7-FIX-C-9: so the notice is given at each start of a feed from 0, where the block is sound. It is the same question as DECISION F7-FIX-C-8.
+
+**Closing runs.** `tests/f7` 679 passed, 4 skipped, and the three new tests of `test_stepper.py`; the long slide test passed (`OPENFLOWSHEET_F7_LONG=1`); `tests/test_f7_*.py` 85 passed (`test_f7_optimize_resume_nlp.py`: its one test is deselected here); message, schema, doc-page, PERF-2 and identity tests passed; mypy and ruff clean; `codehealth diff` debt 1.00 -> 1.00; F0 PASS (M1 to M9). No pin moved.

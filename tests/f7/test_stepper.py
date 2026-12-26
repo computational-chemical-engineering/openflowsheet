@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -22,6 +23,7 @@ from openflowsheet.dynamic.events import Event
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
+from openflowsheet.dynamic.search import Found, Reopen, StepSearch
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.schema_check import validate_document
@@ -294,6 +296,61 @@ def test_a_cycle_of_two_events_is_not_a_slide_at_any_step(h: float) -> None:
     result = run(given, opened(problem, {"x": 0.5}), StepSettings(h))
     assert result.end is None
     assert [record.t for record in result.groups] == pytest.approx([k + 0.5 for k in range(40)])
+
+
+def test_an_event_that_another_one_prevents_is_not_recorded() -> None:
+    """x' = v. The event at x = 0.3 stops x, so the one at 0.7, found past it in the same trial,
+    does not happen."""
+    problem = SpecProblem(["x"], [("rx", lambda x, p: p["v"] + 0.0 * x["x"], "x")], {"v": 1.0})
+    given = loop_problem(
+        problem,
+        2.0,
+        events=[
+            Event("a", "g_a", "rising", 0, (EventAction("assign", "v", 0.0),)),
+            Event("b", "g_b", "rising", 0, ()),
+        ],
+        outputs=[
+            output("g_a", lambda x, p: x["x"] - 0.3),
+            output("g_b", lambda x, p: x["x"] - 0.7),
+        ],
+        states=[real("v", 1.0)],
+    )
+    result = run(given, opened(problem, {"x": 0.0}), StepSettings(1.0))
+    assert result.end is None and sequence(result) == [["a"]]
+
+
+def test_a_bounded_column_against_its_row_ends_the_run() -> None:
+    """w = 0.5 - x with w >= 0 and x' = 1: past x = 0.5 the bound holds w, not its row.
+    No outlet and no event is there to say what happens."""
+    problem = SpecProblem(
+        ["x", "w"],
+        [
+            ("rx", lambda x, p: p["v"] + 0.0 * x["x"], "x"),
+            ("rest", lambda x, p: x["w"] + x["x"] - 0.5, None),
+        ],
+        {"v": 1.0},
+        lower={"w": 0.0},
+    )
+    given = loop_problem(problem, 2.0)
+    result = run(given, opened(problem, {"x": 0.0, "w": 0.5}), StepSettings(0.4))
+    assert result.end is not None
+    assert (result.end.code, result.end.params["reason"]) == ("time_step_refused", "below_bound")
+    assert [row.t for row in result.rows] == [0.0, 0.4]
+
+
+@pytest.mark.parametrize("witness", [None, "another phase"])
+def test_a_prescribed_set_is_tested_at_the_end_of_its_first_step(witness: str | None) -> None:
+    """With a witness the step is not made and the point opens by its flash there."""
+    model = SimpleNamespace(stability=lambda point, given: SimpleNamespace(witness=witness))
+    problem = SimpleNamespace(model=model, point_inputs=lambda point, x: (float(x[0]),))
+    state = SimpleNamespace(problem=problem, unproven={"p"})
+    search = StepSearch(cast(Any, state), cast(Any, None), bdf(1), F7_DYNAMIC_V1.locator)
+    trial = cast(Any, SimpleNamespace(solved=SimpleNamespace(x=np.array([3.0]))))
+    found = search._proven(Found(trial, 1))
+    if witness is None:
+        assert found.trial is trial and found.reopen is None
+    else:
+        assert found.trial is None and found.reopen == Reopen("kernel", {"p": (3.0,)})
 
 
 def _tied(row: Any, k: float) -> RunResult:
