@@ -48,7 +48,8 @@ class Trials:
     inputs: Callable[[float], None]
     read: Callable[[Any, float], Mapping[Key, Watch]]
     order: int
-    #: Where the iteration starts after an event beyond which only the new set evaluates.
+    #: Where the iteration starts after an event beyond which only the new set evaluates: before
+    #: the extrapolated state, which is of the set before (a component enters without a restart).
     beyond: npt.NDArray[np.float64] | None = None
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
@@ -89,12 +90,12 @@ class Trials:
         psi = formula.past([row.x[columns] for row in rows])
         self.inputs(t)
         guesses = [newest.x]
-        if len(self.history) > 1:
+        if self.beyond is not None:
+            guesses.insert(0, self.beyond)
+        elif len(self.history) > 1:
             other = self.history[1]
             slope = (newest.x - other.x) / (newest.t - other.t)
             guesses.insert(0, newest.x + h * slope)
-        elif self.beyond is not None:
-            guesses.insert(0, self.beyond)
         solved = self._corrected(formula.a, psi, guesses)
         return Trial(h, t, formula, solved, self._watched(solved.x, t))
 
