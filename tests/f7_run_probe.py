@@ -72,7 +72,12 @@ def probe_registry(**payload: Any) -> Registry:
     kind = _descriptor(
         ("run_kind", "transient"),
         KIND,
-        payload={"solver_routes": ["probe.route"], "inputs": inputs, **payload},
+        payload={
+            "solver_routes": ["probe.route"],
+            "inputs": inputs,
+            "checkpoint_schema": None,
+            **payload,
+        },
     )
     route_ = _descriptor(
         ("solver_route", "dae-bdf"),

@@ -197,7 +197,7 @@ def test_a_kind_whose_route_is_not_built_is_refused(
 def test_resume_from_reaches_the_route_of_a_kind_with_checkpoints(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    first, _, _ = _run(app, ["output", *probe.RESULT])
+    first, _, _ = _run(app, ["output", "run_checkpoint", "checkpoint.json"])
     reference = first.outputs[0].as_document()
     again = {"resume_from": reference, "idempotency_key": "p-2"}
     with pytest.raises(ApplicationError) as refused:
@@ -215,11 +215,11 @@ def test_resume_from_reaches_the_route_of_a_kind_with_checkpoints(
 def test_j5_an_old_client_ignores_the_kinds_and_events_it_does_not_know(
     app: LocalApplication,
 ) -> None:
-    """The job of a run as WO8 and TX will write it, read by this build's consumer: the artifact
-    kinds of D12 this build does not know stay opaque, an unknown event is passed, and the end is
+    """The job of a run as a later build may write it, read by this build's consumer: an artifact
+    kind it does not know stays opaque, an unknown event is passed, and the end is
     read from `ends_job`."""
     job, events, _ = _run(app, ["output", *probe.RESULT], ["finish", "VERIFIED"])
-    chunk = {**job.outputs[0].as_document(), "kind": "trajectory_chunk", "name": "chunk-000000.bin"}
+    chunk = {**job.outputs[0].as_document(), "kind": "trajectory_index", "name": "index.bin"}
     document = {**job.as_document(), "outputs": [chunk], "event_count": len(events) + 1}
     stream = [event.as_document() for event in events]
     for item in stream:
@@ -229,11 +229,11 @@ def test_j5_an_old_client_ignores_the_kinds_and_events_it_does_not_know(
     unknown = {key: ended[key] for key in ("job_id", "recorded_at")}
     unknown |= {"sequence": len(events) - 1, "kind": "phase_event", "ends_job": False, "t": 0.5}
     stream += [unknown, ended]
-    with pytest.raises(ValueError, match="trajectory_chunk"):
+    with pytest.raises(ValueError, match="trajectory_index"):
         Job.from_document(document)  # a producer of this build may not write it
     read = Job.from_document(json.loads(json.dumps(document)), lenient=True)
     seen = [JobEvent.from_document(item, lenient=True) for item in stream]
-    assert [output.kind for output in read.outputs] == ["trajectory_chunk"]
+    assert [output.kind for output in read.outputs] == ["trajectory_index"]
     assert [item.kind for item in seen if not item.known] == ["phase_event"]
     assert [item.kind for item in seen if item.ends_job] == ["ended"]
     assert check_lifecycle(read, seen) == []

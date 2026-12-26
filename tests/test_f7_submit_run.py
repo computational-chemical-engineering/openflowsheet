@@ -26,7 +26,7 @@ from test_t07_conformance import differences, stable
 
 from openflowsheet.application.authz import grant
 from openflowsheet.application.errors import ApplicationError
-from openflowsheet.application.job_requests import JobRequest, OptimizeBody
+from openflowsheet.application.job_requests import JobRequest
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.application.policy_types import CapabilityReference, Limits, Right
@@ -86,9 +86,9 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
     null = job_request(_request("optimization", options={"request": study}, resume_from=None))
     assert null == made and "resume_from" not in made["body"]
     resumed = _request("optimization", options={"request": study}, resume_from=CHECKPOINT)
-    going_on = OptimizeBody.from_document(job_request(resumed)["body"])
+    going_on = JobRequest.from_document(job_request(resumed)).body
     assert going_on.as_document()["resume_from"] == CHECKPOINT
-    assert "resume_from" not in OptimizeBody.from_document(made["body"]).as_document()
+    assert "resume_from" not in JobRequest.from_document(made).body.as_document()
     body = {"revision_id": "r-1", "request": study}
     assert made == {"operation": "optimize", "idempotency_key": "k-1", "body": body}
 

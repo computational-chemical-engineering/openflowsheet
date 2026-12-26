@@ -89,6 +89,13 @@ ArtifactKind = Literal[
     "run_evidence",
     "decision_record",
     "exchange_record",
+    "run_result",
+    "dynamic_scenario",
+    "trajectory_manifest",
+    "trajectory_chunk",
+    "run_checkpoint",
+    "conservation_ledger",
+    "incumbent",
 ]
 
 JOB_OPERATIONS: Final[tuple[str, ...]] = get_args(JobOperation)
