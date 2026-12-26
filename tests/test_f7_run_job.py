@@ -163,6 +163,31 @@ def test_the_documents_are_judged_at_submission(
     assert app.list_jobs().items == ()
 
 
+def test_a_document_whose_file_has_changed_is_refused(app: LocalApplication) -> None:
+    """F7-REVIEW-C, C-9: at submission, and in the job when it changes after that."""
+    made, _, _ = _run(app, ["output", *probe.RESULT])
+    row = app.store.artifact(made.outputs[0].artifact_id)
+    assert row is not None
+    path = app.files_root / row.relpath
+    documents = {"revision": {"artifact_id": row.artifact_id}}
+
+    def changed(host: Any) -> None:
+        path.write_bytes(path.read_bytes() + b" ")
+        host.document("revision")
+
+    probe.CALLS["change"] = changed
+    try:
+        late, _, _ = _run(app, ["call", "change"], documents=documents, idempotency_key="p-2")
+    finally:
+        del probe.CALLS["change"]
+    assert late.status == "failed"
+    with pytest.raises(ApplicationError) as refused:
+        dispatch(app, "submit_run", _request(documents=documents, idempotency_key="p-3"))
+    error = refused.value.error
+    assert (error.code, error.detail["pointer"]) == ("invalid_request", "/documents/revision")
+    assert "changed" in error.message
+
+
 @pytest.mark.parametrize(
     ("run_kind", "code", "pointer"),
     [

@@ -282,6 +282,8 @@ class ValidationService:
             )
         try:
             found = stored_document(self._core.store, self._core.files_root, reference)
+        except CheckpointReferenceError as error:
+            raise api_error(error.code, str(error), pointer=pointer) from None
         except (OSError, ValueError):
             raise api_error(
                 "invalid_request", "the artifact is not a JSON document", pointer=pointer

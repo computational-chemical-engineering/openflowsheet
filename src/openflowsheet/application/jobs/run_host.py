@@ -52,7 +52,10 @@ class JobRunHost:
         reference = self._body.documents.get(role)
         if reference is None:
             return None
-        found = stored_document(self._store, self._root, reference)
+        try:
+            found = stored_document(self._store, self._root, reference)
+        except CheckpointReferenceError as error:
+            raise ValueError(f"the document {role!r} of {self.job_id}: {error}") from error
         if found is None:
             raise ValueError(f"the document {role!r} of {self.job_id} is no longer stored")
         return found
@@ -118,8 +121,8 @@ class JobRunHost:
 
 
 class CheckpointReferenceError(Exception):
-    """`resume_from` names no checkpoint this project can resume from. `code` is an API error
-    code."""
+    """`resume_from` names no checkpoint this project can resume from, or the file of a stored
+    artifact is not the registered one. `code` is an API error code."""
 
     def __init__(self, code: ApiErrorCode, message: str) -> None:
         super().__init__(message)
@@ -174,7 +177,7 @@ def stored_document(
     store: ProjectStore, root: Path, reference: Mapping[str, str]
 ) -> dict[str, Any] | None:
     """The document a `{revision_id}` or `{artifact_id}` names in the project; `None` when the
-    project has none."""
+    project has none. Raises as `checked_bytes`."""
     if "revision_id" in reference:
         with store.reading() as connection:
             revision = store.get_revision(connection, reference["revision_id"])
@@ -182,5 +185,5 @@ def stored_document(
     row = store.artifact(reference["artifact_id"])
     if row is None:
         return None
-    document: dict[str, Any] = json.loads((root / row.relpath).read_bytes())
+    document: dict[str, Any] = json.loads(checked_bytes(root, row))
     return document
