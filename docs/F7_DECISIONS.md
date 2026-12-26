@@ -773,3 +773,31 @@ The drum's first checkpoint is one step after liquid appears (11.352 s at order 
 
 **Closing run** at af5072134: `tests/f7`, `tests/test_f7_*`, `tests/test_msg_*` 886 passed, 3 failed; the schema, registry, jobs, CLI, HTTP, MCP and surface suites 5,481 passed, 4 failed. One is the known red `test_every_description_is_reviewed_by_both_lanes`. Of the other six, three tests held what this work changes (a kind without checkpoints, a kind now known, the new test's own call) and three found `ARTIFACT_KINDS` without the seven kinds of D12. Repaired after it; those files again, with the job and trajectory tests: 344 passed. Ipopt tests: 12 passed. The two wide runs were not repeated.
 **codehealth** against e8ef3e1a9: debt 49.80 -> 49.20, pass.
+
+## F7-FIX-B (three rulings on the loop), 2026-12-26, base 8f8f7bf05
+
+Rulings: TX design, end of section 7 (`git show wp/D08-TX3:docs/design/TX-design.md`). Register: R-1339 to R-1341.
+
+- **F7-FIX-A-5, repaired** (R-1339). `SINGULAR = 1e-15` in `dynamic/index.py`.
+  MEASURED F7-FIX-B-1: 40 random blocks of 4 to 37 rows with the last row a rounded combination of three others: 3 without an estimate, 37 at most 3.0e-17, all refused with the four rows named. The vessel at 1.0e-10 keeps its notice.
+  Over the 140 estimates of a run of `tests/f7` at the base the smallest of a sound start is 8.8e-8 (a feed that starts at 1e-4 mol/s; the ruling had 6.1e-7 from ten files), so 1e-15 stays 1e5 below the registered vessel.
+- **F7-FIX-A-8, repaired** (R-1340). `dynamic/zero_passing.py`; `TimedProblem.without_flow` are the units whose form is open.
+  Where: in `Corrector`, on the converged iterate before its rates (so before the watch functions, the ledger, `on_row` and the checkpoint, which `_Loop.advance` writes after the step is accepted); in `Regroup._held_solve` and in `open_run` with held columns, on the result.
+
+MEASURED F7-FIX-B-2, feed, heaters, drum, h = 1 s, 20 s, the feed ramped to 0 at 5 s (solves for the steps):
+
+| Flowsheet, order | 100 mol/s, base | now | 0.01 mol/s, base | now |
+| --- | --- | --- | --- | --- |
+| one heater, 1 | 81 for 21, 3 changes of its form | 20 for 20, 1 | 143 for 23, 5 | 20 for 20, 1 |
+| one heater, 2 | 145 for 24, 5 | 20 for 20, 1 | 113 for 22, 4 | 20 for 20, 1 |
+| two, listed with or against the flow, 1 | 81 for 21, 3 | 20 for 20, 1 | 143 for 23, 5 | 20 for 20, 1 |
+
+A feed that comes back at 10 s, as a ramp or a step, wakes both heaters at 10 s, at both orders. (The ruling's 111 solves at 0.01 mol/s are of another set-up of the drum.)
+
+- **DECISION F7-FIX-B-3.** The passes repeat in plan order until one sets nothing, as ADR 0065 D8's do. The plan order is the document's: with the heaters listed against the flow one pass leaves the second at 1e-28. Alternative: one pass. Reversible in `zeros_passed`.
+- **DECISION F7-FIX-B-4.** A unit with a holdup is left out: its outlets follow what it holds, and an outlet law that wakes would be overwritten. No unit has both a holdup and a zero-flow form today. A unit without inlets (the feed) has nothing to pass on. Alternative: every unit, as the text reads. Reversible in `passages`.
+- **FINDING F7-FIX-B-5, open.** The held solve at a breakpoint can leave the *feed's* outlet at rounding instead of its specified 0, 2.1e-25 and 2.1e-22 mol/s, and the run then ends `time_step_refused(singular)` at that instant. Base and head give the same numbers. Seen with three heaters in 2 of 16 runs (a ramp of 37 mol/s, a step from 1e-6 mol/s), in none of the runs with one or two. The rule does not reach it: the feed has no inlet, and its flow is not exactly 0. Proposal for the design lane: a column that a specification fixes at exactly 0 gets that value at the end of a held solve, before its forms are read, as `zero_crossing.py` does before the solve.
+- **FINDING F7-FIX-B-6.** In a recycle no inlet amount becomes exactly 0 by itself, so rounding that circulates is not removed. By the rule's text; no such flowsheet was run. A steady start is not a held solve and passes nothing on.
+- **F7-FIX-A-4, repaired** (R-1341). Reason `column_index`; every exchange of two of the six attributes of `ProbeCarried` is refused (15). Two exchanged amounts are now `column_index` at the pairs; `volume_amounts` stays for the volume's own list.
+- **DECISION F7-FIX-B-7, for the design lane.** The ruling's "without brackets no index" refuses a valid unit: the level loop's drum names the row of its one component `n_hold`, and its column is `~N[H2O]`. Taken: such a row may have an indexed column when it is the only pair of its holdup kind in the unit; with a second one there is something to exchange and it is refused. Alternative: rename the drum's rows, which moves its `model_version`. Isolated in `_misindexed`.
+- **FINDING F7-FIX-B-8.** Not compared, beside the volume: one attribute index in two substreams of a unit. No unit has it.

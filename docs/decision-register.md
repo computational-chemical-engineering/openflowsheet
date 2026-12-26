@@ -22294,3 +22294,27 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** A checkpoint as a member of the record.
 
 **What would reopen it.** A second optional member with the same need.
+
+## R-1339: an algebraic block with a condition estimate below 1e-15 is refused at the opening (2026-12-26)
+
+(2026-12-26; F7-FIX-B, ruling D08-TX-R3; `docs/F7_DECISIONS.md` "F7-FIX-B".) `dae_index_unsupported`, as for a block without an estimate (R-1318). The limit is `dynamic/index.py` `SINGULAR`, with its reason: singular blocks after rounding give at most 3.1e-17, sound starts at least 1.0e-10. Between it and 1e-8 the notice stays. Closes F7-FIX-A-5.
+
+**Rejected.** The unit roundoff, 2.2e-16: 7 times from the singular blocks, whose estimate grows with the number of rows.
+
+**What would reopen it.** A sound start below 1e-13, or blocks of many more than 37 rows.
+
+## R-1340: an exact zero passes on through units without flow (2026-12-26)
+
+(2026-12-26; F7-FIX-B, ruling D08-TX-R3; `docs/F7_DECISIONS.md` "F7-FIX-B".) At the end of a converged step, of a held solve and of a specified start, each unit whose zero-flow form is present and whose inlet amounts are all exactly 0 has +0.0 in its outlet amounts (`dynamic/zero_passing.py`). The passes repeat in plan order until one sets nothing. In a step this is before the rates, so the ledger, the watch functions and a checkpoint read the state with the zeros. Units with a holdup are left out. Closes F7-FIX-A-8.
+
+**Rejected.** A threshold on the form's trigger: a real flow can be 1e-14 mol/s. One pass: the document's order need not be the flow's.
+
+**What would reopen it.** FINDING F7-FIX-B-5: the held solve can leave the feed's own zero at 1e-22.
+
+## R-1341: a holdup's column has the index of its row (2026-12-26)
+
+(2026-12-26; F7-FIX-B, ruling D08-TX-R3; `docs/F7_DECISIONS.md` "F7-FIX-B".) Else `differential_map_invalid(column_index, <instance>, <row>)`. A row without brackets has a column without an index, or is the only one of its holdup kind in the unit. Closes F7-FIX-A-4.
+
+**Rejected.** The ruling's text as written, "without brackets no index": it refuses the drum of the level loop, whose one component's row is `n_hold`.
+
+**What would reopen it.** A unit with two volumes, or with one attribute index in two substreams: the check does not compare these.
