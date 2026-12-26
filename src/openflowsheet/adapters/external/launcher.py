@@ -22,20 +22,25 @@ child's lifeline and self-deadline, seen only if this launcher survived them) �
 `crashed`. A spawn the operating system refuses → `spawn_failed`; an absent environment root or a
 Windows host → `environment_unavailable`, without a spawn.
 
+**On Windows (ADR 0033 Amendment 1)** the child runs unchanged under the bootstrap
+`windows_child.py`, in a kill-on-close Job Object of the attempt (`_platform.child_job`) nested in
+the worker's. A timeout or an interrupt ends that job at once, with exit code 137:
+there is no SIGTERM, so no grace step, and no signal in the record.
+
 **Isolation profile `external-subprocess-v1`.** It provides a separate interpreter and address
 space, an environment allowlist, a private working directory, one thread, a wall-clock limit with
 TERM→KILL escalation, termination on cooperative cancel, on a forced kill of the worker and on the
 worker's death, output read from one validated file. It provides **no** filesystem confinement,
 network isolation, memory or CPU quota, or syscall filtering: **it is not a sandbox**, and trust
 rests on the provenance of the pinned code. Linux is registered; macOS is best effort (the same
-mechanisms); Windows is refused before spawn.
+mechanisms); Windows is refused before spawn until gates K1 to K5 of
+`docs/design/X07b-c1-windows.md` pass there (`allow_unregistered` is their way in).
 """
 
 from __future__ import annotations
 
 import json
 import math
-import signal
 import subprocess
 import time
 from collections.abc import Callable, Mapping
@@ -43,7 +48,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from openflowsheet._platform import is_windows
+from openflowsheet._platform import cpu_features, is_windows
+from openflowsheet.adapters.external.child_process import (
+    WINDOWS_BOOTSTRAP,
+    ChildProcess,
+    windows_variables,
+)
 from openflowsheet.adapters.external.protocol import (
     EXIT_ENVIRONMENT_MISMATCH,
     EXIT_LIFELINE_LOST,
@@ -85,6 +95,9 @@ LaunchStatus = Literal[
 ]
 #: §2.3: the message of a refusal on a platform the profile does not register.
 UNSUPPORTED_PLATFORM: Final = "external_execution_unsupported_platform"
+#: Windows: the least exit code that is an NTSTATUS error (a native crash), which is documented,
+#: and so also written, in hexadecimal.
+_NTSTATUS_ERROR: Final = 0xC0000000
 #: The child's own message on stderr is carried at most this long into the attempt record.
 _MESSAGE_LIMIT: Final = 1024
 
@@ -147,7 +160,9 @@ def scrubbed_environment(
     attempt_dir: Path, environment_root: Path, extra: Mapping[str, str] | None = None
 ) -> dict[str, str]:
     """§2.3 step 2: the child's whole environment, an allowlist. A user's `NUMBA_*`, `OMP_*` or
-    `PYTHON*` never reaches the child; `extra` is the launcher's test-only addition."""
+    `PYTHON*` never reaches the child; `extra` is the launcher's test-only addition. Where the
+    child cannot read `/proc/cpuinfo`, `OFS_CPU_FEATURES` puts the processor into its fingerprint
+    (ADR 0033 Amendment 1, D4); Windows also has `windows_variables`."""
     environment = {
         "PATH": "/usr/bin:/bin",
         "LANG": "C.UTF-8",
@@ -161,9 +176,26 @@ def scrubbed_environment(
         "NUMBA_CACHE_DIR": str(environment_root / "numba-cache"),
         "OFS_PROTOCOL": str(PROTOCOL_VERSION),
     }
+    features = cpu_features()
+    if features is not None:
+        environment["OFS_CPU_FEATURES"] = features
+    if is_windows():
+        environment.update(windows_variables(attempt_dir))
     if extra:
         environment.update(extra)
     return environment
+
+
+def child_command(program: ChildProgram, handshake: bool) -> list[str]:
+    """The child's command line. On Windows its script runs under the bootstrap; `-B`, because a
+    directory there is not read-only and bytecode would move the export's tree hash."""
+    command = [str(program.python), "-I"]
+    if is_windows():
+        command += ["-B", "-X", "utf8", str(WINDOWS_BOOTSTRAP)]
+    command.append(str(program.script))
+    if handshake:
+        command.append(HANDSHAKE_ARGUMENT)
+    return command
 
 
 def request_line(request: Mapping[str, Any]) -> tuple[bytes, str]:
@@ -195,6 +227,7 @@ def launch(
     check: Callable[[], None] | None = None,
     use_installed_check: bool = True,
     test_environment: Mapping[str, str] | None = None,
+    allow_unregistered: bool = False,
     clock: Callable[[], float] = time.monotonic,
 ) -> LaunchResult:
     """Run one attempt of `program` on `request` in `attempt_dir` (created; must be private to
@@ -203,12 +236,14 @@ def launch(
     `check` is the cooperative check called between polls; by default the one installed in
     `INTERRUPT_CHECK` (none outside a job). `use_installed_check=False` with no `check` disables
     it (a worker test hook that ignores cancellation, gate G3 (d)). `on_spawn` sees the child's
-    pid once it runs. `test_environment` is added to the scrubbed environment; no API reaches it.
+    pid once it runs. `test_environment` is added to the scrubbed environment, and
+    `allow_unregistered` runs the child on Windows, which the profile does not register yet (the
+    gate tests and the worker's test hook set it); no API reaches either.
     However the spawned child's block is left, `_reap_and_record` terminates a child still running
     and records its end in `progress`, also when an interrupt propagates. A child that ended within
     its deadline other than with `EXIT_OK` ends as `_exit_failure` reads its exit.
     """
-    if is_windows():  # ADR 0033 D2: Windows is refused before spawn
+    if is_windows() and not allow_unregistered:  # ADR 0033 D2: refused before spawn
         return _unavailable(f"{UNSUPPORTED_PLATFORM}: external-subprocess-v1 refuses Windows")
     if not program.environment_root.is_dir():
         return _unavailable(
@@ -223,41 +258,27 @@ def launch(
     # `HOME`/`TMPDIR` must name the same directory, or a relative path would point below itself
     # and stay literal in the fingerprint's `env_allowlist` (E31/E32: every experiment key moved).
     attempt_dir = attempt_dir.resolve()
-    command = [str(program.python), "-I", str(program.script)]
-    if handshake:
-        command.append(HANDSHAKE_ARGUMENT)
+    command = child_command(program, handshake)
     environment = scrubbed_environment(attempt_dir, program.environment_root, test_environment)
     stdout_path = attempt_dir / STDOUT_FILE
     stderr_path = attempt_dir / STDERR_FILE
     with open(stdout_path, "wb") as stdout, open(stderr_path, "wb") as stderr:
         started = clock()
         try:
-            # No `start_new_session`: the child stays in the worker's process group (L2).
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.PIPE,
-                stdout=stdout,
-                stderr=stderr,
-                cwd=attempt_dir,
-                env=environment,
-                close_fds=True,
+            child = ChildProcess.start(
+                command, environment, (stdout, stderr), attempt_dir, limits.kill_grace_s
             )
         except OSError as error:  # FileNotFoundError, PermissionError, ENOEXEC, ...
             return LaunchResult("spawn_failed", None, None, f"spawn_failed: {error}")
+        process = child.process
         progress.pid = process.pid
-        assert process.stdin is not None
         try:
             if on_spawn is not None:
                 on_spawn(process.pid)
-            try:
-                process.stdin.write(line)
-                process.stdin.flush()
-            except BrokenPipeError:
-                pass  # the child is already gone; its exit status says why
-            deadline = started + limits.timeout_s
-            timed_out = _await_exit(process, deadline, limits.kill_grace_s, check, clock, progress)
+            child.send(line)
+            timed_out = _await_exit(child, started + limits.timeout_s, check, clock, progress)
         finally:
-            _reap_and_record(process, limits.kill_grace_s, started, clock, progress)
+            _reap_and_record(child, started, clock, progress)
     logs = {
         "stdout_sha256": file_sha256(stdout_path),
         "stderr_sha256": file_sha256(stderr_path),
@@ -295,20 +316,19 @@ def launch(
 
 
 def _await_exit(
-    process: subprocess.Popen[bytes],
+    child: ChildProcess,
     deadline: float,
-    grace_s: float,
     check: Callable[[], None] | None,
     clock: Callable[[], float],
     progress: LaunchProgress,
 ) -> bool:
     """Wait for the child, `POLL_S` at a time, calling `check` between polls; return whether it
     timed out. At `deadline` on `clock` it marks `progress.terminated` as `timeout` and terminates
-    the child (`_terminate` with `grace_s`). An exception from `check` propagates; `launch`'s
-    `finally` then terminates and reaps the child."""
+    the child. An exception from `check` propagates; `launch`'s `finally` then terminates and
+    reaps the child."""
     while True:
         try:
-            process.wait(timeout=POLL_S)
+            child.process.wait(timeout=POLL_S)
             return False
         except subprocess.TimeoutExpired:
             pass
@@ -316,13 +336,12 @@ def _await_exit(
             check()  # an interrupt propagates; `launch`'s `finally` terminates and reaps the child
         if clock() >= deadline:
             progress.terminated = "timeout"
-            _terminate(process, grace_s)
+            child.terminate()
             return True
 
 
 def _reap_and_record(
-    process: subprocess.Popen[bytes],
-    grace_s: float,
+    child: ChildProcess,
     started: float,
     clock: Callable[[], float],
     progress: LaunchProgress,
@@ -330,33 +349,19 @@ def _reap_and_record(
     """End the attempt however `launch` leaves the block after the spawn, and record its end in
     `progress`. A child still running (an exception left the block: an interrupt from `check`,
     an error from `on_spawn`) is marked `progress.terminated` `interrupt`, unless a reason is
-    already set, and terminated (`_terminate` with `grace_s`); then the lifeline (stdin) is
-    closed, and `progress.wall_s` (since `started` on `clock`), `progress.exit_code` and
-    `progress.signal` are written, in that order."""
-    assert process.stdin is not None
-    if process.returncode is None:
-        progress.terminated = progress.terminated or "interrupt"
-        _terminate(process, grace_s)
-    # The lifeline is closed only once the child is reaped, so the exit status recorded
-    # is the child's own answer or the launcher's signal, never the lifeline's.
+    already set, and terminated; then its job and its lifeline (stdin) are closed, and
+    `progress.wall_s` (since `started` on `clock`), `progress.exit_code` and `progress.signal` are
+    written, in that order."""
     try:
-        process.stdin.close()
-    except BrokenPipeError:
-        pass
+        if child.process.returncode is None:
+            progress.terminated = progress.terminated or "interrupt"
+            child.terminate()
+    finally:
+        # The lifeline is closed only once the child is reaped, so the exit status recorded
+        # is the child's own answer or the launcher's signal, never the lifeline's.
+        child.close()
     progress.wall_s = clock() - started
-    progress.exit_code, progress.signal = _exit(process.returncode)
-
-
-def _terminate(process: subprocess.Popen[bytes], grace_s: float) -> None:
-    """SIGTERM, up to `grace_s` for the child to go, then SIGKILL; always reaps."""
-    if process.poll() is not None:
-        return
-    process.send_signal(signal.SIGTERM)
-    try:
-        process.wait(timeout=grace_s)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait()
+    progress.exit_code, progress.signal = _exit(child.process.returncode)
 
 
 def _exit(returncode: int | None) -> tuple[int | None, int | None]:
@@ -406,6 +411,8 @@ def _exit_failure(
         return "environment_mismatch", f"environment_mismatch: {_last_line(stderr_path)}"
     if signal_number is not None:
         return "crashed", f"crashed: killed by signal {signal_number}"
+    if exit_code is not None and exit_code >= _NTSTATUS_ERROR:
+        return "crashed", f"crashed: exit code {exit_code} (0x{exit_code:08X})"
     return "crashed", f"crashed: exit code {exit_code}"
 
 

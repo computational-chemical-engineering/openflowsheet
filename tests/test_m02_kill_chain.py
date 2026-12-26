@@ -1,8 +1,8 @@
 """M02 WO-3, gate G3 (design note §2.3, ADR 0033 D2): the launcher and the three-layer kill chain,
-on Linux, with the synthetic child (`tests/support/synthetic_child.py`).
+on every platform, with the synthetic child (`tests/support/synthetic_child.py`).
 
-Every time bound is measured here on the monotonic clock, which is system-wide on Linux, so a
-child's own exit marker (`exit-<code>.json`) and this process's clock compare directly:
+Every time bound is measured here on the monotonic clock, which is system-wide, so a child's own
+exit marker (`exit-<code>.json`) and this process's clock compare directly:
 
 - (a) a cooperative cancel (the real `interruptible` check, through `INTERRUPT_CHECK`) while the
   child sleeps 60 s: the child is reaped ≤ 3.0 s after the cancel is set, also when it ignores
@@ -17,6 +17,12 @@ child's own exit marker (`exit-<code>.json`) and this process's clock compare di
 - (g) `abort` → `crashed` with the signal recorded (the retry is the runner's, WO-4);
 - (h) after the module, no synthetic child of this checkout is alive.
 
+On Windows (ADR 0033 Amendment 1) a child is ended by its job, at once and with exit code 137,
+where (a) to (c) name a signal, and (e)'s child ends with the worker's job. Gates K1 to K5 of
+`docs/design/X07b-c1-windows.md` section 5 are: K1 `test_k1_*`; K2 (b) and `test_k2_*`; K3 (d) and
+(e); K4 `test_k4_*`; K5 (h), and this module green three times in a row. With `RECORD_VARIABLE` in
+the environment the measured numbers are written to that file.
+
 Besides: the exit mapping of every other path (`bad_json`, `wrong_hash`, an exit code, an
 environment mismatch, a spawn the OS refuses, an absent environment, Windows), the scrubbed
 environment, the request line's refusal of a non-finite number, and the protocol's literals in the
@@ -26,9 +32,11 @@ child equal to `adapters/external/protocol.py`.
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import os
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -38,16 +46,17 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT
+from m02_child_support import KILL, SYNTHETIC, child_venv, ended, synthetic_children
 from t07_corpus import CORPUS
 from t07_jobs_support import commit
-from t07_process_support import gone, set_executor, solve_request, wait_ended, wait_until
+from t07_process_support import set_executor, solve_request, wait_ended, wait_until
 
-from openflowsheet.adapters.external import launcher, protocol
+from openflowsheet._platform import cpu_features
+from openflowsheet.adapters.external import child_process, launcher, protocol
 from openflowsheet.adapters.external.launcher import (
     ChildProgram,
     LaunchProgress,
     Limits,
-    launch,
 )
 from openflowsheet.application.jobs.executor import ProcessExecutor
 from openflowsheet.application.jobs.interrupt import JobInterrupted, interruptible
@@ -60,9 +69,9 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.canonical import file_sha256
 from openflowsheet.models.c1 import NU
 
-pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="G3 is registered on Linux")
-
-SYNTHETIC = REPO_ROOT / "tests" / "support" / "synthetic_child.py"
+WINDOWS = sys.platform == "win32"
+#: The launcher under test; Windows is refused until its gates pass, which is what this module is.
+launch = functools.partial(launcher.launch, allow_unregistered=True)
 RUNNER = file_sha256(SYNTHETIC)
 TUBE = {
     "flow": 0.007146961299302104,
@@ -77,7 +86,16 @@ TUBE = {
 #: Measured bounds (§10.1 G3), seconds.
 BOUND_A, BOUND_B, BOUND_C, BOUND_D, BOUND_E, BOUND_F = 3.0, 3.5, 2.5, 1.0, 2.0, 3.0
 GRACE_S = 0.5
+#: K1, K3 and K4 (design note section 5), seconds; K2's bound is `BOUND_B`.
+BOUND_K1, BOUND_K4 = 30.0, 2.0
+K1_ATTEMPTS = 20
 MEASURED: dict[str, float] = {}
+RECORD_VARIABLE = "OFS_KILL_CHAIN_RECORD"
+#: What a system or its interpreter adds to a child's environment by itself.
+ADDED_BY_THE_SYSTEM = {
+    "win32": {"__PYVENV_LAUNCHER__"},
+    "darwin": {"LC_CTYPE", "__CF_USER_TEXT_ENCODING"},
+}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -86,19 +104,14 @@ def no_child_survives() -> Iterator[None]:
     yield
     deadline = time.monotonic() + 5.0
     while True:
-        alive = []
-        for entry in Path("/proc").iterdir():
-            if not entry.name.isdigit():
-                continue
-            try:
-                command = (entry / "cmdline").read_bytes().split(b"\0")
-            except OSError:
-                continue
-            if str(SYNTHETIC).encode() in command and not gone(int(entry.name)):
-                alive.append(int(entry.name))
+        alive = synthetic_children()
         if not alive or time.monotonic() > deadline:
             break
         time.sleep(0.1)
+    record = os.environ.get(RECORD_VARIABLE)
+    if record:
+        document = {"platform": sys.platform, "measured_s": MEASURED, "alive": alive}
+        Path(record).write_text(json.dumps(document, sort_keys=True, indent=1), encoding="utf-8")
     assert alive == [], f"synthetic children survived the module: {alive}"
     print(f"\nG3 measured (s): {json.dumps(MEASURED, sort_keys=True)}")
 
@@ -116,6 +129,24 @@ def _request(*hooks: str, deadline_s: float = 60.0, **configuration: Any) -> dic
         "configuration": {"hooks": list(hooks), **configuration},
         "tube_inlet": TUBE,
     }
+
+
+@pytest.fixture(scope="module")
+def venv_python(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return child_venv(tmp_path_factory.mktemp("child") / "venv")
+
+
+def _assert_ended_by(end: Any, posix_signal: int) -> None:
+    """The launcher ended the child: with `posix_signal`, or on Windows with its job."""
+    expected = (child_process.KILLED_EXIT_CODE, None) if WINDOWS else (None, posix_signal)
+    assert (end.exit_code, end.signal) == expected
+
+
+def _pid_in(directory: Path) -> int:
+    """The interpreter's own pid, as the `pid` hook wrote it."""
+    path = directory / "child.pid"
+    wait_until(path.is_file, "the child's own pid", 30.0)
+    return int(path.read_text())
 
 
 def _exit_marker(directory: Path, code: int, patience_s: float = 10.0) -> dict[str, Any]:
@@ -176,7 +207,7 @@ def test_an_attempt_completes_with_the_standin_closed_form(tmp_path: Path) -> No
     assert result.logs["stdout_sha256"] == file_sha256(attempt / protocol.STDOUT_FILE)
     assert result.logs["relpaths"] == {"stdout": "child.stdout", "stderr": "child.stderr"}
     assert set(result.timing) == {"startup_s", "solve_s"}
-    assert result.pid is not None and gone(result.pid)
+    assert result.pid is not None and ended(result.pid)
     assert not (attempt / protocol.RESULT_TEMPORARY).exists()
 
 
@@ -191,7 +222,7 @@ def test_the_handshake_reports_the_scrubbed_environment(
     assert result.status == "completed" and result.document is not None
     fingerprint = result.document["fingerprint"]
     allowlist = fingerprint["env_allowlist"]
-    assert allowlist == {
+    expected = {
         "HOME": "${ATTEMPT_DIR}",
         "LANG": "C.UTF-8",
         "MKL_NUM_THREADS": "1",
@@ -204,6 +235,20 @@ def test_the_handshake_reports_the_scrubbed_environment(
         "PYTHONHASHSEED": "0",
         "TMPDIR": "${ATTEMPT_DIR}",
     }
+    if sys.platform != "linux":
+        features = cpu_features()
+        assert features
+        expected["OFS_CPU_FEATURES"] = features
+    if WINDOWS:
+        root = os.environ["SystemRoot"]
+        copied = ("SystemDrive", "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER")
+        expected |= {name.upper(): os.environ[name] for name in copied}
+        expected |= dict.fromkeys(("TEMP", "TMP", "USERPROFILE"), "${ATTEMPT_DIR}")
+        expected |= {"SYSTEMROOT": root, "PATH": rf"{root}\System32;{root}"}
+        expected["OFS_BOOTSTRAP_SHA256"] = file_sha256(child_process.WINDOWS_BOOTSTRAP)
+    added = {name: value for name, value in allowlist.items() if name not in expected}
+    assert set(added) <= ADDED_BY_THE_SYSTEM.get(sys.platform, set()), added
+    assert {name: allowlist.get(name) for name in expected} == expected
     assert set(fingerprint["thread_env"].values()) == {"1"}
     assert fingerprint["runner_sha256"] == RUNNER
 
@@ -259,7 +304,7 @@ def test_refusals_before_any_spawn(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     with pytest.raises(ValueError, match="canonical"):
         launch(program, {**_request(), "deadline_s": float("nan")}, tmp_path / "nan", limits)
     monkeypatch.setattr(sys, "platform", "win32")
-    result = launch(program, _request(), tmp_path / "windows", limits)
+    result = launcher.launch(program, _request(), tmp_path / "windows", limits)
     assert result.status == "environment_unavailable"
     assert result.message.startswith(launcher.UNSUPPORTED_PLATFORM)
 
@@ -293,17 +338,17 @@ def test_g3a_a_cooperative_cancel_reaps_the_child_and_propagates(
         )
     elapsed = time.monotonic() - set_at[0]
     assert raised.value.reason == "cancel_requested"
-    assert progress.pid is not None and gone(progress.pid)
+    assert progress.pid is not None and ended(progress.pid)
     assert progress.terminated == "interrupt"
-    expected = signal.SIGKILL if "ignore_sigterm" in hooks else signal.SIGTERM
-    assert progress.signal == expected and progress.exit_code is None
+    _assert_ended_by(progress, KILL if "ignore_sigterm" in hooks else signal.SIGTERM)
     assert elapsed <= BOUND_A, elapsed
     MEASURED[f"a_{'kill' if 'ignore_sigterm' in hooks else 'term'}"] = round(elapsed, 3)
 
 
 def test_g3b_a_timeout_ends_the_attempt_timed_out(tmp_path: Path) -> None:
     result = launch(_program(tmp_path), _request("sleep(60)"), tmp_path / "b", Limits(1.0))
-    assert result.status == "timed_out" and result.signal == signal.SIGTERM
+    assert result.status == "timed_out"
+    _assert_ended_by(result, signal.SIGTERM)
     assert result.wall_s is not None and 1.0 <= result.wall_s <= BOUND_B, result.wall_s
     MEASURED["b_timed_out_after_spawn"] = round(result.wall_s, 3)
 
@@ -312,11 +357,14 @@ def test_g3c_a_child_ignoring_sigterm_is_killed_after_the_grace(tmp_path: Path) 
     result = launch(
         _program(tmp_path), _request("ignore_sigterm", "sleep(60)"), tmp_path / "c", Limits(1.0)
     )
-    assert result.status == "timed_out" and result.signal == signal.SIGKILL
+    assert result.status == "timed_out"
+    _assert_ended_by(result, KILL)
     assert result.wall_s is not None
     # The TERM is sent at the first poll past the 1 s deadline, so wall - 1 s bounds TERM → reap.
     after_term = result.wall_s - 1.0
-    assert protocol.KILL_GRACE_S <= after_term <= BOUND_C, after_term
+    # Windows has no TERM: the job ends the child without a grace.
+    grace = 0.0 if WINDOWS else protocol.KILL_GRACE_S
+    assert grace <= after_term <= BOUND_C, after_term
     MEASURED["c_after_term_upper"] = round(after_term, 3)
 
 
@@ -338,7 +386,11 @@ def test_g3f_the_self_deadline_exits_71(tmp_path: Path) -> None:
 
 def test_g3g_an_abort_is_a_crash_with_its_signal(tmp_path: Path) -> None:
     result = launch(_program(tmp_path), _request("abort"), tmp_path / "g", Limits(30.0))
-    assert (result.status, result.signal, result.exit_code) == ("crashed", signal.SIGABRT, None)
+    assert result.status == "crashed"
+    if WINDOWS:  # the C runtime's abort: 3, or the fast-fail status
+        assert result.signal is None and result.exit_code in (3, 0xC0000409), result
+        return
+    assert (result.signal, result.exit_code) == (signal.SIGABRT, None)
     assert result.message == f"crashed: killed by signal {int(signal.SIGABRT)}"
 
 
@@ -369,14 +421,15 @@ def _running_with_child(app: LocalApplication, key: str) -> tuple[str, int, int,
     worker_pid = app.executor.pid(job.job_id)  # type: ignore[union-attr]
     assert worker_pid is not None
     child_pid = int(pid_file.read_text())
-    assert os.getpgid(worker_pid) == worker_pid  # L2: the worker leads its own group
-    assert os.getpgid(child_pid) == worker_pid  # the child stays in it
+    if sys.platform != "win32":
+        assert os.getpgid(worker_pid) == worker_pid  # L2: the worker leads its own group
+        assert os.getpgid(child_pid) == worker_pid  # the child stays in it
     return job.job_id, worker_pid, child_pid, job_directory / CHILD_ATTEMPT_DIR
 
 
 def _wait_gone(pid: int, patience_s: float = 10.0) -> float:
     deadline = time.monotonic() + patience_s
-    while not gone(pid):
+    while not ended(pid):
         assert time.monotonic() < deadline, f"process {pid} is still alive"
         time.sleep(0.005)
     return time.monotonic()
@@ -404,13 +457,204 @@ def test_g3e_a_worker_killed_alone_leaves_its_child_to_its_lifeline(
     child_app: LocalApplication,
 ) -> None:
     job_id, worker_pid, child_pid, attempt = _running_with_child(child_app, "orphaned")
-    os.kill(worker_pid, signal.SIGKILL)
+    os.kill(worker_pid, KILL)
     killed = time.monotonic()
-    marker = _exit_marker(attempt, protocol.EXIT_LIFELINE_LOST)
-    _wait_gone(child_pid)
-    assert marker["code"] == 70
-    after_kill = marker["monotonic"] - killed
+    child_gone = _wait_gone(child_pid)
+    if WINDOWS:  # the worker's job ends the child, which then writes no marker
+        after_kill = child_gone - killed
+    else:
+        marker = _exit_marker(attempt, protocol.EXIT_LIFELINE_LOST)
+        assert marker["code"] == 70
+        after_kill = marker["monotonic"] - killed
     assert 0.0 <= after_kill <= BOUND_E, after_kill
     job = wait_ended(child_app, job_id)
     assert job.ending is not None and job.ending.reason == "worker_lost"
-    MEASURED["e_exit70_after_worker_kill"] = round(after_kill, 3)
+    MEASURED["e_child_gone_after_worker_kill"] = round(after_kill, 3)
+
+
+# -- K1, K2, K4 (ADR 0033 Amendment 1): a child started from a venv, as the reactor's is ---------
+
+
+def test_k1_numpy_imports_while_the_lifeline_reads(tmp_path: Path, venv_python: Path) -> None:
+    program = ChildProgram(venv_python, SYNTHETIC, tmp_path)
+    request = _request("sleep(0.2)", "import(numpy)")  # the thread is in its read by then
+    slowest = 0.0
+    for number in range(K1_ATTEMPTS):
+        attempt = tmp_path / str(number)
+        result = launch(program, request, attempt, Limits(BOUND_K1))
+        stderr = (attempt / protocol.STDERR_FILE).read_text(errors="replace")
+        assert result.status == "completed", (number, result.status, result.message, stderr)
+        assert result.wall_s is not None
+        slowest = max(slowest, result.wall_s)
+        MEASURED["k1_answered"], MEASURED["k1_slowest"] = number + 1, round(slowest, 3)
+    assert slowest <= BOUND_K1
+
+
+def test_k2_a_timeout_ends_the_venvs_interpreter_too(tmp_path: Path, venv_python: Path) -> None:
+    attempt = tmp_path / "a"
+    program = ChildProgram(venv_python, SYNTHETIC, tmp_path)
+    result = launch(program, _request("pid", "sleep(60)"), attempt, Limits(1.0))
+    assert result.status == "timed_out"
+    _assert_ended_by(result, signal.SIGTERM)
+    assert result.wall_s is not None and 1.0 <= result.wall_s <= BOUND_B, result.wall_s
+    returned = time.monotonic()
+    MEASURED["k2_wall"] = round(result.wall_s, 3)
+    late = _wait_gone(_pid_in(attempt)) - returned
+    MEASURED["k2_interpreter_gone_after_return"] = round(late, 3)
+    assert result.wall_s + late <= BOUND_B
+
+
+def test_k4_a_killed_launcher_outside_a_worker_takes_its_child(
+    tmp_path: Path, venv_python: Path
+) -> None:
+    attempt, note = tmp_path / "a", tmp_path / "launcher.json"
+    script = SYNTHETIC.with_name("bare_launcher.py")
+    outer = subprocess.Popen(
+        [sys.executable, str(script), str(venv_python), str(tmp_path), str(attempt)],
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT / "src")},
+    )
+    try:
+        wait_until(note.is_file, "the launcher to spawn its child", 60.0)
+        pids = json.loads(note.read_text())
+        interpreter = _pid_in(attempt)
+        assert not ended(pids["child"]) and not ended(interpreter)
+        os.kill(pids["launcher"], KILL)
+        killed = time.monotonic()
+        elapsed = max(_wait_gone(pids["child"]), _wait_gone(interpreter)) - killed
+    finally:
+        outer.kill()
+        outer.wait()
+    MEASURED["k4_both_gone_after_launcher_kill"] = round(elapsed, 3)
+    MEASURED["k4_processes"] = len({pids["child"], interpreter})
+    assert elapsed <= BOUND_K4, elapsed
+
+
+def test_k4_without_a_job_the_lifeline_ends_the_child(tmp_path: Path, venv_python: Path) -> None:
+    program = ChildProgram(venv_python, SYNTHETIC, tmp_path)
+    process = _bare_child(program, tmp_path, launcher.child_command(program, False))
+    interpreter = _pid_in(tmp_path)
+    assert process.stdin is not None
+    process.stdin.close()
+    closed = time.monotonic()
+    assert process.wait(10.0) == protocol.EXIT_LIFELINE_LOST
+    elapsed = max(time.monotonic(), _wait_gone(interpreter)) - closed
+    MEASURED["k4_exit70_after_close"] = round(elapsed, 3)
+    assert elapsed <= BOUND_K4, elapsed
+
+
+def _bare_child(program: ChildProgram, cwd: Path, command: list[str]) -> subprocess.Popen[bytes]:
+    """The child as `launch` starts it, sleeping, but with nobody that would end it."""
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        cwd=cwd.resolve(),
+        env=launcher.scrubbed_environment(cwd.resolve(), program.environment_root),
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert process.stdin is not None
+    process.stdin.write(launcher.request_line(_request("pid", "sleep(60)"))[0])
+    process.stdin.flush()
+    return process
+
+
+# -- the Windows path of the launcher, judged off Windows -----------------------------------------
+
+POSIX_ONLY = pytest.mark.skipif(WINDOWS, reason="the tests above run the Windows path itself")
+
+
+class _FakeJob:
+    """`_platform.ChildJob` with a POSIX kill, and what was asked of it."""
+
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+        self.calls: list[Any] = []
+
+    def terminate(self, exit_code: int) -> None:
+        self.calls.append(("terminate", exit_code))
+        os.kill(self.pid, KILL)
+
+    def close(self) -> None:
+        self.calls.append("close")
+
+
+@pytest.fixture
+def windows_launcher(monkeypatch: pytest.MonkeyPatch) -> list[_FakeJob]:
+    jobs: list[_FakeJob] = []
+
+    def fake(pid: int) -> _FakeJob:
+        jobs.append(_FakeJob(pid))
+        return jobs[-1]
+
+    for module in (launcher, child_process):
+        monkeypatch.setattr(module, "is_windows", lambda: True)
+    monkeypatch.setattr(child_process, "child_job", fake)
+    return jobs
+
+
+@POSIX_ONLY
+def test_the_bootstrap_runs_the_child_unchanged(
+    tmp_path: Path, windows_launcher: list[_FakeJob]
+) -> None:
+    program = _program(tmp_path)
+    prefix = [str(program.python), "-I", "-B", "-X", "utf8", str(child_process.WINDOWS_BOOTSTRAP)]
+    assert launcher.child_command(program, True) == [*prefix, str(SYNTHETIC), "--handshake"]
+    result = launch(program, _request(), tmp_path / "h", Limits(30.0), handshake=True)
+    assert result.status == "completed" and result.document is not None
+    fingerprint = result.document["fingerprint"]
+    assert fingerprint["runner_sha256"] == RUNNER
+    bootstrap = fingerprint["env_allowlist"]["OFS_BOOTSTRAP_SHA256"]
+    assert bootstrap == file_sha256(child_process.WINDOWS_BOOTSTRAP)
+    assert fingerprint["env_allowlist"]["USERPROFILE"] == "${ATTEMPT_DIR}"
+    result = launch(program, _request("import(numpy)"), tmp_path / "e", Limits(30.0))
+    assert result.status == "completed", result
+    assert [job.calls for job in windows_launcher] == [["close"], ["close"]]
+
+
+@POSIX_ONLY
+def test_the_bootstraps_lifeline_exits_70(tmp_path: Path, windows_launcher: list[Any]) -> None:
+    program = _program(tmp_path)
+    process = _bare_child(program, tmp_path, launcher.child_command(program, False))
+    _pid_in(tmp_path)
+    assert process.stdin is not None
+    process.stdin.close()
+    assert process.wait(BOUND_E) == protocol.EXIT_LIFELINE_LOST
+
+
+@POSIX_ONLY
+def test_a_timeout_ends_the_job_without_a_grace(
+    tmp_path: Path, windows_launcher: list[_FakeJob]
+) -> None:
+    hooks = _request("ignore_sigterm", "sleep(60)")
+    result = launch(_program(tmp_path), hooks, tmp_path / "a", Limits(1.0))
+    assert result.status == "timed_out" and result.wall_s is not None and result.wall_s < 2.0
+    assert windows_launcher[0].calls == [("terminate", child_process.KILLED_EXIT_CODE), "close"]
+
+
+@POSIX_ONLY
+def test_a_child_without_its_job_is_killed_unless_it_has_ended(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pids: list[int] = []
+
+    def refuse(pid: int) -> None:
+        pids.append(pid)
+        raise OSError("access denied")
+
+    monkeypatch.setattr(child_process, "child_job", refuse)
+    result = launch(_program(tmp_path), _request("sleep(60)"), tmp_path / "a", Limits(30.0))
+    assert result.status == "spawn_failed" and "access denied" in result.message
+    assert ended(pids[0])
+
+    def refuse_late(pid: int) -> None:
+        time.sleep(0.5)
+        raise OSError("access denied")
+
+    monkeypatch.setattr(child_process, "child_job", refuse_late)
+    false = ChildProgram(Path("/usr/bin/false"), SYNTHETIC, tmp_path / "env")
+    result = launch(false, _request(), tmp_path / "b", Limits(30.0))
+    assert (result.status, result.exit_code) == ("crashed", 1)
+
+
+def test_a_native_crash_is_also_written_in_hexadecimal(tmp_path: Path) -> None:
+    status, message = launcher._exit_failure(0xC0000005, 0xC0000005, None, tmp_path / "none")
+    assert (status, message) == ("crashed", "crashed: exit code 3221225477 (0xC0000005)")

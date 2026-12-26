@@ -1,17 +1,20 @@
 """The operating-system calls that differ between POSIX and Windows (X07a, roadmap 0.5).
 
-Four concerns, each a pair of names, below every layer that uses them, and the platform ids
+Five concerns, each a pair of names, below every layer that uses them, and the platform ids
 (`PLATFORM_IDS`, `platform_id`), the one spelling of a platform in records, locks and refusals:
 
 - **file locks**: `lock_exclusive`, and `release_lock`, `release_lock_file` or `close_locked`: an
   exclusive lock on an open descriptor taken without blocking (`application.store` §9.3 owners,
   `adapters.experiments.store` key locks);
 - **process trees**: `isolate_process_tree` in a new worker and `kill_process_tree` in its parent
-  (ADR 0033 D2 L2, the forced kill reaches the worker's children);
+  (ADR 0033 D2 L2, the forced kill reaches the worker's children), and `child_job`, one external
+  attempt's own job on Windows (Amendment 1, L1);
 - **atomic replace**: `replace_file` and `fsync_directory` (`openflowsheet._files`);
 - **loaded libraries**: `loaded_libraries` and `LOADED_LIBRARY_MODE`: the shared objects this
   process has loaded, and the `ctypes` mode that opens one of them without loading anything new
-  (`studies.surrogate.blas`, the BLAS thread pin).
+  (`studies.surrogate.blas`, the BLAS thread pin);
+- **the processor**: `cpu_features`, what tells two machines apart where `/proc/cpuinfo` is
+  missing (ADR 0033 Amendment 1, D4).
 
 On Linux and macOS every function makes the system calls, with the arguments and in the order,
 that its callers made before this module existed. Windows gets the documented equivalent:
@@ -42,10 +45,13 @@ else:
     import signal
 
 __all__ = [
+    "ChildJob",
     "LOADED_LIBRARY_MODE",
     "LOCK_HELD_ERRNOS",
     "PLATFORM_IDS",
+    "child_job",
     "close_locked",
+    "cpu_features",
     "is_windows",
     "fsync_directory",
     "isolate_process_tree",
@@ -174,7 +180,9 @@ def isolate_process_tree() -> None:
     `TerminateProcess`), its handle closes and the system ends every process still in the job.
     Raises `OSError` when the system refuses either step."""
     if sys.platform == "win32":
-        _JOB_HANDLES.append(_kill_on_close_job())
+        job = _kill_on_close_job()
+        _assign_to_job(job, _kernel32().GetCurrentProcess())
+        _JOB_HANDLES.append(job)
     else:
         os.setpgid(0, 0)
 
@@ -196,12 +204,59 @@ def kill_process_tree(pid: int) -> bool:
         return True
 
 
+class ChildJob:
+    """The kill-on-close Job Object of one external attempt (Windows; ADR 0033 Amendment 1): this
+    process holds its only handle, so the attempt's processes end with `terminate`, with `close`
+    or with this process, whichever comes first."""
+
+    def __init__(self, handle: int) -> None:
+        self._handle = handle
+
+    def terminate(self, exit_code: int) -> None:
+        """End every process in the job (`TerminateJobObject`); each exits with `exit_code`."""
+        if sys.platform == "win32":
+            if not _kernel32().TerminateJobObject(self._handle, exit_code):
+                raise ctypes.WinError(ctypes.get_last_error())
+
+    def close(self) -> None:
+        """Close the handle, once: the system ends what is still in the job."""
+        if sys.platform == "win32":
+            if self._handle:
+                _kernel32().CloseHandle(self._handle)
+        self._handle = 0
+
+
+def child_job(pid: int) -> ChildJob | None:
+    """A new kill-on-close job with the process `pid`, a child of the caller, in it; `None` on
+    POSIX, where signals end a child. Raises `OSError` when the system refuses a step, which it
+    also does when the child has ended."""
+    if sys.platform == "win32":
+        kernel32 = _kernel32()
+        process = kernel32.OpenProcess(_PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, pid)
+        if not process:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            job = _kill_on_close_job()
+            try:
+                _assign_to_job(job, process)
+            except OSError:
+                kernel32.CloseHandle(job)
+                raise
+        finally:
+            kernel32.CloseHandle(process)
+        return ChildJob(job)
+    else:
+        return None
+
+
 #: Windows: the job handles `isolate_process_tree` holds for this process's lifetime.
 _JOB_HANDLES: Final[list[int]] = []
 
 if sys.platform == "win32":
     _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: Final = 9
     _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: Final = 0x2000
+    _PROCESS_TERMINATE: Final = 0x0001
+    _PROCESS_SET_QUOTA: Final = 0x0100
 
     class _BasicLimits(ctypes.Structure):
         _fields_ = (
@@ -232,21 +287,26 @@ if sys.platform == "win32":
             ("PeakJobMemoryUsed", ctypes.c_size_t),
         )
 
-    def _kill_on_close_job() -> int:
-        """A new kill-on-close Job Object with the calling process in it; its handle."""
+    def _kernel32() -> ctypes.WinDLL:
+        """`kernel32` with the prototypes of the process and job calls used here."""
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
-        kernel32.CreateJobObjectW.argtypes = (wintypes.LPVOID, wintypes.LPCWSTR)
-        kernel32.SetInformationJobObject.restype = wintypes.BOOL
-        kernel32.SetInformationJobObject.argtypes = (
-            wintypes.HANDLE,
-            ctypes.c_int,
-            wintypes.LPVOID,
-            wintypes.DWORD,
-        )
-        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
-        kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
-        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        handle, dword, flag = wintypes.HANDLE, wintypes.DWORD, wintypes.BOOL
+        for name, result, arguments in (
+            ("CreateJobObjectW", handle, (wintypes.LPVOID, wintypes.LPCWSTR)),
+            ("SetInformationJobObject", flag, (handle, ctypes.c_int, wintypes.LPVOID, dword)),
+            ("AssignProcessToJobObject", flag, (handle, handle)),
+            ("TerminateJobObject", flag, (handle, wintypes.UINT)),
+            ("GetCurrentProcess", handle, ()),
+            ("OpenProcess", handle, (dword, flag, dword)),
+            ("CloseHandle", flag, (handle,)),
+        ):
+            function = getattr(kernel32, name)
+            function.restype, function.argtypes = result, arguments
+        return kernel32
+
+    def _kill_on_close_job() -> int:
+        """A new, empty kill-on-close Job Object; its handle, not inherited by a child."""
+        kernel32 = _kernel32()
         job = kernel32.CreateJobObjectW(None, None)
         if not job:
             raise ctypes.WinError(ctypes.get_last_error())
@@ -256,9 +316,34 @@ if sys.platform == "win32":
             job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(limits), ctypes.sizeof(limits)
         ):
             raise ctypes.WinError(ctypes.get_last_error())
-        if not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
-            raise ctypes.WinError(ctypes.get_last_error())
         return int(job)
+
+    def _assign_to_job(job: int, process: int) -> None:
+        """Put `process`, an open handle, into `job`; its later children join it too."""
+        if not _kernel32().AssignProcessToJobObject(job, process):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+# ------------------------------------------------------------------------------ the processor
+
+
+def cpu_features() -> str | None:
+    """What tells this processor from another where a child cannot read `/proc/cpuinfo` (ADR 0033
+    Amendment 1, D4): on Windows `IsProcessorFeaturePresent` for the features 0 to 63 as the bits
+    of 16 hexadecimal digits, on macOS the processor's brand string, on Linux `None`."""
+    if sys.platform == "win32":
+        kernel32 = ctypes.WinDLL("kernel32")
+        present = (bool(kernel32.IsProcessorFeaturePresent(bit)) << bit for bit in range(64))
+        return f"{sum(present):016x}"
+    elif sys.platform == "darwin":
+        system = ctypes.CDLL(None, use_errno=True)
+        name, size = b"machdep.cpu.brand_string", ctypes.c_size_t(256)
+        brand = ctypes.create_string_buffer(size.value)
+        if system.sysctlbyname(name, brand, ctypes.byref(size), None, ctypes.c_size_t(0)):
+            raise OSError(ctypes.get_errno(), "sysctlbyname machdep.cpu.brand_string")
+        return brand.value.decode("utf-8")
+    else:
+        return None
 
 
 # ---------------------------------------------------------------------------- loaded libraries

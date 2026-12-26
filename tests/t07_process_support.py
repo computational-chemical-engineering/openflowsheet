@@ -89,7 +89,9 @@ def paused_pid(app: LocalApplication, job_id: str) -> int:
 
 
 def gone(pid: int) -> bool:
-    """Whether process `pid` has exited (reaped, or a zombie its new parent has yet to reap)."""
+    """Whether process `pid` has exited (reaped, or a zombie its new parent has yet to reap). It
+    reads `/proc`, so it judges on Linux only and is always true elsewhere (FINDING X07B-7-2);
+    `m02_child_support.ended` judges on every platform."""
     try:
         status = Path(f"/proc/{pid}/status").read_text("utf-8")
     except (FileNotFoundError, ProcessLookupError):  # the process can exit mid-read

@@ -208,6 +208,7 @@ class _TestHooks:
             Limits(timeout_s=3600.0),
             on_spawn=record,
             use_installed_check=False,
+            allow_unregistered=True,  # the gate tests of ADR 0033 Amendment 1, K3
         )
         self.block_forever()
 
