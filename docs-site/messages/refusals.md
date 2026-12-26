@@ -1071,13 +1071,26 @@ The capability flash:PH is not known, so the extension that declares it is not l
 
 <a id="checkpoint_incompatible"></a>
 
-## `checkpoint_incompatible`: Checkpoint incompatible
+## `checkpoint_incompatible`: The checkpoint belongs to another run
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-*No plain-language explanation is written yet; the summary is the technical one.*
+- **Summary:** This run cannot continue from the checkpoint: "&lt;field&gt;" differs.
+- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+- **Do:** Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
+- **Parameters:** `field` (text)
+- **See also:** [`checkpoint_unsupported`](#checkpoint_unsupported)
 
-- **Summary:** Refused: checkpoint incompatible.
+Example:
+
+```text
+This run cannot continue from the checkpoint: "inputs_sha256" differs.
+  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+  Do:      Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    checkpoint_incompatible (openflowsheet explain checkpoint_incompatible)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#checkpoint_incompatible
+```
 
 <a id="checkpoint_unsupported"></a>
 
@@ -5700,6 +5713,52 @@ The verifier's stability search did not converge in job ideal_vapour, so stabili
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    tpd_unconverged (openflowsheet explain tpd_unconverged)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unconverged
+```
+
+<a id="trajectory_chunk_corrupt"></a>
+
+## `trajectory_chunk_corrupt`: A part of the trajectory is damaged
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Chunk &lt;index&gt; of the trajectory is not the file that the run wrote.
+- **Why:** The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned.
+- **Do:** Restore the file from a copy, or run the job again.
+- **Parameters:** `index` (text)
+- **See also:** [`trajectory_incomplete`](#trajectory_incomplete)
+
+Example:
+
+```text
+Chunk 3 of the trajectory is not the file that the run wrote.
+  Why:     The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned.
+  Do:      Restore the file from a copy, or run the job again.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    trajectory_chunk_corrupt (openflowsheet explain trajectory_chunk_corrupt)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trajectory_chunk_corrupt
+```
+
+<a id="trajectory_incomplete"></a>
+
+## `trajectory_incomplete`: A part of the trajectory is missing
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Chunk &lt;index&gt; of the trajectory is missing.
+- **Why:** The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned.
+- **Do:** Restore the file from a copy, or run the job again.
+- **Parameters:** `index` (text)
+- **See also:** [`trajectory_chunk_corrupt`](#trajectory_chunk_corrupt)
+
+Example:
+
+```text
+Chunk 3 of the trajectory is missing.
+  Why:     The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned.
+  Do:      Restore the file from a copy, or run the job again.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    trajectory_incomplete (openflowsheet explain trajectory_incomplete)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trajectory_incomplete
 ```
 
 <a id="transport_component_unsupported"></a>

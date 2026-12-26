@@ -515,13 +515,6 @@ entries:
     title: Certificate unmapped
     summary: 'Refused: certificate unmapped.'
     review: true
-  - code: checkpoint_incompatible
-    family: refusal
-    kind: input
-    complete: false
-    title: Checkpoint incompatible
-    summary: 'Refused: checkpoint incompatible.'
-    review: true
   - code: closure_route
     family: refusal
     kind: input
@@ -3415,6 +3408,53 @@ entries:
     see_also: [run_kind_unavailable, checkpoint_incompatible]
     examples:
       - params: {kind: simulation}
+
+  # ADR 0066 D14 (F7-WO8): `dynamic/checkpoint.py`. The phase attempts' checkpoint uses it too.
+  - code: checkpoint_incompatible
+    family: refusal
+    kind: input
+    complete: true
+    title: The checkpoint belongs to another run
+    args: [field]
+    params:
+      field: {type: text, label: field of the checkpoint that differs}
+    summary: "This run cannot continue from the checkpoint: \"{field!raw}\" differs."
+    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems."
+    action: "Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint."
+    see_also: [checkpoint_unsupported]
+    examples:
+      - params: {field: inputs_sha256}
+
+  # ADR 0066 D13 (F7-WO8): `dynamic/trajectory.py`.
+  - code: trajectory_chunk_corrupt
+    family: refusal
+    kind: input
+    complete: true
+    title: A part of the trajectory is damaged
+    args: [index]
+    params:
+      index: {type: text, label: number of the chunk}
+    summary: "Chunk {index!raw} of the trajectory is not the file that the run wrote."
+    why: "The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned."
+    action: "Restore the file from a copy, or run the job again."
+    see_also: [trajectory_incomplete]
+    examples:
+      - params: {index: "3"}
+
+  - code: trajectory_incomplete
+    family: refusal
+    kind: input
+    complete: true
+    title: A part of the trajectory is missing
+    args: [index]
+    params:
+      index: {type: text, label: number of the chunk}
+    summary: "Chunk {index!raw} of the trajectory is missing."
+    why: "The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned."
+    action: "Restore the file from a copy, or run the job again."
+    see_also: [trajectory_chunk_corrupt]
+    examples:
+      - params: {index: "3"}
 
   # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
   - code: solver_route_unavailable
