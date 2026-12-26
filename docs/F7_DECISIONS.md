@@ -861,3 +861,5 @@ which is main's and the orchestrator's ledger, not a file of this order; that on
 
 **Closing run** at 742915cea, with the cache of `program_sha256` still in: `tests/test_f7_*`, surface chain, `test_t08_w2_*` 314 passed; `test_resume.py`, `test_trajectory.py` 42; `test_t07_*` 2368 passed, 28 skipped, 1 failed (G20, the cache; taken out after it, then those files again); messages, harvest, F1 and schemas 819, 3 xfailed; Ipopt 7. mypy (621 files), ruff and four generators' `--check` clean. F0 PASS. A project made with v0.7.1 (solve, reproduce) opens here: jobs, results and events equal, four request SHA equal, the old key replays, a new solve and a reproduce of the old bundle complete, that reproduce with the verdict `NOT_RUN`.
 **codehealth** against 903d8c226: debt 37.70 -> 37.70, pass.
+
+**Hook skipped on the manifest commit**, as in F7-WO9 and as its message allows: the ledger check reports three merges without a row (ba7c2ebe, 73af83bb, 9836dc26), all the orchestrator's, in a file this order does not own.

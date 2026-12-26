@@ -5,7 +5,7 @@
   "status": "tested",
   "inputs": {
     "case_id": "LINE08 F7 on wp/F7: the internals of dynamic runs (ADR 0066 with Amendment 1; orders and commits in docs/F7_DECISIONS.md)",
-    "case_hash": "16e799949bbf51d7fd2ae1edad57a9a12bc3594cd5fe852b13339b13cf90fb5b",
+    "case_hash": "79dc163e95fa7ad22bd10b53a87cd07602a9fc21bfa142e768c05ae092583119",
     "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
   },
   "commands": [
@@ -75,12 +75,12 @@
   "artifacts": [
     {
       "path": "docs/F7_DECISIONS.md",
-      "sha256": "a1732b19a6a10c5b70559ef03aab9abf752c528487bc47feff6284c97b7f0bc9",
+      "sha256": "66b443fe2bdabed3b4db6d052b88aeed7baaf9f12ba47fb7253f143ff4d32150",
       "description": "build decisions, numbers and the exit table"
     },
     {
       "path": "docs/adr/0066-F7-problem-ir-run-kinds.md",
-      "sha256": "16e799949bbf51d7fd2ae1edad57a9a12bc3594cd5fe852b13339b13cf90fb5b",
+      "sha256": "79dc163e95fa7ad22bd10b53a87cd07602a9fc21bfa142e768c05ae092583119",
       "description": "the decision and its exit tests"
     },
     {
