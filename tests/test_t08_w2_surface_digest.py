@@ -336,7 +336,7 @@ X13_SERVED_SHA256 = "e55970a09674ba09fe369c301d1f99871a91a2afb7bfe2078eded16a313
 #: F7-WO7a (ADR 0066 D11): the served digest with the job operation `run`, the job result's three
 #: members and the four validation tasks and statuses (`scripts/m07a_rc.py`'s `D_24`). Without
 #: them it is `X13_SERVED_SHA256` (c_24 onto c_23).
-F7_RUNS_SERVED_SHA256 = "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a"
+F7_RUNS_SERVED_SHA256 = "90af83fed49a5e7a719524cff5c8aad91e87dc2b69191e5879b0fb96ca1f2f4e"
 #: The tools F7-WO7a moved, each with its moved members.
 F7_RUNS_MOVED_TOOLS = {
     "cancel_job": {"outputSchema"},
@@ -351,7 +351,7 @@ F7_RUNS_MOVED_TOOLS = {
 }
 #: F7-WO7b (ADR 0066 D11, D12): the served digest with `submit_run` and the progress of a run in
 #: time (`scripts/m07a_rc.py`'s `D_25`). Without them it is `F7_RUNS_SERVED_SHA256`.
-F7_SUBMIT_SERVED_SHA256 = "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332"
+F7_SUBMIT_SERVED_SHA256 = "6bde940738bf8872c0358439ce1ff4c7c1e19bf6487c417000bb45a46ccd81a1"
 #: The tools F7-WO7b moved, each with its moved members; `submit_run` is new.
 F7_SUBMIT_MOVED_TOOLS = {
     name: {"outputSchema"}
@@ -359,17 +359,17 @@ F7_SUBMIT_MOVED_TOOLS = {
 } | {"submit_job": {"inputSchema", "outputSchema"}}
 #: F7-WO8 (ADR 0066 D12, D14): the served digest with D12's artifact kinds and the `optimize` body's
 #: `resume_from` (`scripts/m07a_rc.py`'s `D_26`). Without them it is `F7_SUBMIT_SERVED_SHA256`.
-F7_CHECKPOINT_SERVED_SHA256 = "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd"
+F7_CHECKPOINT_SERVED_SHA256 = "111848e62ca11ccfcb4c8dae500a2dfe7b41211885193612655d940f399e682c"
 #: The tools F7-WO8 moved, each with its moved members.
 F7_CHECKPOINT_MOVED_TOOLS = {
     name: {"outputSchema"} for name in ("cancel_job", "get_job", "list_jobs", "wait_job")
 } | {name: {"inputSchema", "outputSchema"} for name in ("submit_job", "submit_run")}
 #: F7-FIX-D (F7-REVIEW-C, C-2): the served digest with the reviewed text of `submit_run`
 #: (`scripts/m07a_rc.py`'s `D_27`). With F7-WO7b's text it is `F7_CHECKPOINT_SERVED_SHA256`.
-F7_TEXT_SERVED_SHA256 = "836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d"
+F7_TEXT_SERVED_SHA256 = "7ec33439c9201875bded314aa7e21ee39a36fe696d3245e5dc2b92d727c92f7a"
 #: F7-FIX-D (ADR 0066 Amendment 2, B-5): the served digest without `{sha256}` in a run's `documents`
 #: (`scripts/m07a_rc.py`'s `D_28`). With it, it is `F7_TEXT_SERVED_SHA256`.
-F7_DOCUMENTS_SERVED_SHA256 = "bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e"
+F7_DOCUMENTS_SERVED_SHA256 = "a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of

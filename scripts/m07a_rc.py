@@ -180,24 +180,24 @@ function, a registered digest and Frank's carry extended to name it):
 - c_24, R-1280 (ADR 0066 D11; F7-WO7a): the job operation `run` with its body, the job result's
   `run_kind`, `result` and `verification_status`, and the validation tasks `transient`,
   `synthesis`, `batch` and `analysis` with their statuses, stripped by
-  `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_24` = `682d3e81…`
+  `tests/f7_runs_schema_support.py`'s `without_f7_runs`; `D_24` = `90af83fe…`
   (`tests/test_t08_w2_surface_digest.py`'s `F7_RUNS_SERVED_SHA256`), onto X13's c_23. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
 - c_25, R-1314 (ADR 0066 D11, D12, ADR 0019 Amendment 11; F7-WO7b): the tool `submit_run`, the
   progress members `time_s`, `time_end_s` and `segment`, and the `run` body's description without
   its last sentence, stripped by `tests/f7_submit_schema_support.py`'s `without_f7_submit`; `D_25`
-  = `558eb7c8…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_24.
+  = `6bde9407…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_24.
   Its one new file is pinned at its own hash (`F7_SUBMIT_FILE_SHA256`); it changes no existing text.
 - c_26, R-1326 (ADR 0066 D12, D14, Amendment 1 A-9; F7-WO8): the seven artifact kinds of D12 and the
   `optimize` body's `resume_from`, stripped by `tests/f7_checkpoint_schema_support.py`'s
-  `without_f7_checkpoint`; `D_26` = `d4ae6609…` (`tests/test_t08_w2_surface_digest.py`'s
+  `without_f7_checkpoint`; `D_26` = `111848e6…` (`tests/test_t08_w2_surface_digest.py`'s
   `F7_CHECKPOINT_SERVED_SHA256`), onto c_25. It adds no tool and changes no description text.
 - c_27, R-1353 (F7-FIX-D; docs/reviews/LINE08-F7-review-C.md, C-2): the reviewed text of
   `submit_run`, restored by `tests/f7_fixd_schema_support.py`'s `without_f7_text`; `D_27` =
-  `836c922c…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_26.
+  `7ec33439…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_26.
 - c_28, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
   `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_28` =
-  `bd1aa458…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_27. It changes no description text.
+  `a6fafa0c…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_27. It changes no description text.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -783,31 +783,31 @@ LINKS: Final = (
         "c_24",
         "R-1280",
         strip_f7_runs,
-        "682d3e81e1631d3d92e293812b59c03fcd4fcd40fa9f97569b88c799948f518a",
+        "90af83fed49a5e7a719524cff5c8aad91e87dc2b69191e5879b0fb96ca1f2f4e",
     ),
     Link(
         "c_25",
         "R-1314",
         strip_f7_submit,
-        "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332",
+        "6bde940738bf8872c0358439ce1ff4c7c1e19bf6487c417000bb45a46ccd81a1",
     ),
     Link(
         "c_26",
         "R-1326",
         strip_f7_checkpoint,
-        "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd",
+        "111848e62ca11ccfcb4c8dae500a2dfe7b41211885193612655d940f399e682c",
     ),
     Link(
         "c_27",
         "R-1353",
         strip_f7_text,
-        "836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d",
+        "7ec33439c9201875bded314aa7e21ee39a36fe696d3245e5dc2b92d727c92f7a",
     ),
     Link(
         "c_28",
         "R-1354",
         strip_f7_documents,
-        "bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e",
+        "a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17",
     ),
 )
 
