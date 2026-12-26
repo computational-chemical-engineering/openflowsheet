@@ -487,11 +487,15 @@ unsupported:
 
   - id: U06
     capability: Dynamics; time-varying specifications as a solve
-    outcome: Not representable (ADR 0008 D1); a profile value or a time member is `SCHEMA-01` INVALID.
+    outcome: >-
+      Not run: the run kind `transient` is listed and refused `run_kind_unavailable` (ADR 0066 D11,
+      L-F7-1). In a revision, a profile value or a time member is `SCHEMA-01` INVALID (ADR 0008 D1).
     evidence:
       - tests/test_t08_w2_unsupported.py::test_u06_a_specification_profile_is_a_schema_refusal
       - tests/test_t08_w2_unsupported.py::test_u06_a_time_member_is_a_schema_refusal
+      - tests/test_f7_submit_run.py::test_a_declared_kind_is_refused_whatever_its_documents
       - doc:docs/adr/0008-transient-extension-readiness.md §D1
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D11
 
   - id: U07
     capability: PTC on a flowsheet whose `holdup_balance` rows lack a registered mapping entry
@@ -507,11 +511,13 @@ unsupported:
 
   - id: U08
     capability: >-
-      Resume, the benchmark-registered solve policies that are not offered, in-band install,
+      Resume of anything but an `optimization` job, the benchmark-registered solve policies that are
+      not offered, in-band install,
       publish, executor settings, the administration switch and project creation
     outcome: >-
-      R-110: a resume request is outside the job-operation enum and refused by the request schema;
-      a registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
+      R-110: the job operation `solve_resume` is outside the enum and refused by the request
+      schema; the one resume is `resume_from` of `submit_run`, for `optimization` (L-F7-2). A
+      registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
       operation installs, publishes, creates a project or sets the executor or the administration
       switch, and no request of any operation carries such a member (ADR 0078 does not establish
       them; the switch stays the operator's).
@@ -1367,6 +1373,25 @@ limitations:
       - tests/test_x04_stream_table.py::test_a23_the_jobs_exercise_arrays_absences_and_every_object
       - doc:docs/adr/0075-X04-units-at-the-boundary.md §D4
 
+  - id: L-F7-1
+    text: >-
+      `submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed
+      run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their
+      documents: there is no dynamic simulation yet.
+    evidence:
+      - tests/test_f7_submit_run.py::test_a_declared_kind_is_refused_whatever_its_documents
+      - tests/test_f7_submit_run.py::test_simulation_and_optimization_give_submit_jobs_requests
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D11
+  - id: L-F7-2
+    text: >-
+      Only an `optimization` job resumes (`submit_run` with `resume_from`; ADR 0066 D14 and
+      Amendment 1, A-9). `resume_from` on `simulation` is refused
+      `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle
+      of a solve.
+    evidence:
+      - tests/test_f7_submit_run.py::test_a_kind_without_checkpoints_refuses_resume_from
+      - tests/test_f7_optimize_resume_nlp.py::test_killed_after_two_starts_it_computes_the_other_two
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D14
 harvest:
 - manifest: evidence/K01/b44dea0e96eb61f42f34249eee69a20d1ddb6a8a/manifest.json
   item: limitations[0]

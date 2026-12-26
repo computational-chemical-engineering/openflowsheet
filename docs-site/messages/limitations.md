@@ -144,6 +144,26 @@ One section per row of the support matrix's limitations: what this version does 
 
 - **Summary:** Since R-898 every P2 capital row is floored, so P2's optimization exercises operating cost only; no registered NLP case carries a capital row in a `units:N` regime. A floor's derivative row is empty (E01.A18), so E01.A33–A36 show nothing about capital sensitivities through the optimizer. P2 is not resized (E01 design §9.7).
 
+<a id="L-F7-1"></a>
+
+## `L-F7-1`: L-F7-1
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** `submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their documents: there is no dynamic simulation yet.
+
+<a id="L-F7-2"></a>
+
+## `L-F7-2`: L-F7-2
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Only an `optimization` job resumes (`submit_run` with `resume_from`; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle of a solve.
+
 <a id="L-GP-1"></a>
 
 ## `L-GP-1`: L-GP-1

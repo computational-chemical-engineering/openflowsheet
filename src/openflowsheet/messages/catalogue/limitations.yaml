@@ -721,3 +721,19 @@ entries:
   summary: 'A number without a display kind or a display row stays SI under every preference: the stream
     table''s `S_flow` (W/K), `V_flow` (m³/s), `rho` (kg/m³), `v` (m³/mol) and `molar_mass`, and every
     message number without a quantity kind.'
+- code: L-F7-1
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-F7-1
+  summary: '`submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed
+    run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their documents: there
+    is no dynamic simulation yet.'
+- code: L-F7-2
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-F7-2
+  summary: 'Only an `optimization` job resumes (`submit_run` with `resume_from`; ADR 0066 D14 and Amendment
+    1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation`
+    job does not resume in the middle of a solve.'
