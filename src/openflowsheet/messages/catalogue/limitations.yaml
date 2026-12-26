@@ -769,7 +769,6 @@ entries:
     drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on
     three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`,
     and that check does not bound the error unless two doublings gain a factor of 4.'
-
 - code: L-F7-1
   family: limitation
   kind: notice
