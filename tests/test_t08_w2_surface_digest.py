@@ -184,6 +184,7 @@ from f6_cycle_schema_support import (
     without_f6_cycle,
 )
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
+from f7_checkpoint_schema_support import without_f7_checkpoint
 from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_KIND_NOTE, F7_KINDS, F7_MOVED_TOOLS, without_f7
 from f7_submit_schema_support import F7_SUBMIT_OPERATIONS, without_f7_submit
@@ -346,6 +347,13 @@ F7_SUBMIT_MOVED_TOOLS = {
     name: {"outputSchema"}
     for name in ("cancel_job", "get_job", "list_job_events", "list_jobs", "wait_job")
 } | {"submit_job": {"inputSchema", "outputSchema"}}
+#: F7-WO8 (ADR 0066 D12, D14): the served digest with D12's artifact kinds and the `optimize` body's
+#: `resume_from` (`scripts/m07a_rc.py`'s `D_25`). Without them it is `F7_SUBMIT_SERVED_SHA256`.
+F7_CHECKPOINT_SERVED_SHA256 = "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd"
+#: The tools F7-WO8 moved, each with its moved members.
+F7_CHECKPOINT_MOVED_TOOLS = {
+    name: {"outputSchema"} for name in ("cancel_job", "get_job", "list_jobs", "wait_job")
+} | {name: {"inputSchema", "outputSchema"} for name in ("submit_job", "submit_run")}
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -381,9 +389,16 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f7_checkpoint(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F7-WO8's additions (`without_f7_checkpoint`), F7-WO7b's list."""
+    stripped = without_f7_checkpoint(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f7_submit(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F7-WO7b's additions (`without_f7_submit`), F7-WO7a's list."""
-    stripped = without_f7_submit(_tools(mcp))
+    """`_before_f7_checkpoint` without F7-WO7b's additions (`without_f7_submit`), WO7a's list."""
+    stripped = without_f7_submit(_before_f7_checkpoint(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -1184,10 +1199,10 @@ def test_f7_runs_surface_move_decomposes_onto_f7s(mcp: ModuleType) -> None:
 
 
 def test_f7_submits_surface_move_decomposes_onto_f7_runs(mcp: ModuleType) -> None:
-    """F7-WO7b (ADR 0066 D11, D12): the served list is `F7_SUBMIT_SERVED_SHA256`; without
+    """F7-WO7b (ADR 0066 D11, D12): WO7b's list is `F7_SUBMIT_SERVED_SHA256`; without
     `submit_run`, the three progress members and the `run` body's changed sentence it is F7-WO7a's
     (c_24 onto c_23). One tool is added, after `submit_job`; no other description moves."""
-    served = _tools(mcp)
+    served = _before_f7_checkpoint(mcp)  # F7-WO8 postdates F7-WO7b
     stripped = _before_f7_submit(mcp)
     assert _digest(served) == F7_SUBMIT_SERVED_SHA256
     assert _digest(stripped) == F7_RUNS_SERVED_SHA256
@@ -1199,6 +1214,20 @@ def test_f7_submits_surface_move_decomposes_onto_f7_runs(mcp: ModuleType) -> Non
         name: {key for key in tool if tool[key] != before[key]}
         for name, (tool, before) in moved.items()
     } == F7_SUBMIT_MOVED_TOOLS
+
+
+def test_f7_checkpoints_surface_move_decomposes_onto_f7_submit(mcp: ModuleType) -> None:
+    """F7-WO8 (ADR 0066 D12, D14): the served list is `F7_CHECKPOINT_SERVED_SHA256`; without D12's
+    artifact kinds and the `optimize` body's `resume_from` it is F7-WO7b's (c_25 onto c_24). No tool
+    is added and no description moves."""
+    served, stripped = _tools(mcp), _before_f7_checkpoint(mcp)
+    assert _digest(served) == F7_CHECKPOINT_SERVED_SHA256
+    assert _digest(stripped) == F7_SUBMIT_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == F7_CHECKPOINT_MOVED_TOOLS
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

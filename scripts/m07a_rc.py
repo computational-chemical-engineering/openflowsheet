@@ -184,6 +184,10 @@ function, a registered digest and Frank's carry extended to name it):
   its last sentence, stripped by `tests/f7_submit_schema_support.py`'s `without_f7_submit`; `D_24`
   = `558eb7c8…` (`tests/test_t08_w2_surface_digest.py`'s `F7_SUBMIT_SERVED_SHA256`), onto c_23.
   Its one new file is pinned at its own hash (`F7_SUBMIT_FILE_SHA256`); it changes no existing text.
+- c_25, R-1326 (ADR 0066 D12, D14, Amendment 1 A-9; F7-WO8): the seven artifact kinds of D12 and the
+  `optimize` body's `resume_from`, stripped by `tests/f7_checkpoint_schema_support.py`'s
+  `without_f7_checkpoint`; `D_25` = `d4ae6609…` (`tests/test_t08_w2_surface_digest.py`'s
+  `F7_CHECKPOINT_SERVED_SHA256`), onto c_24. It adds no tool and changes no description text.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -576,6 +580,16 @@ def strip_f7_submit(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f7_checkpoint(tools: Tools) -> Tools:
+    """s_25 (R-1326): `without_f7_checkpoint` on a copy."""
+    t08_rc._tests_on_path()
+    from f7_checkpoint_schema_support import without_f7_checkpoint  # noqa: PLC0415
+
+    stripped = without_f7_checkpoint(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -731,6 +745,12 @@ LINKS: Final = (
         "R-1314",
         strip_f7_submit,
         "558eb7c8eeff3cc221de28e9a1fbf2bbbc910bc1cac71e55a4b0032d0f4a9332",
+    ),
+    Link(
+        "c_25",
+        "R-1326",
+        strip_f7_checkpoint,
+        "d4ae660946ca493636a642ca5dfcac3ecec1594d478aa9fa7f6618628a220fbd",
     ),
 )
 
