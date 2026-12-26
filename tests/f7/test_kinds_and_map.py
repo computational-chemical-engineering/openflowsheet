@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 METADATA = ROOT / "tests" / "fixtures" / "schemas" / "compiled_problem_metadata"
 METADATA_SCHEMA = "compiled-problem-metadata.schema.json"
 INVALID_MAPS = sorted((METADATA / "invalid").glob("differential_map_*.json"))
-#: The reasons of the note's item 2, and `empty` of its item 1.
+#: The reasons of the note's item 2, `empty` of its item 1, and two of F7-REVIEW-A, A4.
 REASONS = {
     "empty",
     "unknown_row",
@@ -46,6 +46,8 @@ REASONS = {
     "repeated_column",
     "order",
     "accumulation",
+    "holdup_kind",
+    "unpaired_row",
 }
 NEW_KINDS = {
     "volume": ("m3", (3, 0, 0, 0, 0, 0, 0)),
@@ -95,16 +97,27 @@ def test_a_steady_document_has_no_map_member() -> None:
     assert "differential_map" not in metadata_to_document(metadata)
 
 
+def _reason(path: Path) -> str:
+    """The reason that a fixture's name begins with."""
+    name = path.stem.removeprefix("differential_map_")
+    return next(reason for reason in REASONS if name.startswith(reason))
+
+
 def test_there_is_a_fixture_for_every_reason() -> None:
-    named = {path.stem.removeprefix("differential_map_") for path in INVALID_MAPS}
-    assert {name if name in REASONS else name.split("_")[0] for name in named} == REASONS
+    assert {_reason(path) for path in INVALID_MAPS} == REASONS
+
+
+def test_a_balance_without_a_pair_is_a_steady_unit_s() -> None:
+    """ADR 0066 A-3: the row stays algebraic, so only a `state_rate` row must be in the map."""
+    document = _dynamic()
+    document["differential_map"] = [p for p in PAIRS if p["row"] == "tspec"]
+    check_metadata_document(document)
 
 
 @pytest.mark.parametrize("path", INVALID_MAPS, ids=lambda path: path.stem)
 def test_each_invalid_map_is_refused_for_its_reason(path: Path) -> None:
-    name = path.stem.removeprefix("differential_map_")
-    reason = name if name in REASONS else name.split("_")[0]
-    with pytest.raises(DocumentError, match=re.escape(f"differential_map_invalid({reason})")):
+    refusal = f"differential_map_invalid({_reason(path)})"
+    with pytest.raises(DocumentError, match=re.escape(refusal)):
         check_metadata_document(_load(path))
 
 

@@ -63,6 +63,7 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.canonical import first_noncanonical
+from openflowsheet.compiled import HOLDUP_KINDS
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 from openflowsheet.units_v2.manifest_holdups import differential_problem
@@ -103,9 +104,7 @@ _INPUT_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
 _PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
 #: ADR 0066 D3's seeded holdup kinds: the built-in descriptors of the F1 kind `holdup_kind`
 #: (`registry/builtin/units.json`), which the default context reads without building a registry.
-SEEDED_HOLDUP_KINDS: Final = frozenset(
-    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
-)
+SEEDED_HOLDUP_KINDS: Final = HOLDUP_KINDS
 #: D15's built-in `semantic_role` vocabulary: ADR 0054's fourteen values (the v1 enum of
 #: `process-revision.schema.json`, unchanged) in their order, then ADR 0062 D11's four.
 SEMANTIC_ROLES: Final = (

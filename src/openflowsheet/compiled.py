@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol, runtime_checkable
+from typing import Any, Final, Literal, Protocol, runtime_checkable
 
 import numpy as np
 import numpy.typing as npt
@@ -73,6 +73,13 @@ class Capabilities:
     jvp: CapabilityLevel
     vjp: CapabilityLevel
     hessian: CapabilityLevel
+
+
+#: The registered holdup kinds (ADR 0066 D3; `registry/builtin/units.json`). Built-in only: a new
+#: one needs an amendment. None is an enthalpy.
+HOLDUP_KINDS: Final = frozenset(
+    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
+)
 
 
 @dataclass(frozen=True)
