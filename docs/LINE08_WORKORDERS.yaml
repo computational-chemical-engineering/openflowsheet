@@ -117,11 +117,11 @@ workorders:
     source: 'docs/LINE08_INFRA_DECISIONS.md (wp/INFRA-1)'
     closes: ['T07 GC-19 and GC-20 judged again; the six JSON comparisons run']
     lane: specifier
-    status: open
+    status: judged-pass
     order: 94
     branch: 'wp/INFRA-1'
-    brief: null
-    judgment: null
+    brief: 'docs/briefs/LINE08-D08-T07-GC19.md'
+    judgment: 'docs/LINE08_DECISIONS.md:165'
     merge: null
     note: 'FINDING LINE08-CHECKS-RED'
   - id: 'F7-WO1'
@@ -171,12 +171,12 @@ workorders:
     closes: ['cubic.pr-v1: a call for ln phi and its derivatives alone; X13 kernel time re-measured']
     lane: Opus
     status: open
-    order: 125
+    order: 249
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after X13-WO4; DECISION LINE08-X13-LNPHI'
+    note: 'after the merge of X13, with SCALE-C: both move the identity of cubic.pr-v1 (DECISION LINE08-X13-WO2c)'
   - id: 'F7-WO2a'
     aliases: ['F7-WO2']
     package: 'F7'
@@ -394,11 +394,24 @@ workorders:
     source: 'card ofs-08-patch-071 A'
     closes: ['0.7.1: RC job, records, lapse report']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 103
     branch: 'wp/REL071'
     brief: 'docs/briefs/LINE08-REL071-RC.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:158'
+    merge: null
+    note: ''
+  - id: 'REL071-VERDICT'
+    aliases: []
+    package: 'REL071'
+    source: 'RP 9.2 step 3; card ofs-08-patch-071 A'
+    closes: ['0.7.1: the verdicts at C']
+    lane: verdict
+    status: judged-pass
+    order: 104
+    branch: 'wp/REL071'
+    brief: 'docs/briefs/LINE08-REL071-VERDICT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:159'
     merge: null
     note: ''
   - id: 'REL071-H'
@@ -407,11 +420,11 @@ workorders:
     source: 'RP 9.2'
     closes: ['0.7.1: verdict, ledger, notes, H1 to H3, step 18; merge back into main']
     lane: Sonnet
-    status: open
-    order: 104
+    status: judged-pass
+    order: 105
     branch: 'wp/REL071'
-    brief: null
-    judgment: null
+    brief: 'docs/briefs/LINE08-REL071-H.md'
+    judgment: 'docs/LINE08_DECISIONS.md:172'
     merge: null
     note: 'tag, dispatch and V14 (b) on a card after the verdict'
   - id: 'W3-VCKEY'
@@ -646,11 +659,11 @@ workorders:
     source: 'docs/reviews/LINE08-X13-review.md'
     closes: ['M1 to M3, S1 to S4, N6 of the review']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 179
     branch: 'wp/X13'
     brief: 'docs/briefs/LINE08-X13-WO11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:166'
     merge: null
     note: ''
   - id: 'X13-WO6'
@@ -672,11 +685,11 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['ramps to no flow, appearances without a held solve, halved iterate, located reversal']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 166
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6d.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:164'
     merge: null
     note: ''
   - id: 'F7-WO6e'
@@ -685,11 +698,11 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 167
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6e.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:179'
     merge: null
     note: ''
   - id: 'F7-WO7a'
@@ -712,11 +725,11 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO7a-PIN'
     closes: ['pins, layer entry and closing run of F7-WO7a']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 181
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:189'
     merge: null
     note: ''
   - id: 'F7-WO7b'
@@ -725,11 +738,11 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-8']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 190
     branch: 'wp/F7'
-    brief: null
-    judgment: null
+    brief: 'docs/briefs/LINE08-F7-WO7b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:194'
     merge: null
     note: ''
   - id: 'F7-WO8'
@@ -758,19 +771,279 @@ workorders:
     judgment: null
     merge: null
     note: ''
-  - id: 'TX'
+  - id: 'D08-TX'
     aliases: []
     package: 'TX'
-    source: 'docs/derivations/TX-registration.md'
-    closes: ['TX-A1 onward; transient run kind']
+    source: 'docs/derivations/TX-registration.md; docs/design/F7-refresh.md 668'
+    closes: ['TX design note, ADR 0083 (Proposed), the split of TX into work orders']
+    lane: architect
+    status: judged-pass
+    order: 215
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-D08-TX.md'
+    judgment: 'docs/LINE08_DECISIONS.md:169'
+    merge: null
+    note: ''
+  - id: 'X13-CLOSE2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-F7-review-A.md'
+    closes: ['A1: the steady manifest check; pins; manifest re-taken']
+    lane: Sonnet
+    status: open
+    order: 182
+    branch: 'wp/X13'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after X13-CLOSE; gates the merge of X13'
+  - id: 'F7-FIX-A'
+    aliases: []
+    package: 'F7'
+    source: 'docs/reviews/LINE08-F7-review-A.md; FINDING F7-WO6e-B'
+    closes: ['A2, A3, A4, A5, A7, A8; the ramp to 0 of a small feed']
     lane: Opus
     status: open
+    order: 195
+    branch: 'wp/F7'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'before TX-WO6'
+  - id: 'D08-TX-CHECK'
+    aliases: []
+    package: 'TX'
+    source: 'ADR 0083 D3; docs/design/TX-design.md section 3'
+    closes: ['independent check of the changed ledger rule; gates TX-WO1']
+    lane: derivation-checker
+    status: judged-pass
+    order: 216
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-D08-TX-CHECK.md'
+    judgment: 'docs/LINE08_DECISIONS.md:175'
+    merge: null
+    note: ''
+  - id: 'D08-TX-R2'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-D08-TX-check.md'
+    closes: ['the ledger rule, second version (two histories); gates TX-WO1']
+    lane: architect
+    status: judged-pass
+    order: 217
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-D08-TX-R2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:178'
+    merge: null
+    note: ''
+  - id: 'TX-REVIEW'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md; ADR 0083'
+    closes: ['review of the TX design and ADR 0083; gates TX-WO1 and the card']
+    lane: reviewer
+    status: judged-pass
+    order: 218
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-TX-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:181'
+    merge: null
+    note: ''
+  - id: 'TX-FIX'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review.md'
+    closes: ['the findings of TX-REVIEW in the texts; the draft of the card']
+    lane: architect
+    status: judged-pass
+    order: 219
+    branch: 'wp/D08-TX2'
+    brief: 'docs/briefs/LINE08-TX-FIX.md'
+    judgment: 'docs/LINE08_DECISIONS.md:183'
+    merge: null
+    note: ''
+  - id: 'F7-REVIEW-A'
+    aliases: []
+    package: 'F7'
+    source: 'DECISION LINE08-X13-F7PART'
+    closes: ['review of F7 up to d35d9593a; gates the merge of X13']
+    lane: reviewer
+    status: judged-pass
+    order: 178
+    branch: 'wp/F7-REVA'
+    brief: 'docs/briefs/LINE08-F7-REVIEW-A.md'
+    judgment: 'docs/LINE08_DECISIONS.md:177'
+    merge: null
+    note: ''
+  - id: 'X13-CLOSE'
+    aliases: []
+    package: 'X13'
+    source: 'docs/LINE08_RULES.md (merge)'
+    closes: ['evidence manifest, support matrix, preflight of X13']
+    lane: Sonnet
+    status: running
+    order: 180
+    branch: 'wp/X13'
+    brief: 'docs/briefs/LINE08-X13-CLOSE.md'
+    judgment: null
+    merge: null
+    note: ''
+  - id: 'TX-WO1a'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['one step: rows, formula, predictor, corrector, row test']
+    lane: Opus
+    status: running
     order: 220
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO1a.md'
+    judgment: null
+    merge: null
+    note: 'TX-A4; TX-A8 on TX-3'
+  - id: 'TX-WO1b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['start, control, loop; deciding number TX-6']
+    lane: Opus
+    status: judged-pass
+    order: 221
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO1b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:190'
+    merge: null
+    note: 'needs WO1a'
+  - id: 'TX-WO2'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['events with variable steps, all cases, IDAS']
+    lane: Opus
+    status: open
+    order: 222
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'to be split into WOs after F7-WO5; TX-registration is not reviewed yet'
+    note: 'needs WO1b'
+  - id: 'TX-WO2b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the cubic drum under variable steps; Q1.A11 (b), Q1.A13']
+    lane: Opus
+    status: open
+    order: 223
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2; beside WO3'
+  - id: 'TX-WO3'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['options, policy TX-dynamic-v1, codes']
+    lane: Opus
+    status: open
+    order: 224
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO1b'
+  - id: 'TX-WO4'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['std.flash.dynamic and std.pid.dynamic']
+    lane: Opus
+    status: open
+    order: 225
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs wp/F7'
+  - id: 'TX-WO5'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
+    lane: Opus
+    status: open
+    order: 226
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2, WO2b, WO3, WO4'
+  - id: 'TX-WO6'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['the run kind: route dae-bdf, result, certificate']
+    lane: Opus
+    status: open
+    order: 227
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs F7-WO7b, F7-WO8, WO3'
+  - id: 'TX-WO7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['checkpoint, resume, forced_replay']
+    lane: Opus
+    status: open
+    order: 228
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2, F7-WO8'
+  - id: 'TX-WO8a'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['co-simulation in the loop']
+    lane: Opus
+    status: open
+    order: 229
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO2'
+  - id: 'TX-WO8b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['co-simulated unit']
+    lane: Opus
+    status: open
+    order: 231
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs WO6, WO7, WO8a'
+  - id: 'TX-WO9'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
+    closes: ['close-out; transient set implemented']
+    lane: Sonnet
+    status: open
+    order: 232
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'needs all; then one reviewer pass'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
@@ -973,13 +1246,13 @@ line_items:
     text: 'a flash drum with a phase-change event and a PI level loop'
     status: open
     evidence: null
-    by: ['F7-WO6b', 'TX']
+    by: ['F7-WO6b', 'TX-WO9']
     note: ''
   - id: L08-3
     text: 'a co-simulated unit'
     status: open
     evidence: null
-    by: ['TX']
+    by: ['TX-WO9']
     note: ''
   - id: L08-4
     text: 'a Gibbs reactor'
@@ -991,7 +1264,7 @@ line_items:
     text: 'the integrator agrees with IDAS on the registered set'
     status: open
     evidence: null
-    by: ['TX']
+    by: ['TX-WO9']
     note: ''
   - id: L08-6
     text: 'X07b: optimisation and reactor environments on three OSes'
@@ -1004,6 +1277,9 @@ non_wo_briefs:
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
   - docs/briefs/LINE08-071-CARD.md
+  - docs/briefs/LINE08-071-RELEASE-CARDS.md
+  - docs/briefs/LINE08-X13-CARD2.md
+  - docs/briefs/LINE08-TX-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
