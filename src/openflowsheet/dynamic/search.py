@@ -25,12 +25,13 @@ where that flow turns round (R-1264); the run ends there.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Final, Literal
+from collections.abc import Sequence
+from dataclasses import replace
+from typing import TYPE_CHECKING, Final
 
-from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.corrector import Corrector, Solved, StepRefusedError
+from openflowsheet.dynamic.entering import kernel_set, reopened_by
+from openflowsheet.dynamic.found import Found, Hit, Reopen, Unlocated
 from openflowsheet.dynamic.location import (
     LocationFailedError,
     Memory,
@@ -39,10 +40,7 @@ from openflowsheet.dynamic.location import (
     zero_ahead,
 )
 from openflowsheet.dynamic.run_state import RunEndError, RunState
-from openflowsheet.dynamic.slope import rates_at
-from openflowsheet.dynamic.start import entered
 from openflowsheet.dynamic.trials import Trial, Trials
-from openflowsheet.phase.types import FlashError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
 
@@ -56,74 +54,14 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.watch import Watch
     from openflowsheet.orchestrator.dynamic_policy import Locator
 
-__all__ = ["Found", "Hit", "Reopen", "StepSearch", "Unlocated"]
+__all__ = ["StepSearch"]
 
 
 #: "Just past" a boundary: this part of the step further on.
 _FURTHER: Final = 1e-3
-#: From one length at which the kernel is asked for what enters to the next.
-_LONGER: Final = 10.0
 #: The functions whose zero is an event by itself; an implied set ends where a solve is refused
 #: (FINDING F7-WO6d-A).
 _DECLARED: Final = ("event", controller.COORDINATE)
-
-
-@dataclass(frozen=True, slots=True)
-class Hit:
-    """A located event: its function, the step length and time of its instant, the location's
-    tolerance and solves (the full step counted), and for a phase set that only the kernel can name
-    the point's inputs just past the boundary. `beyond` is the whole state there, for a set that
-    does not evaluate at the event itself: the next step starts its iteration from it."""
-
-    key: Key
-    length: float
-    t: float
-    tau: float
-    solves: int
-    past: tuple[float, ...] | None = None
-    beyond: tuple[float, ...] | None = None
-    #: Not where the steps just short of it have no solution: it may have been anywhere before.
-    located: bool = True
-
-
-@dataclass(frozen=True, slots=True)
-class Unlocated:
-    """An event of which only this is known: it is between two times, the last solved state before
-    it and the first past it. Directly after a restart the shortest steps may have no solution."""
-
-    key: Key
-    after: float
-    until: float
-
-
-@dataclass(frozen=True, slots=True)
-class Reopen:
-    """The opening at the start of the step is not the step's. `kernel`: a stability test at the end
-    of the first step in a prescribed set has a witness, or a component enters: each point opens by
-    its flash at the given inputs. `rejected`: a seeded slot is gone at the step's end; its point
-    goes back to the set before. `beyond`: the state that a component's entry gives, from which the
-    step's iteration starts, since the new set does not evaluate without that component."""
-
-    why: Literal["kernel", "rejected"]
-    points: Mapping[str, tuple[float, ...]]
-    beyond: tuple[float, ...] | None = None
-
-
-@dataclass(frozen=True)
-class Found:
-    #: `None` when no step was made: the point is opened again (`reopen`), or without one the
-    #: control has another attempt.
-    trial: Trial | None
-    solves: int
-    hits: tuple[Hit, ...] = ()
-    #: Located events without an action: recorded, and the step stands.
-    recorded: tuple[Hit, ...] = ()
-    #: Those of them that have no instant.
-    unlocated: tuple[Unlocated, ...] = ()
-    near_threshold: bool = False
-    reopen: Reopen | None = None
-    #: The outlet amount whose flow turns round at the end of `trial`.
-    turned: str | None = None
 
 
 class StepSearch:
@@ -232,10 +170,15 @@ class StepSearch:
                 break
             hits += [self._locate(trials, key, at) for key in missed]
         near = bool(group) and self._near(acting, min(group, key=_length))
+        found = Found(at, trials.solves, tuple(group), near_threshold=near)
+        return self._noted(found, trials, at, hits)
+
+    def _noted(self, found: Found, trials: Trials, at: Trial, hits: Sequence[Hit]) -> Found:
+        """`found`, the step `at`, with those of `hits` in it that do not act."""
         noted = [h for h in hits if not self._acts(h.key) and h.length <= at.h]
         recorded = tuple(h for h in noted if h.located)
         unlocated = tuple(self._between(trials, h.key) for h in noted if not h.located)
-        return Found(at, trials.solves, tuple(group), recorded, unlocated, near)
+        return replace(found, recorded=recorded, unlocated=unlocated)
 
     def _all_located(self, hits: Sequence[Hit], at: Trial) -> None:
         """Ends the run where an event that acts is past at the end of the step `at` and has no
@@ -462,7 +405,7 @@ class StepSearch:
         ahead = self._beyond(trials, last)
         for subject, held in points:
             inputs = self._state.problem.point_inputs(subject, ahead)
-            if self._kernel(subject, inputs) not in (None, held):
+            if kernel_set(self._state.problem, subject, inputs) not in (None, held):
                 key, state = ("phase_set", subject, "kernel"), tuple(map(float, ahead))
                 return Hit(key, low, last.t, tau, trials.solves, inputs, state)
         return None
@@ -477,52 +420,20 @@ class StepSearch:
         ahead: npt.NDArray[np.float64] = last.solved.x + _FURTHER * last.h * slope
         return ahead
 
-    def _kernel(self, point: str, inputs: tuple[float, ...]) -> Any:
-        try:
-            return self._state.problem.model.discover(point, inputs).signature
-        except (DomainError, FlashError):
-            return None
-
     # -- an opening that is not the step's ---------------------------------------------------------
 
     def _entering(self, h: float) -> Reopen | None:
-        """Q-AB-4: the points over held amounts that a component absent from them enters, where the
-        flash with that amount answers another set than the held one. A step under error control
-        may be so short that what enters is below the flash's reach: the kernel is then asked
-        further on too, up to the next stop."""
+        """A component enters (`entering.reopened_by`). A step under error control may be short
+        beside what the kernel can see: it looks up to the next stop."""
         state = self._state
         if state.fired.get(("phase_set", "entering")):
             return None
-        pairs = state.spec.differential_map
-        rates = rates_at(state.problem, pairs, state.x)
-        if rates is None:  # a set that opened at this instant need not evaluate at its state
-            return None
         longest = state.s_stop - state.history[0].s if self._control.looks_ahead else h
-        while True:
-            ahead, names = entered(state, rates, h)
-            points = self._other_sets(names, ahead)
-            if points:
-                state.fired["phase_set", "entering"] = 1
-                return Reopen("kernel", points, tuple(map(float, ahead)))
-            if not names or h >= longest:
-                return None
-            h = min(_LONGER * h, longest)
-
-    def _other_sets(
-        self, names: Collection[str], ahead: npt.NDArray[np.float64]
-    ) -> dict[str, tuple[float, ...]]:
-        """The points over one of the amounts `names` whose flash at `ahead` answers another set
-        than the held one, with their inputs there."""
-        state, points = self._state, {}
-        for (coordinate, subject), held in state.held.items():
-            if coordinate != "phase_set":
-                continue
-            if set(names).isdisjoint(state.problem.compiled.points[subject].amounts):
-                continue
-            inputs = state.problem.point_inputs(subject, ahead)
-            if self._kernel(subject, inputs) not in (None, held):
-                points[subject] = inputs
-        return points
+        found = reopened_by(state, h, longest)
+        if found is None:
+            return None
+        state.fired["phase_set", "entering"] = 1
+        return Reopen("kernel", *found)
 
     def _rejected(self, refused: StepRefusedError) -> Reopen | None:
         born = self._state.newborn

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from openflowsheet.dynamic.control import NoStepError, Proposal
+from openflowsheet.dynamic.entering import entered
 from openflowsheet.dynamic.slope import Slope, rates_at, slope_at
 
 if TYPE_CHECKING:
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.dynamic.trials import Trial, Trials
 
-__all__ = ["Origin", "Restart", "Start", "StartRow", "StartSettings", "entered"]
+__all__ = ["Origin", "Restart", "Start", "StartRow", "StartSettings"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,20 +81,6 @@ class StartRow:
     s: float
     x: npt.NDArray[np.float64]
     slope_length: float
-
-
-def entered(
-    state: RunState, rates: npt.NDArray[np.float64], h: float
-) -> tuple[npt.NDArray[np.float64], set[str]]:
-    """The state with what enters within `h` in the amounts that are 0, and those columns."""
-    x, names = state.x.copy(), set()
-    at = state.problem.variable_ids.index
-    for pair, rate in zip(state.spec.differential_map, rates, strict=True):
-        column = at(pair.column)
-        if pair.holdup_kind == "amount" and x[column] == 0.0 and rate > 0.0:
-            x[column] = h * rate
-            names.add(pair.column)
-    return x, names
 
 
 class Restart:

@@ -33,12 +33,12 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
+from openflowsheet.dynamic.found import Hit, Reopen
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.run_state import RunEndError, RunState
-from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace

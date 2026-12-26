@@ -53,8 +53,8 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.found import Found, Unlocated
     from openflowsheet.dynamic.opening import Opening
-    from openflowsheet.dynamic.search import Found, Unlocated
     from openflowsheet.dynamic.spec import DynamicSpec
     from openflowsheet.dynamic.trials import Trial
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
