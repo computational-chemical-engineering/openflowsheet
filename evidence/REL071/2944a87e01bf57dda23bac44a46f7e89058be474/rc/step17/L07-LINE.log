@@ -1,0 +1,6 @@
+PASS legs.push_run
+PASS legs.junit
+PASS legs.cases
+PASS legs.passed
+PASS legs.same_set
+junit cases (L07-LINE): PASS (/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc/step17/L07-LINE/junit-cases.json)

@@ -1,0 +1,5 @@
+# slice_e2e at 2944a87e01bf57dda23bac44a46f7e89058be474, work /home/eajfpeters/.cache/line07/tmp/rel071-rc-items/slice-e2e-w95m06k6
+S-1 PASS x08-decanter on the wheel: READY_FOR_SIMULATION, CONVERGED VERIFIED in 2.5 s; drum FLUID+FLUID.2+FLUID.3; worst amount error 3.79e-15 relative (tau_E 0.0351 W); 4/4 records embedded, permitted
+S-5 PASS checkout->wheel: exact_replay MATCH, 0 differences, bitwise floats True, structural/R0/state sha equal {'artifact_r0_sha256': True, 'state_sha256': True, 'structural_sha256': True}; wheel->checkout: exact_replay MATCH, 0 differences, bitwise floats True, structural/R0/state sha equal {'artifact_r0_sha256': True, 'state_sha256': True, 'structural_sha256': True}
+# detail /home/eajfpeters/.cache/line07/tmp/rel071-rc-items/slice-e2e-w95m06k6/slice_e2e.json (30.2 s)
+SUMMARY slice_e2e x08-decanter PASS 2/2
