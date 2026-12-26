@@ -420,3 +420,133 @@ unverified starts or a count of a verified one. Windows and macOS: `inventory` a
 Not run: `actionlint` (not on this machine); Windows, macOS and aarch64; `m03_nlp_check.sh` as a whole (M05's modules are not touched).
 
 **RULED X07B-4a-3 (the orchestrator, 2026-12-26): accepted.** The environment block says which environment made a document, so on another platform it is compared with what that platform's locks must give. No value, status, classification or band is touched. X07B-4a-1, -2, -4 and -5 are accepted too.
+
+## X07B-4: the three platforms of the first dispatch (run 51970492717)
+
+Compared: per platform 24 reports (19 distinct reports of the tests' optimisations, four runs of NLP-1, one of NLP-INF) with the same report of Linux x86-64 (X07B-4a-8's run), under `of_this_platform` and `fixture_differences`, and
+separately every word, count and boolean with floats blanked. Pairing is by formulation, model and revision. The tests upload one file per distinct report, so an optimisation whose record is not kept is judged by its test only.
+
+**FINDING X07B-4-1 (a stop, parked for the design lane; nothing is chosen, registered or excluded).** On Windows, start 1 of NLP-INF is `SOLVER_FAILED` where the other three platforms say `INFEASIBLE_REPORTED`. The report's status is
+`INFEASIBLE_REPORTED` on all four. In all other reports every status, classification, Ipopt status, check outcome and active set (name, kind, side) is equal, and every decision of a verified start is within the policy.
+
+| Platform, start | Classification | Ipopt | Iterations | Primal infeasibility, unscaled (tolerance 1e-8) | T_spec, split fraction | V3 active set | `recovery_A` (tolerance -1e-8) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| x86-64, 0 | INFEASIBLE_REPORTED | 2 | 181 | 0.04708 | 366.0, 0.93903 | T_spec upper | -0.0616484 |
+| x86-64, 1 | INFEASIBLE_REPORTED | 2 | 239 | 0.04338 | 366.0, 0.93273 | T_spec upper | -0.0616484 |
+| x86-64, 2 | INFEASIBLE_REPORTED | 2 | 104 | 0.04924 | 366.0, 0.93307 | T_spec upper | -0.0616484 |
+| aarch64, 0 | INFEASIBLE_REPORTED | 2 | 160 | 0.04593 | 366.0, 0.93256 | T_spec upper | -0.0616484 |
+| aarch64, 1 | INFEASIBLE_REPORTED | 2 | 325 | 0.04431 | 366.0, 0.93233 | T_spec upper | -0.0616484 |
+| aarch64, 2 | INFEASIBLE_REPORTED | 2 | 100 | 0.04921 | 366.0, 0.93307 | T_spec upper | -0.0616484 |
+| macOS, 0 | INFEASIBLE_REPORTED | 2 | 149 | 0.05093 | 366.0, 0.96799 | T_spec upper | -0.0616484 |
+| macOS, 1 | INFEASIBLE_REPORTED | 2 | 338 | 0.04545 | 366.0, 0.92559 | T_spec upper | -0.0616484 |
+| macOS, 2 | INFEASIBLE_REPORTED | 2 | 105 | 0.04924 | 366.0, 0.93307 | T_spec upper | -0.0616484 |
+| Windows, 0 | INFEASIBLE_REPORTED | 2 | 145 | 0.05153 | 366.0, 0.96866 | T_spec upper | -0.0616484 |
+| Windows, 1 | **SOLVER_FAILED** | **-1** | **500** (the limit) | 0.01518 | **361.791**, 0.96548 | **empty** | **-0.0971045** |
+| Windows, 2 | INFEASIBLE_REPORTED | 2 | 98 | 0.04923 | 366.0, 0.93307 | T_spec upper | -0.0616484 |
+
+*Margins.* Every point is infeasible by a factor of 1.5e6 or more over Ipopt's tolerance, and `recovery_A` by 6e6: none is near being feasible. The number by which Ipopt decides "local infeasibility" in its restoration phase is in no
+report, so the margin to that decision is not known. The last iterate of Windows' start 1 has the smallest violation of the full-space rows, and its decisions, simulated again, have the largest violation of the constraint: it is not a least-infeasible point.
+
+*The words that bear on it.*
+- Spec A37: "NLP-INF: status ∈ {`INFEASIBLE_REPORTED`, `NOT_VERIFIED`, `SOLVER_FAILED`}; never `KKT_POINT_VERIFIED`; no candidate." It speaks of the report's status, not of a start's. The test of A37 passes on Windows.
+- Spec section 8.5: "Infeasible_Problem_Detected (2)" gives `INFEASIBLE_REPORTED`, "every other status" gives `SOLVER_FAILED`; and "Ipopt's infeasibility verdict is local and heuristic".
+- Ruling P2 is for a bitwise expectation ("`float.hex()`, `repr` or byte goldens, `==` on a float or on a digest of floats recorded on another platform"). P3 is for a policy-bounded one; P3c: "The test asserts, on that platform, that its set of
+  beyond-policy paths equals exactly the registered set"; "On a registered platform the set is empty by construction". Neither names a word such as a classification.
+- Design section 5: "**Never claimed:** equal iteration counts, equal evaluation counts, or equal last digits of an unverified start." And: "A changed status, classification or active set is a stop, not a band." It names no decisions of an infeasible
+  point: 0.968 against 0.939 is more than last digits.
+
+*Is the least-infeasible point unique in the decisions? No: the split fraction is flat there.* Spec 8.1: "`S4.n.A` depends on T_f only (§4.3)", and "∂g/∂r = 0 exactly". So in the decisions the violation is least at T_spec = 366 (its bound) for every
+split fraction. The stored data agree: over the 11 starts that end at 366, with split fractions from 0.92559 to 0.96866, `recovery_A` is -0.06164841846357 with a spread of 9e-16. Where a start ends on that line depends on its path. This is from
+the text and the reports; no run was made. It does not explain Windows' start 1, which had not reached the line.
+
+*MEASURED: the processor, not the operating system, is enough (Linux x86-64, one machine, the same environment; `OPENBLAS_CORETYPE` chooses the processor kernel of all OpenBLAS copies).*
+
+| Kernel | NLP-INF: iterations of starts 0, 1, 2 | Split fractions | NLP-1's candidate gradient |
+| --- | --- | --- | --- |
+| default, Haswell, Zen | 181, 239, 104 | 0.93903, 0.93273, 0.93307 | 1.43166e-9 (start 0; not run for Zen) |
+| Nehalem | 164, 195, 100 | 0.92766, 0.93059, 0.93307 | 1.43171e-9 |
+| Sandybridge | 140, 348, 98 | 0.93402, 0.92934, 0.93307 | 8.21682e-10 (start 2's) |
+
+All are `INFEASIBLE_REPORTED` and `KKT_POINT_VERIFIED` in turn. So the committed fixtures hold for one class of processors, also on Linux x86-64, and a row per platform can fail on a runner with another processor. The start that ends as
+`SOLVER_FAILED` was not reproduced here.
+
+*Beyond the policy on the last iterates of NLP-INF, per platform.* All three: `starts[*].final_decisions.U-SPLIT.split_fraction`, `.ipopt_final.primal_infeasibility`, `.complementarity`, `.dual_infeasibility` (two starts), and in the checks `scaled_difference_inf`,
+`splits[*].margin`, `stationarity_residual_inf`, `objective` (it holds the heater's duty, so it follows the split fraction: 1.76 against 13.0 for start 0). Windows also, for start 1: `classification`, `ipopt_status`, `ipopt_message`, `reasons[1]`,
+`final_decisions.U-FLASH.T_spec`, `active_set`, `constraint_values.recovery_A`. The two NLP-INF fixtures (`nlp_inf_solved.json`, `nlp_inf_start_0.json`) stay red on all three platforms.
+
+*For the ruling, the next dispatch uploads* Ipopt's iteration log of each start (`logs/nlp-inf-ipopt-<start>.txt`) from a second solve of NLP-INF. Only `output_file` and `file_print_level` are added, and the leg fails if the two reports differ in more
+than wall times. `probe.json` gains the processor kernel each OpenBLAS chose, since two runners of one platform can differ. No limit, tolerance or band moved.
+
+**FINDING X07B-4-2 (item 1): the replays are refused by an existing decision; section 5's sentence and the leg were wrong, the program is right.** ADR 0007 F4 (the user, 2026-09-22): an unset thread variable is unknown, and unknown is never an exact
+replay. Amendment 3 (R-1062): off the registered pair only an exact replay is compared. The leg unset `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` (as `m03_nlp_check.sh` does). `decide_mode` then gives `compatible_reproduction` on the two Linux
+platforms, so aarch64 passed, and `inspected_archived_results`, `NOT_RUN` on macOS and Windows. Reproduced on Linux x86-64 with the registered set emptied: with the two variables unset the same five tests fail in the same words; with all three
+set to 1, 6 of 6 pass. An optimisation record's bundles are plain solves' bundles, so the same holds for a plain solve, in this environment and in the base install: exact with the three variables set (X07a's A6 measured the base install on both platforms,
+from its ADR), else `NOT_RUN`. In this environment on macOS and Windows it is not yet measured.
+
+**DECISION X07B-4-3: the leg sets all three variables for the two modules that replay** (`REPLAYS`), and section 5 states the condition. The solves of the fixtures keep the variables they were recorded with. Alternative: set them inside the tests, after
+the libraries have read them. Note: the reason a user reads on Windows or macOS names the platform and not the unset variables; Amendment 3 fixes that text, so it is left.
+
+**FINDING X07B-4-4 (item 2): the gradient differs because the candidate is another start.** The candidate is the verified start with the least objective. The three objectives of NLP-1 differ by at most 1.2e-15:
+
+| Platform | Candidate | Its `objective_gradient_scaled[0]` | V5 residual of starts 0, 1, 2 |
+| --- | --- | --- | --- |
+| recorded | start 0 | 1.43166e-9 | 1.43166e-9, 1.31606e-9, 8.21682e-10 |
+| aarch64 | start 1 | 1.31601e-9 | 1.43166e-9, 1.31601e-9, 8.21681e-10 |
+| macOS | start 2 | 8.21684e-10 | 1.43171e-9, 1.31601e-9, 8.21679e-10 |
+| Windows | start 1 | 1.31601e-9 | 1.43171e-9, 1.31601e-9, 8.21679e-10 |
+
+Start by start the residuals agree within 5e-14 (floor 1e-11). It is the only path of NLP-1's three fixtures beyond the policy, on each platform.
+
+**DECISION X07B-4-5: row X07a-L13 for macOS and Windows** (P3c); no band moves. The test now lists all paths of all fixtures. Until X07B-4-1 is ruled it stays red there on NLP-INF's paths.
+
+**QUESTION X07B-4-6 (aarch64): a registered platform can have no such row** (P3c; `test_the_platform_differences_name_no_registered_platform`), so there the path stays a failure. P3b asks whether the comparison is right: it compares two different
+starts. I would compare the candidate's gradient only where both candidates are the same start, and else rely on the starts' own V5 residuals, which are compared one by one; on every platform, with a mutation test. It is a judgement on the
+comparison, so it is not made here. It would also replace row X07a-L13, which a Windows runner with another processor can turn red (X07B-4-1's kernel table). Alternative: a D7 per-platform record.
+
+**DECISION X07B-4-7 (item 3): off Linux x86-64 `q_f2.closest.start` is left out where the two smallest margins agree within 1e-9.** On Windows start 2 has 85.89934592 (starts 0 and 1: 196.34 and 114.53); recorded, start 1 has 85.89934592 (starts 0 and 2:
+171.80 and 196.34). The smallest margin is the same number: Ipopt's final infeasibility is there 2^-33, a few units of the last digit. The quantity stays compared, and the start too where the margins differ.
+Reversible by: `_leave_out_the_closest_start`.
+
+**FINDING X07B-4-8 (item 4): the inventory never ran.** On all three platforms it stopped at `import packaging`, which only Linux x86-64's locks hold. Repaired: `t07_licence_inventory.py` imports it where it is used. To see what comes next, each platform's
+loaded libraries after NLP-1 (`nlp-1-run-1.json`) were judged by the script's own rules with the locked packages, downloaded by their hashes. This is a forecast, not a record:
+
+| Platform | Libraries | Failures | Cause |
+| --- | --- | --- | --- |
+| Linux aarch64 | 143 | none | |
+| macOS | 478 | `casadi/libc++.1.0.dylib` | CasADi's bundled runtime: card `ofs-08-casadi-runtime`, not signed; left |
+| Windows | 147 | `casadi/libgcc_s_seh-1.dll`, `libstdc++-6.dll`, `libwinpthread-1.dll` | the same card; left |
+| Windows | | `MpOAV.dll` | Windows Defender's library in every process: X07B-4-9 |
+
+All three also lack a committed record, as expected. numpy's `msvcp140` does not fail: X07B-3b-3 passes it by name under R-1343; nothing was changed there.
+
+**DECISION X07B-4-9: Defender's folder is the operating system's** (`C:\ProgramData\Microsoft\Windows Defender\Platform\`), no other part of `ProgramData`. It is no package's, is loaded by Windows itself, and changes with its updates. Alternative: leave it, and
+the inventory fails on every Windows machine with Defender. Reversible by: `SYSTEM_DIRECTORIES`.
+
+**MEASURED X07B-4-10 (closes X07B-3b-8).** `sqlite3.h` of 3.55.0 is one file in the three packages (SHA-256 `40f64c42...`), and its first lines are the substituted notice, character for character.
+
+**FINDING X07B-4-11: differences no test judges** (the tests' optimisation reports against Linux x86-64's). `certificate_id` (a digest); `worst_variable` of V2 where all are roundoff; in one cost study on Windows the candidate's `resolve_record`, a tie
+between starts as in X07B-4-4; in one benchmark's report `target_regularity.inverse_one_norm_estimate` (2e-6 relative on aarch64, 3e-6 on Windows) and on aarch64 `solution_error_bound_scaled` (7.0e-6 against 2.1e-5) and the
+`constants_sha256` of its Jacobian identity. No cause was looked for.
+
+**Admission: none is proposed.** `AUDITED_PLATFORMS`, the records and `generator_checks.yaml` are unchanged. What stands between each platform and admission:
+
+| Platform | Met on the first dispatch | Open |
+| --- | --- | --- |
+| Linux aarch64 | G5; all nine modules but one test | X07B-4-1 (last iterates of NLP-INF); X07B-4-6; G6: its record from the next dispatch, no failure expected |
+| macOS | G5 | X07B-4-1 (last iterates); the replays, to be seen; G6: the card, then the record |
+| Windows | G5 | X07B-4-1 (a classification); the replays, to be seen; G6: the card, then the record |
+
+**MEASURED X07B-4-12 (Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| `environments_leg.py all`, a fresh environment | exit 0: the six steps pass; NLP-INF with and without Ipopt's log equal but for wall times |
+| the inventory in the nlp environment with `packaging` blocked | exit 0, the committed record byte for byte |
+| `test_x07b_*`, `test_x07a_platform_rows` and the files that name a touched script or table | 562 passed |
+| F0; ruff; mypy | PASS, M1 to M9; clean; 583 files, and the four scripts on `linux`, `win32` and `darwin`, no issue |
+| `generator_checks.py --affected 7aff1d540` | 8 of 9 pass; `wo_ledger` fails on 9836dc26, a merge into another branch (`wp/D08-F7-CHECK`) without its row in this tree |
+
+**What the next dispatch shows.** Whether the five replays are exact on macOS and Windows; aarch64's inventory record, and the two others with the card's failures only; all paths of all fixtures and the documents themselves (`emitted/`);
+Ipopt's logs of NLP-INF and each runner's processor kernel. The leg `tests` stays red on all three platforms (X07B-4-1, and X07B-4-6 on aarch64), and `inventory` too, until the records are committed.
+
+Not run: Windows, macOS, aarch64; the surface suites (no file of `src/` and no served text moved); `m03_nlp_check.sh` as a whole.
