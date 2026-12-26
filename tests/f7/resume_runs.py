@@ -5,7 +5,7 @@ resumed from one of them. Not collected. As a program it resumes in a process of
 `drum` is the cubic drum of `cubic_drum.prototype`: liquid appears, the duty jumps, liquid leaves.
 `tank` has no property method: one amount fed by a saw tooth, and two events that switch its outlet
 rate, so that a function that fired stays below its band while the next checkpoint is written, and
-the slides count."""
+the slides count. A third function touches zero at `TOUCH`, the time of a checkpoint."""
 
 from __future__ import annotations
 
@@ -48,6 +48,9 @@ from openflowsheet.units_v2.types import DiscreteState, EventAction  # noqa: E40
 #: By case: the step length, s, and the accepted steps between checkpoints.
 SETTINGS: Final = {"drum": (2.0, 10), "tank": (0.25, 9)}
 
+#: The end of the first step after the saw tooth's break at 9 s, where a checkpoint is due.
+TOUCH: Final = 9.25
+
 
 def tank() -> RunProblem:
     """N' = F(t) - k N in mol/s, y = 2 N. k goes to 1.5 above 1.6 mol and back to 0.5 below 0.9."""
@@ -63,11 +66,13 @@ def tank() -> RunProblem:
         Event("high", "above", "rising", 0, (EventAction("assign", "k", 1.5),)),
         Event("low", "below", "falling", 0, (EventAction("assign", "k", 0.5),)),
         Event("seen", "clock", "either", 0),
+        Event("near", "touching", "falling", 0),
     ]
     outputs = [
         output("above", lambda x, p: x["y"] - 3.2, "molar_flow"),
         output("below", lambda x, p: x["N"] - 0.9, "molar_flow"),
         output("clock", lambda x, p: p["t"] - 7.1),
+        output("touching", lambda x, p: (p["t"] - TOUCH) * (p["t"] - TOUCH)),
     ]
     saw = TimeInput("feed", "piecewise_linear", (0.0, 4.0, 9.0, 13.0, 20.0), (2, 0.6, 2.2, 0.4, 2))
     return loop_problem(  # type: ignore[no-any-return]

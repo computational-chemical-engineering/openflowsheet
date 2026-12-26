@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 import resume_runs
-from resume_runs import Probe, differing
+from resume_runs import TOUCH, Probe, differing
 
 from openflowsheet.dynamic import resume as resuming
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, decoded, encoded
@@ -102,6 +102,25 @@ def test_what_is_dropped_from_the_body_is_seen(
     assert differing(probe.directory, tmp_path / "same", name) == []
     Probe("tank", 2, tmp_path / "other").resume(probe.directory / name, change)
     assert differing(probe.directory, tmp_path / "other", name) != []
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_a_touch_that_a_checkpoint_divides_is_reported(
+    whole: Any, tmp_path: Path, order: int
+) -> None:
+    """F7-REVIEW-C, C-15: a function came into its band before the checkpoint and leaves it
+    after."""
+    probe, result = whole("tank", order)
+    ((after, key),) = result.touched
+    assert after > TOUCH
+    bodies = {
+        name: json.loads((probe.directory / name).read_bytes())["body"]
+        for name in probe.checkpoints
+    }
+    (name,) = [n for n, body in bodies.items() if body["history"][0]["t"] == TOUCH]
+    watches = bodies[name]["events"]["watches"]
+    assert [watch[-1] for watch in watches if tuple(watch[:3]) == key] == [True]
+    assert Probe("tank", order, tmp_path).resume(probe.directory / name).touched == [(after, key)]
 
 
 def test_a_checkpoint_near_a_boundary_waits(
