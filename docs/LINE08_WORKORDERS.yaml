@@ -1050,13 +1050,26 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
     closes: ['the band of an event, last round']
     lane: architect
-    status: running
+    status: judged-pass
     order: 203
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:237'
     merge: null
     note: 'before the card on ADR 0083 Amendment 1'
+  - id: 'TX-WO2e'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 11 (R5)'
+    closes: ['decides whether TX-WO2d builds S_g']
+    lane: Opus
+    status: briefed
+    order: 192
+    branch: 'wp/TX'
+    brief: 'docs/briefs/LINE08-TX-WO2e.md'
+    judgment: null
+    merge: null
+    note: 'before the card of ADR 0083 Proposed Amendment 1'
   - id: 'TX-WO2d'
     aliases: []
     package: 'TX'
