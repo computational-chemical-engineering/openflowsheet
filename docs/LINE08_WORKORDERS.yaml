@@ -1206,11 +1206,11 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
     closes: ['the band of an event as D08-TX-R5 rules']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 204
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2d.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:302'
     merge: null
     note: 'S_g with the kept iteration (TX-WO2f missed); needs a brief'
   - id: 'F7-FIX-B'
@@ -1479,11 +1479,11 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-X07B-4-SPLIT'
     closes: ['the environments CI job, rehearsed on Linux x86-64']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 243
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:301'
     merge: null
     note: 'the orchestrator pushes and dispatches'
   - id: 'X07B-4'
@@ -1764,6 +1764,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-X07B-C1-CARD.md
   - docs/briefs/LINE08-F7-CARDS.md
   - docs/briefs/LINE08-X07B-CASADI-CARD.md
+  - docs/briefs/LINE08-TX-A1-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
