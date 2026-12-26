@@ -12,7 +12,8 @@ A problem with a `std.cstr` gets the second pass without a tear too: each tank s
 end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2). With both a tank and a
 tear it gets a third start where the second gave no converged result: one propagation with the
 tears empty, so that each tank marches on what the feeds bring, after which each tear takes the
-state that its source gave in this same propagation (X13-rulings 12).
+state that its source gave in this same propagation (X13-rulings 12). A splitter gives each
+branch its part there (`parted_states`; X13-rulings 14).
 
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
 `merged`'s, whose attempts are the first solve's, then the second's (and the third's), the first
@@ -33,13 +34,16 @@ import numpy.typing as npt
 from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.numerics.solve_record import SolveOutcome
 from openflowsheet.phase.contract import ContractResult
+from openflowsheet.units_v2.compile import UnitToCompile
 
 __all__ = [
     "REPROPAGATED",
     "RETRY",
+    "SPLITTER",
     "StartSource",
     "emptied",
     "merged",
+    "parted_states",
     "repropagated",
     "start_source",
 ]
@@ -56,6 +60,8 @@ RETRY: Final[frozenset[SolveOutcome]] = frozenset(
     {"STAGNATION", "LINE_SEARCH_FAILED", "BOUND_BLOCKED", "BUDGET_EXHAUSTED"}
 )
 
+#: The unit that parts its inlet in the third start (`parted_states`).
+SPLITTER: Final = "std.splitter"
 
 #: The outlet states a start computed for its declared tears and discarded, by connection.
 type TearStates = Mapping[str, tuple[float, ...]]
@@ -120,6 +126,18 @@ class _Later[Made, Problem]:
 def emptied(tears: TearStates) -> dict[str, tuple[float, ...]]:
     """`tears` without flow: amounts 0, h and P as they are."""
     return {c: (*(0.0 for _ in state[:-2]), *state[-2:]) for c, state in tears.items()}
+
+
+def parted_states(unit: UnitToCompile, states: TearStates) -> dict[str, tuple[float, ...]]:
+    """A splitter's outlet states in the third start: each branch its part of the inlet's amounts,
+    so that its rows hold, at the inlet's ĥ and P. With the whole inlet in each, as the other starts
+    copy it, a recycle would take a tank's whole outlet, and in the tank's energy row the outlet's
+    ĥ then has the factor 0: Newton's matrix is singular (X13-rulings 14)."""
+    (inlet,), branches = unit.wiring.material["inlet"], unit.wiring.material["outlet"]
+    *amounts, h, p = states[inlet.connection]
+    fraction: float = unit.model.split_fraction  # type: ignore[attr-defined]
+    parts = zip(branches, (fraction, 1.0 - fraction), strict=True)
+    return {b.connection: (*(part * n for n in amounts), h, p) for b, part in parts}
 
 
 def merged(first: ContractResult, second: ContractResult) -> ContractResult:
