@@ -268,3 +268,48 @@ Not run: Windows, macOS and aarch64 (their file names are tested on lists only);
 
 Re-taken documents: the five fixtures with the refusal text; `nlp_1_solved.json` and `nlp_inf_solved.json` (the new member, and wall times); both Ipopt inventories (gate G6 lists the shorter extra);
 `docs/support-matrix.md` (U05 names an environment without the record).
+
+## X07B-3b: `scripts/environment_inventory.py`
+
+**DECISION X07B-3b-1: the record holds facts, and the rules read only the record.** `judged` gives each loaded library its licence class and the list of failures from the record's own rows. So the refusals are tested on given data in the
+default suite, and `--check --recorded <platform>` judges a committed record again without the environment, with its packages and lock hashes compared with the packaged locks. That is its row in
+`generator_checks.yaml`; the full `--check` runs in `m03_nlp_check.sh`. X07B-4 adds a row per platform.
+
+**DECISION X07B-3b-2: the accepted licences are closed lists of declared terms.** Conda packages: N1's terms (R-450). Libraries in wheels: the terms the Linux wheels declare, by distribution. Every other term on a loaded library is
+`unresolved` and fails, also when a notice was read. Ipopt's stale `EPL-1.0` passes only with a notice that reads as EPL-2.0 (audit 6.4). Alternative: the old audit's rule, which passes any identified licence.
+
+**DECISION X07B-3b-3: Microsoft's runtime, on Windows only (R-1343).** `ucrt`, `vc14_runtime` and `vcomp14` by package and declared term, and `numpy.libs/msvcp140-<hash>.dll`, which numpy's Windows wheel ships and declares nothing
+for, by file name. The second is my reading of "Microsoft's C++ runtime" in R-1343. Reversible by: removing `MICROSOFT_RUNTIME`; numpy's copy is then unresolved.
+
+**DECISION X07B-3b-4: METIS, MKL and HSL are known by file and package names, not by symbols.** `nm` is not on every platform. Any loaded file with `metis` in its name must be conda-forge `metis` 5.1.0's. A METIS linked into another library is not seen;
+on Linux x86-64 the old audit reads the symbols. HSL names are looked for in loaded files and package names, not in files that nothing loads.
+
+**DECISION X07B-3b-5: libraries of the operating system.** `/lib*`, `/usr/lib*`; `/usr/lib`, `/System`; `<drive>:\Windows`. Not `/usr/local`, Homebrew or `Program Files`. They need no owner and no licence, but the names above fail there too. On Linux they are
+compared (7, the C library's); on Windows and macOS they change with the system's updates, so a difference is printed only. A library outside both places is recorded by file name; its folder is printed.
+
+**DECISION X07B-3b-6: helpers.** The NLP-1 workload and the substituted notices of `m03_ipopt_inventory.py`, the licence of one object in `p03_binary_inventory.py` and the fields of one distribution in `t07_licence_inventory.py` are functions now, used by both sides. `wheels` in a pip row holds
+the hashes the packaged lock allows. T07's verdict is left out: its list is the `server` extra's. A wheel's `Files:` line is also read with `\`, with two patterns in one line, and with `.so` for a `.dylib`: so numpy and scipy write it for Windows and macOS. `benchmarks/m03/notices/**` is checked out with LF.
+
+**FINDING X07B-3b-7: CasADi's wheel will fail on Windows and macOS.** Read from the locked wheels, not run. `_casadi.pyd` and `libcasadi.dll` import `libstdc++-6.dll`, `libgcc_s_seh-1.dll` and `libwinpthread-1.dll`; on macOS both libraries need `libc++.1.0.dylib`. All
+four are in the wheel, and none of its notice files (81 on Windows, 143 on macOS) holds the GCC exception, the LLVM exception or winpthread's terms, so they are `unresolved`. On Linux x86-64 `libcasadi` takes the environment's `libstdc++`.
+My proposal: R-450 accepts the classes of the GCC runtime and of `libc++`, but the text must come from outside the wheel, and winpthread is new. The brief allows the three substitutions of section 6.5 and no others, so none is added. It needs a ruling before X07B-4 can commit these two records.
+
+**FINDING X07B-3b-8: the substituted SQLite notice is 3.53.4's; the three other locks have `libsqlite` 3.55.0,** which ships no notice either. The inventory substitutes it whatever the version, and the record names the source. X07B-4 should read the header of 3.55.0 and say that it is the same dedication.
+
+**MEASURED X07B-3b-9 (the three other platforms' packages, downloaded by their locks' hashes and read, not installed).** With the rules above every conda package that has a library passes, except `tk` (Windows, macOS, aarch64), `ncurses` and `readline` (macOS, aarch64),
+which NLP-1 does not load on Linux x86-64. Wheels: numpy, scipy, PyYAML and rpds-py pass on all three; CasADi as in X07B-3b-7.
+
+**MEASURED X07B-3b-10 (Linux x86-64, 2026-12-26; X07B-3a's environment, `verify` 0 before and after).**
+
+| Check | Result |
+| --- | --- |
+| the inventory | exit 0; 41 conda packages, 12 pip distributions, 179 loaded libraries, no failure; two runs byte-equal; no path, time or user name of the machine |
+| against `benchmarks/m03/ipopt-inventory-x86_64.json` | the same 179 libraries; the same owner for 171 of the 172 outside the system, the other being `pyyaml`, which the old audit spells `PyYAML` (names are normalized here) |
+| other differences | the 7 libraries of the C library are "operating system" here and `libc6` there (dpkg is not on every platform); numpy's and scipy's `libgfortran` are `gpl-with-gcc-runtime-exception` here, `gpl-family` with ADR 0006 Amendment 1's disposition there |
+| helpers, before and after | 60 distributions, 973 objects, and both G19 closures (29 and 1 distributions) equal as JSON; both old inventories reproduced |
+| `m03_nlp_check.sh` on the `mark.nlp` modules | 217 passed, 225 deselected; three inventories reproduced; exit 0 |
+| `tests/test_x07b_inventory.py`; with the files touched | 103 passed; 394 passed |
+| F0; mypy; ruff | PASS; 583 files, and the two new files on `linux`, `win32` and `darwin`, no issue; clean |
+| code health (`scripts` and `tests` are outside the configured scope; scanned with a trial configuration) | the script 10.0, its tests 9.2; `p03` 5.2 and `m03` 5.7 as before, `t07` 9.0 to 9.5 |
+
+Not run: Windows, macOS and aarch64. The child's PATH on Windows is tested as text only.

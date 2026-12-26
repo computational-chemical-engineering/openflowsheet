@@ -61,7 +61,7 @@ under its `--work` directory; only the nlp prefix/cache, the journey and the W27
   first on PATH: `PATH=$PWD/.venv/bin:$PATH scripts/gate.sh` (`Makefile:24`). Per `CLAUDE.md` the local full gate
   is for release-candidate cuts only; CI on both architectures is the merge condition.
 - F0: `.venv/bin/python scripts/corpus_identity.py --check` on `main` after a merge, before the push (`CLAUDE.md:64`).
-- nlp: `scripts/m03_nlp_check.sh [--no-inventory] [prefix] [cache] [-- pytest args]` (`m03_nlp_check.sh:19`) sets
+- nlp: `scripts/m03_nlp_check.sh [--no-inventory] [prefix] [cache] [-- pytest args]` (`m03_nlp_check.sh:21`) sets
   `PYTHONNOUSERSITE=1`, `PYOMO_CONFIG_DIR=<env>/share/pyomo`, `OMP_NUM_THREADS=1` and puts pytest on the path from
   `benchmarks/m03/nlp-test.lock`. `pytest -m nlp` over the whole `tests/` tree in the nlp env stops at collection
   (`docs/S6DBG_DECISIONS.md:62`); pass module paths.
