@@ -425,11 +425,13 @@ def _differential_columns(manifest: Mapping[str, Any]) -> str | None:
         for variable in manifest["internal_variables"]
         if variable["field"] == "r"
     }
+    # A steady unit's holdup_balance row stays algebraic and owns no holdup (ADR 0066 A-3).
+    owned = "dynamic" in manifest["modes"]
     for index, row in enumerate(manifest["rows"]):
         accumulation = row["accumulation"]
         where = f"/rows/{index}/accumulation"
         if accumulation["kind"] == "holdup_balance":
-            if _HOLDUP_FIELDS.get(accumulation["holdup"]["kind"], "K") not in fields:
+            if owned and _HOLDUP_FIELDS.get(accumulation["holdup"]["kind"], "K") not in fields:
                 return f"{where}/holdup/kind"
         elif accumulation["kind"] == "state_rate":
             state = accumulation["state"]

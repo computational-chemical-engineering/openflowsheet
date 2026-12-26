@@ -154,6 +154,21 @@ def test_every_d2_rule_has_an_invalid_fixture() -> None:
     assert all(_load(path)["refusal"]["code"] == "extension_invalid" for path in INVALID)
 
 
+def test_a_steady_unit_needs_no_holdup_columns() -> None:
+    """ADR 0066 A-3: the holdup_balance row of a steady unit stays algebraic (it places PTC's mass
+    matrix, ADR 0008 D3), so its manifest declares no N or U; a dynamic one must."""
+    drum = _load(FIXTURES / "valid" / "drum-holdup-dynamic.json")
+    manifest = _load(FIXTURES / "valid" / "heater-energy-forms.json")
+    manifest["control_volumes"] = drum["control_volumes"]
+    for row, held in zip(manifest["rows"][:2], drum["rows"][:2], strict=True):
+        row["accumulation"] = held["accumulation"]
+    assert manifest["modes"] == ["steady"] and manifest["internal_variables"] == []
+    assert schema_errors("model-manifest-v2.schema.json", manifest) == []
+    assert manifest_problem(manifest) is None
+    manifest["modes"] = ["steady", "dynamic"]
+    assert manifest_problem(manifest) == "/rows/0/accumulation/holdup/kind"
+
+
 def test_the_variant_rule_reads_its_context_only() -> None:
     """A variant naming a model the context does not hold is not judged (the registry resolves
     it); naming a steady model is valid; naming a variant is refused."""
