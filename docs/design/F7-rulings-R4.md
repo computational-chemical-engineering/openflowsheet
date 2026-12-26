@@ -27,6 +27,11 @@ B is the algebraic block in the fixed scales, n rows, stored zeros dropped, c_ij
    These are the duals of the matching: u_i + v_j <= c_ij, with equality on the matching.
 3. Entry (i, j) times 2^(round(u_i / ln 2) + round(v_j / ln 2)), the sum of exponents applied at once (`np.ldexp`).
 
+**Amendment (the orchestrator's check, 2026-12-26): the weights are c_ij = -log2|B_ij|, rounded to the nearest multiple of 2^-20.** With the unrounded weights scipy 1.15.3's
+matching does not return for some blocks: 6 of the first 438 random dependent blocks (rows and columns times 1 to 1e-12) ran without end. On the grid every sum in the matching and in step 2
+is exact, so step 2 ends when nothing falls, and the exponents are round(u_i) + round(v_j). MEASURED on the grid: none of 40000 blocks hangs; dependent at most 8.2e-17, sound (diagonally
+strong) at least 8.8e-4; largest entry 1.9971, smallest matched one 0.5005. No limit changes.
+
 Then every entry is at most 2 and every matched one at least 1/2, in modulus. The factors are powers of 2, so no entry is rounded and an exactly singular block
 stays one. A row or column of zeros has no matching and is refused. One application; nothing is iterated further. The estimate is `_condition`'s of this
 matrix, and the rows named are `_free_columns` of its transpose.
