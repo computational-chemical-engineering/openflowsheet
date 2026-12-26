@@ -77,7 +77,8 @@ class JobRunHost:
         return None
 
     def events(self) -> int:
-        return self._store.event_count(self.job_id)
+        with self._store.reading() as connection:
+            return self._store.next_sequence(connection, self.job_id)
 
     def progress(
         self,
@@ -125,7 +126,11 @@ class CheckpointReferenceError(Exception):
         self.code: ApiErrorCode = code
 
 
-def checkpoint_refusal(error: CheckpointError | CheckpointReferenceError) -> ApiError:
+#: What a job that cannot resume raises.
+RESUME_ERRORS: Final = (CheckpointError, CheckpointReferenceError)
+
+
+def resume_refusal(error: CheckpointError | CheckpointReferenceError) -> ApiError:
     """A job's error where it cannot resume: `checkpoint_incompatible` with the field that
     differs, or the reference's."""
     if isinstance(error, CheckpointReferenceError):

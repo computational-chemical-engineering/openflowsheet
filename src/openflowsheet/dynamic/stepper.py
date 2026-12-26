@@ -218,18 +218,8 @@ class _Loop:
     def _body(self) -> dict[str, Any]:
         """The checkpoint's body at the accepted state. This integrator has no numbers of its
         own."""
-        settings, result = self._settings, self.result
-        return write_checkpoint(
-            self.state,
-            {},
-            {},
-            integrator=settings.integrator,
-            h_next=settings.h,
-            ledger=result.ledger,
-            start=result.first,
-            solves=result.solves,
-            groups=result.groups_before + len(result.groups),
-        )
+        settings = self._settings
+        return write_checkpoint(self.state, self.result, settings.integrator, settings.h)
 
     def _accept(self, trial: Trial, found: Found) -> None:
         state, solved = self.state, trial.solved

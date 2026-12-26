@@ -16,7 +16,6 @@ from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_records import Job
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
-from openflowsheet.studies.nlp import greybox
 
 pytestmark = pytest.mark.nlp
 
@@ -36,6 +35,8 @@ def app(tmp_path: Path) -> Iterator[LocalApplication]:
 @pytest.fixture
 def solved(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """The starts Ipopt ran from."""
+    from openflowsheet.studies.nlp import greybox  # noqa: PLC0415 - the audited environment only
+
     calls: list[int] = []
     original = greybox.solve_start
 
@@ -79,6 +80,8 @@ def _output(app: LocalApplication, job: Job, name: str) -> Any:
 def test_killed_after_two_starts_it_computes_the_other_two(
     app: LocalApplication, solved: list[int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from openflowsheet.studies.nlp import greybox  # noqa: PLC0415 - the audited environment only
+
     revision = _seed(app, CASE)
     whole = _submit(app, revision, "whole")
     assert whole.status == "completed", whole.error

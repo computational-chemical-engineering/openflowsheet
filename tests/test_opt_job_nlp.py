@@ -183,7 +183,9 @@ def test_g12_the_job_record_is_the_library_record(
             assert outputs[-1] == f"{job.job_id}:worker.log"
             outputs = outputs[:-1]
         prefix = f"{job.job_id}:optimization/"
-        assert outputs == [prefix + REPORT, prefix + MANIFEST]
+        # F7-WO8: a checkpoint per start (revision, explicit, Halton) stands before the record
+        checkpoints = [f"{job.job_id}:checkpoints/{start}.json" for start in range(3)]
+        assert outputs == [*checkpoints, prefix + REPORT, prefix + MANIFEST]
         record = _record(app, job.job_id)
     found, expected = _files(record), _files(library)
     assert sorted(found) == sorted(expected)
@@ -231,7 +233,7 @@ def test_g14_a_cancellation_inside_start_1_ends_the_job_cancelled(
         assert state["fired"]
         assert (job.status, job.ending.reason) == ("cancelled", "cancel_requested"), job
         assert state["after"] == 0  # Ipopt stopped at the iteration that saw the cancellation
-        assert list(job.outputs) == []
+        assert [ref.kind for ref in job.outputs] == ["run_checkpoint"]  # start 0 ended (F7-WO8)
         assert app.get_job_result(job.job_id).optimization is None
         record = _record(app, job.job_id)
         assert not (record / REPORT).exists() and not (record / MANIFEST).exists()
@@ -270,7 +272,7 @@ def test_g14_a_deadline_inside_ipopt_ends_the_job_timed_out(
         assert state["fired"]
         assert (job.status, job.ending.reason) == ("timed_out", "wall_time_exhausted"), job
         assert state["after"] == 0
-        assert list(job.outputs) == []
+        assert [ref.kind for ref in job.outputs] == ["run_checkpoint"]  # start 0 ended (F7-WO8)
         record = _record(app, job.job_id)
         assert not (record / REPORT).exists() and not (record / MANIFEST).exists()
 

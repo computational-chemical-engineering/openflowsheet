@@ -29,9 +29,9 @@ from openflowsheet.dynamic.reopening import rendered, reopened
 from openflowsheet.dynamic.run_rows import read_history, stored_history
 
 if TYPE_CHECKING:
-    from openflowsheet.dynamic.formula import HistoryRow, Integrator
-    from openflowsheet.dynamic.ledger import Ledger
+    from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.run_state import RunState
+    from openflowsheet.dynamic.stepper import RunResult
 
 __all__ = ["BODY_SCHEMA", "DEFAULT_EVERY", "Checkpoints", "restored", "write_checkpoint"]
 
@@ -72,19 +72,16 @@ class Checkpoints:
 
 def write_checkpoint(
     state: RunState,
-    ints: Mapping[str, int],
-    floats: Mapping[str, float],
-    *,
+    result: RunResult,
     integrator: Integrator,
     h_next: float,
-    ledger: Ledger,
-    start: HistoryRow,
-    solves: int,
-    groups: int,
+    own: tuple[Mapping[str, int], Mapping[str, float]] = ({}, {}),
 ) -> dict[str, Any]:
-    """The body at an accepted state. `ints` and `floats` are the integrator's own numbers, by the
-    names it registers. The loop's other numbers are `h_next`, the corrector's `solves` and the
-    `groups` so far. `start` is the run's first row."""
+    """The body at an accepted state of the run that has `result` so far. `own` are the
+    integrator's own numbers, by the names it registers; `h_next` is the length of its next
+    step."""
+    ints, floats = own
+    ledger, start = result.ledger, result.first
     return {
         "integrator": {
             "id": integrator.id,
@@ -106,7 +103,7 @@ def write_checkpoint(
                 for key, kept in state.memory.items()
             ],
             "slides": [[*key, *counted] for key, counted in state.slides.items()],
-            "groups": groups,
+            "groups": result.groups_before + len(result.groups),
         },
         "inputs": dict(state.segments),
         "ledger": {
@@ -115,7 +112,7 @@ def write_checkpoint(
             "throughput": encoded(ledger.throughput),
             "removals": [],
         },
-        "counters": {"accepted_steps": state.steps, "corrector_solves": solves},
+        "counters": {"accepted_steps": state.steps, "corrector_solves": result.solves},
     }
 
 
