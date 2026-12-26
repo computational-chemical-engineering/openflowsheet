@@ -351,3 +351,70 @@ parent's from the first read. `multiprocessing.parent_process()` would close it 
 
 **What CI judges.** On the Windows leg of `check`: `test_t07_w4c_process_executor.py::test_a_killed_server_leaves_owner_lost_and_its_worker_exits` (a real server, a real worker, the real handle), and
 `test_x07b_orphaned_worker.py::test_gone_for_a_live_an_unreaped_and_a_reaped_process` for its judge. On the macOS leg the same two. Not run on either here.
+
+## X07B-4a: the CI job `environments`
+
+**DECISION X07B-4a-1: how Ipopt runs on a platform that is not admitted.** Looked for first: the audit of Linux x86-64 was done before the platform check existed (`dbed6c58d` added it with that platform in it), wp/X07a ran no solve
+elsewhere, and the tests patch the constant in their own process (`test_x07b_availability.py`). So nothing existed that reaches a job's worker process or the inventory's `-I` interpreters. Now `scripts/unadmitted/sitecustomize.py`
+adds the running platform to `closure.AUDITED_PLATFORMS` once that module is executed. Python imports a module of this name in each interpreter that has its folder on `PYTHONPATH`; only `scripts/environments_leg.py` puts it there, and for
+the inventory its text goes before the solve. There is no variable, option or setting; the wheel does not hold the folder; a test holds that `src/` and the other workflows do not name it. The extra, the licences and the environment
+record are still asked for. The trace: each report's `solver.detail` reads `audited by docs/m03-ipopt-audit.md (G-A10; NOT ADMITTED: <platform>, solved by the CI job ... for its audit)`. On an admitted platform it changes nothing.
+Alternative: an environment variable read in `src/`, which a user can set. Reversible by: deleting the folder.
+
+**DECISION X07B-4a-2: one script, `scripts/environments_leg.py`, one call per step** (`build`, `verify`, `probe`, `tests`, `runs`, `inventory`; `all` on any machine). Each step of the workflow has `!cancelled()` and a time limit, and
+the script's own limits are shorter, so one hang costs one step and its log is kept. `tests` gives each module a process and a JUnit file: a crash costs one module. `probe` is added to the order's list: which modules import, with
+the traceback, `loaded_libraries()`, the OpenMP runtimes and `audited_solver()`; on Windows also without conda's folders on PATH, which is how a user who does not activate the environment runs it (recorded, not judged), and
+an import that fails is tried again with `Library\bin` added. Alternative: the steps as shell in the workflow, which cannot be run here.
+
+**DECISION X07B-4a-3: what is compared on another platform** (`of_this_platform` in `tests/m03_fixture_compare.py`; design section 5). Left out: `iterations` and `evaluations` of a start that is unverified in both documents.
+Not in section 5's table, and needed because the solver block names the machine's environment: the record is expected to be that of the platform's own locks, `pyomo` null (its lock is Linux x86-64's only), `detail` with the gate as
+`closure` has it, and of the OpenMP runtimes the thread counts, not the names. The final decisions, measures and checks of the unverified starts of NLP-INF are still compared at the same bands. I expect them to
+differ: that is a ruling for the run's numbers, not a band to widen now. On Linux x86-64 both documents go through untouched. Alternative: leave the solver block, and both tests can only fail.
+
+**DECISION X07B-4a-4: three tests asked for Linux x86-64 without need.** A39 read `/proc/self/maps` and wanted the CasADi closure's size of the x86-64 wheel: it now reads `loaded_paths()`, keeps the size for x86-64 (55; the aarch64
+wheel gives 19) and off Linux, where the wheel has no ELF, takes the files named after Ipopt, MUMPS and METIS. E-X06-13 skipped without Pyomo, which the adapter no longer needs. On Linux x86-64 all compare what they compared.
+
+**DECISION X07B-4a-5: the job installs `requirements.lock` too,** for the hand models of `test_opt_cost_lca_nlp` (mpmath and the project, `OPENFLOWSHEET_HAND_PYTHON`), so on Windows `requirements-windows.lock` goes first (R-1063). The Python is `3.13`, the
+envelope's series, so T08.A20 is not touched.
+
+**For the merge with wp/X07b-WIN** (`git merge-tree`). The input and the job stand away from that branch's. In the workflow the three conditions conflict and become
+`(inputs.release_rc || inputs.environments || inputs.reactor != 'none')`; in the tests `CHECK_IF`, the same, and in `test_t07_server_extra.py` the docstring and the list of jobs, which becomes `["check", "environments", "reactor"]`.
+Without a conflict but red until edited: `OTHER_INPUTS` in `test_rel_ci_release_rc.py` has no `reactor`, whose dispatch runs its job alone.
+
+**Windows: what differs, and how each is handled.**
+
+| What | How |
+| --- | --- |
+| shell | every step is Git Bash (`shell: bash`), one Python call without a pipe |
+| the environment's interpreter | `layout.interpreter`: `python.exe` in the prefix, `bin/python` elsewhere |
+| the packages' DLLs | conda's activation folders on PATH, one function for the leg and the inventory (`activated_path`) |
+| path length | the work folder is `$RUNNER_TEMP/e`, a module's test folder `t/<n>` in it |
+| text | `PYTHONUTF8=1` for every interpreter that reads variables; the inventory's `-I` solves do not, and read and write ASCII or name UTF-8; written files name `utf-8` and LF |
+| line ends | `core.autocrlf false` before the checkout |
+| process list, `/proc` | `_platform.loaded_libraries()`; no `/proc` read is left in the nine modules |
+| a job's worker | `spawn` starts a new interpreter; it gets `PYTHONPATH`, so the admission reaches it |
+
+**FINDING X07B-4a-6: until the records are committed, a `release_rc` dispatch is red.** Section 7 adds this job to `release_rc`, and its inventory step fails where no record is committed. A platform that is withdrawn has to leave the matrix.
+
+**FINDING X07B-4a-7: what I expect to fail first (from reading; nothing was run on the three platforms).** All: `inventory`, no committed record; `test_the_nlp_fixtures_are_what_the_adapter_emits_today`, on the last iterates of NLP-INF's
+unverified starts or a count of a verified one. Windows and macOS: `inventory` also on CasADi's runtime (X07B-3b-7). Windows: the import of cyipopt, if conda's Python does not look in `Library\bin`; and
+`test_the_report_records_the_thread_configuration_...`, which wants an OpenMP runtime loaded, if that MUMPS and OpenBLAS have none. macOS: two OpenMP or two OpenBLAS copies in one process.
+
+**MEASURED X07B-4a-8 (Linux x86-64, 2026-12-26; an environment built for this order by the leg's own `build`).**
+
+| Check | Result |
+| --- | --- |
+| `environments_leg.py all` | exit 0, about 135 s with a warm package cache; report 0.7 MB. `build` 109 s with an empty one |
+| `verify`; `probe` | 0; 5 of 5 modules import, one OpenMP runtime on one thread |
+| `tests` | nine modules, 48 tests, 0 failed, 0 skipped; 81 s by two processes |
+| `runs` | four runs of NLP-1 bitwise equal but for wall times; each 21, 16, 17 iterations, all `KKT_POINT_VERIFIED`; NLP-INF 181, 239, 104, all `INFEASIBLE_REPORTED` |
+| `inventory` | exit 0, 179 loaded libraries, the committed record reproduced |
+| injected: prefix exists, a changed lock hash in the record, cyipopt moved away | the six steps all ran and all failed; exit 1. Undone, `verify` is 0 |
+| injected in each step alone, as a problem and as an exception | exit 1, the later steps ran (`tests/test_x07b_environments_leg.py`) |
+| a copy of the tree with `AUDITED_PLATFORMS = ("none",)` | `runs` and `inventory` 0, `test_opt_job_nlp` passes with its worker process; the reports carry the trace; the one failure is the fixture test, on that trace, as it must be on x86-64 |
+| job sets of every event and input, against f2b042ec1's workflow | equal, but `release_rc` gains `environments` |
+| touched and consuming default tests | 565 passed |
+| F0; mypy; ruff | PASS, M1 to M9; 583 files, and the new files on `linux`, `win32` and `darwin`, no issue; clean |
+| code health (trial configuration, as X07B-3b) | the leg 9.6; the child, the admission and the tests 10.0; `m03_fixture_compare.py` 2.8 as before (debt 182 to 183) |
+
+Not run: `actionlint` (not on this machine); Windows, macOS and aarch64; `m03_nlp_check.sh` as a whole (M05's modules are not touched).
