@@ -10,8 +10,10 @@ waiter's.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import signal
 import threading
 import time
 from dataclasses import replace
@@ -20,6 +22,7 @@ from multiprocessing.synchronize import Event
 from pathlib import Path
 from typing import Any
 
+from m02_child_support import ended
 from t07_jobs_support import PATIENCE_S
 
 from openflowsheet.application.authz import read_policy
@@ -89,14 +92,16 @@ def paused_pid(app: LocalApplication, job_id: str) -> int:
 
 
 def gone(pid: int) -> bool:
-    """Whether process `pid` has exited (reaped, or a zombie its new parent has yet to reap)."""
-    try:
-        status = Path(f"/proc/{pid}/status").read_text("utf-8")
-    except (FileNotFoundError, ProcessLookupError):  # the process can exit mid-read
-        return True
-    return any(
-        line.split()[1:2] == ["Z"] for line in status.splitlines() if line.startswith("State:")
-    )
+    """Whether process `pid` has exited (reaped, or a zombie its new parent has yet to reap), on
+    every platform."""
+    return ended(pid)
+
+
+def end_leftover(pid: int) -> None:
+    """End process `pid` if it still runs, so that a failed test leaves no paused worker behind."""
+    if not gone(pid):
+        with contextlib.suppress(OSError):  # it can end by itself between the two calls
+            os.kill(pid, signal.SIGTERM)
 
 
 def bundle_bytes(app: LocalApplication, job: Job) -> tuple[dict[str, bytes], dict[str, Any], str]:

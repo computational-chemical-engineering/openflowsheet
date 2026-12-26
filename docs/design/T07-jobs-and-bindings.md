@@ -1023,7 +1023,8 @@ transaction guarded by `WHERE job_id = ? AND owner_instance = ? AND status = 'ru
 rows match, the worker exits at once. Artifacts it wrote after that point are unreferenced.
 
 At every cooperative checkpoint, a worker also exits if `os.getppid()` has changed, meaning its
-owner died.
+owner died. On Windows, where that number never changes, it asks the handle on its parent that
+`multiprocessing` opened at the start (X07B-11).
 
 **Recovery** runs on every `LocalApplication.open`. For each non-terminal job whose owner lock
 can be acquired, meaning its owner is dead, it appends `ended(failed, owner_lost)` and sets the
