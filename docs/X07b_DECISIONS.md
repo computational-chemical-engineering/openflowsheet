@@ -711,3 +711,15 @@ primal infeasibility at one unit and at 0 on three reports (`stationarity_residu
 **FINDING X07B-13-9: `m03_nlp_check.sh` needs its modules named.** Without names pytest also collects `tests/f5`, four of whose modules import `mpmath`, which the `nlp` environment does not hold, and the script fails there. Not repaired: it is not of this order. The run above names the 19 marked modules.
 
 Not run: macOS, Windows, aarch64. Their two records do not exist until the next dispatch.
+
+## Dispatch 4 (run 52013540335 at 52a898a65, 2026-12-26): macOS arm64 and Windows x86-64 admitted
+
+**Result.** Linux aarch64: all steps green, the committed record reproduced. macOS and Windows: `build`, `verify`, `probe`, `runs` and `tests` pass; `inventory` ends in `inventory_record_missing` alone, as X07B-13 item 5 said it must (486 and 150 libraries, no licence or owner failure).
+
+**DECISION X07B-ADMIT-1: both are admitted, in one commit** (`AUDITED_PLATFORMS`, the two records byte for byte from the run's artefacts, their rows in `generator_checks.yaml`; the tests' refused platform is now `macos-x86_64`, for which no lock is made). Against dispatch 3 only the
+four rows named in X07B-13 item 5 changed, in `licence_class` and `notices`; `failures` is empty in both. Reversible by: that commit. This is code on a work-package branch: the platforms are supported only after ADR 0032 Amendment 2 is accepted, and with green legs at the merge head.
+
+Known: the identifier list of `casadi-libwinpthread/COPYING` reads `BSD-2-Clause, MIT`, while its BSD part has three clauses; the class (`identified`) does not depend on it. The texts for users that still say Linux only are X07B-6's (list in X07B-12-8).
+
+**Checks (Linux x86-64).** All four records pass `environment_inventory.py --check --recorded`. The 36 test files that name what changed: 1213 passed and 1 failed, `test_generated_paths.py`, on the 31 system libraries under `C:\Windows\System32\` in Windows's record; that folder is now allowed in that one file, any other
+path in it still fails. mypy and ruff clean. `generator_checks.py --affected 52a898a65`: 29 of 30, `wo_ledger` as in X07B-12-7.

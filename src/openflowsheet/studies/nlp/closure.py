@@ -97,7 +97,7 @@ NLP_LIBRARIES: Final = ("cyipopt",)
 #: (audit §1: linux x86-64; OPT design §2.7), and each with a committed `benchmarks/x07b/` record
 #: and a green leg of the CI job `environments` (X07b design §3). Everywhere else the solver is
 #: unavailable, naming the platform.
-AUDITED_PLATFORMS: Final = ("linux-x86_64", "linux-aarch64")
+AUDITED_PLATFORMS: Final = ("linux-x86_64", "linux-aarch64", "macos-arm64", "windows-x86_64")
 #: What makes the audited environment, from the locks in the package.
 BUILD_COMMAND: Final = "python -m openflowsheet.environments build nlp --prefix <directory>"
 
