@@ -298,20 +298,16 @@ def test_the_programs_hash_is_of_its_version_and_every_module(
             return content
 
         monkeypatch.setattr(checkpoint, "self_sha256", self_sha256)
-        checkpoint.program_sha256.cache_clear()
         return checkpoint.program_sha256()
 
-    try:
-        first = hashed("a")
-        assert {
-            "openflowsheet/__init__.py",
-            "openflowsheet/studies/nlp/formulation.py",
-        } <= set(seen[0])
-        assert hashed("b") != first
-        monkeypatch.setattr(checkpoint, "__version__", "0.0.0")
-        assert hashed("a") != first
-    finally:
-        checkpoint.program_sha256.cache_clear()
+    first = hashed("a")
+    assert {
+        "openflowsheet/__init__.py",
+        "openflowsheet/studies/nlp/formulation.py",
+    } <= set(seen[0])
+    assert hashed("b") != first
+    monkeypatch.setattr(checkpoint, "__version__", "0.0.0")
+    assert hashed("a") != first
 
 
 def test_a_body_may_have_the_largest_closure_per_balance() -> None:

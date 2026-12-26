@@ -16,7 +16,6 @@ from __future__ import annotations
 from base64 import b64decode, b64encode
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from functools import lru_cache
 from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
@@ -105,11 +104,10 @@ class Envelope:
         return dict(given["body"])
 
 
-@lru_cache(maxsize=1)
 def program_sha256() -> str:
     """The program that runs: the SHA-256 of [distribution version, self-hash of the package's
     modules], the compiled ones included. The version alone is the same for two development
-    builds. Read once in a process, whose modules do not change either."""
+    builds. Read from the files at each call, once per run (about 0.05 s)."""
     package = Path(__file__).resolve().parents[1]
     suffixes = (".py", *EXTENSION_SUFFIXES)
     modules = [
