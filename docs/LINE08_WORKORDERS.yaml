@@ -1239,6 +1239,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:231'
     merge: null
     note: ''
+  - id: 'X07B-D2'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-x07b-platforms, choice C (R-1343)'
+    closes: ['the design for c1.reactor on Windows']
+    lane: architect
+    status: briefed
+    order: 252
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-D2.md'
+    judgment: null
+    merge: null
+    note: 'then executed on the card; building it is a card of its own'
   - id: 'X07B-3'
     aliases: []
     package: 'X07b'
