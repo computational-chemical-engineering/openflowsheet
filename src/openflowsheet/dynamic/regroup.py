@@ -17,16 +17,16 @@ full of liquid that solve may have no answer: past the band the stability test r
 and the vapour of the new one is less than the least phase fraction.
 
 **The index** is judged at every held solve as at t0 (ADR 0066 D7, `index`): the structure at the
-signature it ended with, the rank of the algebraic block at its state. A deficient block ends the run
-`dae_index_unsupported` there, also where the solve failed on the singular matrix itself; after
-another failure the state is not one to judge the rank at. `GroupRecord.limitation` has the notice
-of a block that is nearly singular.
+signature it ended with, the rank of the algebraic block at its state. A deficient block ends the
+run `dae_index_unsupported` there, also where the solve failed on the singular matrix itself; after
+another failure the state is not one to judge the rank at. `GroupRecord.limitation` has the
+notice of a block that is nearly singular.
 
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
 `slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
-`slide_steps` accepted steps of the last one, and so soon after it that no event is told apart from
-it, `slide_steps` times the smallest length or `slide_factor` tau_ev. Steps alone do not say so: at a
-long step each firing of a right cycle ends one.
+`slide_steps` accepted steps of the last one, and at most `slide_steps` times the smallest length or
+`slide_factor` tau_ev after it. Steps alone do not say so: at a long step each firing of a right
+cycle ends one.
 """
 
 from __future__ import annotations
@@ -84,8 +84,8 @@ class GroupRecord:
     """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
     (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
     `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised. `limitation`:
-    `dae_index_near_singular` where the held solve's state has it."""
+    coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
+    `limitation`: `dae_index_near_singular` where the held solve's state has it."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]

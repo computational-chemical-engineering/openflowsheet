@@ -10,7 +10,17 @@ import pytest
 from document_support import REVISION, SCENARIO, bound, changed
 from drum_reference import Loop, Reference
 from drum_runs import (
-    AMOUNT, DUTY, ENERGY, FEED, INTEGRAL, PRESSURE, at_rest, drum, drum_run, example, feed,
+    AMOUNT,
+    DUTY,
+    ENERGY,
+    FEED,
+    INTEGRAL,
+    PRESSURE,
+    at_rest,
+    drum,
+    drum_run,
+    example,
+    feed,
 )  # fmt: skip
 from loop_support import bdf, over_limit
 from test_drum_phases import long_run
