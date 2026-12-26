@@ -75,7 +75,7 @@
   "artifacts": [
     {
       "path": "docs/F7_DECISIONS.md",
-      "sha256": "66b443fe2bdabed3b4db6d052b88aeed7baaf9f12ba47fb7253f143ff4d32150",
+      "sha256": "fca5ad4f8c4e24cba48ea802a96aa9b0c6aa3f8daa75cf8d5de625b05a4d1ae9",
       "description": "build decisions, numbers and the exit table"
     },
     {
