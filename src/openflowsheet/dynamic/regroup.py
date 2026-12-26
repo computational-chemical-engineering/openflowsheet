@@ -33,11 +33,12 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
-from openflowsheet.dynamic.inputs import advanced, input_values
+from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
+from openflowsheet.dynamic.zero_crossing import with_the_inputs
 from openflowsheet.material.phase_id import PhaseId, phase_set, render_phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace
@@ -234,17 +235,8 @@ class Regroup:
         """The held solve at the present instant; the number of attempts it took."""
         state = self._state
         before = dict(state.held)
-        opening: dict[tuple[str, str], Any] = dict(before)
-        for hit in hits:
-            value = self._prescribed(hit)
-            if hit.key[0] == "phase_set":  # another set has another assignment
-                for unit in self._units_at(hit.key[1]):
-                    opening.pop(("phase_routing", unit))
-            if value is None:
-                opening.pop(hit.key[:2], None)
-            else:
-                opening[hit.key[:2]] = value
-        start = self._with_the_inputs(opening) if at_break else state.x
+        opening = self._opening(hits)
+        start = with_the_inputs(state, opening) if at_break else state.x
         result = self._held_solve(opening, start)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
@@ -260,29 +252,19 @@ class Regroup:
             self._opened(point, state.past[point])
         return len(result.attempts)
 
-    def _with_the_inputs(self, opening: dict[tuple[str, str], Any]) -> npt.NDArray[np.float64]:
-        """The present state, with the flows that the inputs take to or from 0 at their values on
-        the new segment, and `opening` with the zero-flow forms of that state. A line to 0 ends at
-        1e-10 of its other end (R-1260). For a small feed that is within the tolerance of its
-        specification: the solve would leave it, and the form with it (DECISION LINE08-F7-ZERO).
-        Where the solve sees every such change, state and forms are left to it."""
-        state, problem = self._state, self._state.problem
-        crossing, hidden = {}, False
-        given = input_values(state.spec.time_inputs, state.segments, state.t)
-        for column, (value, tolerance) in problem.specified(given).items():
-            now = float(state.x[problem.variable_ids.index(column)])
-            if (now == 0.0) != (value == 0.0):
-                crossing[column] = value
-                hidden = hidden or abs(now - value) <= tolerance
-        if not hidden:
-            return state.x
-        x = held_start(problem, state.x, crossing)
-        keys = [key for key in opening if key[0] == ZERO_FLOW_FORM]
-        forms = {key: problem.zero_flow_form(key[1], x) for key in keys}
-        if all(opening[key] == form for key, form in forms.items()):
-            return state.x
-        opening.update(forms)
-        return x
+    def _opening(self, hits: Sequence[Hit]) -> dict[tuple[str, str], Any]:
+        """The held signature with what `hits` prescribe."""
+        opening: dict[tuple[str, str], Any] = dict(self._state.held)
+        for hit in hits:
+            value = self._prescribed(hit)
+            if hit.key[0] == "phase_set":  # another set has another assignment
+                for unit in self._units_at(hit.key[1]):
+                    opening.pop(("phase_routing", unit))
+            if value is None:
+                opening.pop(hit.key[:2], None)
+            else:
+                opening[hit.key[:2]] = value
+        return opening
 
     def _held_solve(
         self, opening: Mapping[tuple[str, str], Any], x: npt.NDArray[np.float64]
