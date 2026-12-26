@@ -1531,26 +1531,39 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md section 8 (wp/X07b)'
     closes: ['ruling 1 built; Linux aarch64 prepared for admission']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-12.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:323'
     merge: null
     note: 'before X07B-5'
+  - id: 'X07B-R2'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/X07b_DECISIONS.md, X07B-12-6 (wp/X07b)'
+    closes: ['the rule for a named least or greatest entry between machines; the miss of X07B-12']
+    lane: specifier
+    status: running
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-R2.md'
+    judgment: null
+    merge: null
+    note: 'built by X07B-13, item 7'
   - id: 'X07B-13'
     aliases: []
     package: 'X07b'
     source: 'card ofs-08-casadi-runtime A (docs/briefs/LINE08-X07B-CASADI-CARD.md)'
     closes: ['licence texts of the compiler libraries in the Windows and macOS wheels of CasADi']
     lane: Opus
-    status: briefed
+    status: running
     order: 239
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-13.md'
     judgment: null
     merge: null
-    note: 'launched when X07B-12 has ended (same worktree)'
+    note: 'also builds X07B-R2'
   - id: 'X07B-5'
     aliases: []
     package: 'X07b'
