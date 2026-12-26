@@ -513,3 +513,24 @@ amended with the texts of its section 4.
    band: never early, and late by no more than the time it needs to cross the band. As the foundation rulings stand, such an event is
    lost. This changes two clauses of Q1.R10 and one tolerance in its test (Q1.A13 (e)). An event that comes and goes inside one
    time step is not seen; the scenario's step limit is the remedy.
+
+## Amendment 2: the step loop as built (2026-12-25)
+
+**Status: Accepted, 2026-12-26** (the user, Decision Desk `ofs-08-f7-amendment-2`, choice A, signed 2026-12-26 10:42Z,
+VERIFIED; proposed 2026-12-25). Design: `docs/design/F7-rulings-R3.md`; B-1 to B-3 are its section 9, unchanged. Register R-1354.
+
+**B-1 (A-4). Linear inputs near 0.** On a `piecewise_linear` segment with exactly one end value 0, the input's value is the other end's value times max(s, 1e-10), s the distance from the zero end over the segment's length. It is exactly 0
+only on constant pieces.
+
+**B-2 (A-2). Which openings run the contract.** "Every (re-)initialisation runs the attempt contract" gains one exception: a group of events that holds only phases that appear keeps the state at which the step ended, which satisfies every row
+in the set before, and opens the new set from it. The stability test at the end of the first step in the new set judges it.
+
+**B-3 (A-3; ADR 0065 D9). Routed contents.** The route writes the rows of a dynamic unit that separates the phases of a volume (outlet flows, amounts, enthalpies, level) at each opening, by the unit's `phase_routing`, as it writes the
+steady flash's routed rows. The manifest gains the optional member `separated_contents`, and a manifest parameter the optional member `default_from`. A manifest without them keeps its bytes.
+
+**B-4 (A-4, A-5, A-3b). Integer states.** A unit's integer state (a `discrete_states` entry with a list of values) is refused in 0.8,
+`construct_unavailable(discrete_state:<id>, X26)`, and comes with X26. A unit's real-valued states and the events that assign them
+stay. E-F7-11 follows: no integer state of a unit is in a signature in 0.8, and that clause of the exit is X26's.
+
+**B-5 (D11). Documents of a run.** A member of `documents` is `{revision_id}` or `{artifact_id}`. `{sha256}` is taken out of
+`submit_run`'s request and of `run_body`: every built kind refused it, and nothing said what it names. Adding it later is additive.
