@@ -2,13 +2,15 @@
 probe of its libraries, one solve with its report, and the inventory (X07b design sections 6, 7).
 
 Usage: <environment's python> scripts/environments_child.py probe OUT
-       <environment's python> scripts/environments_child.py solve NLP-1 OUT
+       <environment's python> scripts/environments_child.py solve NLP-1 OUT [LOG]
        <environment's python> scripts/environments_child.py inventory PREFIX OUT
 """
 
 from __future__ import annotations
 
+import ctypes
 import importlib
+import itertools
 import json
 import os
 import platform
@@ -62,6 +64,20 @@ def _imports() -> dict[str, dict[str, Any]]:
     return found
 
 
+def _openblas_kernels(paths: list[str]) -> dict[str, str]:
+    """The processor kernel each loaded OpenBLAS chose: last digits can depend on it, and two
+    runners of one platform can have different processors."""
+    kernels = {}
+    for path in (path for path in paths if "openblas" in path.lower()):
+        library = ctypes.CDLL(path)
+        for name in ("openblas_get_corename", "scipy_openblas_get_corename"):
+            for symbol in (name, f"{name}64_"):
+                if (ask := getattr(library, symbol, None)) is not None:
+                    ask.restype = ctypes.c_char_p
+                    kernels[Path(path).name] = ask().decode("ascii")
+    return kernels
+
+
 def probe(out: Path) -> int:
     """The interpreter, its imports, the libraries they load and what the adapter says of them."""
     imports = _imports()
@@ -70,6 +86,7 @@ def probe(out: Path) -> int:
 
     questions: Mapping[str, Callable[[], Any]] = {
         "loaded_libraries": loaded_stack.loaded_paths,
+        "openblas_kernels": lambda: _openblas_kernels(loaded_stack.loaded_paths()),
         "openmp_runtimes": loaded_stack.openmp_runtimes,
         "environment_problems": loaded_stack.environment_problems,
         "solver": lambda: closure.audited_solver().as_document(),
@@ -95,14 +112,31 @@ def probe(out: Path) -> int:
     return 1 if failed else 0
 
 
-def solve(problem: str, out: Path) -> int:
+def _log_each_start(log: Path) -> None:
+    """Ipopt's own iteration log of each start, in `<log>-<start>.txt`. Print options only: the
+    leg compares the report with that of a run without them."""
+    from openflowsheet.studies.nlp import greybox
+
+    typed, starts = greybox._typed_options, itertools.count()
+
+    def logged(*arguments: Any, **options: Any) -> dict[str, int | float | str]:
+        file = f"{log}-{next(starts)}.txt"
+        printing: dict[str, int | float | str] = {"output_file": file, "file_print_level": 5}
+        return typed(*arguments, **options) | printing
+
+    greybox._typed_options = logged
+
+
+def solve(problem: str, out: Path, log: Path | None = None) -> int:
     """One registered problem of `tests/m03_support.py` through `closure.optimize`: its report, and
-    the libraries loaded after it."""
+    the libraries loaded after it; with `log`, Ipopt's log of each start too."""
     sys.path.insert(0, str(ROOT / "tests"))
     from m03_support import flowsheet, nlp_formulation
 
     from openflowsheet.studies.nlp import closure, loaded_stack
 
+    if log is not None:
+        _log_each_start(log)
     report = closure.optimize(nlp_formulation(problem), flowsheet({})).as_document()
     _write(out, {"report": report, "loaded_libraries": loaded_stack.loaded_paths()})
     print(problem, report["status"])
@@ -137,7 +171,7 @@ def inventory(prefix: Path, out: Path) -> int:
 def main(arguments: list[str]) -> int:
     command, *rest = arguments
     if command == "solve":
-        return solve(rest[0], Path(rest[1]))
+        return solve(rest[0], *(Path(path) for path in rest[1:]))
     return probe(Path(rest[0])) if command == "probe" else inventory(Path(rest[0]), Path(rest[1]))
 
 

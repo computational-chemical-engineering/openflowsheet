@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 import yaml
 from conftest import REPO_ROOT, load_json
-from m03_fixture_compare import fixture_differences, of_this_platform
+from m03_fixture_compare import fixture_differences, measurement_differences, of_this_platform
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import environments_leg as leg_script  # noqa: E402
@@ -268,6 +268,71 @@ def test_a_changed_classification_is_seen_on_another_platform(name: str) -> None
     emitted, committed = _elsewhere(name)
     emitted["starts"][0]["classification"] = "SOLVER_FAILED"
     assert any("classification" in line for line in _found(emitted, committed))
+
+
+def _measured(ratio: float, start: int, platform_id: str = WINDOWS) -> list[str]:
+    committed = load_json(REPO_ROOT / "benchmarks" / "m03" / "nlp-measurements.json")
+    emitted = copy.deepcopy(committed)
+    emitted["q_f2"]["closest"] |= {"ratio": ratio, "start": start}
+    return measurement_differences(*of_this_platform(emitted, committed, platform_id))
+
+
+def test_the_closest_start_is_left_out_only_where_the_smallest_margins_agree() -> None:
+    recorded = 85.89934592
+    assert _measured(recorded, 2) == []
+    assert _measured(recorded, 2, "linux-x86_64") == ["<root>.q_f2.closest.start: 2 against 1"]
+    assert _measured(recorded * (1 + 1e-6), 2) == ["<root>.q_f2.closest.start: 2 against 1"]
+
+
+def test_a_module_that_replays_has_every_thread_variable_set(
+    leg: leg_script.Leg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0007 F4 and Amendment 3: without all three no replay is exact, and off the registered
+    platforms none is made."""
+    seen: dict[str, Any] = {}
+
+    def call(leg: Any, log: str, command: Any, *, seconds: float, environ: Any) -> int:
+        seen[log] = {name: environ.get(name) for name in leg_script.THREAD_VARIABLES}
+        return 0
+
+    monkeypatch.setattr(leg_script, "call", call)
+    for module in leg_script.MODULES:
+        leg_script.run_module(leg, module)
+    pinned = {name for name, variables in seen.items() if None not in variables.values()}
+    replaying = {
+        module
+        for module in leg_script.MODULES
+        if re.search(
+            r"rerun=True", (REPO_ROOT / "tests" / f"{module}.py").read_text(encoding="utf-8")
+        )
+    }
+    assert pinned == leg_script.REPLAYS == replaying
+    assert all(variables["OMP_NUM_THREADS"] == "1" for variables in seen.values())
+
+
+def test_the_documents_a_test_compared_are_in_the_report(
+    leg: leg_script.Leg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def call(leg: Any, log: str, command: Any, **options: Any) -> int:
+        made = leg.work / "t" / "3" / "test_x0" / leg_script.EMITTED
+        made.mkdir(parents=True)
+        (made / "nlp_1_solved.json").write_text("{}", encoding="utf-8")
+        return 1
+
+    monkeypatch.setattr(leg_script, "call", call)
+    leg_script.run_module(leg, leg_script.MODULES[3])
+    assert (leg.report / leg_script.EMITTED / "nlp_1_solved.json").is_file()
+
+
+def test_ipopts_log_may_change_nothing(
+    leg: leg_script.Leg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def solved(leg: Any, name: str, problem: str, *log: Path) -> Any:
+        return {"starts": [{"wall_time_s": len(name), "objective": 1.0 + len(log)}]}, []
+
+    monkeypatch.setattr(leg_script, "_solved", solved)
+    (problem,) = leg_script._infeasible(leg)
+    assert "objective: 1.0 against 2.0" in problem
 
 
 def test_the_environment_of_another_platform_is_its_locks_on_one_thread() -> None:

@@ -49,6 +49,7 @@ from environment_inventory import activated_path  # noqa: E402
 
 from openflowsheet import _platform  # noqa: E402
 from openflowsheet.environments import RECORD_PATH, layout  # noqa: E402
+from openflowsheet.run.manifest import THREAD_VARIABLES  # noqa: E402
 
 CHILD: Final = ROOT / "scripts" / "environments_child.py"
 TEST_LOCK: Final = ROOT / "benchmarks" / "m03" / "nlp-test.lock"
@@ -69,8 +70,14 @@ RUNS: Final = 4
 VERIFIED: Final = "KKT_POINT_VERIFIED"
 #: Unset for every solve: the recorded documents were made so (DECISION X07B-2-11).
 UNSET: Final = frozenset({"MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"})
+#: The modules that rerun a record and compare. ADR 0007 F4: a thread variable that is not set is
+#: unknown, and unknown is never an exact replay, the only one a platform outside the registered
+#: pair has. So here all three are set before the interpreter starts, as in the job `check`.
+REPLAYS: Final = frozenset({"test_opt_replay_nlp", "test_x06_solve_policies"})
 #: The records of the tests' optimisations that are uploaded, from the tests' own folders.
 KEPT: Final = "optimization-report.json"
+#: The folder in which a test leaves the documents it compared with committed ones.
+EMITTED: Final = "emitted"
 TIMED_OUT: Final = 124
 
 
@@ -216,6 +223,13 @@ def _keep_reports(folder: Path, target: Path) -> None:
         (target / name).write_bytes(text)
 
 
+def _keep_emitted(folder: Path, target: Path) -> None:
+    """The documents a module's tests made and compared, whatever the verdict, under their names."""
+    for path in sorted(folder.rglob(f"{EMITTED}/*.json")):
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target / path.name)
+
+
 def run_module(leg: Leg, module: str) -> list[str]:
     junit = leg.report / "junit" / f"{module}.xml"
     junit.parent.mkdir(parents=True, exist_ok=True)
@@ -225,8 +239,11 @@ def run_module(leg: Leg, module: str) -> list[str]:
     options = ["-vv", "-rsfE", "-p", "no:cacheprovider", "-m", "nlp", f"--basetemp={folder}"]
     command = [leg.python, "-m", "pytest", *options, f"--junitxml={junit}", f"tests/{module}.py"]
     environ = nlp_variables(leg, os.environ)
+    if module in REPLAYS:
+        environ |= dict.fromkeys(THREAD_VARIABLES, "1")
     status = call(leg, module, command, seconds=420, environ=environ)
     _keep_reports(folder, leg.report / "optimisations" / module)
+    _keep_emitted(folder, leg.report / EMITTED)
     problems = junit_problems(junit)
     if status and not problems:
         problems = [f"exit {status}"]
@@ -267,10 +284,10 @@ def run_differences(first: Any, other: Any) -> list[str]:
     return [f"{place}: {a.get(place)} against {b.get(place)}" for place in sorted(places)]
 
 
-def _solved(leg: Leg, name: str, problem: str) -> tuple[Any, list[str]]:
+def _solved(leg: Leg, name: str, problem: str, *log: Path) -> tuple[Any, list[str]]:
     out = leg.report / f"{name}.json"
     out.unlink(missing_ok=True)
-    problems = _in_environment(leg, name, "solve", problem, out, seconds=90)
+    problems = _in_environment(leg, name, "solve", problem, out, *log, seconds=90)
     if not out.is_file():
         return None, problems or [f"{name}: no report"]
     report = json.loads(out.read_text(encoding="utf-8"))["report"]
@@ -291,7 +308,19 @@ def runs(leg: Leg) -> list[str]:
         problems += [f"run 1 against run {number}: {line}" for line in differences]
     if len(reports) == RUNS and not problems:
         print(f"{RUNS} runs of NLP-1 are bitwise equal but for the wall times")
-    return problems + _solved(leg, "nlp-inf", "NLP-INF")[1]
+    return problems + _infeasible(leg)
+
+
+def _infeasible(leg: Leg) -> list[str]:
+    """NLP-INF twice, the second time with Ipopt's log of each start in the report: printing must
+    change nothing."""
+    plain, problems = _solved(leg, "nlp-inf", "NLP-INF")
+    log = leg.report / "logs" / "nlp-inf-ipopt"
+    logged, found = _solved(leg, "nlp-inf-logged", "NLP-INF", log)
+    problems += found
+    if plain is not None and logged is not None:
+        problems += [f"with Ipopt's log: {line}" for line in run_differences(plain, logged)]
+    return problems
 
 
 def inventory(leg: Leg) -> list[str]:

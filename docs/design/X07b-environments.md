@@ -171,7 +171,8 @@ What is new against the accepted list (N1, R-450), from the solves (run): Window
 redistributable terms, and drops METIS, Scotch, SPRAL and the GCC runtime; macOS adds `libcxx` (Apache-2.0 with LLVM exception), a class already accepted; aarch64 adds nothing.
 
 ## 5. What a result may claim
-- **On one platform identity:** exact replay, as everywhere. An optimisation record replays without Ipopt (`studies/nlp/replay.py` imports neither library), so a base install on
+- **On one platform identity:** exact replay, as everywhere: with `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` all set (ADR 0007 F4, Amendment 3). With one unset a Linux platform
+  reports `compatible_reproduction`, and Windows and macOS `inspected_archived_results`, `NOT_RUN`. An optimisation record replays without Ipopt (`studies/nlp/replay.py` imports neither library), so a base install on
   the same platform replays it, exactly when its CPython is the environment's 3.13.5 and its lock is the same.
 - **Between platforms:** `inspected_archived_results`, except between the two Linux platforms.
 - **Optimality:** `KKT_POINT_VERIFIED` means the same on every platform: the verifier is the base install's.
