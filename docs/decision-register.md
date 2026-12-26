@@ -22318,3 +22318,29 @@ leaves the callback and is printed. 25,533 accepted and 225 refused evaluations 
 **Rejected.** Redirecting stderr during a run (hides real errors); a repair for the dynamic problem only.
 
 **What would reopen it.** A CasADi version that evaluates callbacks in parallel, or one that does not print.
+
+## R-1331: where the open set is not the one of the state's solve, the restart state comes from a short start step (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R4 and D08-TX-CHECK5; Proposed Amendment 1 of ADR 0083; `docs/design/TX-design.md` 2.5; `docs/TX_DECISIONS.md` "TX-WO2c"; `dynamic/start.py`.) Algebraic columns: the solution of a step of order 1
+and length delta, less delta times the slope there. Differential columns, X and q: unchanged. The first step is at least 2 delta. A first step that is halved gets the slope row of its own length.
+
+**Rejected.** The solution at delta itself (P 14 weights late); a start step only where a phase is new (two water cases end where one leaves).
+
+**What would reopen it.** A `jump` above 10 + 2 sqrt(n) weights that is no real one.
+
+## R-1332: an event next to steps without a solution has a bracket and no instant (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after D08-TX-CHECK5; `docs/TX_DECISIONS.md` TX-WO2c-4; `dynamic/search.py`.) Holds for declared events and a controller's limits, in every step under error control (`bdf.fixed1` keeps the registered W14). Without an action the run goes on and `RunResult.unlocated` has the two times;
+with an action it ends `event_location_failed`. A phase set is still located between a solved and a refused length.
+
+**Rejected.** The first length that is solved as the instant (1.25 s for an event due at 0.29 s); the rule for the first step only.
+
+**What would reopen it.** A sound flowsheet that ends for it.
+
+## R-1333: a closure is judged against no less than atol/rtol of its column (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R3; Proposed Amendment 1 of ADR 0083; `docs/design/TX-design.md` section 3, "Floor of gross"; `dynamic/ledger.py`.) Only a run with error control has the floor.
+
+**Rejected.** A smaller floor; leaving small columns out (section 3).
+
+**What would reopen it.** The user's answer on the amendment's card.

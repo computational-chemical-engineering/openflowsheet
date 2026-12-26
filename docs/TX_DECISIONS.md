@@ -231,3 +231,58 @@ The drum is F7's prototype (`tests/f7/cubic_drum.py`): five components, 26 bar, 
   Smallest h/s_0 0.026. FINDING TX-WO2-14 does not show: the two components that are absent stay at +0.0, and the worst closure is 1.5e-13.
 - **DECISION TX-WO2b-10.** `cases.finished` is the loop's run, taken out of `chosen`, so that the drum has the same one. Alternative: a copy.
 - **NOT VERIFIED.** The numbers of the drum past 11.08 s (TX-WO2b-1, 4, 5, 8 and 9) rest on the proposal, not on the product. An open liquid outlet was run with `valve_void` (to 80 s, 118 steps, nothing rejected) but has no reference. A component that enters was not run.
+
+## TX-WO2c (the start step, the entering component, the floor of gross), 2026-12-26, base 4c06cf2af
+
+Row WO2c of the design without the band of 2.6 (TX-WO2d), with the changes of D08-TX-CHECK5. New: `dynamic/{start,entering,found}.py`, `tests/tx/{flow_cases,test_start_step}.py`. rtol = 1e-6 where nothing else is said.
+
+- **MEASURED TX-WO2c-1 (the drum as built; MET).** To 80 s, no rejected step. Against its own run at 1e-10, over rtol, on the grid of 0.5 s (the temperature at 27 times, s_T = 300 K):
+
+| rtol | Steps, solves | E over the nominals | **E_S** (band 100) | Temperature | Appears, leaves, s | Closure, worst |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1e-4 | 53, 67 | 38 | **1.4** | 0.91 (0.027 K) | | 3.4e-14 |
+| 1e-6 | 104, 115 | 177 | **6.5** | 3.8 (1.1e-3 K) | 11.0817319, 62.2882080 | 2.3e-14 |
+| 1e-8 | 177, 189 | 77 | **2.9** | 1.7 (5.2e-6 K) | | 1.5e-13 |
+| 1e-10 | 285, 297 | | | | | 3.2e-14 |
+
+- **MEASURED TX-WO2c-2 (the other cases).** delta: the start step; jump: the largest, in weights.
+
+| Case | End | Steps, solves, rejected | delta, s; first step, s | jump |
+| --- | --- | --- | --- | --- |
+| N2 into NH3, 1e-6 mol/s, 0 kW | 5 s | 7, 21, 0 | 0.0205; 0.0410 | 1.3e-6 |
+| the same, 1 kW | 5 s | 53, 76, 0 | 0.0410; 0.0819 | 5.3e-7 |
+| the same, 100 kW | 5 s | 11, 26, 1 | 0.0205; 0.0410 | 4.4e-4 |
+| 1e-7 mol/s, 1 kW | 5 s | 5, 25, 0 | 0.655; 1.31 | 5.7e-5 |
+| 1e-7 mol/s, 0 kW; 1e-8 mol/s | 0 s, `reinitialisation_failed` | 0, 51 | none | |
+| 1e-7 mol/s, 100 kW | 0 s, `step_too_short` | 0, 42, 2 | | |
+| water boils and collapses | 15 s | 108, 211, 0 | 4.2e-7; 5.2e-5, and 1.6e-10; 1.6e-7 | **1.9e4** at 7.4735 s |
+| drum of 1 m3 floods | 400 s | 200, 241, 1 | 3.1e-10; 1.7e-7 | 0.35 |
+| drum of 0.5 m3 floods, vapour comes back | 240 s | 581, 1026, 344 | 1.6e-10; 8.4e-8, and 6.6e-8; 4.0e-5 | 0.32 |
+| heater behind the liquid outlet | 6 s | 105, 218, 1 | no row: an event ends the first step | 7.8e-4 |
+| cubic drum, liquid valve `void` and open | 80 s | 115, 131, 0 | 1.6e-7; 1.6e-4 | 6.7e-7 |
+| cubic drum, liquid valve wide open | `event_chattering`, as registered | 29, 163, 0 | | |
+| C5, C3, C1, steam | their ends | 90, 75, 80, 125 steps | | 0.028 (C3) |
+
+  The three typed ends depend on which lengths were tried and are no criteria. **The largest `jump` without a real one is 0.35 weights**; the limit is 10 + 2 sqrt(n), 20 in a block of 25 columns.
+- **MEASURED TX-WO2c-3 (the boiling water at other tolerances; logged, not repaired).** 1e-4: ends `domain` at 7.6758 s, the bubble's part of the amount 4.9e-4, its event not found. 1e-8: event at 7.47105 s with a part of 6.8e-9, then `not_converged` after 483 rejections. No first step is accepted at either, so there is no `jump` there.
+  At 1e-6 the event is at 7.47354 s, found by bisection (`kernel`), with a part of 3.9e-10. So it is 2.5 ms later than at 1e-8, and P jumps although less is left of the bubble. Whether the jump shrinks with rtol cannot be read from this.
+- **DECISION TX-WO2c-4 (an event without an instant).** An event is located when the longest length tried below it was solved. If that one was refused, the bracket is the last solved state that is not past it and the first that is, over all trials of the step. So two events with the same first solved length have the same bracket. `RunResult.unlocated` has it; with an action the run ends `event_location_failed(<event>)`.
+  *Holds in every step,* not only before delta: with N2 at 1e-7 mol/s the solves are refused here and there later too, and P0 + 3000 Pa was put at 2.895 s where it is due at 2.86 s. *Holds for* declared events and a controller's limits. A phase set is left out: F7 locates it between a solved and a refused length by design (FINDING F7-WO6d-A).
+  *Holds under error control only.* `bdf.fixed1` has the registered case W14 (`tests/f7/test_watch_events.py`), where the first length that is solved is the event's; it stays. The commits of this order before the one that says so held the rule for both, and W14 failed there.
+  Alternative: only before delta. Reversible by: `_DECLARED` and `Hit.located` in `search.py`, `found.py`.
+  Measured: P0 + 300 Pa has the bracket 0 to 1.249 s (due 0.29 s); P0 + 5 and + 20 Pa at 1e-6 mol/s both 0 to 0.0189 s. A location among refused lengths takes up to 36 solves; it is not cut short.
+- **MEASURED TX-WO2c-5 (a halved first step; established, then repaired).** A first step gets halved by the search only with a long first length. With `h_initial` = 0.5 and 2 s and the slope row left as it was, the steam case has 1 and 2 first steps judged with a slope row of another length, the boiling water 2 and 2, the drum none; with the control's own h_0 none in 21 cases.
+  The test is then too lax: M is c/(c + h), 1/3 for one halving in place of 1/2. `_relaid` lays the row at -c. The solution stands, since no formula of order 1 reads that row. With it no case has unequal lengths; steam at 2 s takes 185 solves for 218.
+- **FINDING TX-WO2c-6 (`h_initial` with a component that enters).** Tried with N2 at 1e-6 mol/s and 0, 1 and 1e-7 mol/s and 1 kW, `h_initial` 0.01, 0.1, 1 and 4 s: 0 kW runs at all four; 1 kW ends typed at all four; 1e-7 runs at 0.1 s only. The kernel accepts this set at scattered lengths, which also depend on where the point was opened.
+  Finding delta from the control's own h_0 in place of `h_initial` was tried at six lengths, with 100 kW too: it moves which of them end, and 1 kW runs at 1 s only. **So the typed end stands and the rule of the note is unchanged.** The runs that end at 5 s agree in P: 0.06 Pa apart at 0 kW, 0.8 Pa at 1 kW, 10.5 Pa (3.4 weights) at 1e-7 mol/s. The cause is the kernel's reach for a trace, not the start step.
+- **MEASURED TX-WO2c-7 (controls).** A start step only where a phase is new: the boiling water ends at 7.4735 s, the 1 m3 drum at 361.52 s. x_0 kept: the drum ends at 11.0817 s after 512 rejections. x_d itself as the restart state: P over 10 weights late (1e-6 mol/s, 1 kW), over 100 (1e-7).
+  The temperature refuses that fault too here, 117 rtol (27 times, the events' neighbours included). First step of length delta: D_2 of the differential columns is below 1e-6 of the honest one. Duty 0.1 % off: E_S 247 rtol. A loss of 2e-10 s_q booked in one step gives a closure of 2e-10 and fails; 5e-11 s_q passes.
+- **MEASURED TX-WO2c-8 (floor).** TX-7B's r: closure 1.0 before, at most 4.2e-15 with the floor at 1e-4, 1e-6 and 1e-8; m keeps its numbers. s_q comes from the norm of the corrector's settings, so `bdf.fixed1` has no floor.
+- **MEASURED TX-WO2c-9 (nothing else moves).** A hash of every row (t, s, order, x, q) and every group (`jump` apart), per test, against the base: `tests/f7` under `bdf.fixed1`, unedited, 96 tests that run the loop, 3972 rows: all equal after the first commit and at the end (commits 2 to 4 were not run by themselves).
+  `tests/tx`: 145 of 146 equal, the registered cases with their steps and digits among them; the one is the cubic drum, whose run is another now.
+- **DECISION TX-WO2c-10 (settings).** `StartSettings` in `start.py` has 1e-3, the factor 2, the 2 delta and the 10 + 2 sqrt(n); it is the member `start` of `StepSettings`. TX-WO3's policy can fill it.
+- **DECISION TX-WO2c-11 (the start row as data).** `RunResult.starts` has t, s = delta, the whole x_d, the length of the slope row and its place in `rows`; only where the first step is longer than delta. It is not among `rows`, so that no reader of F7 meets it. WO6 writes it into the trajectory.
+- **DECISION TX-WO2c-12 (order of the commits).** The test's own treatment and the two strict xfails went with the start step, not last: beside it they cannot pass. The control's rates of x_0 are evaluated at every restart (one evaluation), in place of those at the end of the last step.
+- **For the note (sentence of the check, nothing built).** Where a column has a kink inside delta, D_2 is 0 there and its lag has no bound; only the predictor reads it.
+- **NOT VERIFIED.** A start step in a run with imposed steps (`forced_replay`; it has none, WO7). Two units whose sets open at one instant. A component that enters two phases. A second start step from the same state after which the first step is accepted: one was solved (1e-7 mol/s, 100 kW), and its first step was refused too. No reference exists for the flooding drums.
+- **Checks at the end.** `tests/f7` 556 passed, 4 skipped; `tests/tx` 341 passed in 450 s (265 s before); `tests/test_msg_*.py` 187 passed, 3 xfailed (one commit earlier); ruff, mypy and the generated pages clean; code health debt 0.00 to 0.00 over 13 files.
