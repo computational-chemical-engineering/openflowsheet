@@ -23,7 +23,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 together about 14 % per day; about 7 cores for this line.
 
 1. **Position and running work (12-26 03:2xZ; the newest state, log and ledger are in worktree d08f7c):**
-   **Agents (limit 4):** X13-WO12 (Opus, x13); briefs `docs/briefs/LINE08-<WO>.md`. TX-WO2c PASS, TX-WO3 PASS and merged (wp/TX 9e8bd35a7); its wide run, F0 and prepush: `~/.cache/line07/txm-gate.out` (script txm_gate.sh, worktree tx-gate, remove after).
+   **Agents (limit 4):** X13-WO12 (Opus, x13); briefs `docs/briefs/LINE08-<WO>.md`. TX-WO2c PASS, TX-WO3 PASS and merged (wp/TX 9e8bd35a7); closing run PASS but for the known red.
    F7-WO8 PASS. F7-FIX-B PASS (wp/F7 now 7f8842924). Next F7-WO9 (Sonnet, no brief yet) with the wide run, F0 and prepush at the head, then F7's review, whose brief holds the two points of DECISION LINE08-F7-REVIEW-Q.
    After D08-TX-R5: the user's card on ADR 0083 Proposed Amendment 1 (with ruling 2, the scale of E), TX-WO2d, TX-WO5. X07B-3 next (no brief yet). **No new agents until these four have reported, then the self-reset** (DECISION LINE08-DRAIN-2).
    Running shells: 2586607 watcher of the PyPI run (a); a watcher of X13's CI run 51882856708 (`codehealth` red there is informational).
