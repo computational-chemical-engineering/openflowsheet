@@ -1538,6 +1538,19 @@ workorders:
     judgment: null
     merge: null
     note: 'before X07B-5'
+  - id: 'X07B-13'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-casadi-runtime A (docs/briefs/LINE08-X07B-CASADI-CARD.md)'
+    closes: ['licence texts of the compiler libraries in the Windows and macOS wheels of CasADi']
+    lane: Opus
+    status: briefed
+    order: 239
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-13.md'
+    judgment: null
+    merge: null
+    note: 'launched when X07B-12 has ended (same worktree)'
   - id: 'X07B-5'
     aliases: []
     package: 'X07b'
