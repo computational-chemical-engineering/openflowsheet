@@ -98,6 +98,27 @@ def test_a17_a_push_runs_check_and_no_rc_job() -> None:
     )
 
 
+def test_a17_the_junit_uploads() -> None:
+    steps = JOBS["check"]["steps"]
+    runs = [step.get("run", "") for step in steps]
+    checks = next(i for i, run in enumerate(runs) if "./scripts/check.sh" in run)
+    assert steps[checks]["env"]["OPENFLOWSHEET_JUNIT_DIR"] == "${{ runner.temp }}/junit"
+    (upload,) = [
+        step for step in steps if str(step.get("with", {}).get("name", "")).startswith("junit-")
+    ]
+    # X07a: the Linux legs keep `junit-<arch>` (release_rc.LEGS), the others `junit-<os>-<arch>`.
+    assert upload["with"]["name"] == (
+        "junit-${{ runner.os == 'Linux' && (runner.arch == 'ARM64' && 'aarch64' || 'x86_64')"
+        " || format('{0}-{1}', runner.os, runner.arch) }}"
+    )
+    assert upload["with"]["path"] == "${{ runner.temp }}/junit/"
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert upload["if"] == "${{ !cancelled() }}"
+    script = (REPO_ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    assert '--junitxml="${OPENFLOWSHEET_JUNIT_DIR}/pytest.xml"' in script
+    assert '--test-reporter-destination="${OPENFLOWSHEET_JUNIT_DIR}/node.xml"' in script
+
+
 #: What each event and each dispatch input ran before the job `environments` (X07b), beside the
 #: suite's three jobs.
 SUITE = {"check", "identity", "default-install"}
@@ -124,27 +145,6 @@ def test_x07b_the_environments_dispatch_runs_its_job_alone_and_moves_no_other() 
     assert entries.keys() == OTHER_INPUTS.keys() | {"release_rc", "environments"}
     for name, jobs in OTHER_INPUTS.items():
         assert _runs("workflow_dispatch", {name}) == SUITE | jobs, name
-
-
-def test_a17_the_junit_uploads() -> None:
-    steps = JOBS["check"]["steps"]
-    runs = [step.get("run", "") for step in steps]
-    checks = next(i for i, run in enumerate(runs) if "./scripts/check.sh" in run)
-    assert steps[checks]["env"]["OPENFLOWSHEET_JUNIT_DIR"] == "${{ runner.temp }}/junit"
-    (upload,) = [
-        step for step in steps if str(step.get("with", {}).get("name", "")).startswith("junit-")
-    ]
-    # X07a: the Linux legs keep `junit-<arch>` (release_rc.LEGS), the others `junit-<os>-<arch>`.
-    assert upload["with"]["name"] == (
-        "junit-${{ runner.os == 'Linux' && (runner.arch == 'ARM64' && 'aarch64' || 'x86_64')"
-        " || format('{0}-{1}', runner.os, runner.arch) }}"
-    )
-    assert upload["with"]["path"] == "${{ runner.temp }}/junit/"
-    assert upload["with"]["if-no-files-found"] == "error"
-    assert upload["if"] == "${{ !cancelled() }}"
-    script = (REPO_ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
-    assert '--junitxml="${OPENFLOWSHEET_JUNIT_DIR}/pytest.xml"' in script
-    assert '--test-reporter-destination="${OPENFLOWSHEET_JUNIT_DIR}/node.xml"' in script
 
 
 def test_a17_step_8_under_release_rc_is_the_alpha_s_surface_chain() -> None:
