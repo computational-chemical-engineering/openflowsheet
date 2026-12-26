@@ -804,3 +804,10 @@ A feed that comes back at 10 s, as a ramp or a step, wakes both heaters at 10 s,
 
 **F7-FIX-B-PIN (taken).** `compiler_sha256` aaf8915b -> e20fb280 (`units_v2/holdups.py`, the only file of `COMPILER_MODULES` changed); PERF-2 F1 cold and replay d2fbaf54 -> b7e4633a, F5D a8646ba0 -> d385d81e; F4 and `BASE_MODEL_VERSION` unmoved.
 Proof: with the base's source hashes forced in a copy of the head the certificates are the old pins, and `x_sha256` and `checks_sha256` are equal on all four samples. (One test fails in that copy, by the forcing itself: it compares the digest of a copied source tree with the forced one.)
+
+**Bit equality.** Every test of `tests/f7` at the base and at the head, hashed: all runs (states, orders, ledger, groups, end, counts), all solves and refusals of the corrector, all condition estimates. 7,830 records are equal. Five tests have one record more, the call of `check_algebraic` added to the registered vessels. The resume tests pass byte for byte.
+
+**Tests seen to fail (scratch copy), one fault at a time.** The limit at 0 (2) and at 1e-8 (4); the zero not passed on in the step (15), the held solve (1), the specified start (1); one pass only (7); inlets below 1e-20 taken for 0 (2); the index not compared (2); the exception for a single row without brackets taken out (3, the drum among them).
+
+**Closing run** at 14dc2be9a: `tests/f7` 652 passed, 4 skipped; the brief's other files 323 passed, 8 skipped, 3 xfailed. ruff, mypy and `doc_pages.py --check` clean.
+**codehealth** against 8f8f7bf05: debt 5.00 -> 5.00, pass.
