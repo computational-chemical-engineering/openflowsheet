@@ -23,6 +23,7 @@ from document_support import (  # type: ignore[import-not-found]  # noqa: E402,E
 from openflowsheet.application.v2_dynamic import DynamicBinding  # noqa: E402
 from openflowsheet.application.v2_dynamic_run import run_problem  # noqa: E402
 from openflowsheet.dynamic.opening import open_run  # noqa: E402
+from openflowsheet.dynamic.resume import Checkpoints  # noqa: E402
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run  # noqa: E402
 
 AMOUNT, ENERGY, INTEGRAL = "drum@mixed#cv~N[H2O]", "drum#cv~U", "lic~r[i]"
@@ -99,7 +100,9 @@ def example(steps: Mapping[float, float], t_end: float, settings: StepSettings) 
     return given.problem, opening, run(given, opening, settings)
 
 
-def drum_run(found: DynamicBinding, settings: StepSettings) -> tuple[Any, RunResult]:
+def drum_run(
+    found: DynamicBinding, settings: StepSettings, checkpoints: Checkpoints | None = None
+) -> tuple[Any, RunResult]:
     """The run from `at_rest`; the problem beside it."""
     given = run_problem(found)
     problem, state = given.problem, at_rest(found)
@@ -107,4 +110,4 @@ def drum_run(found: DynamicBinding, settings: StepSettings) -> tuple[Any, RunRes
     held = {name: state[name] for name in (AMOUNT, ENERGY, INTEGRAL)}
     x = np.array([state[v] for v in problem.variable_ids])
     opening = open_run(problem, pairs, found.policy.solve, x, held)
-    return problem, run(given, opening, settings)
+    return problem, run(given, opening, settings, checkpoints=checkpoints)

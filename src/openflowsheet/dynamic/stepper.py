@@ -97,9 +97,11 @@ class RunResult:
     touched: list[tuple[float, Key]] = field(default_factory=list)
     steps: int = 0
     solves: int = 0
-    #: Of a resumed run: its first row (`run_rows.first_row`) and the groups before the checkpoint.
+    #: Of a resumed run: its first row (`run_rows.first_row`), and the groups and the notices before
+    #: the checkpoint.
     start: HistoryRow | None = None
     groups_before: int = 0
+    notices_before: list[tuple[float, Coded]] = field(default_factory=list)
     #: `dae_index_near_singular` of the opening; that of a re-initialisation is in its group.
     opened_near_singular: Coded | None = None
 
@@ -109,10 +111,11 @@ class RunResult:
 
     @property
     def limitations(self) -> list[tuple[float, Coded]]:
-        """The notices of the run with their times, those of a resumed run from its checkpoint
-        on."""
+        """The notices of the run with their times, those before a resumed run's checkpoint
+        included."""
         opened = self.opened_near_singular
         start = [] if opened is None else [(self.first.t, opened)]
+        start = [*self.notices_before, *start]
         return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     def ledger_document(self) -> dict[str, Any]:
@@ -159,6 +162,9 @@ def resume(
     result.ledger.throughput[:] = decoded(partial["throughput"])
     result.start = first_row(partial["t0"], decoded(partial["start"]), result.ledger)
     result.groups_before = body["events"]["groups"]
+    result.notices_before = [
+        (float(t), Coded(code, params)) for t, code, params in body["events"]["notices"]
+    ]
     result.steps = body["counters"]["accepted_steps"]
     result.solves = body["counters"]["corrector_solves"]
     return loop.run()
@@ -235,7 +241,6 @@ class _Loop:
         """The checkpoint's body at the accepted state. This integrator has no numbers of its
         own."""
         settings = self._settings
-        self.state.checkpointed()
         return write_checkpoint(self.state, self.result, settings.integrator, settings.h)
 
     def _accept(self, trial: Trial, found: Found) -> None:

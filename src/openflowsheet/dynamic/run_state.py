@@ -1,6 +1,6 @@
 """What a run in time carries from one accepted state to the next (design note F7-refresh 3.4's
-checkpoint members: history, signature, assigned states, input segments, event states, slide
-counters).
+checkpoint members: history, signature, assigned states, input segments, event states; and the
+outlets' largest flows).
 
 `RunState` is changed by the loop only at accepted states and at groups; a trial step reads it.
 """
@@ -56,7 +56,7 @@ class RunState:
         #: The (unit, port) that each outlet amount leaves by.
         self.outlets = given.outlets
         self._outlets = {name: self.problem.variable_ids.index(name) for name in self.outlets}
-        #: Each outlet amount's largest accepted flow in the run (`checkpointed`).
+        #: Each outlet amount's largest accepted flow in the run, that before a checkpoint included.
         self.largest: dict[str, float] = {}
         self.flowed(first.x)
         spec = given.spec
@@ -116,11 +116,6 @@ class RunState:
         """Keeps the largest flows, at the accepted state `x`."""
         for name, at in self._outlets.items():
             self.largest[name] = max(self.largest.get(name, 0.0), float(x[at]))
-
-    def checkpointed(self) -> None:
-        """The largest flows again from the present state, all that a resumed run knows of them."""
-        self.largest = {}
-        self.flowed(self.x)
 
     def turned(self, solved: Solved) -> tuple[str, ...]:
         """The columns that `solved` holds on their bound and whose flow has turned round."""

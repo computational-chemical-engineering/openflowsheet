@@ -10,7 +10,12 @@ The body holds what one accepted state gives the next and nothing that can be co
 in it: the point caches, which the opening clears; the factorizations, of which none outlives its
 iteration; the watch functions' values, which are read again; and what a run has told before (its
 rows, its groups), which its trajectory and its result hold. A step cut short on the way to a slot
-that leaves (`StepSearch.approaching`) is no place for one, so the search has nothing to store.
+that leaves (`StepSearch.approaching`) is no place for one, so the search has nothing to store; nor
+is a state with firings in a row that a next one may follow (`RunState.slides`).
+
+Two members are of the run so far and cannot be read from one state: the largest flow of each
+outlet, which decides when a closed one has turned round, and the notices, which the certificate of
+the whole run lists (F7 rulings R4, section 2).
 
 `restored` is the way back, for a new process.
 """
@@ -97,12 +102,13 @@ def write_checkpoint(
             "states": dict(state.assigned.states),
             "parameters": dict(state.assigned.parameters),
         },
+        "largest": dict(state.largest),
         "events": {
             "watches": [
                 [*key, kept.state, kept.band, kept.rearm, key in state.touching]
                 for key, kept in state.memory.items()
             ],
-            "slides": [[*key, *counted] for key, counted in state.slides.items()],
+            "notices": [[t, coded.code, dict(coded.params)] for t, coded in result.limitations],
             "groups": result.groups_before + len(result.groups),
         },
         "inputs": dict(state.segments),
@@ -118,8 +124,12 @@ def write_checkpoint(
 
 def restored(state: RunState, body: Mapping[str, Any]) -> None:
     """Brings `state`, made at the newest row of `body`, to the checkpoint. Raises
-    `CheckpointError("signature")` where the points do not open at the stored values."""
-    assigned, events = body["assigned"], body["events"]
+    `CheckpointError("signature")` where the points do not open at the stored values, and
+    `CheckpointError("body")` where its outlets are not the problem's."""
+    assigned, events, largest = body["assigned"], body["events"], body["largest"]
+    if largest.keys() != state.outlets.keys():
+        raise CheckpointError("body")
+    state.largest = {name: float(largest[name]) for name in state.outlets}
     state.history = read_history(body)
     state.assigned = Assigned(dict(assigned["states"]), dict(assigned["parameters"]))
     state.segments = dict(body["inputs"])
@@ -128,7 +138,6 @@ def restored(state: RunState, body: Mapping[str, Any]) -> None:
         (c, s, n): Memory(at, band, rearm) for c, s, n, at, band, rearm, _ in events["watches"]
     }
     state.touching = {(c, s, n) for c, s, n, *_, touching in events["watches"] if touching}
-    state.slides = {(c, s): (firings, at) for c, s, firings, at in events["slides"]}
     state.write_assigned()
     if not _reopen(state, {(c, s): value for c, s, value in body["signature"]}):
         raise CheckpointError("signature")

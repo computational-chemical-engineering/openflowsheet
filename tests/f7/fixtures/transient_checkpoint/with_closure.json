@@ -11,12 +11,13 @@
  },
  "events": {
   "groups": 1,
-  "slides": [
+  "notices": [
    [
-    "event",
-    "high",
-    1,
-    3
+    0.5261289389117569,
+    "dae_index_near_singular",
+    {
+     "rcond": "3.000e-09"
+    }
    ]
   ],
   "watches": [
@@ -91,6 +92,9 @@
   "ints": {},
   "order": 1,
   "version": "1"
+ },
+ "largest": {
+  "y": 3.2
  },
  "ledger": {
   "removals": [],

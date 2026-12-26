@@ -10,6 +10,7 @@
     "history",
     "signature",
     "assigned",
+    "largest",
     "events",
     "inputs",
     "ledger",
@@ -162,12 +163,20 @@
         }
       }
     },
+    "largest": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      },
+      "description": "The largest accepted flow of each outlet amount in the run so far, by its column; its names are the problem's outlets. A closed outlet has turned round when it asks for more than 1e-6 of it inward."
+    },
     "events": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "watches",
-        "slides",
+        "notices",
         "groups"
       ],
       "properties": {
@@ -208,31 +217,30 @@
           },
           "description": "[coordinate, subject, name, state, band, re-arm level, whether it came into its band from `armed`]."
         },
-        "slides": {
+        "notices": {
           "type": "array",
           "items": {
             "type": "array",
             "prefixItems": [
               {
-                "type": "string"
+                "type": "number"
               },
               {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               {
-                "type": "integer",
-                "minimum": 0
-              },
-              {
-                "type": "integer",
-                "minimum": 0
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
               }
             ],
             "items": false,
-            "minItems": 4,
-            "maxItems": 4
+            "minItems": 3,
+            "maxItems": 3
           },
-          "description": "[coordinate, subject, firings in a row, accepted steps at the last one]."
+          "description": "[time, code, parameters] of every notice of the run so far, in the run's order. One group has at most one."
         },
         "groups": {
           "type": "integer",

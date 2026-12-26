@@ -23,6 +23,7 @@ from openflowsheet.dynamic.events import Event
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
+from openflowsheet.dynamic.resume import Checkpoints
 from openflowsheet.dynamic.search import Found, Reopen, StepSearch
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
@@ -402,6 +403,46 @@ def test_a_block_that_an_event_makes_nearly_singular_is_noted() -> None:
     assert notice.code == "dae_index_near_singular"
     assert 1e-9 < float(notice.params["rcond"]) < 1e-8
     assert _tied(lambda x, p: p["k"] * (x["z"] - x["y"]), 0.5).limitations == []
+
+
+# -- F7 rulings R4-7: a closed outlet --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("rise", [4e-7, 1e-5])
+def test_the_checkpoints_cadence_does_not_decide_when_an_outlet_reverses(rise: float) -> None:
+    """N' = -y, P = N^1.4, y = (P - p_b) sqrt(P) >= 0. p_b is 1 to 40 s and 1 + `rise` at 200 s, so
+    behind the closed outlet a flow inward is asked for. The run ends where that is 1e-6 of the
+    outlet's largest flow, y(0) = 2.6627: at 112.4 s with 1e-5, and never with 4e-7."""
+
+    def runs(every: int | None) -> RunResult:
+        problem = SpecProblem(
+            ["N", "y"],
+            [
+                ("hold", lambda x, p: -x["y"], "N"),
+                ("valve", lambda x, p: x["y"] - (x["N"] ** 1.4 - p["back"]) * x["N"] ** 0.7, None),
+            ],
+            {"back": 1.0},
+            lower={"y": 0.0},
+        )
+        back = TimeInput("back", "piecewise_linear", (0.0, 40.0, 200.0), (1.0, 1.0, 1.0 + rise))
+        given = loop_problem(problem, 150.0, inputs=[back])
+        given = dataclasses.replace(given, outlets={"y": ("tank", "out")})
+        checkpoints = None if every is None else Checkpoints(lambda body: None, every)
+        start = opened(problem, {"N": 2.0, "y": (2.0**1.4 - 1.0) * 2.0**0.7})
+        return run(given, start, StepSettings(0.5), checkpoints=checkpoints)
+
+    results = [runs(every) for every in (None, 10, 100)]
+    for result in results:
+        last = result.rows[-1]
+        print(f"\n{rise}: ends {result.end} at {last.t:.7f} s, N {last.x[0]:.12f}")
+    for result in results:
+        if rise == 4e-7:
+            assert result.end is None
+            assert result.rows[-1].x == pytest.approx(results[0].rows[-1].x, rel=0, abs=1e-10)
+        else:
+            assert result.end is not None and result.end.code == "outlet_flow_reversal"
+            assert dict(result.end.params) == {"unit": "tank", "port": "out"}
+            assert result.rows[-1].t == pytest.approx(112.0, abs=0.5)
 
 
 # -- inputs ----------------------------------------------------------------------------------------

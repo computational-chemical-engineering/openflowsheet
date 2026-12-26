@@ -14,11 +14,16 @@ from typing import Any
 import numpy as np
 import pytest
 import resume_runs
+from drum_runs import drum, drum_run, feed
 from resume_runs import TOUCH, Probe, differing
 
+from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.canonical import canonical_json
 from openflowsheet.dynamic import resume as resuming
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, decoded, encoded
 from openflowsheet.dynamic.record import interpolated
+from openflowsheet.dynamic.resume import Checkpoints
+from openflowsheet.dynamic.stepper import StepSettings, resume
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
@@ -217,6 +222,82 @@ def test_another_format_and_a_broken_body_are_refused(whole: Any) -> None:
     ):
         with pytest.raises(CheckpointError, match=rf"\({field}\)"):
             Envelope(**OWN).body_of(given)
+
+
+# -- F7 rulings R4-8 and R4-9: the largest flows and the notices -----------------------------------
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_the_largest_flows_are_those_of_every_accepted_row_so_far(whole: Any, order: int) -> None:
+    """R4-8, bit for bit, at the later checkpoints too."""
+    probe, result = whole("drum", order)
+    given = resume_runs.drum()[1]()[0]
+    columns = {name: given.problem.variable_ids.index(name) for name in given.outlets}
+    assert columns and len(probe.checkpoints) > 2
+    earlier = 0
+    for name in probe.checkpoints:
+        body = json.loads((probe.directory / name).read_bytes())["body"]
+        rows = [row.x for row in result.rows if row.t <= body["history"][0]["t"]]
+        assert body["largest"] == {v: max(0.0, *(x[at] for x in rows)) for v, at in columns.items()}
+        now = [rows[-1][at] for at in columns.values()]
+        earlier += any(
+            kept > flow for kept, flow in zip(body["largest"].values(), now, strict=True)
+        )
+    assert earlier > 1  # not only the present flows
+
+
+def test_a_resumed_run_has_the_notices_before_its_checkpoint() -> None:
+    """R4-8. The drum at a small flow has one at t0 and one at the breakpoint of its feed."""
+    found = drum(0.5, [feed((2.0,), (1e-9, 1e-9))], 8.0)
+    settings, bodies = StepSettings(1.0), []
+
+    def cadence() -> Checkpoints:
+        return Checkpoints(lambda body: bodies.append(canonical_json(body)), 2)
+
+    _, result = drum_run(found, settings, cadence())
+    written = list(bodies)
+    assert [t for t, _ in result.limitations] == [0.0, 2.0] and len(written) > 2
+    for index, text in enumerate(written):
+        bodies.clear()
+        body = json.loads(text)
+        validate_document(resuming.BODY_SCHEMA, body)
+        resumed = resume(run_problem(found), body, settings, checkpoints=cadence())
+        assert resumed.limitations == result.limitations
+        assert bodies == written[index + 1 :]
+
+
+def _without_largest(body: Any) -> None:
+    del body["largest"]
+
+
+def _without_notices(body: Any) -> None:
+    del body["events"]["notices"]
+
+
+def _with_slides(body: Any) -> None:
+    body["events"]["slides"] = []
+
+
+def _with_another_outlet(body: Any) -> None:
+    body["largest"]["other"] = body["largest"].popitem()[1]
+
+
+@pytest.mark.parametrize(
+    "change", [_without_largest, _without_notices, _with_slides, _with_another_outlet]
+)
+def test_a_body_without_a_member_or_with_another_is_refused(
+    whole: Any, tmp_path: Path, change: Any
+) -> None:
+    """R4-9. The names of the outlets are checked against the problem's."""
+    probe, _ = whole("drum", 1)
+    name = "checkpoint-000001.json"
+    document = json.loads((probe.directory / name).read_bytes())
+    change(document["body"])
+    (tmp_path / name).write_bytes(canonical_json(document))
+    beside = name.replace("checkpoint", "manifest")
+    (tmp_path / beside).write_bytes((probe.directory / beside).read_bytes())
+    with pytest.raises(CheckpointError, match=r"checkpoint_incompatible\(body\)"):
+        Probe("drum", 1, tmp_path / "part").resume(tmp_path / name)
 
 
 def test_a_vector_comes_back_bitwise() -> None:
