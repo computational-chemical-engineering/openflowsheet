@@ -1193,11 +1193,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-check6.md'
     closes: ['the text of the band and of ADR 0083 Amendment 1, corrected; a card draft']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 205
     branch: 'wp/D08-TX4'
     brief: 'docs/briefs/LINE08-D08-TX-R6.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:298'
     merge: null
     note: 'before the card for Amendment 1'
   - id: 'TX-WO2d'
