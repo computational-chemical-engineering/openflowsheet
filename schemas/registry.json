@@ -60,6 +60,7 @@
   "study.schema.json",
   "surrogate-manifest.schema.json",
   "transaction-result.schema.json",
+  "transient-options.schema.json",
   "trust-region-study.schema.json",
   "unit-declaration.schema.json",
   "validation-report.schema.json"

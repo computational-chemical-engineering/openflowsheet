@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from openflowsheet.dynamic.formula import combined, extrapolation
 
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.slope import Slope
     from openflowsheet.dynamic.trials import Trial
     from openflowsheet.dynamic.weights import WeightedNorm
+    from openflowsheet.orchestrator.dynamic_policy import StepNumbers
 
 __all__ = [
     "ControlSettings",
@@ -122,27 +123,6 @@ class ImposedControl(_Unjudged):
 
 # -- the error control of `bdf.variable` -----------------------------------------------------------
 
-#: The highest order of `bdf.variable`.
-_HIGHEST: Final = 5
-#: The first step: this part of the way to the next stop, or an error of this size.
-_FIRST_PART: Final = 1e-3
-_FIRST_ERROR: Final = 0.5
-#: A length below this part of s, or below the smallest one, is not attempted.
-_ULPS: Final = 2.0**-48
-_SMALLEST: Final = 1e-300
-#: Refusals shorten a step down to this part of its first attempt.
-_REFUSED: Final = 2.0**-30
-_QUARTER: Final = 0.25
-#: Test failures of one step from which on the order is 1.
-_FAILURES: Final = 3
-#: A balance row that did not close this often, and in more than this part of the accepted steps,
-#: ends the run: noise in the row does not go away with shorter steps.
-_OPEN: Final = 10
-_OPEN_PART: Final = 1.0 / 20.0
-#: From this order on a doubling waits for order + 1 steps after the last one (section 3,
-#: "Rounding").
-_WAITS: Final = 3
-
 
 class Estimates:
     """The error estimates of the solved step `trial` over the rows `past`, newest first. With
@@ -223,13 +203,15 @@ class Estimates:
 
 @dataclass(frozen=True, slots=True)
 class ControlSettings:
-    """`h_initial`: the first length after every restart, else the control's own."""
+    """`numbers` are the policy's, the others options of the run (`dynamic.options`). `h_initial`:
+    the first length after every restart, else the control's own."""
 
     norm: WeightedNorm
-    max_order: int = _HIGHEST
+    numbers: StepNumbers
+    max_order: int
+    max_steps: int
     h_max: float = math.inf
     h_initial: float | None = None
-    max_steps: int = 100_000
 
 
 @dataclass
@@ -249,7 +231,7 @@ class ErrorControl:
     equal: int = 0
     _last: tuple[int, float] = (0, 0.0)
     #: Steps since the last doubling after the restart; without one there is nothing to wait for.
-    undoubled: int = _HIGHEST
+    undoubled: float = math.inf
     #: Failed tests of the present step, and the length of its first attempt.
     failures: int = 0
     _first: float | None = None
@@ -267,61 +249,64 @@ class ErrorControl:
     def restarted(self, first: HistoryRow, slope: Slope, left: float, least: float = 0.0) -> float:
         """The run starts at `first`, `left` before its next stop. Gives the first length, which is
         at least `least`."""
-        norm = self.settings.norm
+        norm, numbers = self.settings.norm, self.settings.numbers
         size = norm.size(slope.x, norm.weights(first.x))
-        own = _FIRST_PART * left
-        if size * own > _FIRST_ERROR:
-            own = _FIRST_ERROR / size
+        own = numbers.first_part * left
+        if size * own > numbers.first_error:
+            own = numbers.first_error / size
         self.h = max(min(self.settings.h_initial or own, self.settings.h_max), least)
         self.order, self.starting = 1, True
-        self.equal, self._last, self.undoubled = 0, (0, 0.0), _HIGHEST
+        self.equal, self._last, self.undoubled = 0, (0, 0.0), math.inf
         self.failures, self._first = 0, None
         return self.h
 
     def ahead(self, s: float, left: float) -> Proposal:
         """A stop within the length is met; one within twice the length is met in two steps."""
+        numbers = self.settings.numbers
         if self.steps >= self.settings.max_steps:
             raise NoStepError("step_limit")
         h = min(self.h, left)
         if h < left < 2.0 * h:
             h = 0.5 * left
-        if h < max(_ULPS * s, _SMALLEST):
+        if h < max(numbers.smallest_part * s, numbers.smallest):
             raise NoStepError("step_too_short")
         if s > 0.0:
             self.shortest = min(self.shortest, h / s)
         if self._first is None:
             self._first = h
         self.h = h
-        return Proposal(h, self.order, _REFUSED * self._first)
+        return Proposal(h, self.order, numbers.refused_part * self._first)
 
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         found = Estimates(trial, past, self.settings.norm)
         if found.error <= 1.0:
             self._judged = (trial, found)
             return True
+        numbers = self.settings.numbers
         self.rejected += 1
         self.failures += 1
         self.starting = False
-        if self.failures >= _FAILURES:
-            self.order, self.h = 1, _QUARTER * trial.h
+        if self.failures >= numbers.failures:
+            self.order, self.h = 1, numbers.shortening * trial.h
             return False
         k = found.order
         self.order = k - 1 if found.lower else k
-        part = 0.9 * found.growth(self.order) if self.failures == 1 else _QUARTER
-        self.h = trial.h * min(max(part, _QUARTER), 0.9)
+        part = 0.9 * found.growth(self.order) if self.failures == 1 else numbers.shortening
+        self.h = trial.h * min(max(part, numbers.shortening), 0.9)
         return False
 
     def refused(self, why: StepRefusedError) -> bool:
-        """A step whose corrector does not end is tried at a quarter of its length, at its order. A
-        refused evaluation is the search's: it may hold an event."""
+        """A step whose corrector does not end is tried at a shorter length, at its order. A refused
+        evaluation is the search's: it may hold an event."""
         assert self._first is not None
+        numbers = self.settings.numbers
         if why.reason == "balance_row_not_closed":
             self.open_rows[why.message] += 1
             count = self.open_rows[why.message]
-            if count >= _OPEN and count > _OPEN_PART * self.steps:
+            if count >= numbers.open_refusals and count > numbers.open_part * self.steps:
                 raise NoStepError(why.reason, why.message)
-        shorter = _QUARTER * self.h
-        if why.reason in ("domain", "below_bound") or shorter < _REFUSED * self._first:
+        shorter = numbers.shortening * self.h
+        if why.reason in ("domain", "below_bound") or shorter < numbers.refused_part * self._first:
             return False
         self.unsolved += 1
         self.h = shorter
@@ -351,7 +336,7 @@ class ErrorControl:
     def _change(self, growth: float) -> float:
         """The factor on the length for a permitted `growth`: 2, 1, or 0.5 to 0.9."""
         if growth >= 2.0:  # noqa: PLR2004 - a length is kept or doubled, nothing between
-            if self.order >= _WAITS and self.undoubled <= self.order:
+            if self.order >= self.settings.numbers.waiting_order and self.undoubled <= self.order:
                 return 1.0
             self.undoubled = 0
             return 2.0

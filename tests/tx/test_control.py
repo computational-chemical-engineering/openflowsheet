@@ -10,11 +10,10 @@ from typing import Any
 
 import numpy as np
 import pytest
-from cases import dimer  # type: ignore[import-not-found]
+from cases import control_settings, dimer  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic import control as module
 from openflowsheet.dynamic.control import (
-    ControlSettings,
     ErrorControl,
     Estimates,
     NoStepError,
@@ -115,7 +114,7 @@ def test_a_step_just_under_and_just_over_the_limit(order: int, error: float, pas
     leading = sum((Fraction(1, j) for j in range(1, order + 1)), Fraction(0))
     factor = max(alpha[order], abs(alpha[order] + sum(alpha[:order]) - leading))
     size = float(factor * _difference(7, order + 1))
-    control = ErrorControl(ControlSettings(_norm(size / error)), h=float(h), order=order)
+    control = ErrorControl(control_settings(_norm(size / error)), h=float(h), order=order)
     trial = _trial(order, past, NEW, NEW**7)
     assert control.judge(trial, past) is passes
     assert control.rejected == (0 if passes else 1)
@@ -181,7 +180,7 @@ def _made(h: float, order: int) -> Trial:
 
 def _control(monkeypatch: pytest.MonkeyPatch, given: _Given, **numbers: Any) -> ErrorControl:
     monkeypatch.setattr(module, "Estimates", lambda *_: given)
-    control = ErrorControl(ControlSettings(_norm(1.0), **numbers), h=8.0, order=given.order)
+    control = ErrorControl(control_settings(_norm(1.0), **numbers), h=8.0, order=given.order)
     control.starting = False
     return control
 
@@ -229,7 +228,7 @@ def test_a_step_without_a_solution_keeps_its_order(monkeypatch: pytest.MonkeyPat
 @pytest.mark.parametrize(("steps", "refusals"), [(0, 10), (199, 10), (200, 11), (400, 21)])
 def test_a_row_that_stays_open_ends_the_run(steps: int, refusals: int) -> None:
     """Ten refusals of one row, and more than one in twenty accepted steps."""
-    control = ErrorControl(ControlSettings(_norm(1.0)), h=8.0, steps=steps)
+    control = ErrorControl(control_settings(_norm(1.0)), h=8.0, steps=steps)
     for count in range(1, refusals + 1):
         control._first = control.h = 8.0
         control.refused(StepRefusedError("balance_row_not_closed", "other")) if count < 9 else None
@@ -303,12 +302,12 @@ def test_an_order_is_raised_after_enough_equal_steps(monkeypatch: pytest.MonkeyP
     ("left", "h"), [(100.0, 8.0), (16.0, 8.0), (15.0, 7.5), (8.5, 4.25), (8.0, 8.0), (3.0, 3.0)]
 )
 def test_a_stop_ahead(left: float, h: float) -> None:
-    control = ErrorControl(ControlSettings(_norm(1.0)), h=8.0)
+    control = ErrorControl(control_settings(_norm(1.0)), h=8.0)
     assert control.ahead(1.0, left).h == h
 
 
 def test_a_length_that_s_does_not_hold() -> None:
-    settings = ControlSettings(_norm(1.0))
+    settings = control_settings(_norm(1.0))
     enough, less = 2.0**-48 * 1e5, 2.0**-49 * 1e5
     assert ErrorControl(settings, h=enough).ahead(1e5, 1e6).h == enough
     with pytest.raises(NoStepError, match="step_too_short"):
@@ -322,7 +321,7 @@ def test_the_first_length() -> None:
     first, left = _row(0.0, 1.0), 1000.0
 
     def length(slope: float, **numbers: Any) -> float:
-        control = ErrorControl(ControlSettings(_norm(1e-3), **numbers))
+        control = ErrorControl(control_settings(_norm(1e-3), **numbers))
         control.restarted(first, Slope(np.array([slope]), ONE, ONE), left)
         return control.ahead(0.0, left).h
 

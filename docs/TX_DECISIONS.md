@@ -232,6 +232,32 @@ The drum is F7's prototype (`tests/f7/cubic_drum.py`): five components, 26 bar, 
 - **DECISION TX-WO2b-10.** `cases.finished` is the loop's run, taken out of `chosen`, so that the drum has the same one. Alternative: a copy.
 - **NOT VERIFIED.** The numbers of the drum past 11.08 s (TX-WO2b-1, 4, 5, 8 and 9) rest on the proposal, not on the product. An open liquid outlet was run with `valve_void` (to 80 s, 118 steps, nothing rejected) but has no reference. A component that enters was not run.
 
+## TX-WO3 (the options, the policy `TX-dynamic-v1`, the codes), 2026-12-26, base 0a0444f50
+
+- **MEASURED TX-WO3-1 (TXR-F3, met by the step count).** TX-4 with the options' own weights, and with an absolute tolerance of 1e-6 for every kind (mol, J, K, Pa, psi alike):
+
+| rtol | Steps, own | E/rtol, own (A1: 100) | Steps, 1e-6 for all | E/rtol, 1e-6 for all |
+| --- | --- | --- | --- | --- |
+| 1e-4 | 149 | 2.67 | 165 (+16) | 3.03 |
+| 1e-6 | 294 | 7.97 | 315 (+21) | 5.11 |
+| 1e-8 | 542 | 14.7 | 577 (+35) | 5.53 |
+
+  Both pass A1: here the scalar costs 6 to 11 % more steps and no accuracy. Its harm where it is too loose for a small column was not measured.
+- **MEASURED TX-WO3-2 (bits).** The 187 runs of the loop in `tests/tx` (32301 accepted steps), hashed over t, s, order, x and q of every row, with step and solve counts, groups and end: all equal to the base after the policy, and after the options (see the closing line).
+  `F7-dynamic-v1` has the document hash 4be0e68b1c43... of the base; `tests/tx/test_policy.py` holds it.
+- **DECISION TX-WO3-3 (what is in the policy).** Beside the numbers section 4 lists, `integrator` has the others that stood as constants or defaults in `control.py` and `row_corrector.py`: the first update's 1e-5, 0.9, the two Jacobians; the first step's 1e-3 and 0.5, 1e-300, 2^-30, h/4, the three failures.
+  The factors inside the formulas of 2.4 (2 and 1e-4 of r, 0.9, 0.5) and the 0.5 of rho in 2.3 stay in the code: `id` and `version` name them. Alternative: every literal in the document.
+- **DECISION TX-WO3-4.** The certificate's member is `balance_row` = 1e-9 only, as section 4 says. Item 3's 1e-10 of gross is not in the policy: section 4 does not list it, and D08-TX-R3 rules on the closure. WO6 needs it from somewhere.
+- **DECISION TX-WO3-5.** `ErrorControl.undoubled` starts at infinity in place of 5, the highest order, which stood there as "nothing to wait for". The rule is the same: one step after the start the old value was above every order.
+- **DECISION TX-WO3-6.** The default takes the column's scale of the compiled problem as the nominal. In a v2 problem that is the policy's nominal of its kind (`v2_compiled_run.py:1033`), in a test problem the registered s_q, so section 4's two sentences are one line of code.
+- **DECISION TX-WO3-7.** The signals of a probe, which leave no instance, are one block (2.2: "Columns with neither owner form one block").
+- **DECISION TX-WO3-8.** A number that is not finite is `schema_invalid` too: the schema's bounds let NaN pass. An unknown member has the pointer of the document, and the message of the error names it.
+- **DECISION TX-WO3-9.** `policy_format` of `TX-dynamic-v1` is that of `F7-dynamic-v1`: the same document with more members.
+- **MEASURED TX-WO3-10 (faults, scratch copy).** 16 of 16 are caught by `test_options.py` or `test_policy.py`: seven ranges or the closed object left open, infinity let through, the kind before the column, `atol` not read, unknown names let through, `h_initial` dropped, and `row_test`, `event_noise`, `certificate` and theta changed.
+- **NOT VERIFIED.** `flowsheet_norm` ran on the cubic drum only, not on a flowsheet with a controller or a template (WO5). `checkpoint_every` is read and not used (WO6). No run goes through `submit_run` yet (WO6), so the refusals reach no surface.
+- **MEASURED TX-WO3-11 (closing run).** `tests/tx` 370 passed, 2 xfailed; the 187 runs of the base equal bit for bit through the options and the policy, 3 runs are new. `tests/f7` unedited: 556 passed, 4 skipped. Messages, schemas, surface digest and chain, registry: 883 passed, 3 xfailed, 1 failed:
+  the catalogue's lint on an option name in a summary, repaired, and the message, page and result suites run again. `mypy`, `ruff` and `doc_pages.py --check` clean; codehealth debt 0.00 to 0.00. `tests/test_t07_*.py` (but for the result fixtures), `tests/test_t08_w2_*.py` (but for the digest) and F0 are left to the wide run.
+
 ## TX-WO2c (the start step, the entering component, the floor of gross), 2026-12-26, base 4c06cf2af
 
 Row WO2c of the design without the band of 2.6 (TX-WO2d), with the changes of D08-TX-CHECK5. New: `dynamic/{start,entering,found}.py`, `tests/tx/{flow_cases,test_start_step}.py`. rtol = 1e-6 where nothing else is said.
@@ -286,3 +312,8 @@ Row WO2c of the design without the band of 2.6 (TX-WO2d), with the changes of D0
 - **For the note (sentence of the check, nothing built).** Where a column has a kink inside delta, D_2 is 0 there and its lag has no bound; only the predictor reads it.
 - **NOT VERIFIED.** A start step in a run with imposed steps (`forced_replay`; it has none, WO7). Two units whose sets open at one instant. A component that enters two phases. A second start step from the same state after which the first step is accepted: one was solved (1e-7 mol/s, 100 kW), and its first step was refused too. No reference exists for the flooding drums.
 - **Checks at the end.** `tests/f7` 556 passed, 4 skipped; `tests/tx` 341 passed in 450 s (265 s before); `tests/test_msg_*.py` 187 passed, 3 xfailed (one commit earlier); ruff, mypy and the generated pages clean; code health debt 0.00 to 0.00 over 13 files.
+
+## Merge of wp/TX-WO3 into wp/TX (orchestrator), 2026-12-26
+
+TX-WO2c's first length keeps its lower bound and reads its two numbers from the policy. `tests/tx/flow_cases.py` takes its settings from the options, as `cases.py` does.
+**Open for TX-WO6:** the five numbers of `StartSettings` (`dynamic/start.py`) stand in the code, not in `TX-dynamic-v1`; R-1327 wants every number of `bdf.variable` in the policy document.

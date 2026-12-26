@@ -13,7 +13,12 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).parents[1] / name) for name in ("f5", "f6", "f7")]
 
-from cases import Chosen, finished  # type: ignore[import-not-found]  # noqa: E402
+from cases import (  # type: ignore[import-not-found]  # noqa: E402
+    Chosen,
+    control_settings,
+    corrector_settings,
+    finished,
+)
 from cubic_drum import (  # type: ignore[import-not-found]  # noqa: E402
     DRUM,
     P_OUT,
@@ -27,10 +32,9 @@ from cubic_drum import (  # type: ignore[import-not-found]  # noqa: E402
 from method_runs import MethodRun  # type: ignore[import-not-found]  # noqa: E402
 from tank_support import composed  # type: ignore[import-not-found]  # noqa: E402
 
-from openflowsheet.dynamic.control import ControlSettings, ErrorControl  # noqa: E402
+from openflowsheet.dynamic.control import ErrorControl  # noqa: E402
 from openflowsheet.dynamic.events import Event  # noqa: E402
 from openflowsheet.dynamic.functional import FunctionalOutput  # noqa: E402
-from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
 from openflowsheet.dynamic.spec import Horizon  # noqa: E402
 from openflowsheet.dynamic.stepper import RunProblem, StepSettings  # noqa: E402
 from openflowsheet.dynamic.weights import WeightedNorm, blocks_of  # noqa: E402
@@ -65,13 +69,13 @@ def with_events(given: RunProblem, declared: Sequence[Declared]) -> RunProblem:
 
 
 def controlled(
-    given: RunProblem, opening: Any, rtol: float, blocks: Any = None, **numbers: Any
+    given: RunProblem, opening: Any, rtol: float, blocks: Any = None, **options: Any
 ) -> Chosen:
     problem = given.problem
     atol = rtol * np.array([problem.scaling.column[v] for v in problem.variable_ids])
     norm = WeightedNorm(rtol, atol, blocks)
-    control = ErrorControl(ControlSettings(norm, **numbers))
-    loop = finished(given, opening, RowCorrectorSettings(norm), control)
+    control = ErrorControl(control_settings(norm, **options))
+    loop = finished(given, opening, corrector_settings(norm), control)
     case: Any = given  # `Chosen` reads its problem only
     return Chosen(case, loop.result, control, loop.state)
 
@@ -90,7 +94,7 @@ def as_controlled(monkeypatch: Any, module: Any, rtol: float) -> list[Chosen]:
 
 
 def gas_into_liquid(
-    feed: float, heat: float, rtol: float = 1e-6, declared: Sequence[Declared] = (), **numbers: Any
+    feed: float, heat: float, rtol: float = 1e-6, declared: Sequence[Declared] = (), **options: Any
 ) -> Chosen:
     """1 m3 of liquid NH3 at 300 K and 30 bar, 1 mol/s through it, which `feed` mol/s of N2 enter
     and the duty `heat`, W, from t = 0 on; 5 s."""
@@ -99,7 +103,7 @@ def gas_into_liquid(
     vessel = MethodRun(medium, amounts, 300.0, 3e6)
     vessel.feed[medium.components.index("N2")] = feed
     _, given, opening = vessel.given(((), (heat,)), 5.0)
-    return controlled(with_events(given, declared), opening, rtol, **numbers)
+    return controlled(with_events(given, declared), opening, rtol, **options)
 
 
 def cubic(
