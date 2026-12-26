@@ -23,7 +23,13 @@ from x13_support import (
 )
 
 from openflowsheet.methods.cubic_pr import R
-from openflowsheet.reaction import EquilibriumState, derivatives, equilibrium
+from openflowsheet.reaction import (
+    EquilibriumState,
+    ReactionEquilibriumNotConvergedError,
+    derivatives,
+    enthalpy,
+    equilibrium,
+)
 from openflowsheet.reaction.conserved import ConservedAmounts
 from openflowsheet.reaction.controls import CONTROLS, Controls
 from openflowsheet.reaction.response import evaluated, point_at
@@ -70,6 +76,33 @@ def test_s8_controls(name: str, control: str, value: float, want: str) -> None:
     """Each rule taken out: the row that it is there for fails."""
     without = partial(boundary_solver, controls=replace(CONTROLS, **{control: value}))  # type: ignore[arg-type]
     assert any(want in why for why in problems(name, without))
+
+
+def test_s8_control_of_the_stop_at_rest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """J2 without the rule `joint_reach`: only the first stop is left, M at `enthalpy_stop`. M
+    wanders by rounding and can come there by itself (X13-rulings 15, X13-J2-BY-LUCK): a
+    start reaches the state if it does, and ends typed if not. With the rule none needs luck."""
+    sizes: list[float] = []
+    reached = enthalpy._Rest.reached
+
+    def told(rest: Any, size: Any) -> bool:
+        sizes.append(size.largest)
+        return bool(reached(rest, size))
+
+    monkeypatch.setattr(enthalpy._Rest, "reached", told)
+    without = replace(CONTROLS, joint_reach=-1.0)
+    row = ROWS["J2"]
+    names = tuple(row["species"])
+    for start in STARTS:
+        sizes.clear()
+        typed = False
+        try:
+            at_enthalpy(names, row["feed"], row["H"], row["P"], start, without)
+        except ReactionEquilibriumNotConvergedError as why:
+            assert type(why) is ReactionEquilibriumNotConvergedError and why.stage == "enthalpy"
+            typed = True
+        assert sizes
+        assert typed == (min(sizes) > CONTROLS.enthalpy_stop)
 
 
 def state_at(name: str, warmer: float = 0.0, more: float = 0.0) -> EquilibriumState:

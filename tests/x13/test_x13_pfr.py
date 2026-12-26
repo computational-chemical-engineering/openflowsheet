@@ -251,10 +251,14 @@ def notices(found: Any) -> list[tuple[str, dict[str, Any]]]:
 
 
 def test_a48_pf5_through_the_service_fails_and_says_why() -> None:
+    """The solve can meet its tolerance by rounding, rarely (X13-rulings 15, X13-A48-CONVERGES). In
+    both ends the run is FAILED and says why; in a converged one V7 sees the false outlet."""
     found = false_ignition(1.0, 0.13375)
-    assert not found.result.converged
     assert found.certificate.verification_status == "FAILED"
-    assert v2_compiled_run.converged_states(found) == {}
+    if found.result.converged:
+        assert check(found).result == "fail"
+    else:
+        assert v2_compiled_run.converged_states(found) == {}
     assert UNRESOLVED in notices(found)
     assert any(reverse_flow(found) == pytest.approx(part * 6.96e6, rel=0.01) for part in HOT)
 
