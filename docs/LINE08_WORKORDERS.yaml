@@ -855,11 +855,11 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-C.md (wp/F7)'
     closes: ['C-1 to C-12, C-14, C-15 of F7-REVIEW-C; ADR 0066 Amendment 2 as Proposed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 214
     branch: 'wp/F7-FIXD'
     brief: 'docs/briefs/LINE08-F7-FIX-D.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:274'
     merge: null
     note: 'before the merge of wp/F7'
   - id: 'F7-WO9'
