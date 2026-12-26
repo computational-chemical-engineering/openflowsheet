@@ -22247,4 +22247,6 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 **Rejected.** "V6 passes" at 1e6 m³ (its row comes to within 1.5 of its tolerance by rounding); A25 at 1e4 m³ (a margin of 5, not 50); a negative limit with `newton` as the only exit (26 of 756 solves end in `steps`); "either exit" (passes a kernel that never counts a miss); any change of a tolerance of the program.
 
+**Open: X13-A48-CONVERGES and X13-J2-BY-LUCK.** Two more tests that rounding decides, found by running the other rows of ruling 13 (2 and 1 of 42 runs); each has a default statement in ruling 15. Not repaired: the order's token limit.
+
 **Open: X13-TWO-NOTICES.** A failed run of such a tank also gives `steady_state_not_found(R, flowsheet)`, whose advice does not fit. Default: a small build-lane order; 0.8.0's X13 stays.

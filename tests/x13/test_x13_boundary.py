@@ -54,7 +54,7 @@ NOT_HERE = pytest.mark.xfail(strict=True, reason="the rule is not on the way to 
 @pytest.mark.parametrize(
     ("name", "control", "value", "want"),
     [
-        ("J2", "joint_reach", -1.0, "typed reaction_equilibrium_not_converged(enthalpy)"),
+        ("J2", "joint_reach", 0.0, "typed reaction_equilibrium_not_converged(enthalpy)"),
         ("J6", "bracket_slack", 0.0, "typed reaction_equilibrium_not_converged(enthalpy)"),
         pytest.param(
             *("N3", "bracket_slack", 1e-9, "typed reaction_equilibrium_not_converged(enthalpy)"),
