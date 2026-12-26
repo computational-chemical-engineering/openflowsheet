@@ -427,6 +427,7 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     from f6_cycle_schema_support import without_f6_cycle
     from f6_schema_support import without_f6
     from f7_checkpoint_schema_support import without_f7_checkpoint
+    from f7_fixd_schema_support import with_document_sha256, without_f7_text
     from f7_runs_schema_support import without_f7_runs
     from f7_schema_support import without_f7
     from f7_submit_schema_support import without_f7_submit
@@ -462,10 +463,11 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     # out first: F8 merges after X06 (R-1076, c_13 onto c_12; F8-FR1), F5's (R-1077, c_14) and
     # F4's (R-1078, c_15), F6's (R-1079, c_16) F8-SL-18d's (R-1081, c_17), X11's (R-1109, c_18),
     # PRISMA's (c_19), X17's (R-1101, c_20), F6-SATB's (F5-A11, c_21) and
-    # F7's (F7-A1, c_22; R-1280, c_23; R-1314, c_24; R-1326, c_25).
-    assert digest == harness.tool_descriptions_sha256() == surface.F7_CHECKPOINT_SERVED_SHA256
+    # F7's (F7-A1, c_22; R-1280, c_23; R-1314, c_24; R-1326, c_25; R-1353, c_26; R-1354, c_27).
+    assert digest == harness.tool_descriptions_sha256() == surface.F7_DOCUMENTS_SERVED_SHA256
+    before_f7_fixd = without_f7_text(with_document_sha256(copy.deepcopy(over_http)))
     before_f7 = without_f7(
-        without_f7_runs(without_f7_submit(without_f7_checkpoint(copy.deepcopy(over_http))))
+        without_f7_runs(without_f7_submit(without_f7_checkpoint(before_f7_fixd)))
     )
     before_x17 = without_x17(without_f6_cycle(before_f7))
     before_x11 = without_x11(without_prisma(before_x17))
