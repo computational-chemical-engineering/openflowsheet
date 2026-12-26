@@ -69,6 +69,12 @@ class CorrectorSettings:
     residual: float = 1e-12
     iterations: int = 10
 
+    @property
+    def event_noise(self) -> float:
+        """The number behind the band of an event that reads algebraic columns: what a state is
+        known to, in scales."""
+        return self.tolerance
+
 
 class StepRefusedError(Exception):
     """No accepted solution at this step length. `removed` are the labels of the slots that the

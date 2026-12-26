@@ -60,9 +60,10 @@ class RowCorrectorSettings:
     row_test: float = 1e-11
 
     @property
-    def tolerance(self) -> float:
-        """What a state is known to, in scales: the number behind the band of an event that reads
-        algebraic columns (TX-design 2.6, "Band")."""
+    def event_noise(self) -> float:
+        """The number behind the band of an event that reads algebraic columns: the noise of its
+        function over its scale, measured on the registered drums (TX-design 2.6, "Band"). A state
+        is known to `limit` of its weights only, but the noise is far below that."""
         return max(1e-11, 6e-3 * self.norm.rtol**2)
 
 

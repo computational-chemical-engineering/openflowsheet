@@ -140,8 +140,8 @@ class _Loop:
         problem, spec, start = given.problem, given.spec, opening.x
         self._control, self._on_row = control, on_row
         t0 = spec.horizon.t0
-        tolerance = settings.corrector.tolerance
-        reader = WatchReader(problem, spec, given.policy, given.volumes, tolerance, (start, t0))
+        noise = settings.corrector.event_noise
+        reader = WatchReader(problem, spec, given.policy, given.volumes, noise, (start, t0))
         rows = [pair.row for pair in spec.differential_map]
         ledger = Ledger(given.balances, problem.variable_ids, rows)
         corrector = corrector_for(problem, spec.differential_map, settings.corrector)

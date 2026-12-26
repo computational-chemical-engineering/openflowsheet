@@ -51,13 +51,14 @@ class WatchReader:
         spec: DynamicSpec,
         policy: DynamicPolicy,
         volumes: Sequence[Volume],
-        corrector_tolerance: float,
+        event_noise: float,
         start: tuple[npt.NDArray[np.float64], float],
     ) -> None:
-        """`start`: a state and its time, at which the functions' derivatives have a value."""
+        """`event_noise`: what an event that reads algebraic columns is known to, over its scale.
+        `start`: a state and its time, at which the functions' derivatives have a value."""
         self._problem, self._policy, self.volumes = problem, policy, tuple(volumes)
         self._at = {name: k for k, name in enumerate(problem.variable_ids)}
-        self._tolerance = corrector_tolerance
+        self._event_noise = event_noise
         self.functional = FunctionalProblem(spec.problem, spec.functionals)
         self.events = {event.id: event for event in spec.events}
         held = {self._at[pair.column] for pair in spec.differential_map}
@@ -87,7 +88,7 @@ class WatchReader:
         if not self._event_algebraic[event.id]:
             return watch.band(floor)
         scale = self._policy.solve.scales.get(kind, 0.0)
-        return watch.band(floor, scale, (self._tolerance,))
+        return watch.band(floor, scale, (self._event_noise,))
 
     def location_tolerance(self, key: Key, t: float, h: float) -> float:
         """tau_loc of a function in a step from `t` of length `h`."""
