@@ -176,19 +176,25 @@ redistributable terms, and drops METIS, Scotch, SPRAL and the GCC runtime; macOS
   the same platform replays it, exactly when its CPython is the environment's 3.13.5 and its lock is the same.
 - **Between platforms:** `inspected_archived_results`, except between the two Linux platforms.
 - **Optimality:** `KKT_POINT_VERIFIED` means the same on every platform: the verifier is the base install's.
-- **Never claimed:** equal iteration counts, equal evaluation counts, or equal last digits of an unverified start. Reproduction run to run is claimed with `OMP_NUM_THREADS=1`,
-  measured on Linux x86-64; WO-4 measures it on the others (four runs of NLP-1).
+- **Never claimed:** equal iteration counts, equal evaluation counts, or equal last digits of an unverified start. Nor, for a problem without a feasible point, whether a start ends by Ipopt's infeasibility verdict
+  or at its iteration limit, or where its last iterate lies. Nor which of several verified starts is the candidate when their objectives agree within rounding. This holds between two processors of one platform as it
+  does between platforms (`docs/derivations/X07b-ruling-1.md`; R-1375, R-1376).
+- **Reproduction run to run** is claimed with `OMP_NUM_THREADS=1`, measured on all four platforms (four runs of NLP-1 on each).
 
 **Tests.** Nine modules outside `tests/test_m05_*` hold 46 `nlp`-marked tests; they run on every leg, M05's 169 only on Linux x86-64.
 
 | Test | What it compares | On another platform |
 | --- | --- | --- |
 | `test_m03_nlp_greybox` A35, A36; `test_opt_benchmarks_nlp` | analytic references, scaled 1e-6 and 1e-5 | unchanged, must pass |
-| `test_the_nlp_fixtures_are_what_the_adapter_emits_today`, `test_the_q_f2_and_q_f4_measurements_...` | Linux-recorded documents under `m03_fixture_compare.py` (1e-9 relative, floors 1e-8) | same bands, iteration and evaluation counts of starts that are not `KKT_POINT_VERIFIED` left out |
+| `test_the_nlp_fixtures_are_what_the_adapter_emits_today`, `test_the_q_f2_and_q_f4_measurements_...` | recorded documents under `m03_fixture_compare.py` (1e-9 relative, floors 1e-8), and closed forms (ruling 1, B1 to B11) | on the recorded class (Linux x86-64, OpenBLAS kernels `Haswell` and `Zen` only): the whole record. On any other platform or processor: same bands, less the paths ruling 1 names in its sections 3 and 4; B1 to B11 hold on every machine |
 | `test_f2_amendment9` | R0 hash against F0; state bytes of two runs | must pass (R0 is structural) |
 
-A breach on a new leg is handled by the X07a ruling: `bitwise_baseline` for a bitwise expectation, a platform-difference row for a float beyond policy. No band is widened. A
-changed status, classification or active set is a stop, not a band.
+A breach on a new leg is handled by the X07a ruling: `bitwise_baseline` for a bitwise expectation, a platform-difference row for a float beyond policy. No band is widened. A path that also moves on Linux x86-64 under
+another OpenBLAS kernel (`OPENBLAS_CORETYPE` at `Nehalem` and `Sandybridge`) gets no such row: the comparison itself is wrong there (P3b).
+
+A changed status, classification or active set is a stop, not a band. **One exception, for the starts of NLP-INF alone**, which is proved infeasible without the program (claim C14): such a start may end as
+(`INFEASIBLE_REPORTED`, Ipopt 2) or as (`SOLVER_FAILED`, Ipopt -1 with exactly `max_iter` iterations). The report's status stays `INFEASIBLE_REPORTED`, no start is verified, there is no candidate, and each start's active set,
+`recovery_A`, objective and V5 residual are the closed forms at its own decisions. Any other ending, and three starts at the limit, is a stop.
 
 ## 6. Verification gates
 | Gate | Criterion | Where |

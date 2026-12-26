@@ -21696,3 +21696,24 @@ A design for running `c1.reactor` on Windows in 0.8 is written.
 **Rejected.** Trusting an installed cyipopt without a record: nothing then says which Ipopt, MUMPS and BLAS a result came from. Requiring the member: old reports would become invalid.
 
 **What would reopen it.** An environment that has to be admitted without being built by `openflowsheet.environments`.
+
+## R-1375: an infeasible problem's last iterates are judged at their own decisions, and the machine class, not the platform, says what is compared with the record (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R1; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` sections 2, 3 and 5; the words are in section 5 of `docs/design/X07b-environments.md`. For NLP-INF alone, a start may end by Ipopt's infeasibility verdict or at the limit of 500
+iterations; the report's status, the missing candidate and every V outcome stay the same on every machine. `recovery_A`, the objective and the V5 residual are compared with closed forms at the decisions the start reached. The recorded class is Linux x86-64 with the
+OpenBLAS kernels `Haswell` and `Zen`; there the whole record is compared as before. No band, limit or recorded file changes.
+
+**Why.** Two runners of one platform give other paths on NLP-INF, and so do four of six kernels on one machine. The split fraction does not enter its constraint, so nothing determines where on that line a start stops.
+
+**Rejected.** A platform-difference row (another runner of the platform turns it red); a wider band; a record per platform; leaving the infeasible problem out of the comparison.
+
+**What would reopen it.** A start that ends in a third way, a report whose three starts all reach the limit, or a cause in Windows' libraries for its start 1 ending at the limit.
+
+## R-1376: the candidate's own gradient is compared only between equal starts; row X07a-L13 is withdrawn (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R1; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 4. NLP-1's three verified objectives agree within rounding, so another machine takes another start as the candidate, and `objective_gradient_scaled[0]` is that start's
+termination residual. It is compared where both candidates are the same start. In return each verified start's V5 residual is compared with the floor 1e-11 instead of 1e-6, and the candidate must be one of its report's verified starts, bitwise.
+
+**Rejected.** A platform-difference row (no such row is possible on aarch64, and the path moves with the processor on Linux x86-64 too); a stable choice among tied starts in 0.8 (it amends spec 8.5 and moves OPT-A2b's candidate, and no claim needs it).
+
+**What would reopen it.** A change of the optimiser that re-takes its records anyway: the stable choice then costs nothing extra.

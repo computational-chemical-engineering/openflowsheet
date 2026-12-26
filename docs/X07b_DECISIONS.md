@@ -555,3 +555,8 @@ Not run: Windows, macOS, aarch64; the surface suites (no file of `src/` and no s
 stopped on all three platforms, one import after `packaging`. Repaired in `m03_ipopt_inventory.py`, whose child text the script shares: without `pyomo` the modules of `studies.trust_region` are skipped and named; any other missing package still
 fails (test with both). On Linux x86-64 the environment is verified against its lock first, so there a missing Pyomo is found before. Tried on a copy of the environment without `pyomo` and `packaging`: both import orders end, 152 libraries, all
 among the 178 with them. The same run: the replays pass on macOS and Windows (closes X07B-4-2's open point); one test fails per platform, the fixtures of NLP-1 and NLP-INF.
+
+## X07B-R1: the design lane's ruling on X07B-4-1 and X07B-4-6
+
+`docs/derivations/X07b-ruling-1.md` (R-1375, R-1376) closes both, on the reports of the two dispatches and of seven solves on the workstation. NLP-INF's starts are judged at their own decisions by closed forms, and one of them may end at
+the limit; the candidate's gradient is compared only between equal starts, and row X07a-L13 is withdrawn; the record's class is the processor kernel, not the platform. Still to build: section 8 there. Not a tolerance, a limit or a recorded file moved.
