@@ -407,6 +407,39 @@ def _floored_verification(
     return fresh, []
 
 
+def _roundoff_names_v2(fresh: Mapping[str, Any], recorded: Mapping[str, Any]) -> bool:
+    """Whether V2's `worst_variable` of two V2 entries is checked for kind only (R-1385): both
+    greatest differences are at most `TAU_GROSS` and both names are strings.
+
+    The producer (`verification._gross`) gives a variable id, or `""` where every difference is
+    exactly 0.0, and never null; a V2 `not_evaluated` has neither member. So the kind is a string:
+    null, any other type and a missing member stay with the exact comparison, which refuses them
+    against a string."""
+    from openflowsheet.studies.nlp.tolerances import TAU_GROSS
+
+    if fresh.get("check") != "V2" or recorded.get("check") != "V2":
+        return False
+    return all(
+        isinstance(item.get("worst_variable"), str)
+        and _number(item.get("scaled_difference_inf"))
+        and item["scaled_difference_inf"] <= TAU_GROSS
+        for item in (fresh, recorded)
+    )
+
+
+def _names_checked_for_kind(
+    masked: dict[str, Any], fresh: Mapping[str, Any], recorded: Mapping[str, Any]
+) -> dict[str, Any]:
+    """`masked` (`_floored_verification` of `fresh`) with V2's `worst_variable` replaced by the
+    recorded one where roundoff names it (`_roundoff_names_v2`, judged on `fresh`'s own number)."""
+    mine, theirs = fresh.get("checks") or [], recorded.get("checks") or []
+    checks = list(masked.get("checks") or [])
+    for index, (left, right) in enumerate(zip(mine, theirs, strict=False)):
+        if _roundoff_names_v2(left, right):
+            checks[index] = {**checks[index], "worst_variable": right["worst_variable"]}
+    return {**masked, "checks": checks} if "checks" in masked else masked
+
+
 def verification_differences(
     fresh: Mapping[str, Any], recorded: Mapping[str, Any]
 ) -> tuple[list[str], list[str]]:
@@ -415,12 +448,15 @@ def verification_differences(
     Each float is floored at the tolerance of the check whose verdict it feeds (§4.9 step (3),
     `_verification_floor`; ADR 0007 D2.2's principle, as `check.value`): the solves behind the
     document are re-run on the replaying machine, and their last bits move across architectures.
+    V2's `worst_variable` is checked for kind only where both greatest differences are at most
+    `TAU_GROSS` (`_roundoff_names_v2`): there roundoff chooses which variable has the greatest.
     Every other member compares under the registered policy, outcomes, active sets and
     classifications exactly. Every entry is a difference, except when the active set flipped
     and every flipped member is near `TAU_ACTIVE` (`_flip_is_near`): then the flip and the
     entries that depend on the active set alone (`active_set`, `kkt`, V3's `active_set`, every
     V5 entry) are `near`."""
     masked, found = _floored_verification(dict(fresh), dict(recorded), (), recorded)
+    masked = _names_checked_for_kind(masked, fresh, recorded)
     found = differences(masked, dict(recorded), policy_id=CURRENT_POLICY_ID) + found
     flips = active_set_flips(fresh, recorded)
     if not flips:

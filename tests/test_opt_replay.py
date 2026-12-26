@@ -7,16 +7,19 @@ the classification), never the search. And it imports neither Pyomo nor cyipopt 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import HOST_PLATFORM, assert_inspected_off_registered
 
 from openflowsheet.application.revision_routes import REVISION_ROUTES
+from openflowsheet.canonical import canonical_json
 from openflowsheet.run.replay import REGISTERED_PLATFORMS
 from openflowsheet.studies.nlp.replay import (
     MANIFEST,
@@ -304,3 +307,107 @@ def test_m1_a_float_beyond_its_check_tolerance_is_a_difference() -> None:
     assert verification_differences(fresh, recorded) == ([], [])
     fresh["objective"] *= 1 + 1e-6
     assert verification_differences(fresh, recorded)[0]
+
+
+# X07B-14 (R-1385): V2's `worst_variable` names the greatest of many differences; where the
+# recorded and the recomputed greatest are both at most `TAU_GROSS`, roundoff can choose the name.
+
+
+def _with_v2(start: int, **members: object) -> dict[str, Any]:
+    """The committed record's verification of `start`, V2's `members` replaced (`...` deletes)."""
+    path = FIXTURE / "starts" / str(start) / "verification.json"
+    document: dict[str, Any] = json.loads(path.read_bytes())
+    v2 = next(item for item in document["checks"] if item["check"] == "V2")
+    for name, value in members.items():
+        if value is ...:
+            del v2[name]
+        else:
+            v2[name] = value
+    return document
+
+
+def test_x07b14_the_record_with_another_name_at_roundoff_replays_to_match(tmp_path: Path) -> None:
+    record = tmp_path / "OPT-A2"
+    shutil.copytree(FIXTURE, record)
+    member = "starts/0/verification.json"
+    edited = _with_v2(0, worst_variable="S5.N", scaled_difference_inf=2.9e-16)
+    payload = canonical_json(edited)
+    (record / member).write_bytes(payload)
+    manifest = json.loads((record / MANIFEST).read_bytes())
+    manifest["members"][member] = hashlib.sha256(payload).hexdigest()
+    (record / MANIFEST).write_bytes(canonical_json(manifest))
+    report = replay_optimization(
+        record, rerun=True, rerun_directory=tmp_path / "rerun", routes=REVISION_ROUTES
+    )
+    assert report.integrity.ok
+    if not REGISTERED:
+        assert_inspected_off_registered(report, row="X07a-L4")
+        return
+    assert report.differences == (), report.differences
+    assert report.verdict == "MATCH", report.as_document()
+
+
+@pytest.mark.parametrize(
+    ("name", "difference"),
+    [("S5.N", 2.9e-16), ("S5.N", 1e-6), ("", 0.0)],
+    ids=["roundoff", "at-tau-gross", "every-difference-zero"],
+)
+def test_x07b14_the_name_of_a_difference_inside_tau_gross_is_checked_for_kind(
+    name: str, difference: float
+) -> None:
+    from openflowsheet.studies.nlp.replay import verification_differences
+
+    recorded = _with_v2(0)
+    other = _with_v2(0, worst_variable=name, scaled_difference_inf=difference)
+    assert verification_differences(other, recorded) == ([], [])
+    assert verification_differences(recorded, other) == ([], [])
+
+
+_NAME = "<root>.checks[1].worst_variable"
+_VALUE = "<root>.checks[1].scaled_difference_inf"
+
+
+@pytest.mark.parametrize(
+    ("fresh", "recorded", "where"),
+    [
+        # one difference above TAU_GROSS, the pair itself inside its floor: only the name differs
+        ({"worst_variable": "S5.N", "scaled_difference_inf": 1.2e-6}, 0.5e-6, _NAME),
+        ({"worst_variable": "S5.N", "scaled_difference_inf": 0.5e-6}, 1.2e-6, _NAME),
+        ({"worst_variable": "S5.N", "scaled_difference_inf": 1.3e-6}, 1.2e-6, _NAME),
+        ({"worst_variable": None}, 1.5e-16, _NAME),
+        ({"worst_variable": 3}, 1.5e-16, _NAME),
+        ({"worst_variable": ["S1.P"]}, 1.5e-16, _NAME),
+        ({"worst_variable": ...}, 1.5e-16, _NAME),
+        ({"scaled_difference_inf": ...}, 1.5e-16, _VALUE),
+        ({"scaled_difference_inf": 2.1e-6}, 1.5e-16, _VALUE),
+    ],
+    ids=[
+        "fresh-above",
+        "recorded-above",
+        "both-above",
+        "null",
+        "number",
+        "list",
+        "name-missing",
+        "difference-missing",
+        "difference-past-its-floor",
+    ],
+)
+def test_x07b14_every_other_change_of_the_name_is_a_difference(
+    fresh: dict[str, object], recorded: float, where: str
+) -> None:
+    from openflowsheet.studies.nlp.replay import verification_differences
+
+    left = _with_v2(0, **fresh)
+    right = _with_v2(0, scaled_difference_inf=recorded)
+    for pair in ((left, right), (right, left)):
+        real, near = verification_differences(*pair)
+        assert near == [] and len(real) == 1 and real[0].startswith(where), real
+
+
+def test_x07b14_a_missing_difference_leaves_the_name_exact() -> None:
+    from openflowsheet.studies.nlp.replay import verification_differences
+
+    fresh = _with_v2(0, worst_variable="S5.N", scaled_difference_inf=...)
+    real, _ = verification_differences(fresh, _with_v2(0))
+    assert [item.split(":")[0] for item in real] == [_VALUE, _NAME]
