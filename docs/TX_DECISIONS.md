@@ -185,3 +185,49 @@ note"). Each `DECISION` is revertible on its own.
 - **FINDING TX-WO2-14 (for WO6).** `Ledger.closures` of a rate state at rest is rounding over rounding: TX-7B's r before the pulse is 1e-15 with 1e-15 passed, and its closure 0.17, later 1.0. A7 does not ask for TX-7B, and a product's balances are of holdups. The same can happen to a holdup that starts at 0 and gets rounding only;
   a certificate at 1e-10 of gross then refuses a sound run. Not repaired here: a floor on gross is a rule of the note's section 3.
 - **FINDING TX-WO2-15 (for WO2b, read in the code, not run).** `Regroup.reopened` changes the set after the slope row was laid, and nothing lays it anew: the first step's predictor and error test then read the slope of the set before. It costs rejected steps at most. No problem without material points gets there; the cubic drum does.
+
+## TX-WO2b (the cubic drum under variable steps; Q1.A11 (b), Q1.A13), 2026-12-26, base 56ca0a3c1
+
+The drum is F7's prototype (`tests/f7/cubic_drum.py`): five components, 26 bar, cooled to 40 s, then heated, 80 s. atol_q = rtol times the policy's nominal; the blocks are {feed, I} and {drum, V, L}. E is on a grid of 0.5 s.
+
+- **MEASURED TX-WO2b-1 (the deciding number: NOT MET).** *As built* there is no E: at 1e-4, 1e-6, 1e-8 and 1e-10 the run ends `time_step_refused(step_too_short)` where the liquid appears (11.07 to 11.08 s), after 498 to 512 rejected steps.
+  *With the proposal of TX-WO2b-3* it runs to 80 s without a rejected step, and at 1e-6 **E = 191 rtol over the nominals, over the band of 100**:
+
+| rtol | Steps, solves | E/rtol against 1e-8, over the nominals | the same over the sizes | Appears, s | Leaves, s | Closure, worst | Steps at order 1 to 5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1e-4 | 57, 70 | 37.1 | 1.5 | 11.06991 | 62.29576 | 3.4e-14 | 9, 30, 18, 0, 0 |
+| 1e-5 | 79, 89 | 84.9 | 3.5 | 11.08161 | 62.28800 | 2.1e-14 | 11, 40, 22, 6, 0 |
+| 1e-6 | 106, 116 | **191** | 8.0 | 11.0817319 | 62.2882129 | 1.4e-14 | 12, 50, 26, 18, 0 |
+| 1e-8 | 177, 188 | (77 against 1e-10) | (3.2) | 11.0820874 | 62.2879890 | 1.5e-13 | 28, 52, 36, 28, 33 |
+| 1e-9 | 230, 241 | | | 11.0820877 | 62.2879887 | 1.8e-14 | 57, 40, 36, 29, 68 |
+| 1e-10 | 284, 295 | | | 11.0820883 | 62.2879883 | 3.0e-14 | 64, 41, 36, 39, 104 |
+
+  *The reference:* the 1e-8 run is 7.7e-7 from the one at 1e-10 and 7.5e-7 from 1e-9 (E over the nominals), 0.4 % of the E judged at 1e-6. The second treatment of TX-WO2b-3 gives the 1e-10 run to 3.9e-10. `bdf.fixed1` at h = 2 s has the events at 11.35218 and 62.15253 s, the test integrator of order 2 at 11.15192 and 62.24489 s.
+- **FINDING TX-WO2b-2 (cause of the end; design lane).** A phase that appears has no held solve (R-1265), so the run restarts from the state of the *old* set. There `L~h`, the enthalpy of the liquid outlet that has no liquid, is the inlet's, 110364 J/kg; in the new set it is -168641 J/kg. D_2 of the first step holds that jump:
+  M norm(D_2) = 8.8e4 at rtol 1e-6, equal to 9 digits from h = 3e-4 s to 2e-14 s. Every other column is below 1e-5 of its weight. The liquid valve is shut and no other row reads the column. 2.2 counts algebraic columns, and 2.5 starts from "the state x_0, in the set in which it was solved": neither says what holds for an algebraic column that jumps when a set opens.
+  TX-WO2 could not see it: its problems have no material points and are solved again at each event. A flowsheet of WO5 whose drum gets a second phase meets it.
+- **FINDING TX-WO2b-3 (two treatments, tried outside `src`; a rule of section 2, so not built).** (i) *Consistent start:* where a set opened without a held solve, the algebraic columns of x_0 are those of a step of 1e-3 h_0 in the new set (longer when refused); the differential ones, X and q stay. (ii) *Omission:* the enthalpy of a stream whose amounts are all 0 at the row before does not count in the norm.
+  Both give no rejected step; steps 57 and 53 at 1e-4, 106 and 104 at 1e-6; E/rtol at 1e-6 191 and 177. *The engineer's choice would be (i)*: it covers every column that jumps, 2.2 stays, and it costs one solve per such event. `tests/tx/test_cubic_drum.py` has it as a patch, and the run as built as a strict xfail.
+- **FINDING TX-WO2b-4 (why E is over 100; design lane).** The column is `drum~x[p]`; the next one is at 8 rtol. The policy's nominal pressure is 1 bar and the drum is at 24 to 28 bar. The weights allow rtol (|x| + s) = 26 rtol s, but E divides by s. The registration's scales are of the size of the values (TX-4: 1e5 Pa for at most 1.9e5 Pa).
+  Over max(nominal, largest |x| of the run) E is 8.0 rtol. The 191 is no effect of the event: it is 177 rtol at 4 s, before any. No scale was changed to pass. *Question:* over which scale is E judged where a nominal is far from the value? WO5's TX-9B has its own registered scales and is not touched.
+- **MEASURED TX-WO2b-5 (noise with a kernel, as in TX-WO2-4; over the nominal; with the proposal; 64 to 187 solves per run).** The drum declares no event, so each column that an event could read stands for itself:
+
+| rtol | 1e-4 | 1e-5 | 1e-6 | 1e-8 |
+| --- | --- | --- | --- | --- |
+| `drum~x[p]` | **1.5e-10** | 1.0e-13 | 1.9e-14 | **1.4e-11** |
+| the next column | 4.6e-11 | 1.6e-14 | 2.3e-15 | 3.2e-12 |
+| phi/s_g | 6.0e-11 | 1e-11 | 1e-11 | 1e-11 |
+
+  **An event on the pressure exceeds phi at 1e-4 (2.5 times) and at 1e-8 (1.4 times)**, both inside the band of 10 phi; every other column is below phi. The cause is again the nominal: over the pressure itself it is 6e-12 and 6e-13. The stability indicator iota has 1.8e-12 at most, its floor is 1e-9. phi is unchanged; it is the design lane's.
+  The measurement asks the kernel more often, and at 1e-4 that moved the run (55 steps for 57), not at the other three. Not analysed.
+- **MEASURED TX-WO2b-6 (FINDING TX-WO2-15 happens; repaired).** On the drum as built the set goes back once, at the collapse of TX-WO2b-2; with the liquid valve open (`valve`) four times, before `event_chattering`. Each time the slope of the two-phase set and its shortened first length stayed in force in the one-phase set. Cost at 1e-6 as built: 54 accepted steps for 26, with the same 512 rejections.
+  With the valve open the step count is equal (29) and the later instants move by 4e-10 s. *Repair:* `RunState.drop_slope`, after `Regroup.reopened`: slope, row and first length are made again in the set that came back, as 2.5 reads. `bdf.fixed1` has no slope, so nothing changes there. With the proposal the drum with its valve shut never goes back.
+  In all runs the rows evaluated in a set that had just opened (its slot has the policy's seed), so 2.5's "rates of the step that ended there" was never used. A set that the *kernel* names after the first step (`why="kernel"`) did not occur; the repair covers it, unmeasured.
+- **MEASURED TX-WO2b-7 (Q1 on `bdf.variable`, `tests/tx/test_q1.py`).** All met.
+  - *Q1.A11 (b)*, up to the drain (ADR 0066 A-5): at 1e-4, 1e-6 and 1e-8 at most 2.0e-9 s from 100 s (band 1e-7), at most 2.0e-11 kg left (1e-8), T within 6.3e-13 K, closure at most 4.3e-15, in 14, 20 and 27 steps. What the text asks after the drain (the refused duty, the +0.0 state) is X26's.
+  - *Q1.A13*, at the text's 0.125 s and with the control's own steps: (a) one group (a, b), one re-initialisation, 2.4e-15 and 1.1e-16 s from 0.95 (band 1.1e-14), equal for the reversed list; (b) (b, a); (c) one group, no flag; (d) one group, `near_threshold`; (e) two groups, the first flagged, b 1.0e-7 s late, which is delta_b; (f) two groups, no flag.
+- **MEASURED TX-WO2b-8 (cost, one profile at 1e-6).** Property calls (`cubic_pr.evaluate`) 83 % of the time, factorization and `numerics` 0.9 %, all other Python 16 %. The watch functions take 37 % (iota 35 %), as much as the residuals (39 %). About 0.2 s per accepted step. 127 Jacobians for 106 steps.
+- **MEASURED TX-WO2b-9 (row test, refusals).** Largest defect over its bracket 2.2e-13 of the allowed 1e-11 (`drum.u_hold`, 1e-4); no `balance_row_not_closed`, no `not_converged`. With the proposal no step is rejected by the error test, and each run has one refused full step: `domain`, the liquid gone within it, at the last step before it leaves. It is halved (5 times at 1e-4, once at 1e-6) and located in 6 to 9 solves.
+  Smallest h/s_0 0.026. FINDING TX-WO2-14 does not show: the two components that are absent stay at +0.0, and the worst closure is 1.5e-13.
+- **DECISION TX-WO2b-10.** `cases.finished` is the loop's run, taken out of `chosen`, so that the drum has the same one. Alternative: a copy.
+- **NOT VERIFIED.** TX-WO2b-1 to 9 but the first line of 1 rest on the proposal, not on the product. An open liquid outlet was run with `valve_void` (to 80 s, 118 steps, nothing rejected) but has no reference. A component that enters was not run.
