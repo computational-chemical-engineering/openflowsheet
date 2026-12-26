@@ -1336,11 +1336,11 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the kill chain on Windows, K1 to K5']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 253
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:278'
     merge: null
     note: 'at most three test runs on Windows, then stop'
   - id: 'X07B-8'
@@ -1382,6 +1382,19 @@ workorders:
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
+  - id: 'X07B-11'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/LINE08_DECISIONS.md, FINDING X07B-7-10'
+    closes: ['a worker on Windows ends when its server dies; the killed-server test judges off Linux']
+    lane: Opus
+    status: open
+    order: 257
+    branch: 'wp/X07b'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'for 0.8.0'
   - id: 'X07B-3a'
     aliases: []
     package: 'X07b'
