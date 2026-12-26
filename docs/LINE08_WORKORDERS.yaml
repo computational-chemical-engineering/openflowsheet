@@ -1607,5 +1607,7 @@ non_wo_merges:
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: 'e5e24069'
     reason: 'the orchestrator repair of INFRA-1 after its merge (wp/INFRA-1b): the package id in the manifest schema, the pre-push scan; no work order'
+  - merge: 'bbd02611'
+    reason: 'the LINE08 records branch into main, documents only'
   - merge: 'd657e5c8'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
