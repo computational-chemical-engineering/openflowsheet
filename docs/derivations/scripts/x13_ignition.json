@@ -1,5 +1,5 @@
 {
- "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11 and 12",
+ "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11, 12 and 13",
  "generator": "docs/derivations/scripts/x13_ignition.py",
  "KC6": {
   "why": "one steady state, ignited; Newton steps from extent 0 point to a negative extent",
@@ -248,6 +248,182 @@
    "extent_exact_over_size": "0.228257819"
   }
  },
+ "false_outlets": {
+  "A36": {
+   "law": [
+    0.13375,
+    300000.0,
+    500.0
+   ],
+   "face": "ideal",
+   "equilibrium_extent": "0.93237251627477072976",
+   "limit": "9.3237e-07",
+   "outlets": {
+    "4": [
+     "0.932372496963279",
+     "0.932372528415189"
+    ],
+    "8": [
+     "0.932372478425407",
+     "0.932372539688947"
+    ],
+    "16": [
+     "0.932372442104783",
+     "0.932372561242715"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.3145e-08",
+     "-0.9703"
+    ],
+    [
+     "8.5706e-08",
+     "-2.1595"
+    ],
+    [
+     "7.3145e-08",
+     "-1.1915"
+    ],
+    [
+     "8.5706e-08",
+     "0.9872"
+    ],
+    [
+     "1.1508e-07",
+     "0.4608"
+    ],
+    [
+     "4.3770e-08",
+     "-0.7283"
+    ],
+    [
+     "1.1508e-07",
+     "-3.1137"
+    ],
+    [
+     "4.3770e-08",
+     "-0.9350"
+    ]
+   ]
+  },
+  "A49": {
+   "law": [
+    0.13543,
+    300000.0,
+    500.0
+   ],
+   "face": "cubic.pr-v1",
+   "equilibrium_extent": "0.93254118196021050403",
+   "limit": "9.3254e-07",
+   "outlets": {
+    "4": [
+     "0.932541162282526",
+     "0.932541194348999"
+    ],
+    "8": [
+     "0.932541143427391",
+     "0.932541205890556"
+    ],
+    "16": [
+     "0.932541106581169",
+     "0.932541228072331"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.4268e-08",
+     "-0.9666"
+    ],
+    [
+     "8.7720e-08",
+     "-2.1665"
+    ],
+    [
+     "7.4268e-08",
+     "-1.1873"
+    ],
+    [
+     "8.7720e-08",
+     "0.9752"
+    ],
+    [
+     "1.1702e-07",
+     "0.4668"
+    ],
+    [
+     "4.4964e-08",
+     "-0.7331"
+    ],
+    [
+     "1.1702e-07",
+     "-3.1051"
+    ],
+    [
+     "4.4964e-08",
+     "-0.9425"
+    ]
+   ]
+  },
+  "above_1": {
+   "law": [
+    0.1548828417794809,
+    260000.0,
+    500.0
+   ],
+   "face": "ideal",
+   "equilibrium_extent": "0.93237251627477072976",
+   "limit": "9.3237e-07",
+   "outlets": {
+    "2": [
+     "0.932372310260655",
+     "0.932372641257648"
+    ],
+    "4": [
+     "0.932372113507166",
+     "0.932372755509653"
+    ],
+    "8": [
+     "0.932371729066249",
+     "0.932372971516276"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.7493e-07",
+     "-0.9664"
+    ],
+    [
+     "8.8167e-07",
+     "-2.1246"
+    ],
+    [
+     "7.7493e-07",
+     "-1.2050"
+    ],
+    [
+     "8.8167e-07",
+     "1.0435"
+    ],
+    [
+     "1.2163e-06",
+     "0.4571"
+    ],
+    [
+     "4.4034e-07",
+     "-0.7011"
+    ],
+    [
+     "1.2163e-06",
+     "-3.1674"
+    ],
+    [
+     "4.4034e-07",
+     "-0.9189"
+    ]
+   ]
+  }
+ },
  "recycles": {
   "KC6_fed_at_560_K": {
    "extents": [
@@ -260,7 +436,8 @@
     "CO2": "0.6830175221540710302883812475273701716046",
     "H2": "0.8330175221540710386150539322160442247819"
    },
-   "march_with_2.2_times_the_feed": 0.067951
+   "march_with_2.2_times_the_feed": 0.067951,
+   "march_with_2.0_times_the_feed": 0.070474
   },
   "KC6_fed_at_600_K": {
    "extents": [
@@ -273,7 +450,8 @@
     "CO2": "0.7188709492184937107611093298638915638124",
     "H2": "0.8688709492184937190877820145525656169896"
    },
-   "march_with_2.2_times_the_feed": 1.100651
+   "march_with_2.2_times_the_feed": 1.100651,
+   "march_with_2.0_times_the_feed": 1.095724
   },
   "RC1": {
    "T_in": 570.0,
@@ -356,15 +534,50 @@
   "A49: the extent at the outlet",
   "A49: the ignition is less than 0.1 % beyond the outlet",
   "A49: the ignited outlet of the grid is wrong by more than 0.7 of the CO",
+  "A36, N = 4: no solution with stage 2 alone cold",
+  "A36, N = 4: none with stages 1 and 2 cold",
+  "A36, N = 4: one with stage 1 alone cold",
+  "A36, N = 8: no solution with stage 2 alone cold",
+  "A36, N = 8: none with stages 1 and 2 cold",
+  "A36, N = 8: one with stage 1 alone cold",
+  "A36, N = 16: no solution with stage 2 alone cold",
+  "A36, N = 16: none with stages 1 and 2 cold",
+  "A36, N = 16: one with stage 1 alone cold",
+  "A36: eps passes at each of the eight ends",
+  "A36: the order is below 1 at each of the eight ends",
+  "A49, N = 4: no solution with stage 2 alone cold",
+  "A49, N = 4: none with stages 1 and 2 cold",
+  "A49, N = 4: one with stage 1 alone cold",
+  "A49, N = 8: no solution with stage 2 alone cold",
+  "A49, N = 8: none with stages 1 and 2 cold",
+  "A49, N = 8: one with stage 1 alone cold",
+  "A49, N = 16: no solution with stage 2 alone cold",
+  "A49, N = 16: none with stages 1 and 2 cold",
+  "A49, N = 16: one with stage 1 alone cold",
+  "A49: eps passes at each of the eight ends",
+  "A49: the order is below 1 at each of the eight ends",
+  "above_1, N = 2: no solution with stage 2 alone cold",
+  "above_1, N = 2: none with stages 1 and 2 cold",
+  "above_1, N = 2: one with stage 1 alone cold",
+  "above_1, N = 4: no solution with stage 2 alone cold",
+  "above_1, N = 4: none with stages 1 and 2 cold",
+  "above_1, N = 4: one with stage 1 alone cold",
+  "above_1, N = 8: no solution with stage 2 alone cold",
+  "above_1, N = 8: none with stages 1 and 2 cold",
+  "above_1, N = 8: one with stage 1 alone cold",
+  "260 kJ/mol: one of the eight ends passes both rules",
   "KC6 fed at 560.0 K: one steady state",
   "1 reaction(s): the residual of the state is below 1e-35",
   "KC6 fed at 560.0 K: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
   "KC6 fed at 560.0 K: the march takes at most 60 steps",
+  "KC6 at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+  "KC6 at 560 K: with 2.0 times the feed the march ends below a tenth of the CO",
   "KC6 fed at 600.0 K: one steady state",
   "1 reaction(s): the residual of the state is below 1e-35",
   "KC6 fed at 600.0 K: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
   "KC6 fed at 600.0 K: the march takes at most 60 steps",
-  "KC6 fed at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+  "KC6 at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+  "KC6 at 560 K: with 2.0 times the feed the march ends below a tenth of the CO",
   "RC1: one steady state",
   "1 reaction(s): the residual of the state is below 1e-35",
   "RC1: the state is not that of the tank alone",

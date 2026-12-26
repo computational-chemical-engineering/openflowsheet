@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
 
+from openflowsheet.application import v2_compiled_run
 from openflowsheet.application.v2_compiled_run import (
     V2CompiledRun,
     V2RunRefusedError,
@@ -243,3 +245,16 @@ def failing(found: V2CompiledRun) -> list[tuple[str, str | None]]:
 def outlet(found: V2CompiledRun) -> dict[str, float]:
     state, prefix = found.state(), f"S@{SUBSTREAM}~n["
     return {v[len(prefix) : -1]: a for v, a in state.items() if v.startswith(prefix)}
+
+
+def failed_solves(monkeypatch: Any, count: int) -> None:
+    """The first `count` solves of a run end as failed, whatever rounding makes of them."""
+    solve, made = v2_compiled_run._solved_from, []
+
+    def solved(problem: Any, start: Any) -> Any:
+        if len(made) < count:
+            made.append(made[0] if made else replace(solve(problem, start), outcome="STAGNATION"))
+            return made[-1]
+        return solve(problem, start)
+
+    monkeypatch.setattr(v2_compiled_run, "_solved_from", solved)

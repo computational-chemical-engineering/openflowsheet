@@ -1,10 +1,10 @@
-# X13 rulings: questions raised by the four reactor units (D08-X13-R5, D08-X13-R6)
+# X13 rulings: questions raised by the four reactor units (D08-X13-R5, D08-X13-R6, D08-X13-R7)
 
 **Authority and scope.** Design-lane rulings of 2026-12-25 on brief `docs/briefs/LINE08-D08-X13-R5.md` (six questions), the seventh question
 X13-IGNITED-START, and one defect found on the way (ruling 8). The texts they change are already changed: X13-spec (sections 3.2 to 6.4, A16, A18, A24,
 A42 to A47, log 13.6), ADR 0082 Amendment 1, ADR 0065 notes 14-1 and 14-2. Register R-1230 to R-1236. Code anchors are at 5308b9879.
-Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252.
-Numbers marked [g] are claims or values of `docs/derivations/scripts/x13_ignition.py` (64 claims, 53 s, `--check`); the others were measured once
+Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252. Ruling 13 (brief `LINE08-D08-X13-R7.md`, 2026-12-26): R-1336 to R-1338; it replaces the numbers that rulings 11 and 12 give for A36, A49 and A50.
+Numbers marked [g] are claims or values of `docs/derivations/scripts/x13_ignition.py` (99 claims, 60 s, `--check`); the others were measured once
 through the service with throwaway scripts and are quoted as such.
 
 ## 1. A16: the code for ν = (1, 1, 1) (R-1230)
@@ -223,3 +223,85 @@ composition raises.
 
 **Not verified in rulings 11 and 12.** Two reactions in one `std.pfr`. Machines other than TR09. A heat exchanger or a flash inside the loop with an empty
 recycle: a refusal there falls back to rule 3. A third start after a *refused* second one was not run. The tables come from throwaway scripts; only [g] is reproducible.
+
+## 13. What rounding decides in A36, A48, A49 and A50 (R-1336, R-1337; brief D08-X13-R7)
+
+CI run 51882856708 was green on the reference machine and red on ubuntu, macOS, Windows and ARM. No wrong result was served. Each number that moved had been registered from one machine. One failure, on Windows, is a fault of the program: ruling 14.
+
+**A36, A49: not the size of the rounding, but which solution (R-1336).** The outlet of a given solution scatters by 1e-14 mol/s, which moves the order by less than 1e-5. PF5's order had two values only, −0.970 and −1.192: 21 feeds one ulp apart gave
+11 and 10 times on Haswell, 7 and 14 on Nehalem. The grids of N = 4 and 16 kept their outlets; N = 8 had 0.932372478425 or 0.932372539689. Both solve the element's equations.
+*Derivation.* With W the inverse of the collocation matrix, x the extent at the element's beginning and D = ξ_eq − x: Σ_j W_ij (ξ_j − x) = h r(ξ_i). A stage is hot (at ξ_eq within 1e-6) or cold (below the extent from which h r exceeds 20 D). Stage 3 is hot at an ignited outlet; the others give four cases:
+
+| Stages 1, 2 | Solutions | Why |
+| --- | --- | --- |
+| hot, hot | one; outlet below ξ_eq | h r_3 = 3 D (the row sum of W) |
+| cold, hot | one; outlet above ξ_eq | 3.2247 (ξ_1 − x) + 0.9146 D = h r(ξ_1) has one cold root, and h r_3 = 5.5320 (ξ_1 − x) − 2.5320 D < 0; PF5, N = 8: ξ_1 = 0.161, −1.86 D |
+| hot, cold | none | row 2: h r_2 = −2.51 D + 0.775 (ξ_2 − x) < 0 |
+| cold, cold | none [g] | scan of row 2 on row 1 |
+
+The outlet departs from ξ_eq by h r_3 / (h λ), λ = −r'(ξ_eq): as 1/h in each kind, with another factor and sign. Two outlets on each of three grids give eight ends (ε, order) [g]:
+
+| Outlets of N, 2N, 4N (H: all hot; C: stage 1 cold) | HHH | HHC | HCH | HCC | CHH | CHC | CCH | CCC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PF5, order | −0.970 | −2.160 | −1.192 | 0.987 | 0.461 | −0.728 | −3.114 | −0.935 |
+| PF7, order | −0.967 | −2.167 | −1.187 | 0.975 | 0.467 | −0.733 | −3.105 | −0.943 |
+
+**The statement.** On every platform the check fails, ε passes, and (ε, order) is one of the eight. The nearest to 1 is 0.987. The two measured values are the ends HHH and HCH, to all four digits. A49 is of the same kind and gets the same form, as does the reverse flow S of A48 and A49: without a_31 it is 0.624 of the registered value.
+
+**What this shows of V7 (X13-V7-TWO-OUTLETS, open).** The margin below 1 is PF5's, not the rule's. For k_ref 0.15488, 260 kJ/mol, N = 2, the end HCC has order 1.044 and ε 8.8e-7 below its limit 9.3e-7 [g]: V7 would pass an outlet that is wrong by more than 0.7. Of 84 marches of 260 to 350 kJ/mol, 26 have such an end (scan, not in the repository).
+It was not met: 7 feeds one ulp apart gave HHH each time. *Needs a fact:* does the verifier's march ever take C on two grids at once? *Default:* no change in 0.8.0's X13, a work order in the build lane: `_March.element` takes the all-hot solution (Newton from the far state) where the cold start ended with stage 3 hot. Then two ends are left, and both fail for every such reactor:
+HHH with order −1, and CHH with log2(1 + b/6), where h r_3 = −b D and b ≤ 2.532, so at most 0.51.
+
+**A50, the mixed inlet (R-1337).** The loop has one steady state (a part of a tank's own outlet returned changes nothing; one crossing [g]), and a converged state is judged by V6 and the balances. So a run has two ends: VERIFIED at the state of 6.4, or FAILED with the notice. The brief's statement is right, and the test asserts it as an equivalence: notice if and only if failed.
+What does hold on every kernel is the reason why the case is not covered: the third start has no feed to march on. There is one march, the second start's, on twice the feed, and it ends cold (0.070474 [g]).
+*The guide* may promise: a failed run says so with the notice; a run that converges is at a steady state that the certificate checks. It may not promise that such a run fails, or that it converges.
+
+**A50's control (R-1337).** The empty tear acts on the march, not on the solve. With empty tears the third march ends at 0.633018, the state of 6.4; with the discarded ones at 0.067951, as the second does. That is a difference of 0.565, on four kernels and five hints within 1e-6 K equal to 1e-8. What a solve makes of the cold start is rounding's: it is not asserted.
+The same holds for "three solves": it said that the second solve fails. The test now counts the first two solves as failed, whatever they did, and asserts the third start by itself; the runs as served are asserted at their state only.
+
+**The other registered numbers of 6.6 and 6.7.** **KC2 at 1e7 m³** (`test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too`) was registered to fail; on Windows it converged with a residual of 7.05e-10 against 1e-9. The statement: the notice is there in both cases and the run is not VERIFIED; the failed run is now failed by hand.
+The others were read once, for a case that is registered to *fail* and for a digit near rounding. Tried means: one input moved by single ulps, on Haswell and Nehalem.
+
+| Registered | Verdict |
+| --- | --- |
+| A42's control and `test_a_failed_second_solve_is_the_flowsheets` (BOUND_BLOCKED) | stay: Newton's first step from ξ near 0 points to a negative extent for k_ref above 1.997 (ruling 7), and 3 and 4.2 are far from it; not perturbed |
+| A44 (KC8), and the tank told as `domain` | stay: no steady state exists in the domain |
+| A46's control, `discretisation_unresolved(R, 8)` | tried, 9 feed temperatures: the same refusal each time. It is of A36's kind (Newton from a cold start), so it can move on another machine |
+| A48, "not converged" | stays: odds below 1e-7 by ruling 11, not a proof; its S is repaired above |
+| 6.6, the controls J2, J6, Q8−1e-9, M1, C1, and N3 and N1 (`xfail`, strict) | tried, 7 pressures each: the same end each time |
+| A27, A31's control, A34, S7's control (typed exits) | read, not perturbed: A27 and A34 set a limit that nothing can meet; A31's and S7's take a rule away, as those of 6.6 |
+| A50 (b) and (c), "three solves", "two solves" | repaired: the earlier solves are counted as failed |
+| A18 (row of KC2 at 1e6 m³), A22, A30 (p̂ from grids 1e-10 apart, floor 1e-14) | stay: not asserted, or 1000 times above the scatter |
+
+Shown to move by the two means: the three of the brief and, with them, A49, S and KC2 at 1e7 m³ (20 values of k_ref one ulp apart on Haswell: 2 converge, none VERIFIED, the notice in all). At 1e6 m³ (A18) all 20 converge.
+
+**Not verified.** Windows and ARM. That no kernel takes stage 1 cold on N = 4 or 16. The four cases are complete for one reaction and a rate that rises to the right of x until it is beyond 20 D; for two reactions nothing is shown.
+
+## 14. The third start stands where Newton's matrix is singular (X13-THIRD-START-SINGULAR; R-1338; work order W9)
+
+**Seen.** On Windows two registered VERIFIED cases, A50 at 560 K with 0.2 and 0.5, end in STAGNATION. The assertion is right and stays; the program must change.
+**Reproduced here**, the third solve alone, 41 variants each (scripts not in the repository). *Library:* `exp` and `log` of `math` and `numpy` moved in one result of four by one unit in the last place, fixed by the bits of the result. *Input:* feed temperature, k_ref and hint moved by up to 4 units in the last place.
+
+| Third solves that fail, of 41 | 560 K, 0.2 | 560 K, 0.5 | 600 K, 0.5 |
+| --- | --- | --- | --- |
+| library, Haswell | 8 | 9 | 10 |
+| library, Nehalem | 7 | 8 | 10 |
+| input, Haswell | 17 | not run | not run |
+| library, with the decision below | 0 (Haswell) | 0 (Nehalem) | 0 (Haswell) |
+
+Most end in STAGNATION, 8 in LINEAR_SOLVE_FAILED. The commonest end is ξ = 0.136 with a rate residual of 1.38e-2 mol/s, tolerance 1e-9: a local minimum of the merit on the cold side, "5 consecutive merit ratios above 0.99". So it is neither the rounding floor of the rate row nor a cold start: the start holds the tank's state to 2e-10.
+
+**Cause.** The start of `std.splitter` copies its inlet into both branches, so the recycle takes the tank's **whole** outlet. Let M_R and M_S be the mass flows of recycle and outlet; both have the enthalpy ĥ (per kg) of the outlet. In the tank's energy row, linearized, δĥ has the factor M_R − M_S (the splitter's rows give both streams the same δĥ).
+With the whole outlet copied that factor is 0: the energy row is ĥ times the mass balance, and the matrix has rank n − 1. Measured, rows and columns scaled: least singular values 6e-17 and 0.058.
+Newton's first step is then the solution plus a multiple of the null vector that rounding picks: ξ goes from 0.633 to 0.947 on Haswell, to 0.346 with another seed. The runs that converge take 4 to 11 iterations, by luck, on every platform.
+
+**Decision.** In the propagation of the third start, and only there, `std.splitter` gives each branch its part: φ of the inlet's amounts, at the inlet's ĥ and P. The factor is then −(1 − φ) M_S, and the matrix is regular for φ < 1.
+*For a loop that returns the tank's own outlet the first Newton step is exact:* the solution differs from the start in flows only. All balances are linear in the flows at a fixed ĥ; T and the fugacities are homogeneous of degree 0 in the amounts, so V r − ξ does not change along the step. Tried by changing the start by hand: one iteration in every variant, and the first step within 6e-15 of the solution (560 K, 0.2 and 0.5; 600 K, 0.5).
+*Unchanged:* the first and the second start, and so every run that converges there. In the second start M_R − M_S is the feed, not 0.
+
+**Rejected.** *The split in every start of `std.splitter`:* ruling 12's reason stands, it moves the start of every flowsheet with a splitter. *The recycle left empty for the solve:* regular too, but it opens the recycle's points dormant. *A regularized or damped Newton step at a singular matrix:* a change of the solver for a start that need not be singular. *A fourth solve:* another draw.
+
+**W9** (Opus, build lane; before the merge of X13). `application/v2_compiled_run.py`: `_start(..., refill=True)` down to `_copied_states`; the fraction from the splitter's `split_fraction`. About 25 lines; the engineer first looks for other units whose start copies an inlet to several outlets and reports them. No metadata document and no `model_version` changes; pins that carry `compiler_sha256` are re-taken if the file counts in it.
+Tests: **A52** (X13-spec 7), and A50 (a) and (b) on Windows in CI. Bitwise unchanged: A42, A50 (c), (d), A51. If A50 fails on Windows after W9, the run must log for each solve: `AttemptRecord.iterations` and `observations`, ξ and the rate row at each iterate, and the ends of the marches.
+
+**Not verified.** Windows itself: the stagnation there is taken to be this one, since the same two solves fail; its log shows the first solve's residuals only. Two tanks in a loop and the preheated loop at the changed start. Loops with a separator already use its split.

@@ -117,9 +117,10 @@ A recycle needs a starting guess: give one connection of the loop an `initializa
 state. A loop without one is refused. With a `std.cstr` in the loop, give the hint on the recycle, not on the mixed
 feed of the reactor, with the flows and the temperature that you expect after the reaction. If the run does not
 converge from the hint, it is started again as a plant is: with the recycle empty, so that the reactor ignites on its
-own feed and the recycle fills from it. With the hint on the mixed feed, an empty start would leave the reactor
-without a feed; a run that fails says so with the notice
-[`steady_state_not_found`](../messages/notices.md#steady_state_not_found).
+own feed and the recycle fills from it. With the hint on the mixed feed there is no such start: empty, it would leave
+the reactor without a feed. The run can then converge or fail, and a small change of a value can decide which. A run
+that fails says so with the notice [`steady_state_not_found`](../messages/notices.md#steady_state_not_found); a run
+that converges is checked by its certificate as every other.
 
 ## What is not available
 

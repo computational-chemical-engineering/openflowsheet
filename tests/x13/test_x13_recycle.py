@@ -16,7 +16,16 @@ from test_x13_second_start import (
     verified,
     with_a_recycle,
 )
-from unit_support import SHIFT, UNIT, instance, quantity, run, specification
+from unit_support import (
+    SHIFT,
+    UNIT,
+    failed_solves,
+    failing,
+    instance,
+    quantity,
+    run,
+    specification,
+)
 
 from openflowsheet.application import v2_compiled_run, v2_reactor_start, v2_repropagation
 from openflowsheet.application.v2_repropagation import REPROPAGATED
@@ -48,11 +57,50 @@ def at_the_state_of(found: Any, case: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize(("t_in", "part"), [(560, 0.2), (560, 0.5), (600, 0.5)])
-def test_a50_the_recycle_fills_from_empty(t_in: int, part: float) -> None:
+def test_a50_the_tank_in_its_recycle_is_found_ignited(t_in: int, part: float) -> None:
+    """As served. Which of the later starts converged is not asserted: the second one starts from a
+    cold tank, and rounding decides what its solve does."""
     found = verified(with_a_recycle(fed_at(t_in), part, t_in))
     at_the_state_of(found, LOOPS[f"KC6_fed_at_{t_in}_K"])
-    assert (found.start_source, later_solves(found)) == (REPROPAGATED, 2)
     assert told(found) == []
+
+
+def the_ends_of_the_marches(monkeypatch: Any) -> list[float]:
+    """The extent at which each march of a run's tank ends, filled in as the run goes."""
+    march, ends = v2_reactor_start.settled, []
+
+    def recorded(*given: Any) -> Any:
+        end = march(*given)
+        ends.append(float(end.extents[0]))
+        return end
+
+    monkeypatch.setattr(v2_reactor_start, "settled", recorded)
+    return ends
+
+
+COLD = LOOPS["KC6_fed_at_560_K"]["march_with_2.2_times_the_feed"]
+
+
+def test_a50_the_recycle_fills_from_empty(monkeypatch: Any) -> None:
+    """The third start by itself: the tank marches to the steady state it has on its feed alone,
+    and the solve from there converges."""
+    failed_solves(monkeypatch, 2)
+    ends, case = the_ends_of_the_marches(monkeypatch), LOOPS["KC6_fed_at_560_K"]
+    found = verified(with_a_recycle(fed_at(560), 0.2, 560.0))
+    at_the_state_of(found, case)
+    assert (found.start_source, later_solves(found), told(found)) == (REPROPAGATED, 2, [])
+    assert ends == pytest.approx([COLD, float(case["extents"][0])], rel=0, abs=1e-6)
+
+
+def test_a50_control_the_tears_as_discarded(monkeypatch: Any) -> None:
+    """With the discarded state in place of an empty tear the third march ends cold, as the second
+    does. What a solve makes of a cold start is rounding's, and not asserted."""
+    failed_solves(monkeypatch, 3)
+    monkeypatch.setattr(v2_repropagation, "emptied", dict)
+    ends = the_ends_of_the_marches(monkeypatch)
+    found = run(with_a_recycle(fed_at(560), 0.2, 560.0))
+    assert ends == pytest.approx([COLD, COLD], rel=0, abs=1e-6)
+    assert told(found) == [(UNIT, "flowsheet")]
 
 
 def test_a50_the_tear_may_be_the_whole_outlet_of_the_tank(monkeypatch: Any) -> None:
@@ -64,7 +112,9 @@ def test_a50_the_tear_may_be_the_whole_outlet_of_the_tank(monkeypatch: Any) -> N
     )
     hint = recycle.pop("initialization_hint")
     whole["initialization_hint"] = {k.replace("S4", "S", 1): v for k, v in hint.items()}
-    found, case = verified(revision), LOOPS["KC6_fed_at_560_K"]
+    with monkeypatch.context() as patched:
+        failed_solves(patched, 1)
+        found, case = verified(revision), LOOPS["KC6_fed_at_560_K"]
     at_the_state_of(found, case)
     assert later_solves(found) == 1
 
@@ -87,12 +137,6 @@ def test_a50_the_tear_may_be_the_whole_outlet_of_the_tank(monkeypatch: Any) -> N
     assert x["S@fluid~n[CO]"] == pytest.approx(1.0 - extent, rel=0, abs=FLOW)
 
 
-def test_a50_control_the_tears_as_discarded(monkeypatch: Any) -> None:
-    monkeypatch.setattr(v2_repropagation, "emptied", dict)
-    found = run(with_a_recycle(fed_at(560), 0.2, 560.0))
-    assert not found.result.converged and told(found) == [(UNIT, "flowsheet")]
-
-
 def test_a50_a_run_that_converges_at_the_second_start_has_no_third(monkeypatch: Any) -> None:
     again, made = v2_compiled_run.V2Compilation.again, []
 
@@ -101,6 +145,7 @@ def test_a50_a_run_that_converges_at_the_second_start_has_no_third(monkeypatch: 
         assert len(made) == 1, "a third composition"
         return again(self, settling)
 
+    failed_solves(monkeypatch, 1)
     monkeypatch.setattr(v2_compiled_run.V2Compilation, "again", counted)
     found = verified(with_a_recycle(fed_at(640), 0.2, 640.0))
     at_the_state_of(found, CASES["KC6"])
@@ -131,12 +176,21 @@ def with_a_mixed_inlet(revision: dict[str, Any], part: float, t_in: float) -> di
     return revision
 
 
-def test_a50_a_tear_on_the_mixed_inlet_is_not_covered() -> None:
-    """Empty, it leaves the tank without a feed: the flowsheet fails as before and says so."""
+def test_a50_a_tear_on_the_mixed_inlet_is_not_covered(monkeypatch: Any) -> None:
+    """Empty, it leaves the tank without a feed: there is one march, the second start's, and it
+    ends cold. Rounding decides whether the solve from there converges; the run ends at the one
+    steady state of the loop, or failed with the notice, and nothing else."""
+    ends = the_ends_of_the_marches(monkeypatch)
     found = run(with_a_mixed_inlet(fed_at(560), 0.2, 560.0))
-    assert not found.result.converged
-    assert found.start_source == "initializer"
-    assert told(found) == [(UNIT, "flowsheet")]
+    cold = LOOPS["KC6_fed_at_560_K"]["march_with_2.0_times_the_feed"]
+    assert ends in ([], [pytest.approx(cold, rel=0, abs=1e-6)])
+    status = found.certificate.verification_status
+    if found.result.converged:
+        assert (status, failing(found), told(found)) == ("VERIFIED", [], [])
+        at_the_state_of(found, LOOPS["KC6_fed_at_560_K"])
+    else:
+        assert (status, told(found)) == ("FAILED", [(UNIT, "flowsheet")])
+        assert v2_compiled_run.converged_states(found) == {}
 
 
 def rc1() -> dict[str, Any]:

@@ -12,6 +12,7 @@ from unit_support import (
     SHIFT,
     UNIT,
     document,
+    failed_solves,
     failing,
     outlet,
     power_law,
@@ -160,7 +161,13 @@ def test_a18_control_a_solver_k_one_percent_off_fails_v6(
     assert failed & {f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1"}
 
 
-def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too() -> None:
+def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too(monkeypatch: Any) -> None:
+    """KC2 at 1e7 m3: rounding decides whether the row comes within its tolerance. The notice is
+    there in both cases and the run is not VERIFIED; the second run is failed by hand."""
+    served = kc2(1e7)
+    assert UNRESOLVED in notices(served)
+    assert served.certificate.verification_status != "VERIFIED"
+    failed_solves(monkeypatch, 3)
     found = kc2(1e7)
     assert not found.result.converged
     assert UNRESOLVED in notices(found)

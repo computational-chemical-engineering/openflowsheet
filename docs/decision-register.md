@@ -22198,3 +22198,29 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 **Rejected.** Comparing with `operations.py` at the campaign's commit (no history in CI, and it could never fail again); a new reference document in F8-1's form (no expected value changes); dropping the comparison with the live file.
 
 **What would reopen it.** The next campaign registration, which takes the listed operations into its own `effect_classes`; or a registered operation removed, renamed or given another right.
+
+## R-1336: A36, A48 and A49 name the eight ends of a false ignition, not one order; KC2's notice needs no failed solve (LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec 3.3, A36, A48, A49; `x13_ignition.py::false_outlets`.
+
+**Why.** An ignited element of `std.pfr` has two solutions, and rounding decides which one a march takes. Two outlets on three grids give eight pairs (ε, order), all with ε below its limit and the order below 1 for PF5 and PF7; CI met two of them.
+
+**Rejected.** A wider interval of the order (−3.1 to 1 would accept a clipped order); the order below 1 alone (accepts any wrong number); the size of the rounding as the bound (it moves the order by less than 1e-5).
+
+**Open: X13-V7-TWO-OUTLETS.** At 260 kJ/mol one of the eight ends passes V7 (order 1.044). It was not met in a run. Default: a build-lane work order that makes the verifier's march take the all-hot solution.
+
+## R-1337: A50 asserts where the tank's march ends and the two ends of a run, not which solve converges (LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec A50; `docs-site/guide/generic-units.md`, "Recycles".
+
+**Why.** A solve from a cold tank converges or not by rounding. The empty tear acts on the march: 0.633018 with it, 0.067951 without, on every kernel and hint tried. With the tear on the mixed inlet the third start has nothing to march on; the run ends VERIFIED at the one steady state, or failed with the notice.
+
+**Rejected.** The failure as the registered end of the mixed inlet (red on four CI legs); no assertion on it (the notice would go unchecked); another case for the old control (any case that must fail from a cold start is of the same kind).
+
+## R-1338: the third start gives each branch of a splitter its part of the inlet (X13-THIRD-START-SINGULAR; LINE08-D08-X13-R7) (2026-12-26)
+
+(2026-12-26; X13; design lane, D08-X13-R7; not yet built: W9.) Text: `docs/derivations/X13-rulings.md` ruling 14; X13-spec 3.2, A52. Amends R-1252.
+
+**Why.** Two VERIFIED cases of A50 end in STAGNATION on Windows. The splitter's start copies the tank's whole outlet into the recycle; the energy row then does not hold ĥ, Newton's matrix has rank n − 1, and rounding picks the first step. With the parts the first step is exact for a loop that returns the tank's own outlet.
+
+**Rejected.** The split in every start (moves the start of every flowsheet with a splitter); an empty recycle in the solve (dormant points); a change of Newton's step for singular matrices; a weaker assertion.

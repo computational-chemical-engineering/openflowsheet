@@ -1,6 +1,6 @@
 """Reference states and claims for the second start of `std.cstr` (docs/derivations/X13-rulings.md,
 ruling 7) and the scale of its rate row (ruling 2); the same for `std.pfr` (ruling 11), and tanks
-with a recycle (ruling 12).
+with a recycle (ruling 12); every end that the grids of a false ignition can have (ruling 13).
 
 `python x13_ignition.py` writes `x13_ignition.json`; `--check` compares it byte for byte. States are
 solved at 50 digits on the Peng-Robinson face of `x13_kernel.py`; nothing of `openflowsheet` is
@@ -9,6 +9,8 @@ The claims refuse to write when one of the numbers the ruling quotes stops being
 
 from __future__ import annotations
 
+import functools
+import itertools
 import json
 import math
 import random
@@ -419,6 +421,136 @@ def false_ignition():
     }  # fmt: skip
 
 
+def _radau():
+    """The inverse of the collocation matrix of `std.pfr` (X13-spec 3.3), at 50 digits."""
+    root = mp.sqrt(mp.mpf("0.06"))
+    c = [mp.mpf("0.4") - root, mp.mpf("0.4") + root, mp.mpf(1)]
+    powers = mp.matrix(3, 3)
+    integrals = mp.matrix(3, 3)
+    for i, j in itertools.product(range(3), repeat=2):
+        powers[i, j], integrals[i, j] = c[i] ** j, c[i] ** (j + 1) / (j + 1)
+    return powers * integrals**-1
+
+
+class Grid:
+    """A plug flow of `tank`'s rate on N elements whose last one alone is ignited (ruling 13)."""
+
+    def __init__(self, name, sharp, tank, elements):
+        self.name = f"{name}, N = {elements}"
+        self.sharp, self.tank, self.h, self.w = sharp, tank, 1.0 / elements, _radau()
+        self.plain = np.array(self.w.tolist(), dtype=float)
+        self.before = 0.0
+        for _ in range(elements - 1):
+            self.before = self.cold(self.before)
+
+    @staticmethod
+    def net(tank, x):
+        forward, back = tank.terms([x])[0]
+        return forward - back
+
+    def cold(self, x):
+        """The end of an element that begins at `x`, by Newton's steps from there (binary64)."""
+        y = np.full(3, x)
+        for _ in range(80):
+            r = np.array([self.net(self.tank, v) for v in y])
+            up = np.array([self.net(self.tank, v + 1e-7) for v in y])
+            move = np.linalg.solve(self.plain - self.h * np.diag((up - r) / 1e-7),
+                                   self.h * r - self.plain @ (y - x))  # fmt: skip
+            y = y + move
+            if abs(move).max() < 1e-13:
+                return float(y[2])
+        raise SystemExit("x13_ignition: an element before the last has no unignited solution")
+
+    def ignited(self, end, table):
+        """The outlets of every solution of the last element whose stage 3 is at the equilibrium
+        `end`. A stage is there within 1e-6 (hot), or below the extent from which its rate exceeds
+        what the scheme can carry, 20 of the amount left (cold). Stages 1 and 2 give four cases."""
+        w, h, x, (at, rate) = self.plain, self.h, self.before, table
+        left = float(end) - x
+        most = at[np.argmax(h * rate > 20.0 * left)]
+        y = np.linspace(x, most, 4001) - x
+        carried = h * np.interp(x + y, at, rate)
+        claim(f"{self.name}: no solution with stage 2 alone cold",
+              ((w[1, 0] + w[1, 2]) * left + w[1, 1] * y < 0.0).all())  # fmt: skip
+        second = (carried - w[0, 0] * y - w[0, 2] * left) / w[0, 1]  # stages 1 and 2 cold: row 1
+        off = w[1, 0] * y + w[1, 1] * second + w[1, 2] * left - h * np.interp(x + second, at, rate)
+        inside = (second >= 0.0) & (second <= y[-1])
+        claim(f"{self.name}: none with stages 1 and 2 cold",
+              not (inside[1:] & inside[:-1] & (off[1:] * off[:-1] <= 0.0)).any())  # fmt: skip
+        off = w[0, 0] * y + (w[0, 1] + w[0, 2]) * left - carried
+        turns = np.flatnonzero(off[1:] * off[:-1] <= 0.0)
+        claim(f"{self.name}: one with stage 1 alone cold", len(turns) == 1, turns)
+        return [self.solved(end, None), self.solved(end, x + float(y[turns[0]]))]
+
+    def solved(self, end, first):
+        """Xi at stage 3 at 50 digits; stage 1 is at `end`, or cold and near `first`."""
+        w, h, x = self.w, mp.mpf(self.h), mp.mpf(self.before)
+        size = mp.mpf(10) ** -20
+        slope = (self.net(self.sharp, end + size) - self.net(self.sharp, end - size)) / (2 * size)
+        y = [end if first is None else mp.mpf(first), end, end]
+
+        def off(i, v):
+            z = [v if j == i else y[j] for j in range(3)]
+            return sum(w[i, j] * (z[j] - x) for j in range(3)) - h * self.net(self.sharp, v)
+
+        for _ in range(12):
+            moved = 0
+            for i in range(3):
+                if i == 0 and first is not None:
+                    new = mp.findroot(lambda v: off(0, v), (y[0], y[0] + mp.mpf("1e-5")), tol=1e-50)
+                else:
+                    new = y[i] + off(i, y[i]) / (h * slope)
+                moved, y[i] = max(moved, abs(new - y[i])), new
+            if moved < 1e-28:
+                return y[2]
+        raise SystemExit("x13_ignition: the last element is not solved")
+
+
+def _ends(outlets):
+    """(eps, order) of X13-spec 3.3 for each choice of one outlet per grid."""
+    found = []
+    for own, twice, fourth in itertools.product(*outlets):
+        order = mp.log(abs(own - twice) / abs(twice - fourth), 2)
+        found.append((float(4 * abs(own - fourth) / 3), float(order)))
+    return found
+
+
+def false_outlets():
+    """Ruling 13: a grid that ignites in its last element has two ignited outlets. The two
+    reactors of A36 and A49, and one whose order can reach 1."""
+    cases = {
+        "A36": (0.13375, 3e5, True, 4), "A49": (0.13543, 3e5, False, 4),
+        "above_1": (0.1548828417794809, 2.6e5, True, 2),
+    }  # fmt: skip
+    out = {}
+    for name, (k_ref, e_a, ideal, elements) in cases.items():
+        law = reaction(SHIFT, k_ref, e_a, 500.0, SHIFT_ORDERS)
+        given = (tuple(SHIFT), {"CO": 1.0, "H2O": 3.0}, 500.0, 1e5, 1.0, [law])
+        sharp, tank = pair(*given, ideal=ideal)
+        end = mp.findroot(functools.partial(Grid.net, sharp), (mp.mpf("0.93"), mp.mpf("0.94")),
+                          solver="anderson", tol=1e-60)  # fmt: skip
+        at = np.linspace(0.0, 0.4, 4001)
+        table = at, np.array([Grid.net(tank, float(x)) for x in at])
+        grids = [elements * m for m in (1, 2, 4)]
+        outlets = [Grid(name, sharp, tank, n).ignited(end, table) for n in grids]
+        ends, limit = _ends(outlets), 1e-6 * float(end)
+        most = max(order for _, order in ends)
+        passed = sum(e < limit and o >= 1.0 for e, o in ends)
+        if name == "above_1":
+            claim("260 kJ/mol: one of the eight ends passes both rules", passed == 1, ends)
+        else:
+            claim(f"{name}: eps passes at each of the eight ends", max(ends)[0] < limit)
+            claim(f"{name}: the order is below 1 at each of the eight ends", most < 1.0, most)
+        out[name] = {
+            "law": [k_ref, e_a, 500.0], "face": "ideal" if ideal else "cubic.pr-v1",
+            "equilibrium_extent": s(end, 20), "limit": f"{limit:.4e}",
+            "outlets": {str(n): [mp.nstr(x, 15) for x in two]
+                        for n, two in zip(grids, outlets, strict=True)},
+            "ends_eps_order": [[f"{e:.4e}", f"{o:.4f}"] for e, o in ends],
+        }  # fmt: skip
+    return out
+
+
 class Loop(Tank):
     """A tank with a separator behind it that returns the part `split` of each component at `back`
     K; xi is the tank's extent, and the feed is that of the loop."""
@@ -448,11 +580,14 @@ def recycles():
         x = exact(sharp, [mp.mpf(found[0][0])])
         agrees(f"KC6 fed at {t} K", found, x, tank)
         out[f"KC6_fed_at_{t:.0f}_K"] = state(sharp, x)
-        doubled = {c: 2.2 * n for c, n in FEED.items()}  # the feed, its recycle, both once more
-        cold = settle(Tank(tuple(FEED), doubled, t, 1e5, 0.9, [law], num=FL), [0.0])
-        out[f"KC6_fed_at_{t:.0f}_K"]["march_with_2.2_times_the_feed"] = round(cold[0][0], 6)
-    claim("KC6 fed at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
-          out["KC6_fed_at_560_K"]["march_with_2.2_times_the_feed"] < 0.1)  # fmt: skip
+        # 2.2: the feed, its recycle, both once more; 2.0: a tear on the mixed inlet (ruling 13)
+        for times in (2.2, 2.0):
+            more = {c: times * n for c, n in FEED.items()}
+            cold = settle(Tank(tuple(FEED), more, t, 1e5, 0.9, [law], num=FL), [0.0])
+            name = f"march_with_{times}_times_the_feed"
+            out[f"KC6_fed_at_{t:.0f}_K"][name] = round(cold[0][0], 6)
+            claim(f"KC6 at 560 K: with {times} times the feed the march ends below a tenth of the"
+                  " CO", t > 560.0 or cold[0][0] < 0.1, cold[0])  # fmt: skip
     given = (tuple(FEED), FEED, 570.0, 1e5, 0.9, [law])
     how = {"split": {"CO": 0.3, "H2O": 0.3, "CO2": 0.05, "H2": 0.05}, "back": 570.0}
     sharp, tank = Loop(*given, **how), Loop(*given, **how, num=FL)
@@ -507,11 +642,11 @@ def sweep(seed=20261225, count=150):
 
 def build():
     doc = {
-        "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11 and 12",
+        "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11, 12 and 13",
         "generator": "docs/derivations/scripts/x13_ignition.py",
         "KC6": ignited(), "KC7": two_reactions(), "KC8": exhausted(),
         "PF6": long_path(), "KC2": near_equilibrium(), "KC3_marches": three_states(),
-        "PF5": false_ignition(), "recycles": recycles(),
+        "PF5": false_ignition(), "false_outlets": false_outlets(), "recycles": recycles(),
         "sweep": sweep(),
     }  # fmt: skip
     return json.dumps({**doc, "claims": CLAIMS}, indent=1) + "\n"

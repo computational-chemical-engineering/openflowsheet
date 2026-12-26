@@ -4,6 +4,7 @@ and A29, A30 (PF4), A36 (PF5), A48 (PF5 through the service), A49 (PF7), and the
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import replace
 from typing import Any
@@ -13,6 +14,7 @@ import pytest
 from flash_support import RECORDS
 from flash_support import provider as method
 from unit_support import (
+    ROOT,
     SHIFT,
     UNIT,
     document,
@@ -195,14 +197,33 @@ def judged(one: Any, provider: Any, records: Any, elements: int) -> tuple[Any, f
     return plug_flow_check.discretisation_check(at, provider, records, "FLUID", "m"), own[0]
 
 
-def test_a36_pf5_agrees_on_three_grids_and_fails_on_the_order() -> None:
-    given = march(CASES["PF5"], True, dict(SHIFT), False)
-    row, own = judged(*given, 4)
-    assert own == pytest.approx(0.93237250, abs=1e-8)
-    assert row.value == pytest.approx(7.3e-8, rel=0.01) and row.value < row.tolerance
-    assert row.result == "fail"
+FALSE = json.loads((ROOT / "docs/derivations/scripts/x13_ignition.json").read_text("utf-8"))[
+    "false_outlets"
+]
+
+
+def a_false_end(name: str, own: float, row: Any, size: float = 1.0) -> None:
+    """`row` fails on the order alone, at one of the ends that the grids 4, 8 and 16 can have. The
+    last element of each has two ignited outlets, and rounding decides which one a solve reaches
+    (X13-rulings 13); `own` is the one of N = 4."""
+    outlets = [size * float(x) for x in FALSE[name]["outlets"]["4"]]
+    which = 0 if abs(own - outlets[0]) < abs(own - outlets[1]) else 1
+    assert own == pytest.approx(outlets[which], rel=0, abs=1e-10 * size)
+    assert row.result == "fail" and row.value < row.tolerance
     order = float(row.reason.split("observed order ")[1].split(",")[0])
-    assert order == pytest.approx(-0.970, abs=0.01)
+    ends = [tuple(map(float, end)) for end in FALSE[name]["ends_eps_order"]]
+    near = [
+        end
+        for end in ends[4 * which : 4 * which + 4]
+        if row.value == pytest.approx(size * end[0], rel=0.005)
+        and order == pytest.approx(end[1], rel=0, abs=0.01)
+    ]
+    assert len(near) == 1, (row.value, order)
+
+
+def test_a36_pf5_agrees_on_three_grids_and_fails_on_the_order() -> None:
+    row, own = judged(*march(CASES["PF5"], True, dict(SHIFT), False), 4)
+    a_false_end("A36", own, row)
 
 
 UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})
@@ -220,6 +241,11 @@ def reverse_flow(found: Any) -> float:
     return float(flow)
 
 
+#: The part of an element's reverse flow that its row 3 holds: all of it, or without a_31, where
+#: stage 1 is cold.
+HOT = (1.0, 1.0 - (16.0 - math.sqrt(6.0)) / 36.0)
+
+
 def notices(found: Any) -> list[tuple[str, dict[str, Any]]]:
     return [(n.code, dict(n.params)) for n in found.notices]
 
@@ -230,7 +256,7 @@ def test_a48_pf5_through_the_service_fails_and_says_why() -> None:
     assert found.certificate.verification_status == "FAILED"
     assert v2_compiled_run.converged_states(found) == {}
     assert UNRESOLVED in notices(found)
-    assert reverse_flow(found) == pytest.approx(6.96e6, rel=0.01)
+    assert any(reverse_flow(found) == pytest.approx(part * 6.96e6, rel=0.01) for part in HOT)
 
 
 def test_a49_the_order_rule_through_the_service() -> None:
@@ -239,14 +265,12 @@ def test_a49_the_order_rule_through_the_service() -> None:
     assert found.result.outcome == "CONVERGED"
     assert outlet(found)["CO2"] == pytest.approx(9.32541181960211e-4, rel=0, abs=1e-9)
     row = check(found)
-    assert failing(found) == [(row.id, row.reason)] and row.result == "fail"
-    assert row.value == pytest.approx(7.4e-11, rel=0.05)
-    assert row.value < row.tolerance == pytest.approx(9.3e-7 * size, rel=0.01)
-    order = float(row.reason.split("observed order ")[1].split(",")[0])
-    assert -1.05 <= order <= -0.90
+    assert failing(found) == [(row.id, row.reason)]
+    a_false_end("A49", outlet(found)["CO2"], row, size)
+    assert row.tolerance == pytest.approx(9.3e-7 * size, rel=0.01)
     assert found.certificate.verification_status == "FAILED"
     assert UNRESOLVED not in notices(found)
-    assert reverse_flow(found) == pytest.approx(7.05e3, rel=0.01)
+    assert any(reverse_flow(found) == pytest.approx(part * 7.05e3, rel=0.01) for part in HOT)
 
 
 def test_a48_a_resolved_reactor_has_no_notice() -> None:
