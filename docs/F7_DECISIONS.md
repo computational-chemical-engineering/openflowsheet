@@ -698,4 +698,7 @@ As built the 17 differ only in the `compiler` source and `model_version`; `x_sha
 
 **For F7-WO8.** Set `factory` and `checkpoint_schema` of the `transient` and `optimization` rows. Add D12's artifact kinds to `job.schema.json` with their producers. Check that the artifact of `resume_from` exists and is of the kind.
 **For TX-WO6.** `submit_run` fills in the version of the kind; a `run` request that goes through `submit_job` must state it.
+**For the next V17 reference document.** It needs the row `submit_run -> {"right": "execute", "class": "submit_job"}`: the scorer of v17-c3 does not know the operation (`POST_C3_WRITES`).
 **When the branches meet.** `docs/derivations/scripts/t07_reference.py` on `wp/D08-T07` lists the later operations: `submit_run` needs its line there.
+
+**Closing run `f7wo7b`** at aecac7de7, 315 files: 7,744 passed, 6 failed, F0 PASS. Two failures came from F7-WO7a and are repaired in 3250c8f0e (`test_t07_q26.py`, `test_k01_backend_dependency.py`). Three were lists of later operations without `submit_run` (`test_m02_schemas.py`, `test_m04_study_job.py`, `test_t07_v17_c3.py`): repaired after the run and run again alone. The sixth is the pending review of `submit_run.md`. Prepush: 13 of 16 pass; `surface-tests` and `changed-tests` fail on these tests, `generators` on `t07_reference` (known).
