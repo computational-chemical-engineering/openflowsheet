@@ -1277,7 +1277,7 @@ def run_kinds() -> list[dict[str, Any]]:
             "implemented",
             _run_kind(
                 "nlp",
-                _inputs("revision", "economics", optional=("economics",)),
+                _inputs("revision"),
                 ("nlp-ipopt",),
                 "optimization",
                 "OPT",

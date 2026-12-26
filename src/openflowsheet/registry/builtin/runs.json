@@ -144,11 +144,6 @@
           "document_kind": null,
           "required": true,
           "role": "revision"
-        },
-        {
-          "document_kind": null,
-          "required": false,
-          "role": "economics"
         }
       ],
       "job_operation": "optimize",

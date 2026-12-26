@@ -31,6 +31,7 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.application.policy_types import CapabilityReference, Limits, Right
 from openflowsheet.registry import default_registry, usage
+from openflowsheet.runs.registry import run_kind
 from openflowsheet.runs.submit import job_request, request_pointer
 from openflowsheet.schema_check import DocumentSchemaError
 
@@ -110,6 +111,13 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
 def test_the_kinds_inputs_judge_the_request(request_: dict[str, Any], pointer: str) -> None:
     error = _refused(request_)
     assert (error.code, error.detail["pointer"]) == ("invalid_request", pointer)
+
+
+def test_a_built_kind_lists_only_documents_it_takes() -> None:
+    """F7-REVIEW-C, C-5: `optimization` listed `economics`, which was always refused."""
+    for kind in ("simulation", "optimization"):
+        inputs = run_kind(kind).payload["inputs"]
+        assert [(item["role"], item["required"]) for item in inputs] == [("revision", True)]
 
 
 def test_a_request_outside_the_schema_or_the_registry_is_refused() -> None:
