@@ -1492,10 +1492,10 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environments CI job, three legs; G5, G6']
     lane: Opus
-    status: open
+    status: briefed
     order: 244
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-4.md'
     judgment: null
     merge: null
     note: 'needs X07B-3; Windows needs card ofs-08-x07b-platforms'
