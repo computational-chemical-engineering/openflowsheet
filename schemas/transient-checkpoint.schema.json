@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/transient-checkpoint.schema.json",
+  "title": "TransientCheckpointBody",
+  "description": "ADR 0066 D14, design note F7-refresh 3.4 (preview): the body of a checkpoint of a run in time (`dynamic/resume.py`), at an accepted state. A vector is base64 of its big-endian binary64 doubles, signed zeros as +0.0; SI units. It holds canonical inputs and no solver state: a resumed run opens every point again, as the run that wrote it did. The scenario is not in it: the envelope names it by its hash. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "integrator",
+    "history",
+    "signature",
+    "assigned",
+    "events",
+    "inputs",
+    "ledger",
+    "counters"
+  ],
+  "properties": {
+    "integrator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "order",
+        "h_next",
+        "ints",
+        "floats"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "h_next": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "floats": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "`ints` and `floats` are the integrator's own numbers, by the names it registers; `bdf.fixed1` has none."
+    },
+    "t_r": {
+      "type": "number",
+      "description": "The time of the last restart, for an integrator whose rows have `s`."
+    },
+    "history": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "x",
+          "q"
+        ],
+        "properties": {
+          "t": {
+            "type": "number",
+            "description": "The time, for an integrator without `t_r`."
+          },
+          "s": {
+            "type": "number",
+            "description": "The time since the last restart; below 0 in a slope row."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "description": "Every column in the problem's variable order."
+          },
+          "X": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "description": "The balance rows' own values of the differential columns, for an integrator that keeps them."
+          },
+          "q": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "description": "The running integrals: net_inflow of every balance, then sources of every balance."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "t"
+            ]
+          },
+          {
+            "required": [
+              "s"
+            ]
+          }
+        ]
+      },
+      "description": "Newest first; one row after a restart."
+    },
+    "signature": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "description": "[coordinate, subject, value] of every implied coordinate, rendered. A resumed run whose points do not open at these values is refused."
+    },
+    "assigned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "states",
+        "parameters"
+      ],
+      "properties": {
+        "states": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "watches",
+        "slides",
+        "groups"
+      ],
+      "properties": {
+        "watches": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "armed",
+                  "in_band",
+                  "below"
+                ]
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "items": false,
+            "minItems": 7,
+            "maxItems": 7
+          },
+          "description": "[coordinate, subject, name, state, band, re-arm level, whether it came into its band from `armed`]."
+        },
+        "slides": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "description": "[coordinate, subject, firings in a row, accepted steps at the last one]."
+        },
+        "groups": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The event groups so far."
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "The segment of each time input, by its target."
+    },
+    "ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t0",
+        "start",
+        "throughput",
+        "removals"
+      ],
+      "properties": {
+        "t0": {
+          "type": "number"
+        },
+        "start": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "The balances' columns at t0."
+        },
+        "throughput": {
+          "type": "string",
+          "contentEncoding": "base64"
+        },
+        "removals": {
+          "type": "array",
+          "maxItems": 0,
+          "description": "D15's removals; no event takes a holdup out in this version."
+        }
+      },
+      "description": "The running integrals are those of `history`'s first row."
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_steps",
+        "corrector_solves"
+      ],
+      "properties": {
+        "accepted_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "corrector_solves": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "t_r"
+    ]
+  },
+  "then": {
+    "properties": {
+      "history": {
+        "items": {
+          "required": [
+            "s"
+          ]
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "history": {
+        "items": {
+          "required": [
+            "t"
+          ]
+        }
+      }
+    }
+  }
+}
