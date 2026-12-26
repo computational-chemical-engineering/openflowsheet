@@ -445,3 +445,44 @@ Commits in the order (1), (2), (4), (3). Scripts and logs in `~/.cache/line07/tx
 - **What Amendment 1 of ADR 0083 must say about the iteration.** (i) Where a declared event reads an algebraic column, each settled state of `bdf.variable` gets one more update with the matrix it has, and is judged again; it is the state that is stored, booked and read; if the update fails, the settled state stands. (ii) So declaring such an event moves the digits of the run, within its tolerance (4.9e-3 s in one event time at 1e-4). (iii) It lowers the noise and bounds nothing: 9.2e-11 of the size at 3e-5, 1.09 times under S_g's band. (iv) The cost: about a third more evaluations, up to 23 % more time. (v) Runs without such an event, and `bdf.fixed1`, keep their bits. (vi) Some solves that were refused have a solution with it (TX-WO2d-11).
 - **FINDING TX-WO2d-13 (not repaired).** `test_cubic_drum.py`, `test_start_step.py` (`tests/tx`) and `test_held_bases.py` (`tests/f7`) do not import when run alone: `cubic_drum` is found only after another file has put its folder on the path. In a run of the whole folder they pass.
 - **NOT VERIFIED.** A real flowsheet with two vessels; tolerances other than the nine; the noise of the state after a group; a vessel without vapour near 1 bar, where S_g does not cover the rounding (R5); `mkdocs build` (not installed here).
+
+## TX-MRG (wp/F7 with X13 taken into wp/TX), 2026-12-26, branch wp/TX-F7, base f8df808cd, merged 246a392d4 (fork point 9adbb5dcc)
+
+Merge 9048f787d; then b1efb1bfb (exact zeros in the row corrector), 925903be3 (the slide's count), e50ab8601 (pins). Scripts, hashes and logs: `~/.cache/line07/txmrg` (`plug/hashruns.py`, `hash.sh`, `cmp.py`, `out/`).
+
+Resolved by hand, `src/openflowsheet/dynamic/`:
+
+- `ledger.py`: F7 has `Balance.closed` with `unexplained`, `width` and `columns`; TX `Balance.sources`, the floor and `closures`. All stand; TX's private `_columns` was the same list and is gone. `closed` keeps its place before `sources`, which is given by name.
+- `regroup.py`: F7 has the index judged at the held solve (`limitation`, `_at_the_end`), the lengths of a slide and `with_the_inputs`; TX `algebraic`, `jump` and `jumped`. A record has all three. `stepped` gets the two lengths of the attempt instead of the constructor (R-1384).
+- `run_state.py`: F7 has `largest`, `turned`, `touching` and `slid`; TX s and `t_r`, the stop, the slope, the origin, the closures. Both; `t_r` is an argument, since a resumed run begins in the middle.
+- `search.py`: F7's `approaching`; TX's `step` with the control's order and smallest length. Both; a reversal is judged by `RunState.turned`.
+- `trials.py`: F7 starts from `beyond` whatever rows there are (B5); TX has the predictor. `beyond` comes first for either, then the predictor or the line.
+- `stepper.py`: F7's `resume`, checkpoints and `on_row(state)`; TX's attempt, control, start step and `TrajectoryRow`. `_Loop` takes a `Beginning` (row, signature, t_r), the start of a run or a checkpoint's. A step whose source is unexplained is refused before its start step is recorded.
+
+**What meets without a conflict, and what stands.**
+
+1. *Checkpoint against the history rows.* Every integrator's rows have s since TX-WO1a, so the body has `t_r` and `{s, order, x, X, q}`; F7's form with `t` would lose digits and is gone (R-1383). It has order + `extra_rows` + 1 of the 7 rows kept: what a step and `record` read. The band is not stored, as TX-design 2.6 says; the value counted at the last firing is.
+2. *Checkpoint against the ledger.* TX keeps the largest closure per balance: `ledger.closure` is written, read and required (R-1356 has it so). `RunState.opened` of a resumed run comes from `ledger.start`.
+3. *Checkpoint against the control and the start step.* `ErrorControl`'s memory is in no body: `run` with a control and `checkpoints` raises `checkpoint_incompatible(integrator)`; `resume` takes no control. **So under error control a checkpoint is refused by name**, and `slope`, `start` and `origin` need no member. TX-WO7 lifts it.
+4. *Exact zeros against the row corrector and the further update.* `Corrector` passed them on, `RowCorrector` did not. Now `_judged` does, before the bounds and the row test, so also after the further update (b1efb1bfb). Control: without it the flow behind a second heater is not 0 after the feed stopped (`tests/tx/test_with_f7.py`).
+5. *Exact zeros against the start step.* Its solution has them. The restart state, that solution less delta times the slope, may not; only the predictor, the second guess and the old state of the first step read it, and that step's own end has the zeros. No form is judged there. Left as it is.
+6. *Zero crossing and held solves against the slope.* The rates at a restart (`_rated`) are read after the held solve has its exact zeros and after the inputs are on their new segment.
+7. *The index against the row corrector.* The index is judged at each held solve, before the first step, in the block's own scales; the corrector judges none. A start step solves in the open set, whose block is judged at the next held solve only, as a first step of F7 is. A singular matrix there is a refused step.
+8. *`BlockCondition` in a group's record* has F7's two estimates; `rcond_1`, the one TX records, is the same number.
+9. *An outlet's reversal* is measured against its largest accepted flow (F7, B2), under error control too. A start step is not accepted and does not count.
+10. *Firings in a row* (F7, B4) use the attempt's lengths (R-1384).
+11. *`balance_source_unexplained`* holds at every order. See the margin below.
+12. *The record of an interval* reads order + 1 rows. The slope row is never one of them: the first step after a restart has order 1. Its times are `state.time(s)`.
+13. *Notices.* `RunResult.limitations` (F7, with times) and `RunResult.notices` (TX, `event_in_band`) stay two lists; the second is made at the end of `run` and of `resume`. TX-WO5 joins them.
+14. *X13's inlets against `entering`.* It compares columns held in a volume with a point's `amounts`; the columns per inlet and the extents of a kinetic point are no held columns, so such a point is never asked. `start.jumps` reads `spec_inputs` only.
+15. *FINDING F7-MRG-A* is as it was. The same refusal can now also come out of `rates_at` (restart, `entering`), at the same opened set, one call earlier.
+
+DECISION TX-MRG-1: `ledger.closure` is required and `t` is no member of a row. Alternative: optional, and two forms. Reversible: the schema and `run_rows`.
+DECISION TX-MRG-2: the refusal of item 3 uses the existing code. Alternative: a `ValueError`, or a code of its own for the days until TX-WO7. Reversible: two lines in `stepper.run`.
+DECISION TX-MRG-3: R-1384, the lengths of a slide. Reversible: `_Loop._proposed`.
+
+**TX-MRG-PIN.** `F7-dynamic-v1` 4be0e68b -> 20e93469 in `tests/tx/test_policy.py`: `slide_factor` (75e721e05); without that member the hash is the old one. `TX-dynamic-v1`, pinned nowhere, f12b63c0 -> a835fa9d by the same member. The message catalogue 3356cd43 (TX) and da3fd9e7 (F7) -> 59db6bd4, the union; two `message_entry` fixtures and the message pages with it. The registry digest b4469e8e is F7's: TX changes no descriptor. `with_closure.json` has the new form of a row; its new X is the first column of its x.
+One expected count of a test moved, by F7's rule and not by the merge: `test_a_set_that_is_taken_back_has_its_own_slope` counts 5 sets for 4 (925903be3).
+
+FINDING TX-MRG-A: `kernel_set` lets a `StatePointRefusedError` pass, as F7's `_opened` does. Under error control the kernel is asked up to the next stop, so it can be met earlier than with fixed steps. Read from the code, not run; both sides had it.
+FINDING TX-MRG-B: codehealth against 246a392d4: debt 6.00 -> 7.00, all in `stepper.py` (`run` and `_Loop` have six arguments: F7's five and the control). Against f8df808cd 786.40 -> 768.90 with F7's and X13's own failures. Paydown: TX-WO6 or WO7, when the run's settings become one object.

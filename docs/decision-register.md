@@ -23155,3 +23155,18 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 **What would reopen it.** What R-1331, R-1333, R-1367 and R-1368 name.
 
+## R-1383: a checkpoint of a run in time has t_r, s and X in every row, what a function counted at its last firing, and the largest closures; a run with a step control takes none yet (2026-12-26)
+
+(2026-12-26; TX-MRG; build lane; ADR 0083 D1 and D2; TX-design 2.1, 2.6, sections 3 and 7; `docs/TX_DECISIONS.md` "TX-MRG".) The rows of every integrator count from the last restart since TX-WO1a, so `transient-checkpoint.schema.json` has one form of a row, `{s, order, x, X, q}`, and `t_r`. A watch function's entry has the value at its last firing in place of band and re-arm level: the band comes with the value that is read (TX-WO2d). `ledger.closure` is required, as R-1356 says for the time when TX writes it. What `ErrorControl` remembers is in no body: `run` with a control and checkpoints raises `checkpoint_incompatible(integrator)` before the first step.
+
+**Rejected.** The time t of a row alone: a resumed run would step from a rounded s. Two forms of a row, one for `bdf.fixed1`: the loop has one. A re-arm level from which the counted value is subtracted again: it differs in the last digit. A checkpoint without the control's numbers: a run that differs silently.
+
+**What would reopen it.** TX-WO7, which writes the control's numbers and lifts the refusal.
+
+## R-1384: under error control firings are in a row by the lengths of the attempt that was accepted (2026-12-26)
+
+(2026-12-26; TX-MRG; build lane; F7-FIX-C B4; `Locator.slide_factor`; `docs/TX_DECISIONS.md` "TX-MRG".) F7 forgets a firing after `slide_steps` smallest lengths or `slide_factor` tau_ev, whichever is longer, with the normal and the smallest length of the run. A run with a control has neither. The rule now reads the length that the control proposed and the shortest one the search may halve it to (`Proposal`); for a run of one length they are the same two numbers. MEASURED: the slide of the cubic drum has its first interval at 4.2e-7 s, above the limit of 1.1e-7 s, and the next at 2.8e-10 s, so it ends `event_chattering` one firing later, as F7's two slides do.
+
+**Rejected.** `StepSettings.h`: under error control it is a number that nothing else reads.
+
+**What would reopen it.** A slide under error control that ends by `max_steps`.
