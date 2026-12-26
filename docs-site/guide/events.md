@@ -64,4 +64,4 @@ without a message:
 
 When an event reads a pressure, a temperature, a level or a flow, every step is solved one round
 further. The run then agrees with the same run without the event to the accuracy asked for, not
-digit for digit. In seven test cases it took 5 to 24 % more time.
+digit for digit. In the test cases it took up to about a quarter more time.

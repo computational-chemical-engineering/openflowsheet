@@ -14,7 +14,7 @@
 **What it means for a run**
 
 - The test drum now runs through the appearance and the disappearance of the liquid. Its largest error is 1.4 to 6.5 times the accuracy asked for; 100 is the limit. Vessels that flood, or in which the last bubble collapses, stopped before and now run to their ends at the default accuracy.
-- Adding an event on a pressure to a run changes its last digits, within the accuracy, and took 5 to 24 % more time in seven test cases. A run without such an event does not change.
+- Adding an event on a pressure to a run changes its last digits, within the accuracy (at the coarse accuracy 1e-4 one event moved by 5 ms in 99 s), and took up to about a quarter more time in the test cases. A run without such an event does not change.
 - A run that ends with a condition too close to zero says so by name: whether the event happened cannot be said.
 
 **What stays uncertain** (the guide or the report says the points on events)
@@ -35,7 +35,7 @@
 
 **Actions on signature** (COMMIT: the orchestrator writes the hash of the text, after the marked place in the note's 2.6 is filled)
 
-- A: "Set Proposed Amendment 1 of ADR 0083 (A1-1 to A1-6) to Accepted as it stands on wp/D08-TX4 at COMMIT: it adds to D2, D3, D4 and D7 of ADR 0083 what its items say."
-- B: "Set A1-1, A1-3, A1-4 and A1-5 of Proposed Amendment 1 of ADR 0083 to Accepted as they stand on wp/D08-TX4 at COMMIT; strike A1-2 and A1-6, and take commits 9525e0168 and a1557f529 back on wp/TX before it merges into main."
+- A: "Set Proposed Amendment 1 of ADR 0083 (A1-1 to A1-6) to Accepted as it stands on wp/TX at COMMIT: it adds to D2, D3, D4 and D7 of ADR 0083 what its items say."
+- B: "Set A1-1, A1-3, A1-4 and A1-5 of Proposed Amendment 1 of ADR 0083 to Accepted as they stand on wp/TX at COMMIT; strike A1-2 and A1-6, and take commits 5837c5941 and d392b8e1f back on wp/TX before it merges into main."
 - C: "Change Proposed Amendment 1 of ADR 0083 as the user's note says and ask again; it stays Proposed until then."
 - D: "Leave Amendment 1 of ADR 0083 Proposed; the accepted text of 2026-12-25 stays as it is; wp/TX does not merge into main."

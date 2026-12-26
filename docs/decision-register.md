@@ -22388,7 +22388,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1368: the further update of a settled state is part of Amendment 1 and no promise in rtol (2026-12-26)
 
-(2026-12-26; LINE08-D08-TX-R6; Proposed Amendment 1 of ADR 0083, A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 9525e0168.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
+(2026-12-26; LINE08-D08-TX-R6; Proposed Amendment 1 of ADR 0083, A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 5837c5941.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
 
 **Rejected.** A new matrix at every state, or only near zero of an event: the cost (TX-WO2e-5, TX-WO2f-1). A larger `event_noise`: the noise between the measured tolerances has no bound from which to take it.
 
