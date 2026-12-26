@@ -356,6 +356,19 @@ class Chosen:
         return [problem.variable_ids.index(pair.column) for pair in problem.pairs]
 
 
+def finished(given: RunProblem, start: Any, corrector: Any, control: ErrorControl) -> Any:
+    """The loop of `bdf.variable` from the opening `start` after its run to the horizon."""
+    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
+    loop = _Loop(given, start, settings, lambda row: None, control)
+    try:
+        loop.regroup.at_start()
+        while loop.state.t < given.spec.horizon.t_end:
+            loop.advance()
+    except RunEndError as error:
+        loop.result.end = error.coded
+    return loop
+
+
 def chosen(
     case: Case,
     t_end: float,
@@ -370,14 +383,7 @@ def chosen(
     norm = dataclasses.replace(case.settings(rtol).norm, blocks=blocks)
     corrector = corrector or RowCorrectorSettings(norm)
     control = ErrorControl(ControlSettings(norm, **numbers))
-    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
-    loop = _Loop(given, opened(case.problem, case.start), settings, lambda row: None, control)
-    try:
-        loop.regroup.at_start()
-        while loop.state.t < t_end:
-            loop.advance()
-    except RunEndError as error:
-        loop.result.end = error.coded
+    loop = finished(given, opened(case.problem, case.start), corrector, control)
     return Chosen(case, loop.result, control, loop.state)
 
 
