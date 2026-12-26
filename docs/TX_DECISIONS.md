@@ -486,3 +486,14 @@ One expected count of a test moved, by F7's rule and not by the merge: `test_a_s
 
 FINDING TX-MRG-A: `kernel_set` lets a `StatePointRefusedError` pass, as F7's `_opened` does. Under error control the kernel is asked up to the next stop, so it can be met earlier than with fixed steps. Read from the code, not run; both sides had it.
 FINDING TX-MRG-B: codehealth against 246a392d4: debt 6.00 -> 7.00, all in `stepper.py` (`run` and `_Loop` have six arguments: F7's five and the control). Against f8df808cd 786.40 -> 768.90 with F7's and X13's own failures. Paydown: TX-WO6 or WO7, when the run's settings become one object.
+
+**MEASURED TX-MRG, F7's runs** (`tests/f7`, a hash per run of its rows, groups, end, ledger, notices, counts; 246a392d4 against 925903be3): 220 runs, 135 equal, 85 not. The cause of all 85 is one TX commit, 2a3bd28be (s for t: h is the difference of the stored s, t is t_r + s; TX-WO1a-2). With only that taken out in a scratch copy (`mkabs.sh`: s is the global time, h the length asked) **220 of 220 are equal**. Every end and every number of groups is the same. As TX-WO1a-2 has it, `test_a_pressure_does_not_go_below_zero` takes 4 steps for 3; nothing else changes its number of steps.
+
+**MEASURED, TX's runs** (`tests/tx`, f8df808cd against 925903be3): 237 runs, 235 equal, the 36 of the registered cases among them, so their step counts are those before. Two differ:
+
+- `test_a_set_that_is_taken_back_has_its_own_slope`: F7's 75e721e05 (B4). 30 steps for 29, 196 solves for 163, `event_chattering` at 11.08173228062 s for 11.08173228035 s. With the time limit taken out of `Regroup.stepped` the five runs of the file are equal.
+- `test_a_heater_behind_a_liquid_that_appears`: F7's a76c68ee0 (R-1340), brought to this corrector by b1efb1bfb. The heater's form woke at 1.10227 s and slept again 7e-7 s later, before there was any liquid; both changes are gone. 89 steps for 105, 160 solves for 218. The liquid appears at 1.1844436 s for 1.1844403 s; the last state differs by at most 5.8e-7 of each column's largest value, at rtol 1e-6. With the pass taken out the 18 runs of the file are equal.
+
+**MEASURED, the margin of `balance_source_unexplained`** (limit 1e-12 of the throughput) under error control: 0 on the cubic drum at 1e-4 and 1e-6 (5 closed balances) and in the boiling water, 4.1e-17 on the flooded drum.
+
+`tests/f7` 33 files and `tests/tx` 15 files pass (`test_policy.py` and `test_registered.py` after e50ab8601). mypy (662 files) and ruff clean. F0 PASS, M1 to M9. The checks of the registry, the message catalogue and the pages are clean.
