@@ -363,6 +363,9 @@ interactive prompt (§9.3).
   make 4.4.1), never loaded at run time.
 - In the build script: micromamba 2.9.0 and the three recipe-named upstream sources, by SHA-256.
 
+**Addition of 2026-12-26 (R-1343).** The user accepted Microsoft's C++ runtime (`vc14_runtime`, `vcomp14`) and `ucrt`, under Microsoft's terms, for the optional `nlp` environment on Windows (Decision Desk card
+`ofs-08-x07b-platforms`, choice C). They are downloaded by the user of the program from conda-forge; the project does not distribute them. Intel MKL stays excluded. This accepts licences only: Windows is supported when its checks pass (`docs/design/X07b-environments.md` 3.1).
+
 The `nlp` extra was **not** added by WO-6 (N1 pending). Drafted for WO-8, which declared it verbatim
 in a commit of its own on `wp/M03` (then pending N1; accepted 2026-10-16, R-450):
 

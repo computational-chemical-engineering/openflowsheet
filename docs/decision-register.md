@@ -21677,3 +21677,12 @@ digest and no acceptance fingerprint moves.
 **Rejected.** A steady revision with invented parameters; a square-root valve (infinite slope at zero pressure difference; X26 with the check valve).
 
 **What would reopen it.** X26's scope, or a case that needs reverse flow.
+
+## R-1343: Microsoft's runtime accepted for `nlp` on Windows; `c1.reactor` on Windows gets a design (2026-12-26)
+
+(2026-12-26; the user; Decision Desk card `ofs-08-x07b-platforms`, choice C; `docs/m03-ipopt-audit.md` section 7, `docs/design/X07b-environments.md` section 9.) The optional `nlp` environment on Windows may use Microsoft's C++ runtime and `ucrt` under Microsoft's terms; Intel MKL stays excluded.
+A design for running `c1.reactor` on Windows in 0.8 is written.
+
+**Rejected.** Leaving `c1.reactor` refused on Windows without a design (the recommended choice A); no Microsoft runtime (B).
+
+**What would reopen it.** The design, when it is ready: whether it is built is a decision of its own.

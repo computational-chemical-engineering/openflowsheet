@@ -237,6 +237,9 @@ D5, four locks, the admission rule and MKL excluded; (c) section 5's claims. ADR
 | U2 | `c1.reactor` stays refused on Windows in 0.8, X13's units being the reactors there; the roadmap line is reworded | preference (scope) | yes |
 | U3 | Accept ADR 0032 Amendment 2 when it is written | signature | X07B-1 to X07B-5 are built on it as Proposed; no merge before the card |
 
+**U1 and U2 answered (2026-12-26, card `ofs-08-x07b-platforms`, signed, choice C; R-1343).** U1: accepted, for the optional `nlp` environment on Windows; Intel MKL stays excluded. U2: **no**. A design for running `c1.reactor` on Windows in 0.8 is written (order X07B-D2); building it is not decided by this card.
+The user's note: "In general I want all features available everywhere". Until that design is built the table of 3.1 stands, and the refusal on Windows with it.
+
 ## 10. Risks and open facts
 | Fact | Settled by | Meanwhile |
 | --- | --- | --- |
