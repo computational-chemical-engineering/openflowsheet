@@ -16,6 +16,7 @@ from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_records import Job
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.studies.nlp import revision as revision_module
 
 pytestmark = pytest.mark.nlp
 
@@ -121,6 +122,16 @@ def test_killed_after_two_starts_it_computes_the_other_two(
     assert repeated.status == "completed", repeated.error
     assert solved == []
     assert _masked(_output(app, repeated, "optimization-report.json")) == _masked(report)
+
+    # another program or another Ipopt wrote the checkpoint (F7-REVIEW-C, C-1)
+    solved.clear()
+    for place, name in ((revision_module, "program_sha256"), (greybox, "ipopt_version")):
+        with monkeypatch.context() as patch:
+            patch.setattr(place, name, lambda: "another")
+            other = _submit(app, revision, name, resume_from=last.as_document())
+        assert (other.status, solved) == ("failed", []), name
+        assert other.error is not None
+        assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
 
     # a file of a completed start changed: refused by name, and nothing runs
     solved.clear()

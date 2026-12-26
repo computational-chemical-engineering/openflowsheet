@@ -262,3 +262,33 @@ def test_the_polynomial_goes_through_its_rows() -> None:
     rows = [np.array([t**2 - t, 4.0]) for t in times]
     assert interpolated(times, rows, 1.1) == pytest.approx([1.1**2 - 1.1, 4.0], rel=1e-14)
     assert list(interpolated(times, rows, 2.0)) == list(rows[1])
+
+
+def test_the_programs_hash_is_of_its_version_and_every_module(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """F7-REVIEW-C, C-1: the version alone is the same for two development builds."""
+    from openflowsheet.dynamic import checkpoint  # noqa: PLC0415
+
+    seen: list[list[str]] = []
+
+    def hashed(content: str) -> str:
+        def self_sha256(_root: Path, modules: list[str]) -> str:
+            seen.append(list(modules))
+            return content
+
+        monkeypatch.setattr(checkpoint, "self_sha256", self_sha256)
+        checkpoint.program_sha256.cache_clear()
+        return checkpoint.program_sha256()
+
+    try:
+        first = hashed("a")
+        assert {
+            "openflowsheet/__init__.py",
+            "openflowsheet/studies/nlp/formulation.py",
+        } <= set(seen[0])
+        assert hashed("b") != first
+        monkeypatch.setattr(checkpoint, "__version__", "0.0.0")
+        assert hashed("a") != first
+    finally:
+        checkpoint.program_sha256.cache_clear()

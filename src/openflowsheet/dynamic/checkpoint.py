@@ -3,7 +3,8 @@
 An envelope says which run its body belongs to: the kind, the route, the inputs, the model and the
 extensions, each by version or SHA-256. A run resumes only from a checkpoint whose every such member
 is its own; `Envelope.body_of` refuses the first that differs, `checkpoint_incompatible(<field>)`.
-The compiler's own hash is in `model_version`. Where the checkpoint stands in its run,
+The `model_version` of a v2 problem has the compiler's own hash; a v1 problem's names no program, so
+a run on one has `program_sha256()` among its inputs. Where the checkpoint stands in its run,
 `trajectory_upto_chunk` and `job_sequence`, is recorded and not compared.
 
 The body is the kind's, of the schema `body_schema`. This module does not read it, apart from
@@ -15,18 +16,30 @@ from __future__ import annotations
 from base64 import b64decode, b64encode
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib.machinery import EXTENSION_SUFFIXES
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
+from openflowsheet import __version__
 from openflowsheet.canonical import document_sha256, encode_doubles
+from openflowsheet.registry.selfhash import self_sha256
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import SCHEMA_BASE, DocumentSchemaError, validate_document
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-__all__ = ["CHECKPOINT_FORMAT", "CheckpointError", "Envelope", "decoded", "encoded"]
+__all__ = [
+    "CHECKPOINT_FORMAT",
+    "CheckpointError",
+    "Envelope",
+    "decoded",
+    "encoded",
+    "program_sha256",
+]
 
 CHECKPOINT_FORMAT: Final = "openflowsheet-run-checkpoint-v1"
 SCHEMA: Final = "run-checkpoint.schema.json"
@@ -90,6 +103,21 @@ class Envelope:
         except DocumentSchemaError as error:
             raise CheckpointError("body") from error
         return dict(given["body"])
+
+
+@lru_cache(maxsize=1)
+def program_sha256() -> str:
+    """The program that runs: the SHA-256 of [distribution version, self-hash of the package's
+    modules], the compiled ones included. The version alone is the same for two development
+    builds. Read once in a process, whose modules do not change either."""
+    package = Path(__file__).resolve().parents[1]
+    suffixes = (".py", *EXTENSION_SUFFIXES)
+    modules = [
+        path.relative_to(package.parent).as_posix()
+        for path in package.rglob("*")
+        if path.name.endswith(suffixes)
+    ]
+    return document_sha256([__version__, self_sha256(package.parent, modules)])
 
 
 def encoded(values: npt.NDArray[np.float64]) -> str:

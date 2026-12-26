@@ -44,7 +44,7 @@ from openflowsheet.assessment.spec import load_assessment
 from openflowsheet.assessment.views import view_of
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
-from openflowsheet.dynamic.checkpoint import Envelope
+from openflowsheet.dynamic.checkpoint import Envelope, program_sha256
 from openflowsheet.models.revision_flowsheet import lowered_document, si_unit
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.run.manifest import policy_sha256
@@ -558,10 +558,13 @@ class _OptimizationRun:
 def _envelope(
     identity: Mapping[str, str], host: RevisionNlpHost, solver: SolverAvailability
 ) -> Envelope:
-    """What an optimisation and its checkpoints have in common: the record's identity, the solver
-    and the starts' problem."""
+    """What an optimisation and its checkpoints have in common: the record's identity, the program,
+    the solver with its Ipopt version, and the starts' problem, whose `model_version` (v1) is of
+    its label and structure only."""
     inputs = {name: value for name, value in identity.items() if name != "route"}
-    inputs["solver"] = document_sha256(dict(solver.versions))
+    inputs["program"] = program_sha256()
+    ipopt = importlib.import_module(ADAPTER_MODULE).ipopt_version()
+    inputs["solver"] = document_sha256({**solver.versions, "ipopt": ipopt})
     rows = [("run_kind", *_RUN_KIND), ("solver_route", *_SOLVER_ROUTE)]
     return Envelope(
         _RUN_KIND, _SOLVER_ROUTE, inputs, host.model_record()["model_version"], rows, BODY_SCHEMA
