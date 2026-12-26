@@ -19,7 +19,7 @@ importable; otherwise `unsupported` with every failing reason, in the specificat
 | `SIMULATION_NOT_READY` | every start solves and certifies `VERIFIED` |
 | `ASSESSMENT_REGIME_INADMISSIBLE` | the held regime's rows are ≥ −τ_feas at every start |
 | `ASSESSMENT_OBJECTIVE_UNSCALED` | an objective on outputs has 1e-3 ≤ abs(f) ≤ 1e3 at every start |
-| `NLP_SOLVER_UNAVAILABLE` | the `nlp` extra and its adapter installed; [A10] verdict `PASS` |
+| `NLP_SOLVER_UNAVAILABLE` | the `nlp` extra, in an environment made from the packaged locks |
 
 `optimize()` calls it first and returns an `OptimizationReport` with status `UNSUPPORTED` and those
 reasons — never an `ImportError`, never a partial success. When it is ready, every other status
@@ -45,6 +45,7 @@ import platform
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
@@ -53,6 +54,7 @@ from openflowsheet import _platform
 from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
 from openflowsheet.compile.reference import state_vector
+from openflowsheet.environments import read_record, record_problems
 from openflowsheet.models import SpecificationError
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
 from openflowsheet.studies.nlp.formulation import (
@@ -94,6 +96,8 @@ NLP_LIBRARIES: Final = ("cyipopt",)
 #: The platforms the [A10] `PASS` inventory covers (audit §1: linux x86-64; OPT design §2.7), as
 #: `running_platform()` spells them. Everywhere else the solver is unavailable, naming the platform.
 AUDITED_PLATFORMS: Final = ("linux-x86_64",)
+#: What makes the audited environment, from the locks in the package.
+BUILD_COMMAND: Final = "python -m openflowsheet.environments build nlp --prefix <directory>"
 
 ReadinessCode = Literal[
     "REVISION_MISMATCH",
@@ -227,12 +231,13 @@ def running_platform() -> str:
 
 
 def audited_solver(platform_id: str | None = None) -> SolverAvailability:
-    """The `nlp` extra's state, found without importing it (G6), N1's licence acceptance, and
-    whether the [A10] `PASS` covers the running platform (OPT design §2.7: linux x86-64 only).
+    """The `nlp` extra's state, found without importing it (G6), N1's licence acceptance,
+    whether the [A10] `PASS` covers the running platform (OPT design §2.7: linux x86-64 only), and
+    last whether the running environment is one made from the packaged locks (`_record_problem`).
 
     `platform_id` defaults to `running_platform()`; a test names another to take the
     platform-not-audited path on an audited machine. On an audited platform, and wherever the
-    extra is absent, the detail is M03's, byte for byte (OPT review M6: M03's report pins it on
+    extra is absent, the detail does not name the platform (OPT review M6: M03's report pins it on
     every platform); where the extra is present on an unaudited platform, the platform's problem
     is appended, naming it."""
     versions = {name: _version(name) for name in ("ipopt", "cyipopt", "pyomo")}
@@ -252,6 +257,7 @@ def audited_solver(platform_id: str | None = None) -> SolverAvailability:
             f"the platform {running} is not audited (the [A10] PASS covers "
             f"{', '.join(AUDITED_PLATFORMS)})"
         )
+    problems += _record_problem()
     if problems:
         return SolverAvailability(
             False,
@@ -259,6 +265,13 @@ def audited_solver(platform_id: str | None = None) -> SolverAvailability:
             versions,
         )
     return SolverAvailability(True, f"audited by {AUDIT_DOCUMENT} ({AUDIT_GATE})", versions)
+
+
+def _record_problem() -> list[str]:
+    """Why the running environment (`sys.prefix`) is not the `nlp` one the packaged locks make here,
+    as one problem with the command that makes it; empty when it is (X07b design §4.4)."""
+    found = record_problems(read_record(Path(sys.prefix)), _platform.platform_id(), "nlp")
+    return [f"{'; '.join(found)}: build the environment with `{BUILD_COMMAND}`"] if found else []
 
 
 def _version(distribution: str) -> str | None:

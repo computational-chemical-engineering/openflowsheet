@@ -30,22 +30,21 @@ from `info["status"]`. V1-V6 run on the decisions every start returns, whatever 
 `closure.classify_starts` classifies each start and gives the report's status. This module computes
 no status of its own.
 
-**The environment** ([A10], audit §9). Before any solve, no object of the CasADi wheel's METIS
-closure and no HSL object may be mapped. Otherwise the report is
-`UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` and nothing is solved. After the solves, the report's
-`solver.environment` records the thread variables and each mapped OpenMP runtime's effective
-`omp_get_max_threads()` (M03 review F2). Nothing here sets the thread count: single-threading is
+**The environment** ([A10], audit §9). Before any solve, `loaded_stack.environment_problems` must
+find nothing: no Ipopt, MUMPS or METIS of the CasADi wheel, no HSL, no MKL, and no part of the stack
+from outside the environment. Otherwise the report is `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)` and
+nothing is solved. After the solves, the report's `solver.environment` records the thread
+variables, each loaded OpenMP runtime's effective `omp_get_max_threads()` (M03 review F2) and the
+environment's own record. Nothing here sets the thread count: single-threading is
 recorded, not enforced (review ruling Q2).
 """
 
 from __future__ import annotations
 
-import ctypes
 import dataclasses
-import importlib.util
 import math
 import os
-import re
+import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -57,9 +56,9 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
-from openflowsheet._platform import LOADED_LIBRARY_MODE
 from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
+from openflowsheet.environments import read_record
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
 from openflowsheet.studies.nlp.closure import (
     AUDIT_DOCUMENT,
@@ -87,6 +86,7 @@ from openflowsheet.studies.nlp.formulation import (
     QuadraticExpression,
 )
 from openflowsheet.studies.nlp.host import NlpHost, as_host
+from openflowsheet.studies.nlp.loaded_stack import environment_problems, openmp_runtimes
 from openflowsheet.studies.nlp.verification import CandidateVerification, verify_candidate
 
 #: Ipopt's integer-valued options among spec §8.4's; every other numeric option is a Number.
@@ -97,10 +97,6 @@ IPOPT_INTEGER_OPTIONS: Final = frozenset(
 )
 #: Spec §8.5: verified decisions more than this apart (scaled, ∞-norm) are distinct solutions.
 TAU_DISTINCT: Final = 1e-6
-#: Spec §9 G2: what a mapped object under the CasADi package directory may not name.
-CASADI_METIS_CLOSURE: Final = re.compile(r"ipopt|mumps|metis|coinmumps|coinmetis", re.IGNORECASE)
-#: Spec §9 G4: no HSL object.
-HSL_OBJECT: Final = re.compile(r"hsl", re.IGNORECASE)
 
 
 # -- the problem ----------------------------------------------------------------------------------
@@ -581,76 +577,24 @@ def _evaluations(nlp: FullSpaceNlp, errors: Sequence[str]) -> dict[str, int]:
 # -- the environment ------------------------------------------------------------------------------
 
 
-def forbidden_mapped_objects() -> list[str]:
-    """Mapped objects the [A10] audit forbids: any from the CasADi wheel's METIS closure (G2) and
-    any HSL object (G4). Read from `/proc/self/maps` (the audited platform is linux x86-64)."""
-    # Located, not imported: only the compile backend imports CasADi (ADR 0003 D5.7).
-    package = importlib.util.find_spec("casadi")
-    if package is None or not package.submodule_search_locations:
-        return []
-    casadi_directory = Path(package.submodule_search_locations[0]).resolve()
-    found = set()
-    for line in Path("/proc/self/maps").read_text(encoding="utf-8").splitlines():
-        parts = line.split(maxsplit=5)
-        if len(parts) < 6 or not parts[5].startswith("/"):
-            continue
-        path = Path(parts[5].removesuffix(" (deleted)"))
-        under_casadi = casadi_directory in path.parents
-        if (under_casadi and CASADI_METIS_CLOSURE.search(path.name)) or HSL_OBJECT.search(
-            path.name
-        ):
-            found.add(str(path))
-    return sorted(found)
-
-
-def environment_problems() -> list[str]:
-    """Why the loaded NLP stack is not the audited one, or `[]` (audit §9 items 1 and 4)."""
-    forbidden = forbidden_mapped_objects()
-    return [f"objects the audit forbids are mapped: {forbidden}"] if forbidden else []
-
-
 #: M03 review F2: the thread variables a BLAS or OpenMP runtime of the NLP stack reads.
 THREAD_VARIABLES: Final = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
-#: An OpenMP runtime's file name: LLVM's `libomp`, GNU's `libgomp`, Intel's `libiomp5`.
-OPENMP_RUNTIME: Final = re.compile(r"\Alib(?:omp|gomp|iomp5)(?:[.-]|\Z)")
-
-
-def openmp_runtimes() -> list[dict[str, Any]]:
-    """Each mapped OpenMP runtime, by file name, with its effective `omp_get_max_threads()`.
-
-    Read through `ctypes` from the object already mapped (`RTLD_NOLOAD`: nothing new is loaded),
-    on the calling thread, after the solves: the value the runtime's thread pool was sized by."""
-    paths = set()
-    for line in Path("/proc/self/maps").read_text(encoding="utf-8").splitlines():
-        parts = line.split(maxsplit=5)
-        if len(parts) == 6 and parts[5].startswith("/"):
-            path = Path(parts[5].removesuffix(" (deleted)"))
-            if OPENMP_RUNTIME.match(path.name):
-                paths.add(path)
-    runtimes = []
-    for path in sorted(paths):
-        try:
-            library = ctypes.CDLL(str(path), mode=LOADED_LIBRARY_MODE)
-            get_max_threads = library.omp_get_max_threads
-        except (OSError, AttributeError):
-            threads = None
-        else:
-            get_max_threads.restype = ctypes.c_int
-            get_max_threads.argtypes = []
-            threads = int(get_max_threads())
-        runtimes.append({"library": path.name, "max_threads": threads})
-    return runtimes
 
 
 def solver_environment() -> dict[str, Any]:
     """The report's `solver.environment` (M03 review F2; ADR 0007 D6): the thread variables as set
-    (`None` where unset) and each mapped OpenMP runtime's effective thread count. The schema
-    requires `pynumero_asl`; the adapter loads no such library, so its members are `None`."""
-    return {
+    (`None` where unset), each loaded OpenMP runtime's effective thread count and the record of the
+    environment (absent only where a caller's own solver probe let one without a record pass). The
+    schema requires `pynumero_asl`; the adapter loads no such library, so its members are `None`."""
+    environment: dict[str, Any] = {
         "thread_variables": {name: os.environ.get(name) for name in THREAD_VARIABLES},
         "openmp": openmp_runtimes(),
         "pynumero_asl": {"path": None, "sha256": None},
     }
+    record = read_record(Path(sys.prefix))
+    if record is not None:
+        environment["environment_record"] = record
+    return environment
 
 
 def ipopt_version() -> str:

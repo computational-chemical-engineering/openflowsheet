@@ -41,6 +41,15 @@ if [ ! -x "$PREFIX/bin/python" ]; then
     exit 2
 fi
 
+# Without the record of the packaged locks the adapter refuses every solve (X07b design section 4.4).
+if ! PYTHONNOUSERSITE=1 PYTHONPATH="$ROOT/src" "$PREFIX/bin/python" -m openflowsheet.environments \
+    verify "$PREFIX"; then
+    echo "the environment at $PREFIX is not the audited one; remove it and build it again with"
+    echo "  PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp \\"
+    echo "    --prefix $PREFIX --cache $CACHE --project none"
+    exit 2
+fi
+
 TOOLS="$CACHE/nlp-test-tools"
 LOCK="$ROOT/benchmarks/m03/nlp-test.lock"
 STAMP="$TOOLS/.lock-sha256"

@@ -27,6 +27,8 @@ from m03_fixture_compare import fixture_differences, measurement_differences
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
 
+from openflowsheet import _platform
+from openflowsheet.environments import record_problems
 from openflowsheet.schema_check import schema_errors
 from openflowsheet.studies.nlp.closure import (
     OptimizationReport,
@@ -114,15 +116,18 @@ def test_the_report_records_the_thread_configuration_it_was_produced_under(
     nlp_1: OptimizationReport, nlp_inf: OptimizationReport
 ) -> None:
     """M03 review F2 (ADR 0007 D6): `solver.environment` records the thread variables, the
-    effective `omp_get_max_threads()` of each mapped OpenMP runtime, and nulls for the PyNumero
-    library the schema still names. The evidence here is valid only single-threaded (review ruling
-    Q2), so the recorded effective count must be 1; the adapter itself enforces nothing."""
+    effective `omp_get_max_threads()` of each mapped OpenMP runtime, nulls for the PyNumero library
+    the schema still names, and the running environment's own record (X07b design 4.4). The
+    evidence here is valid only single-threaded (review ruling Q2), so the recorded effective count
+    must be 1; the adapter itself enforces nothing."""
     for report in (nlp_1, nlp_inf):
         environment = report.as_document()["solver"]["environment"]
         assert environment["thread_variables"]["OMP_NUM_THREADS"] == "1"
         assert environment["openmp"], "no OpenMP runtime is mapped after the solves"
         assert all(runtime["max_threads"] == 1 for runtime in environment["openmp"])
         assert environment["pynumero_asl"] == {"path": None, "sha256": None}
+        record = environment["environment_record"]
+        assert record_problems(record, _platform.platform_id(), "nlp") == []
 
 
 # -- A35 and A36: NLP-1 ---------------------------------------------------------------------------
@@ -285,11 +290,11 @@ def test_the_inventory_workload_print_patch_takes_solve_start_overrides() -> Non
 def test_a39_no_casadi_metis_closure_object_is_mapped_and_nlpsol_is_never_called(
     spy: _Spy, nlp_1: OptimizationReport
 ) -> None:
-    from openflowsheet.studies.nlp import greybox
+    from openflowsheet.studies.nlp import loaded_stack
 
     assert nlp_1.status == "KKT_POINT_VERIFIED"
     assert spy.nlpsol_calls == []
-    assert greybox.forbidden_mapped_objects() == []
+    assert loaded_stack.forbidden_loaded_libraries() == []
     # G2 by the audit's own derivation: every ELF of the CasADi wheel that reaches a METIS 4
     # carrier through DT_NEEDED, none of which may be mapped.
     import casadi
@@ -499,9 +504,9 @@ def test_q_f4_injected_domain_errors(case: str) -> None:
 def test_a_forbidden_mapped_object_is_refused_before_any_solve(
     spy: _Spy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from openflowsheet.studies.nlp import greybox
+    from openflowsheet.studies.nlp import loaded_stack
 
-    monkeypatch.setattr(greybox, "forbidden_mapped_objects", lambda: ["/opt/lib/libhsl.so"])
+    monkeypatch.setattr(loaded_stack, "forbidden_loaded_libraries", lambda: ["/opt/lib/libhsl.so"])
     before = spy.ipopt_solves
     report = optimize(nlp_formulation(), flowsheet({}))
     assert report.status == "UNSUPPORTED"

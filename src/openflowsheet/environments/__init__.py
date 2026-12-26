@@ -119,6 +119,8 @@ def read_record(prefix: Path) -> dict[str, Any] | None:
         return None
     if not isinstance(record, dict) or set(record) != _MEMBERS or record["format"] != FORMAT:
         return None
+    if not all(isinstance(record[name], str) for name in ("environment", "platform", "project")):
+        return None
     return record
 
 

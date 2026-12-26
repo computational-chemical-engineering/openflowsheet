@@ -437,6 +437,45 @@
                       "pattern": "^[0-9a-f]{64}$"
                     }
                   }
+                },
+                "environment_record": {
+                  "description": "X07b design 4.3: the record of the environment the solves ran in, as its builder wrote it. Reports written before it existed have none.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "format",
+                    "environment",
+                    "platform",
+                    "locks",
+                    "project"
+                  ],
+                  "properties": {
+                    "format": {
+                      "const": "openflowsheet-environment-v1"
+                    },
+                    "environment": {
+                      "const": "nlp"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "locks": {
+                      "type": "object",
+                      "minProperties": 1,
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "project": {
+                      "enum": [
+                        "pypi",
+                        "wheel",
+                        "none"
+                      ]
+                    }
+                  }
                 }
               }
             }
