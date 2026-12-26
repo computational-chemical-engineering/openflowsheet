@@ -118,8 +118,9 @@ EXTRA_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 # A child interpreter of the audited environment does what the NLP path does. argv: the project's
-# `src`, the import order, the Ipopt log path, the project's `tests`. It prints one JSON line.
-_WORKLOAD = r"""
+# `src`, the import order, the Ipopt log path, the project's `tests`. `SOLVE_NLP_1` ends with
+# NLP-1 solved; `scripts/environment_inventory.py` runs it too, with an ending of its own.
+SOLVE_NLP_1 = r"""
 import importlib, json, pkgutil, sys
 sys.path.insert(0, sys.argv[1])
 order, log = sys.argv[2], sys.argv[3]
@@ -177,6 +178,12 @@ def nlp_1():
     return report.status, max(errors), dict(closure.IPOPT_OPTIONS) | {"output_file": "<log>"}
 
 termination, max_error, options = nlp_1()
+"""
+
+# The rest of this audit's child. It prints one JSON line.
+_WORKLOAD = (
+    SOLVE_NLP_1
+    + r"""
 banner = [line.strip() for line in open(log, encoding="utf-8") if "This is Ipopt version" in line]
 mapped = set()
 with open("/proc/self/maps", encoding="utf-8") as handle:
@@ -197,6 +204,7 @@ print(json.dumps({
     "mapped": sorted(mapped),
 }))
 """
+)
 
 # The M05 child (workload `trsp-exe`): Pyomo solves through the ipopt *executable*, a child process
 # of this one. argv: the loader-log prefix, the audited prefix, the TRF module names (JSON). The
@@ -469,20 +477,25 @@ OBJECT_NOTICES: tuple[tuple[str, str, str], ...] = (
 )
 
 
+def recipe_notices(key: str) -> list[dict[str, Any]]:
+    """The notices committed under RECIPE_NOTICES/<key>, each with that directory's SOURCE."""
+    directory = RECIPE_NOTICES / key
+    if not directory.is_dir():
+        return []
+    source = (directory / "SOURCE").read_text(encoding="utf-8").strip()
+    rows = []
+    files = (p for p in directory.iterdir() if p.is_file() and p.name != "SOURCE")
+    for path in sorted(files):
+        row = _read_notice(path, path.relative_to(ROOT).as_posix())
+        row["source"] = source
+        rows.append(row)
+    return rows
+
+
 def object_notices(name: str) -> tuple[list[dict[str, Any]], str] | None:
     for key, pattern, reason in OBJECT_NOTICES:
         if re.match(pattern, name):
-            directory = RECIPE_NOTICES / key
-            if not directory.is_dir():
-                return [], reason
-            source = (directory / "SOURCE").read_text(encoding="utf-8").strip()
-            rows = []
-            files = (p for p in directory.iterdir() if p.is_file() and p.name != "SOURCE")
-            for path in sorted(files):
-                row = _read_notice(path, path.relative_to(ROOT).as_posix())
-                row["source"] = source
-                rows.append(row)
-            return rows, reason
+            return recipe_notices(key), reason
     return None
 
 

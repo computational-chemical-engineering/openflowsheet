@@ -193,6 +193,26 @@ def verdict_of(entry: dict[str, Any]) -> str:
     return "ok"
 
 
+def distribution_fields(name: str, distribution: metadata.Distribution) -> dict[str, Any]:
+    """One distribution's licence terms, read from its installed metadata."""
+    meta = distribution.metadata
+    licence = meta.get("License")
+    return {
+        "name": name,
+        "version": distribution.version,
+        "license_expression": meta.get("License-Expression"),
+        # A few distributions put the whole licence text in `License`; its first line names it.
+        "license": None if licence is None else licence.strip().splitlines()[0],
+        "license_classifiers": sorted(
+            value.removeprefix("License :: ")
+            for value in meta.get_all("Classifier") or []
+            if value.startswith("License ::")
+        ),
+        "license_files": _licence_files(distribution),
+        "compiled": _compiled(distribution),
+    }
+
+
 def inventory(pyproject: Path, wheels: Path | None, extra: str = "server") -> dict[str, Any]:
     roots = extra_requirements(pyproject, extra)
     members = closure(roots)
@@ -206,23 +226,8 @@ def inventory(pyproject: Path, wheels: Path | None, extra: str = "server") -> di
             base_members.append({"name": name, "version": version})
     rows = []
     for name, distribution in sorted(members.items()):
-        meta = distribution.metadata
-        licence = meta.get("License")
-        entry: dict[str, Any] = {
-            "name": name,
-            "version": distribution.version,
-            "license_expression": meta.get("License-Expression"),
-            # A few distributions put the whole licence text in `License`; its first line names it.
-            "license": None if licence is None else licence.strip().splitlines()[0],
-            "license_classifiers": sorted(
-                value.removeprefix("License :: ")
-                for value in meta.get_all("Classifier") or []
-                if value.startswith("License ::")
-            ),
-            "license_files": _licence_files(distribution),
-            "compiled": _compiled(distribution),
-            "wheels": _wheels(wheels, name, distribution.version),
-        }
+        entry = distribution_fields(name, distribution)
+        entry["wheels"] = _wheels(wheels, name, distribution.version)
         entry["verdict"] = verdict_of(entry)
         rows.append(entry)
     record: dict[str, Any] = {
