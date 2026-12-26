@@ -35,6 +35,8 @@ together about 14 % per day; about 7 cores for this line.
 7. **After X13's merge:** W3-VCKEY, X13-WO13 (with X13-TWO-NOTICES), X13-V7-TWO-OUTLETS (before 0.8.0), X13-WO1; the review's and CI's figures of the trial X13-UNITS to hub. 0.7.1 is closed.
 8. Cards to prepare: ADR 0079 (compiled kernels, SCALE-C), what of the moved items stays in 0.8.
 
+9. **Design-lane question, after X07B-4's report** (`specifier`): NLP-INF on other platforms: a per-start classification that changes on Windows (iteration limit) and final decisions beyond the policy on all three; evidence in `docs/X07b_DECISIONS.md` part X07B-4. No platform is admitted before it.
+
 ## Gates (pass criteria fixed before the run; a miss is recorded as a miss)
 
 | Gate | Pass criterion |
