@@ -15,6 +15,10 @@ and what is at most tau_ev later belongs to the same group. A refused step is on
 - else a step that is too long, and the longest halving that is valid stands. Below the smallest
   length the run ends `time_step_refused`.
 
+The control judges the full step before its functions are read. Behind a refused one there is no
+complete step, so it judges the longest valid trial that is made of it. A step that ends at an event
+inside a step that has passed is not judged again: it is shorter, at the same order and history.
+
 A solved step without an event whose end holds an outlet's flow on 0 against its law is taken to
 where that flow turns round (R-1264); the run ends there.
 """
@@ -118,8 +122,7 @@ class StepSearch:
 
     def step(self, h: float, end: float | None, order: int, smallest: float) -> Found:
         """The step of length at most `h` at `order`; one of exactly `h` ends at `end`, an s, when
-        that is given. A refused one is not halved below `smallest`. The control judges the full
-        step before its events are looked for."""
+        that is given. A refused one is not halved below `smallest`."""
         solves = 0
         ahead, self._next = self._next, None
         if ahead is not None and ahead[0] < h:
@@ -289,14 +292,25 @@ class StepSearch:
             if c < smallest:
                 return self._no_step(trials, refused, h)
             at = trials.tried(c)
+        if not self._control.judge(at, trials.history):
+            return Found(None, trials.solves)
+        end, known = self._held_event(trials, h, at, c, refused)
+        if end is not at and not self._control.judge(end, trials.history):
+            self._next = None
+            return Found(None, trials.solves)
+        return self._with_events(trials, end, known)
+
+    def _held_event(
+        self, trials: Trials, h: float, at: Trial, c: float, refused: StepRefusedError
+    ) -> tuple[Trial, tuple[Hit, ...]]:
+        """The step to make of a refused one of length `h`, and the event at its end if there is
+        one. `at`, of length `c`, is the longest halving that is valid."""
         gone = self._gone(trials, h, at, refused)
         if isinstance(gone, Trial):
-            return self._with_events(trials, gone, ())
+            return gone, ()
         if gone is None and refused.reason == "domain" and not refused.removed:
             gone = self._edge(trials, at, 2.0 * c)
-        if gone is None:
-            return self._with_events(trials, at, ())
-        return self._with_events(trials, trials.solve(gone.length), (gone,))
+        return (at, ()) if gone is None else (trials.solve(gone.length), (gone,))
 
     def _no_step(self, trials: Trials, refused: StepRefusedError, h: float) -> Found:
         """No length is valid. A slot that is gone at the end of the shortest step is drained faster
