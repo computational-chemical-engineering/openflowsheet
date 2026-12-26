@@ -95,7 +95,7 @@ MOLAR, GAS = 0.028, 8.314462618
 SPECIFIC = GAS / MOLAR
 
 
-def test_a_drained_vessel_ends_at_its_event() -> None:
+def _drained(*volumes: Volume) -> RunResult:
     """1 kg of ideal gas at 300 K, outflow 0.01 kg/s, the duty that holds T: empty at 100 s."""
     cv, cp, t0, flow = 2.5 * SPECIFIC, 3.5 * SPECIFIC, 300.0, 0.01
     problem = SpecProblem(
@@ -111,10 +111,14 @@ def test_a_drained_vessel_ends_at_its_event() -> None:
         scales={"U": 1e5, "T": 300.0},
     )
     balances = [Balance("m", "m_hold", "amount", ()), Balance("U", "u_hold", "internal_energy", ())]
-    volume = Volume("V#cv", "V", ("m",), (1.0,))
-    given = loop_problem(problem, 200.0, volumes=[volume], balances=balances)
+    given = loop_problem(problem, 200.0, volumes=volumes, balances=balances)
     start = opened(problem, {"m": 1.0, "U": cv * t0, "T": t0})
-    result = run(given, start, StepSettings(7.0))
+    return run(given, start, StepSettings(7.0))
+
+
+def test_a_drained_vessel_ends_at_its_event() -> None:
+    t0 = 300.0
+    result = _drained(Volume("V#cv", "V", ("m",), (1.0,)))
     assert result.end is not None
     assert (result.end.code, dict(result.end.params)) == (
         "holdup_dormancy_unsupported",
@@ -226,6 +230,41 @@ def test_a_cascade_and_its_chattering() -> None:
     ended = simultaneous(1.0, also_a=raised, more=(down, up)).end
     assert ended is not None and ended.code == "event_chattering"
     assert dict(ended.params) == {"event": "c"}
+
+
+def _ramped(*events: Event) -> RunResult:
+    """x' = 1 and y' = d from 0, with the line r = 1 + t; h = 1 s, 2 s."""
+    problem = SpecProblem(
+        ["x", "y"],
+        [
+            ("rx", lambda x, p: 1.0 + 0.0 * x["x"], "x"),
+            ("ry", lambda x, p: p["d"] + 0.0 * x["y"], "y"),
+        ],
+        {"r": 1.0, "d": 0.0},
+    )
+    given = loop_problem(
+        problem,
+        2.0,
+        events=events,
+        outputs=[
+            output("g_a", lambda x, p: x["x"] - 0.3),
+            output("g_b", lambda x, p: x["x"] - 0.7),
+            output("line", lambda x, p: p["r"]),
+        ],
+        states=[real("d")],
+        inputs=[TimeInput("r", "piecewise_linear", (0.0, 1.9), (1.0, 2.9))],
+    )
+    return run(given, opened(problem, {"x": 0.0, "y": 0.0}), StepSettings(1.0))
+
+
+def test_an_action_reads_a_line_at_its_own_instant() -> None:
+    """F7-REVIEW-B, B1: d := r at x = 0.3 is 1.3, so y(2 s) = 1.3 * 1.7. The event at 0.7 s, in the
+    same step, is located later and left the line at 1.7."""
+    writes = Event("a", "g_a", "rising", 0, (EventAction("assign", "d", "line"),))
+    for others in ((), (Event("b", "g_b", "rising", 0, ()),)):
+        result = _ramped(writes, *others)
+        assert result.end is None
+        assert result.rows[-1].x[1] == pytest.approx(2.21, abs=1e-6)
 
 
 # -- inputs ----------------------------------------------------------------------------------------

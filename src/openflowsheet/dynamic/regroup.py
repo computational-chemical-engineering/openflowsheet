@@ -221,8 +221,10 @@ class Regroup:
             raise RunEndError(Coded("event_chattering", {"event": name}))
 
     def _written(self, names: set[str]) -> GroupResult:
-        """The writes of the declared events `names`, their values read before the group."""
+        """The writes of the declared events `names`, their values read before the group: with the
+        inputs at its instant, where the location of a later event has left them elsewhere."""
         state = self._state
+        state.write_inputs(state.t)
         events = group([(state.t, state.reader.events[name]) for name in names], 0.0)
         outputs = state.reader.outputs(state.x, state.t) if events else {}
         try:
