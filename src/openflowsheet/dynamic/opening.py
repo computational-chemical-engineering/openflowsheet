@@ -100,15 +100,16 @@ def no_derivatives(
     problem: PointProblem, x: npt.NDArray[np.float64]
 ) -> tuple[tuple[str, str], ...]:
     """(point, component) of every column at `x` that is not the derivative, points in the
-    problem's order. A point without material has no state, and none is asked of it."""
+    problem's order. A component has one column per inlet that feeds the point, an extent its own
+    id (`StateInputs.amounts`). A point without material has no state, and none is asked of it."""
     found: list[tuple[str, str]] = []
     for point, bound in problem.compiled.points.items():
         inputs = problem.point_inputs(point, x)
-        amounts = len(bound.amounts)
-        if sum(inputs[:amounts]) == 0.0:
-            continue
         components = problem.model.point_composition(point).provider.describe().components
-        names = (*components, *bound.spec_inputs)
+        fed = bound.inlets * len(components)
+        if sum(inputs[:fed]) == 0.0:
+            continue
+        names = (*components * bound.inlets, *bound.amounts[fed:], *bound.spec_inputs)
         at = problem.model.evaluate(point, inputs).no_derivative
         found += [(point, names[position]) for position in at]
     return tuple(found)

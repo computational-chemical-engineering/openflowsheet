@@ -137,7 +137,7 @@ def test_a_point_at_a_given_entropy_lists_its_absent_components() -> None:
     model = _model()
     _evaluated(model, "PS", held)
     point = SimpleNamespace(
-        amounts=tuple(f"n{c}" for c in range(len(held) - 2)), spec_inputs=("s", "p")
+        amounts=tuple(f"n{c}" for c in range(len(held) - 2)), spec_inputs=("s", "p"), inlets=1
     )
     problem = SimpleNamespace(
         compiled=SimpleNamespace(points={"p": point}),
@@ -150,6 +150,33 @@ def test_a_point_at_a_given_entropy_lists_its_absent_components() -> None:
     assert no_derivatives(problem, np.array(held)) == tuple(absent)
     empty = np.array([0.0] * len(components) + list(held[-2:]))
     assert no_derivatives(problem, empty) == ()
+
+
+def test_a_point_with_two_inlets_and_an_extent_names_each_column() -> None:
+    """X13's points (ADR 0082 D1, D3): one column per component and inlet, then the extents. An
+    extent is not material: with it alone the point has no state."""
+    evaluated = SimpleNamespace(no_derivative=(1, 3, 4, 5))
+    described = SimpleNamespace(components=("A", "B"))
+    provider = SimpleNamespace(describe=lambda: described)
+    problem = SimpleNamespace(
+        compiled=SimpleNamespace(
+            points={
+                "p": SimpleNamespace(
+                    amounts=("F1.A", "F1.B", "F2.A", "F2.B", "R~xi[r]"),
+                    spec_inputs=("s", "p"),
+                    inlets=2,
+                )
+            }
+        ),
+        model=SimpleNamespace(
+            point_composition=lambda point: SimpleNamespace(provider=provider),
+            evaluate=lambda point, inputs: evaluated,
+        ),
+        point_inputs=lambda point_id, x: tuple(x),
+    )
+    found = no_derivatives(problem, np.array([1.0, 0.0, 1.0, 0.0, 0.0, 2.0, 3.0]))
+    assert found == (("p", "B"), ("p", "B"), ("p", "R~xi[r]"), ("p", "s"))
+    assert no_derivatives(problem, np.array([0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0])) == ()
 
 
 def test_a_rank_at_a_bad_state_says_how_the_solve_ended() -> None:
