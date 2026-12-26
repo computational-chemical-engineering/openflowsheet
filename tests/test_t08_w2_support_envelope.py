@@ -97,6 +97,18 @@ def test_a20_the_axes_equal_the_code(envelope: dict[str, Any], facts: dict[str, 
 
 
 @pytest.mark.parametrize(
+    ("version", "series"), [("3.13.5", ["3.13"]), ("3.14.1", ["3.13", "3.14"])]
+)
+def test_a20_a_patch_counts_as_its_series_and_another_series_is_seen(
+    version: str, series: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workflow = tmp_path / "ci.yml"
+    workflow.write_text(f'python-version: "3.13"\npython-version: "{version}"\n', encoding="utf-8")
+    monkeypatch.setattr(MATRIX, "CI", workflow)
+    assert MATRIX._ci()[0] == series
+
+
+@pytest.mark.parametrize(
     ("axis", "key", "change"),
     [
         ("unit_models", "members", lambda members: members[:-1]),

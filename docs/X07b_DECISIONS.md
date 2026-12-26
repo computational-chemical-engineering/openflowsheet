@@ -305,3 +305,7 @@ the first failure), the `__PYVENV_LAUNCHER__` route, a kill of the redirector al
 when this was committed. They have to be run at the head before a merge.
 
 Line references to `ci.yml` in `docs/NEW_HOST_SETUP.md` moved by 7 lines. M07's specification names a line of `launcher.py` that moved; a past document, not edited.
+
+**DECISION X07B-7-7 (the orchestrator, after the report): `scripts/t08_support_matrix.py` compares Python series.** The job `reactor` names `3.13.5`, the exact version of the reactor's environment, and T08.A20 failed: envelope `3.13`, code
+`3.13` and `3.13.5`. The envelope states a series, so a patch counts as its series; a job on another series still fails, with a test for both. Alternative: `3.13` in the job, which would then test another patch than the design names.
+Reversible by: reverting the commit.

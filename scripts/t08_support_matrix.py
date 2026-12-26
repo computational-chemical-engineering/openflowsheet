@@ -146,7 +146,10 @@ def _scanned_providers() -> list[str]:
 
 def _ci() -> tuple[list[str], list[str]]:
     text = CI.read_text(encoding="utf-8")
-    pythons = sorted(set(re.findall(r'python-version:\s*"([^"]+)"', text)))
+    # The envelope states a series ("3.13"); a job that pins a patch of it (X07b's `reactor`, whose
+    # environment is exactly 3.13.5) claims nothing beyond that series.
+    named = re.findall(r'python-version:\s*"([^"]+)"', text)
+    pythons = sorted({".".join(version.split(".")[:2]) for version in named})
     runners: set[str] = set()
     for matrix in re.findall(r"runner:\s*\[([^\]]*)\]", text):
         runners.update(item.strip() for item in matrix.split(",") if item.strip())
