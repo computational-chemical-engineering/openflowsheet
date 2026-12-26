@@ -225,7 +225,11 @@ class RunState:
     def in_band(self) -> list[Coded]:
         """`event_in_band` of each declared event whose function is within its band at the present
         state: whether it happened cannot be said."""
-        kept = {key[1] for key, memory in self.memory.items() if memory.state == "in_band"}
+        kept = {
+            key[1]
+            for key, memory in self.memory.items()
+            if key[0] == "event" and memory.state == "in_band"
+        }
         return [
             Coded("event_in_band", {"event": name}) for name in self.reader.events if name in kept
         ]

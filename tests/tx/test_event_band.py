@@ -207,3 +207,7 @@ def test_each_crossing_of_the_drum_s_rows_is_one_event(rtol: float) -> None:
         assert made.result.rows[after - 1].t <= t <= made.result.rows[after].t
     # the last one is below what its kind can show, and that is said
     assert [notice.params["event"] for notice in made.state.in_band()] == ["tiny_event"]
+    # a watch of another kind whose subject has an event's name says nothing about that event
+    (tiny,) = (kept for key, kept in made.state.memory.items() if key[1] == "tiny_event")
+    made.state.memory["phase_set", "P_event", "vapor"] = tiny
+    assert [notice.params["event"] for notice in made.state.in_band()] == ["tiny_event"]
