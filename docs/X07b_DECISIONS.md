@@ -550,3 +550,8 @@ between starts as in X07B-4-4; in one benchmark's report `target_regularity.inve
 Ipopt's logs of NLP-INF and each runner's processor kernel. The leg `tests` stays red on all three platforms (X07B-4-1, and X07B-4-6 on aarch64), and `inventory` too, until the records are committed.
 
 Not run: Windows, macOS, aarch64; the surface suites (no file of `src/` and no served text moved); `m03_nlp_check.sh` as a whole.
+
+**FINDING X07B-4-13 (the orchestrator, after the second dispatch, run 51980807230 at dea034f61): the inventory's child imports every module of the project, and the trust-region study needs Pyomo,** which only Linux x86-64's locks hold; so it
+stopped on all three platforms, one import after `packaging`. Repaired in `m03_ipopt_inventory.py`, whose child text the script shares: without `pyomo` the modules of `studies.trust_region` are skipped and named; any other missing package still
+fails (test with both). On Linux x86-64 the environment is verified against its lock first, so there a missing Pyomo is found before. Tried on a copy of the environment without `pyomo` and `packaging`: both import orders end, 152 libraries, all
+among the 178 with them. The same run: the replays pass on macOS and Windows (closes X07B-4-2's open point); one test fails per platform, the fixtures of NLP-1 and NLP-INF.

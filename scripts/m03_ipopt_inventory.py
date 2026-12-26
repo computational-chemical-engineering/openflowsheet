@@ -127,14 +127,18 @@ order, log = sys.argv[2], sys.argv[3]
 # The three bindings of the `server` extra (M06 added `web`), which this environment does not
 # install.
 SERVER = tuple(f"openflowsheet.application.bindings.{name}" for name in ("http", "mcp", "web"))
+# Pyomo serves the trust-region study alone and is locked on Linux x86-64 only; there the caller has
+# verified the environment against its lock, so a missing Pyomo is found before this child runs.
+TRUST_REGION = "openflowsheet.studies.trust_region."
 skipped = []
 def project():
     import openflowsheet
     for module in pkgutil.walk_packages(openflowsheet.__path__, "openflowsheet."):
         try:
             importlib.import_module(module.name)
-        except ModuleNotFoundError:
-            if not module.name.startswith(SERVER):
+        except ModuleNotFoundError as error:
+            study = error.name == "pyomo" and module.name.startswith(TRUST_REGION)
+            if not (study or module.name.startswith(SERVER)):
                 raise
             skipped.append(module.name)
 def nlp():

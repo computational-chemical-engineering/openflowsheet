@@ -478,3 +478,32 @@ def test_the_systems_own_libraries_are_compared_on_linux_only(
     new = copy.deepcopy(old)
     new["loaded_libraries"].append({"path": "$ENV/x", "owner": _owner("x"), "licence_class": "x"})
     assert inventory.differences(new, old) == ["loaded_libraries differs"]
+
+
+@pytest.mark.parametrize("missing", ["pyomo", "yaml"])
+def test_the_walk_skips_the_trust_region_study_without_pyomo_and_nothing_else(missing: str) -> None:
+    """Pyomo is locked on Linux x86-64 only (X07B-4-13). Without it the audits' child skips the
+    modules of the trust-region study; without any other package it still fails."""
+    walk = inventory.M03.SOLVE_NLP_1.split("def nlp():")[0]
+    code = (
+        "import sys; from unittest.mock import MagicMock\n"
+        "sys.modules['cyipopt'] = MagicMock()  # the default environment has none\n"
+        "class Absent:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        f"        if name == {missing!r}:\n"
+        "            raise ModuleNotFoundError(f'No module named {name!r}', name=name)\n"
+        f"sys.meta_path.insert(0, Absent())\n{walk}\n"
+        "project(); print(json.dumps([m for m in skipped if not m.startswith(SERVER)]))"
+    )
+    arguments = [str(REPO_ROOT / "src"), "project-first", "unused"]
+    done = subprocess.run(
+        [sys.executable, "-c", code, *arguments], capture_output=True, text=True, check=False
+    )
+    if missing != "pyomo":
+        assert done.returncode != 0
+        assert "ModuleNotFoundError" in done.stderr
+        return
+    assert done.returncode == 0, done.stderr[-2000:]
+    skipped = json.loads(done.stdout.splitlines()[-1])
+    assert "openflowsheet.studies.trust_region.projection" in skipped
+    assert all(name.startswith("openflowsheet.studies.trust_region.") for name in skipped)
