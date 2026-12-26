@@ -1,0 +1,3324 @@
+{
+ "conda_packages": [
+  {
+   "build": "8_kmp_llvm",
+   "declared_licence": "BSD-3-Clause",
+   "name": "_openmp_mutex",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/_openmp_mutex-4.5-8_kmp_llvm/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "344c439ba60e5db75f0c894fdd22e3445db089b3bd936806bdf128c0016c12c7"
+    }
+   ],
+   "sha256": "b8de006376660eb12c7fc40803c97e1480bf4bc1253f0d59694b12f81b52fe14",
+   "version": "4.5"
+  },
+  {
+   "build": "h5888daf_2",
+   "declared_licence": "BSD-3-Clause AND SMLNJ",
+   "name": "ampl-asl",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/ampl-asl-1.0.0-h5888daf_2/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "d33c2a2cafafb5d69f77d1b1b9e4088114c3703d7adac9bdfda5fe3b44560663"
+    },
+    {
+     "identifiers": [],
+     "path": "$PKGS/ampl-asl-1.0.0-h5888daf_2/info/licenses/src/f2c/Notice",
+     "restrictive_clauses": [],
+     "sha256": "44561c447e91203ddc747beeca5cc2794d95ee982c17c578670e4f0408bc3904"
+    }
+   ],
+   "sha256": "c5c1057778bec78e07a4a8f122c3659767817fc0a9fa034724ff931ad90af57b",
+   "version": "1.0.0"
+  },
+  {
+   "build": "hda65f42_10",
+   "declared_licence": "bzip2-1.0.6",
+   "name": "bzip2",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "$PKGS/bzip2-1.0.8-hda65f42_10/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3"
+    }
+   ],
+   "sha256": "1a0d382c515ebf55f8ee1f38c8b81bc95af5c2acc42ad53b66bc5df932032f96",
+   "version": "1.0.8"
+  },
+  {
+   "build": "hbd8a1cb_0",
+   "declared_licence": "ISC",
+   "name": "ca-certificates",
+   "notices": [
+    {
+     "identifiers": [],
+     "path": "$PKGS/ca-certificates-2026.7.22-hbd8a1cb_0/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+    }
+   ],
+   "sha256": "0a0544cf95f64394fe4959286f5c71f5444ad58feb0602e53becb27448d24da6",
+   "version": "2026.7.22"
+  },
+  {
+   "build": "py313hddd399a_1",
+   "declared_licence": "EPL-2.0",
+   "name": "cyipopt",
+   "notices": [
+    {
+     "identifiers": [
+      "EPL-2.0"
+     ],
+     "path": "$PKGS/cyipopt-1.7.0-py313hddd399a_1/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "721c2da257578bace3332b14d8ea06643d7d26753e7ef25a837b4e904edc0bf5"
+    }
+   ],
+   "sha256": "e543b84e787dbea7b8ed94481b947916671162af1a2ef5e3a6f5c2eb7cc8dc22",
+   "version": "1.7.0"
+  },
+  {
+   "build": "hec1326d_0",
+   "declared_licence": "EPL-1.0",
+   "name": "ipopt",
+   "notices": [
+    {
+     "identifiers": [
+      "EPL-2.0"
+     ],
+     "path": "$PKGS/ipopt-3.14.20-hec1326d_0/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303"
+    },
+    {
+     "identifiers": [
+      "EPL-2.0"
+     ],
+     "path": "$ENV/share/doc/ipopt/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303"
+    }
+   ],
+   "sha256": "44554d5124ee96c27c6650a3ee971f8ede6384c542fa99ed1f16ba104d0cbeb5",
+   "version": "3.14.20"
+  },
+  {
+   "build": "default_hbd61a6d_102",
+   "declared_licence": "GPL-3.0-only",
+   "name": "ld_impl_linux-64",
+   "notices": [
+    {
+     "identifiers": [
+      "GPL-2.0"
+     ],
+     "path": "$PKGS/ld_impl_linux-64-2.46.1-default_hbd61a6d_102/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    {
+     "identifiers": [],
+     "path": "$PKGS/ld_impl_linux-64-2.46.1-default_hbd61a6d_102/info/licenses/COPYING.LIB",
+     "restrictive_clauses": [],
+     "sha256": "56bdea73b6145ef6ac5259b3da390b981d840c24cb03b8e1cbc678de7ecfa18d"
+    },
+    {
+     "identifiers": [
+      "GPL-3.0"
+     ],
+     "path": "$PKGS/ld_impl_linux-64-2.46.1-default_hbd61a6d_102/info/licenses/COPYING3",
+     "restrictive_clauses": [],
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+     "identifiers": [
+      "LGPL-3.0"
+     ],
+     "path": "$PKGS/ld_impl_linux-64-2.46.1-default_hbd61a6d_102/info/licenses/COPYING3.LIB",
+     "restrictive_clauses": [],
+     "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+    }
+   ],
+   "sha256": "27d83f1188cd19bcb7754a078b3fa7f4cfb8527f8eb2fde54dd01fc529d1adec",
+   "version": "2.46.1"
+  },
+  {
+   "build": "11_h4a7cf45_openblas",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libblas",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/libblas-3.11.0-11_h4a7cf45_openblas/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "344c439ba60e5db75f0c894fdd22e3445db089b3bd936806bdf128c0016c12c7"
+    }
+   ],
+   "sha256": "d942e0c820d60a613a6f786d074f0820fb6343e3f1ccfb110b1d98b44fb75968",
+   "version": "3.11.0"
+  },
+  {
+   "build": "11_h0358290_openblas",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libcblas",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/libcblas-3.11.0-11_h0358290_openblas/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "344c439ba60e5db75f0c894fdd22e3445db089b3bd936806bdf128c0016c12c7"
+    }
+   ],
+   "sha256": "f7d1bbdea61cf94ba219d17b2cb571a29830f8025385af799bff5a7ad1ef45e6",
+   "version": "3.11.0"
+  },
+  {
+   "build": "hd2095e1_0",
+   "declared_licence": "MIT",
+   "name": "libexpat",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/libexpat-2.8.5-hd2095e1_0/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+    }
+   ],
+   "sha256": "6de73033a7c5f712c9c5a54124e4581e025691029835e5bceaf10a333a7e7bc0",
+   "version": "2.8.5"
+  },
+  {
+   "build": "h2dba641_1",
+   "declared_licence": "MIT",
+   "name": "libffi",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/libffi-3.4.6-h2dba641_1/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "67894089811f93fca47a76f85e017da6f8582d4ba0905963c6e0f1ad6df7a195"
+    }
+   ],
+   "sha256": "764432d32db45466e87f10621db5b74363a9f847d2b8b1f9743746cd160f06ab",
+   "version": "3.4.6"
+  },
+  {
+   "build": "ha9f2e26_7",
+   "declared_licence": "GPL-3.0-only WITH GCC-exception-3.1",
+   "name": "libgcc",
+   "notices": [
+    {
+     "identifiers": [
+      "GCC-exception-3.1"
+     ],
+     "path": "$ENV/share/licenses/gcc-libs/RUNTIME.LIBRARY.EXCEPTION",
+     "restrictive_clauses": [],
+     "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+    }
+   ],
+   "sha256": "e031634c3a928f9594eba868bc46ef5230d6571a364a0c63215b06c4563bfcea",
+   "version": "16.2.0"
+  },
+  {
+   "build": "h69a702a_7",
+   "declared_licence": "GPL-3.0-only WITH GCC-exception-3.1",
+   "name": "libgfortran",
+   "notices": [],
+   "sha256": "9682ae4dd11487e10b904b3cb3ab6379cad25233d45fdfdf90d54349df244494",
+   "version": "16.2.0"
+  },
+  {
+   "build": "h6b99dfc_7",
+   "declared_licence": "GPL-3.0-only WITH GCC-exception-3.1",
+   "name": "libgfortran5",
+   "notices": [
+    {
+     "identifiers": [
+      "GCC-exception-3.1"
+     ],
+     "path": "$ENV/share/licenses/libgfortran/RUNTIME.LIBRARY.EXCEPTION",
+     "restrictive_clauses": [],
+     "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+    }
+   ],
+   "sha256": "04dbab12c925b92977bb835dd2f5eda413607afa79f95a554e5a04b07a380322",
+   "version": "16.2.0"
+  },
+  {
+   "build": "default_he001693_1000",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libhwloc",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "$PKGS/libhwloc-2.13.0-default_he001693_1000/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "a7e03d1ccef79f9a6369f7b7385231e1656339e3292bbac1b7113782d0d384f4"
+    }
+   ],
+   "sha256": "5041d295813dfb84652557839825880aae296222ab725972285c5abe3b6e4288",
+   "version": "2.13.0"
+  },
+  {
+   "build": "h0cb94f2_3",
+   "declared_licence": "LGPL-2.1-only",
+   "name": "libiconv",
+   "notices": [
+    {
+     "identifiers": [
+      "LGPL-2.1"
+     ],
+     "path": "$PKGS/libiconv-1.18-h0cb94f2_3/info/licenses/COPYING.LIB",
+     "restrictive_clauses": [],
+     "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+    }
+   ],
+   "sha256": "f943117edb9cd4d9c61cc972eee5a34291dc55ea7a6e9e38da104995841cbcb6",
+   "version": "1.18"
+  },
+  {
+   "build": "11_h47877c9_openblas",
+   "declared_licence": "BSD-3-Clause",
+   "name": "liblapack",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/liblapack-3.11.0-11_h47877c9_openblas/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "344c439ba60e5db75f0c894fdd22e3445db089b3bd936806bdf128c0016c12c7"
+    }
+   ],
+   "sha256": "1ad3f43c9319ef398a8ef45989f4903a06e3965b51e77fc669a4c894168a8411",
+   "version": "3.11.0"
+  },
+  {
+   "build": "hb03c661_1",
+   "declared_licence": "0BSD",
+   "name": "liblzma",
+   "notices": [
+    {
+     "identifiers": [],
+     "path": "$PKGS/liblzma-5.8.3-hb03c661_1/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8"
+    },
+    {
+     "identifiers": [
+      "ISC-style"
+     ],
+     "path": "$PKGS/liblzma-5.8.3-hb03c661_1/info/licenses/COPYING.0BSD",
+     "restrictive_clauses": [],
+     "sha256": "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1"
+    }
+   ],
+   "sha256": "9787df8c22a59c9a70d3e5a10db9ad663485e75e9ccc3f09bd092cb7b95e0dab",
+   "version": "5.8.3"
+  },
+  {
+   "build": "hb03c661_2",
+   "declared_licence": "BSD-2-Clause",
+   "name": "libmpdec",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "$PKGS/libmpdec-4.0.0-hb03c661_2/info/licenses/COPYRIGHT.txt",
+     "restrictive_clauses": [],
+     "sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2"
+    }
+   ],
+   "sha256": "46820b4a835e175940ae20bec00fdddaff804cda27a1408ab1b95e77a2196437",
+   "version": "4.0.0"
+  },
+  {
+   "build": "openmp_h156ec52_2",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libopenblas",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/libopenblas-0.3.34-openmp_h156ec52_2/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
+    },
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/libopenblas-0.3.34-openmp_h156ec52_2/info/licenses/lapack-netlib/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "978539245c405775bf347b1256c36df4daf8b69a64b099e94b1d53742201621e"
+    }
+   ],
+   "sha256": "dbcd501070d124ee7e02740e5483e2e83158ab4a0cabfc65fb4253e0168ff428",
+   "version": "0.3.34"
+  },
+  {
+   "build": "int64_h807e49d_3",
+   "declared_licence": "CECILL-C",
+   "name": "libscotch",
+   "notices": [
+    {
+     "identifiers": [
+      "CeCILL-C"
+     ],
+     "path": "$PKGS/libscotch-7.0.11-int64_h807e49d_3/info/licenses/doc/CeCILL-C_V1-en.txt",
+     "restrictive_clauses": [],
+     "sha256": "b48f5dc16f144cd79ddaadce3cc8ef183778a0b4f75ab4362e134b347ca20f3d"
+    }
+   ],
+   "sha256": "d28da67deec6e16bc6acaad1b30a22a251b3868f9e79602d1d1b14b3d5030b90",
+   "version": "7.0.11"
+  },
+  {
+   "build": "h74cae3c_2",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libspral",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "$PKGS/libspral-2025.09.18-h74cae3c_2/info/licenses/LICENCE",
+     "restrictive_clauses": [],
+     "sha256": "a6b488e6f0e2052048b09b0955535c574347461e5f4695683c0abc1e61c6d2b2"
+    }
+   ],
+   "sha256": "f66b648fd6f7b59d94e513f976f7396b9014395f57b5a9907fb07b847fbfd141",
+   "version": "2025.09.18"
+  },
+  {
+   "build": "h0737f62_103",
+   "declared_licence": "blessing",
+   "name": "libsqlite",
+   "notices": [],
+   "sha256": "66f4831f4ee3055f0ffe94e01901198cf3601e2c1b4f6b51d05c3f2d8557ce1d",
+   "version": "3.53.4"
+  },
+  {
+   "build": "h934c35e_7",
+   "declared_licence": "GPL-3.0-only WITH GCC-exception-3.1",
+   "name": "libstdcxx",
+   "notices": [
+    {
+     "identifiers": [
+      "GCC-exception-3.1"
+     ],
+     "path": "$ENV/share/licenses/libstdc++/RUNTIME.LIBRARY.EXCEPTION",
+     "restrictive_clauses": [],
+     "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+    }
+   ],
+   "sha256": "fa7018298629fc429971fffd6ecba3d27a7b02e4e890d6a93ea01ffebe8cb745",
+   "version": "16.2.0"
+  },
+  {
+   "build": "hcfc3c73_0",
+   "declared_licence": "BSD-3-Clause",
+   "name": "libuuid",
+   "notices": [
+    {
+     "identifiers": [
+      "GPL-2.0"
+     ],
+     "path": "$PKGS/libuuid-2.42.4-hcfc3c73_0/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    }
+   ],
+   "sha256": "f34b8d1de9a2bf62476d8608057d9b8a918d97444236dc53a47128f2fae79041",
+   "version": "2.42.4"
+  },
+  {
+   "build": "hbdfff7e_1",
+   "declared_licence": "MIT",
+   "name": "libxml2-16",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/libxml2-16-2.15.4-hbdfff7e_1/info/licenses/Copyright",
+     "restrictive_clauses": [],
+     "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626"
+    }
+   ],
+   "sha256": "642d5d650a5f877a13ca60b720ae88643a145a30fb7a1065fd96c370595a5e2c",
+   "version": "2.15.4"
+  },
+  {
+   "build": "ha7a5771_1",
+   "declared_licence": "MIT",
+   "name": "libxml2",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/libxml2-2.15.4-ha7a5771_1/info/licenses/Copyright",
+     "restrictive_clauses": [],
+     "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626"
+    }
+   ],
+   "sha256": "ef0f51a53d5f5d8a0aa8a71115a36b1bb3cd3ac95d65ced2cbfec7f1f08229b0",
+   "version": "2.15.4"
+  },
+  {
+   "build": "h25fd6f3_3",
+   "declared_licence": "Zlib",
+   "name": "libzlib",
+   "notices": [
+    {
+     "identifiers": [
+      "Zlib"
+     ],
+     "path": "$PKGS/libzlib-1.3.2-h25fd6f3_3/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+    }
+   ],
+   "sha256": "eb8a0db0aa570124f7d2a93d7c7f596e3390df5e047818d873baad32985fc736",
+   "version": "1.3.2"
+  },
+  {
+   "build": "h7148c6a_0",
+   "declared_licence": "Apache-2.0 WITH LLVM-exception",
+   "name": "llvm-openmp",
+   "notices": [
+    {
+     "identifiers": [
+      "Apache-2.0",
+      "LLVM-exception",
+      "MIT"
+     ],
+     "path": "$PKGS/llvm-openmp-23.1.3-h7148c6a_0/info/licenses/openmp/LICENSE.TXT",
+     "restrictive_clauses": [],
+     "sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"
+    }
+   ],
+   "sha256": "684b08c8a127ed0c45e6ab137df7ee5c8fc76643099b62d97fc1575de6f4e29e",
+   "version": "23.1.3"
+  },
+  {
+   "build": "h86e3903_1008",
+   "declared_licence": "Apache-2.0",
+   "name": "metis",
+   "notices": [
+    {
+     "identifiers": [
+      "Apache-2.0"
+     ],
+     "path": "$PKGS/metis-5.1.0-h86e3903_1008/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "64ab947d7b289ad76e935adff51b31e4ac160df7dfad24480dbaa452e39bbe79"
+    }
+   ],
+   "sha256": "c845827efbac5eaf722260493dbf06a520c89bf0d59c46605af72cb47c3f75e9",
+   "version": "5.1.0"
+  },
+  {
+   "build": "h5a610fb_3",
+   "declared_licence": "CECILL-C",
+   "name": "mumps-include",
+   "notices": [
+    {
+     "identifiers": [
+      "CeCILL-C"
+     ],
+     "path": "$PKGS/mumps-include-5.8.2-h5a610fb_3/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "5813fefd30a36fd7550cd2b62274be6586a0db51c11c3f2d4b852283e22ccc42"
+    }
+   ],
+   "sha256": "18e9bf4bb85588401ae7b319af15eace9f2f0a47677bfe0f91b974941f7a803f",
+   "version": "5.8.2"
+  },
+  {
+   "build": "gfortran_hfb83c00_3",
+   "declared_licence": "CECILL-C",
+   "name": "mumps-seq",
+   "notices": [
+    {
+     "identifiers": [
+      "CeCILL-C"
+     ],
+     "path": "$PKGS/mumps-seq-5.8.2-gfortran_hfb83c00_3/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "5813fefd30a36fd7550cd2b62274be6586a0db51c11c3f2d4b852283e22ccc42"
+    }
+   ],
+   "sha256": "f9915375618e24931a0da068717e4517331c7eff273c14558f6b87a0a64cf515",
+   "version": "5.8.2"
+  },
+  {
+   "build": "hdb14827_1",
+   "declared_licence": "X11 AND BSD-3-Clause",
+   "name": "ncurses",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/ncurses-6.6-hdb14827_1/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "708999f95527e1ffa670c6fce288c6c600cb477dd04afcc1171422b3dd4ee226"
+    }
+   ],
+   "sha256": "5d46557214ed184381dafe835b7c94a474a1c3b307a08a250b1ea4779b44ffb3",
+   "version": "6.6"
+  },
+  {
+   "build": "h781a0a9_0",
+   "declared_licence": "Apache-2.0",
+   "name": "openssl",
+   "notices": [
+    {
+     "identifiers": [
+      "Apache-2.0"
+     ],
+     "path": "$PKGS/openssl-3.6.5-h781a0a9_0/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    }
+   ],
+   "sha256": "9c1533f1cf784f0e250919c0c9762d0b0e6bc727a79290ffb7cea1ceca1d038c",
+   "version": "3.6.5"
+  },
+  {
+   "build": "pyh145f28c_0",
+   "declared_licence": "MIT",
+   "name": "pip",
+   "notices": [
+    {
+     "identifiers": [
+      "MIT"
+     ],
+     "path": "$PKGS/pip-26.2.1-pyh145f28c_0/info/licenses/LICENSE.txt",
+     "restrictive_clauses": [],
+     "sha256": "634300a669d49aeae65b12c6c48c924c51a4cdf3d1ff086dc3456dc8bcaa2104"
+    }
+   ],
+   "sha256": "0f7021cfb3ff454c91a5e28e1f5060906a52c6d1cde3f879a7d03ac33c28b1c3",
+   "version": "26.2.1"
+  },
+  {
+   "build": "hec9711d_102_cp313",
+   "declared_licence": "Python-2.0",
+   "name": "python",
+   "notices": [
+    {
+     "identifiers": [
+      "ISC-style",
+      "PSF-2.0",
+      "SMLNJ-style"
+     ],
+     "path": "$PKGS/python-3.13.5-hec9711d_102_cp313/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb"
+    }
+   ],
+   "sha256": "c2cdcc98ea3cbf78240624e4077e164dc9d5588eefb044b4097c3df54d24d504",
+   "version": "3.13.5"
+  },
+  {
+   "build": "9_cp313",
+   "declared_licence": "BSD-3-Clause",
+   "name": "python_abi",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause",
+      "BSD-3-Clause"
+     ],
+     "path": "$PKGS/python_abi-3.13-9_cp313/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "44ef42d743263ebacf7f3d175a940c62959d75af9afd05ef016861e9b4bf2859"
+    }
+   ],
+   "sha256": "9dc0cb6a20ebc7e9bcd8c6868f2bec083c114b0ba20b7118405c036533d5c522",
+   "version": "3.13"
+  },
+  {
+   "build": "hd6e31c0_1",
+   "declared_licence": "GPL-3.0-only",
+   "name": "readline",
+   "notices": [
+    {
+     "identifiers": [
+      "GPL-3.0"
+     ],
+     "path": "$PKGS/readline-8.3-hd6e31c0_1/info/licenses/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    }
+   ],
+   "sha256": "01b3fe073a66e321970d09e04b388708f8cbdca5cdfbfcb7c9eeb470ad10383d",
+   "version": "8.3"
+  },
+  {
+   "build": "noxft_h1df4ec4_4",
+   "declared_licence": "TCL",
+   "name": "tk",
+   "notices": [
+    {
+     "identifiers": [],
+     "path": "$PKGS/tk-8.6.13-noxft_h1df4ec4_4/info/licenses/tcl8.6.13/license.terms",
+     "restrictive_clauses": [],
+     "sha256": "c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16"
+    }
+   ],
+   "sha256": "a1a241d172c1ccab067ba245206dd048bc3c2d1b84504b53c9468e99adfc16a1",
+   "version": "8.6.13"
+  },
+  {
+   "build": "h151e31d_0",
+   "declared_licence": "LicenseRef-Public-Domain",
+   "name": "tzdata",
+   "notices": [
+    {
+     "identifiers": [],
+     "path": "$PKGS/tzdata-2026c-h151e31d_0/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5e9174b27cf"
+    }
+   ],
+   "sha256": "b928c30ddcb0e3f544c6eade8352737e6e610e263276b90232db6a578ef899d8",
+   "version": "2026c"
+  },
+  {
+   "build": "hb78ec9c_7",
+   "declared_licence": "BSD-3-Clause",
+   "name": "zstd",
+   "notices": [
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "$PKGS/zstd-1.5.7-hb78ec9c_7/info/licenses/LICENSE",
+     "restrictive_clauses": [],
+     "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+    }
+   ],
+   "sha256": "47d682b9f6d6ec9eb1a6e6c3e75ea6273e899e78fb7fc59f81d39745009fbc60",
+   "version": "1.5.7"
+  }
+ ],
+ "environment": "nlp",
+ "failures": [],
+ "format": "environment-inventory-v1",
+ "loaded_libraries": [
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/bin/python3.13"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hda65f42_10",
+    "manager": "conda-forge",
+    "name": "bzip2",
+    "version": "1.0.8"
+   },
+   "path": "$ENV/lib/libbz2.so.1.0.8"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h781a0a9_0",
+    "manager": "conda-forge",
+    "name": "openssl",
+    "version": "3.6.5"
+   },
+   "path": "$ENV/lib/libcrypto.so.3"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "gfortran_hfb83c00_3",
+    "manager": "conda-forge",
+    "name": "mumps-seq",
+    "version": "5.8.2"
+   },
+   "path": "$ENV/lib/libdmumps_seq.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "int64_h807e49d_3",
+    "manager": "conda-forge",
+    "name": "libscotch",
+    "version": "7.0.11"
+   },
+   "path": "$ENV/lib/libesmumps.so.7.0.11"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h2dba641_1",
+    "manager": "conda-forge",
+    "name": "libffi",
+    "version": "3.4.6"
+   },
+   "path": "$ENV/lib/libffi.so.8.1.4"
+  },
+  {
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "build": "ha9f2e26_7",
+    "manager": "conda-forge",
+    "name": "libgcc",
+    "version": "16.2.0"
+   },
+   "path": "$ENV/lib/libgcc_s.so.1"
+  },
+  {
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "build": "h6b99dfc_7",
+    "manager": "conda-forge",
+    "name": "libgfortran5",
+    "version": "16.2.0"
+   },
+   "path": "$ENV/lib/libgfortran.so.5.0.0"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "default_he001693_1000",
+    "manager": "conda-forge",
+    "name": "libhwloc",
+    "version": "2.13.0"
+   },
+   "path": "$ENV/lib/libhwloc.so.15.10.2"
+  },
+  {
+   "licence_class": "lgpl",
+   "owner": {
+    "build": "h0cb94f2_3",
+    "manager": "conda-forge",
+    "name": "libiconv",
+    "version": "1.18"
+   },
+   "path": "$ENV/lib/libiconv.so.2.7.0"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec1326d_0",
+    "manager": "conda-forge",
+    "name": "ipopt",
+    "version": "3.14.20"
+   },
+   "path": "$ENV/lib/libipopt.so.3.14.20"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hb03c661_1",
+    "manager": "conda-forge",
+    "name": "liblzma",
+    "version": "5.8.3"
+   },
+   "path": "$ENV/lib/liblzma.so.5"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h86e3903_1008",
+    "manager": "conda-forge",
+    "name": "metis",
+    "version": "5.1.0"
+   },
+   "path": "$ENV/lib/libmetis.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hb03c661_2",
+    "manager": "conda-forge",
+    "name": "libmpdec",
+    "version": "4.0.0"
+   },
+   "path": "$ENV/lib/libmpdec.so.4.0.0"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "gfortran_hfb83c00_3",
+    "manager": "conda-forge",
+    "name": "mumps-seq",
+    "version": "5.8.2"
+   },
+   "path": "$ENV/lib/libmpiseq_seq.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "gfortran_hfb83c00_3",
+    "manager": "conda-forge",
+    "name": "mumps-seq",
+    "version": "5.8.2"
+   },
+   "path": "$ENV/lib/libmumps_common_seq.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h7148c6a_0",
+    "manager": "conda-forge",
+    "name": "llvm-openmp",
+    "version": "23.1.3"
+   },
+   "path": "$ENV/lib/libomp.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "openmp_h156ec52_2",
+    "manager": "conda-forge",
+    "name": "libopenblas",
+    "version": "0.3.34"
+   },
+   "path": "$ENV/lib/libopenblasp-r0.3.34.so"
+  },
+  {
+   "licence_class": "identified",
+   "notices": [
+    {
+     "identifiers": [
+      "public-domain"
+     ],
+     "path": "benchmarks/m03/notices/libpord/README",
+     "restrictive_clauses": [],
+     "sha256": "42ee4bd932cba9c607fe85d06119c369180e15b2380d47ed6aa39f17191d2b52",
+     "source": "https://mumps-solver.org/MUMPS_5.8.2.tar.gz sha256:eb515aa688e6dbab414bb6e889ff4c8b23f1691a843c68da5230a33ac4db7039 members MUMPS_5.8.2/PORD/README (pinned by mumps-seq's recipe)"
+    }
+   ],
+   "owner": {
+    "build": "gfortran_hfb83c00_3",
+    "manager": "conda-forge",
+    "name": "mumps-seq",
+    "version": "5.8.2"
+   },
+   "path": "$ENV/lib/libpord_seq.so"
+  },
+  {
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "build": "ha9f2e26_7",
+    "manager": "conda-forge",
+    "name": "libgcc",
+    "version": "16.2.0"
+   },
+   "path": "$ENV/lib/libquadmath.so.0.0.0"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "int64_h807e49d_3",
+    "manager": "conda-forge",
+    "name": "libscotch",
+    "version": "7.0.11"
+   },
+   "path": "$ENV/lib/libscotch.so.7.0.11"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "int64_h807e49d_3",
+    "manager": "conda-forge",
+    "name": "libscotch",
+    "version": "7.0.11"
+   },
+   "path": "$ENV/lib/libscotcherr.so.7.0.11"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h74cae3c_2",
+    "manager": "conda-forge",
+    "name": "libspral",
+    "version": "2025.09.18"
+   },
+   "path": "$ENV/lib/libspral.so"
+  },
+  {
+   "licence_class": "identified",
+   "notices": [
+    {
+     "identifiers": [
+      "blessing"
+     ],
+     "path": "benchmarks/m03/notices/libsqlite3/sqlite3.h.notice",
+     "restrictive_clauses": [],
+     "sha256": "a4073095982a84421da1a1e49bd26e97ba1a09c2de5dda5eac776cd4a420d41a",
+     "source": "https://www.sqlite.org/2026/sqlite-autoconf-3530400.tar.gz sha256:0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c members sqlite-autoconf-3530400/sqlite3.h (pinned by libsqlite's recipe)"
+    }
+   ],
+   "owner": {
+    "build": "h0737f62_103",
+    "manager": "conda-forge",
+    "name": "libsqlite",
+    "version": "3.53.4"
+   },
+   "path": "$ENV/lib/libsqlite3.so.3.53.4"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h781a0a9_0",
+    "manager": "conda-forge",
+    "name": "openssl",
+    "version": "3.6.5"
+   },
+   "path": "$ENV/lib/libssl.so.3"
+  },
+  {
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "build": "h934c35e_7",
+    "manager": "conda-forge",
+    "name": "libstdcxx",
+    "version": "16.2.0"
+   },
+   "path": "$ENV/lib/libstdc++.so.6.0.36"
+  },
+  {
+   "licence_class": "identified",
+   "notices": [
+    {
+     "identifiers": [],
+     "path": "benchmarks/m03/notices/libuuid/COPYING",
+     "restrictive_clauses": [],
+     "sha256": "5068749ee9c2f2c545af4a4de9fde3c39dc8d90af47cc0b3a42700116f9b7e71",
+     "source": "https://github.com/util-linux/util-linux/archive/refs/tags/v2.42.4.tar.gz sha256:e1d38037dab761a2d39114d88a6744ffd5a4576efa29fe41e1dfbd8453891fe7 members util-linux-2.42.4/libuuid/COPYING,util-linux-2.42.4/Documentation/licenses/COPYING.BSD-3-Clause (pinned by libuuid's recipe)"
+    },
+    {
+     "identifiers": [
+      "BSD-2-Clause"
+     ],
+     "path": "benchmarks/m03/notices/libuuid/COPYING.BSD-3-Clause",
+     "restrictive_clauses": [],
+     "sha256": "9b718a9460fed5952466421235bc79eb49d4e9eacc920d7a9dd6285ab8fd6c6d",
+     "source": "https://github.com/util-linux/util-linux/archive/refs/tags/v2.42.4.tar.gz sha256:e1d38037dab761a2d39114d88a6744ffd5a4576efa29fe41e1dfbd8453891fe7 members util-linux-2.42.4/libuuid/COPYING,util-linux-2.42.4/Documentation/licenses/COPYING.BSD-3-Clause (pinned by libuuid's recipe)"
+    }
+   ],
+   "owner": {
+    "build": "hcfc3c73_0",
+    "manager": "conda-forge",
+    "name": "libuuid",
+    "version": "2.42.4"
+   },
+   "path": "$ENV/lib/libuuid.so.1.3.0"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hbdfff7e_1",
+    "manager": "conda-forge",
+    "name": "libxml2-16",
+    "version": "2.15.4"
+   },
+   "path": "$ENV/lib/libxml2.so.16.1.4"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "h25fd6f3_3",
+    "manager": "conda-forge",
+    "name": "libzlib",
+    "version": "1.3.2"
+   },
+   "path": "$ENV/lib/libz.so.1.3.2"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_bisect.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_blake2.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_contextvars.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_csv.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_ctypes.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_datetime.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_decimal.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_heapq.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_json.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_multiprocessing.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_opcode.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_pickle.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_posixsubprocess.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_queue.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_random.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_socket.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_ssl.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_struct.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/_uuid.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/array.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/binascii.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/fcntl.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/grp.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/math.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/mmap.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/select.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/unicodedata.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "hec9711d_102_cp313",
+    "manager": "conda-forge",
+    "name": "python",
+    "version": "3.13.5"
+   },
+   "path": "$ENV/lib/python3.13/lib-dynload/zlib.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "lgpl",
+    "licence": "LGPL-3.0",
+    "notices": [
+     "casadi/include/licenses/casadi/LICENSE/LICENSE.txt"
+    ],
+    "source": "casadi-notice-by-name (inferred)"
+   },
+   "licence_class": "lgpl",
+   "owner": {
+    "manager": "pypi",
+    "name": "casadi",
+    "version": "3.8.0"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/casadi/_casadi.so"
+  },
+  {
+   "licence": {
+    "category": "lgpl",
+    "licence": "LGPL-3.0",
+    "notices": [
+     "casadi/include/licenses/casadi/LICENSE/LICENSE.txt"
+    ],
+    "source": "casadi-notice-by-name (inferred)"
+   },
+   "licence_class": "lgpl",
+   "owner": {
+    "manager": "pypi",
+    "name": "casadi",
+    "version": "3.8.0"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/casadi/libcasadi.so.3.7"
+  },
+  {
+   "licence_class": "identified",
+   "owner": {
+    "build": "py313hddd399a_1",
+    "manager": "conda-forge",
+    "name": "cyipopt",
+    "version": "1.7.0"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/cyipopt/ipopt_wrapper.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "gpl-family",
+    "component": "GCC runtime library",
+    "licence": "GPL-3.0-with-GCC-exception",
+    "notices": [
+     "numpy-2.2.4.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy.libs/libgfortran-040039e1-0352e75f.so.5.0.0"
+  },
+  {
+   "licence": {
+    "category": "lgpl",
+    "component": "libquadmath",
+    "licence": "LGPL-2.1-or-later",
+    "notices": [
+     "numpy-2.2.4.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "lgpl",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy.libs/libquadmath-96973f99-934c22de.so.0.0.0"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "component": "OpenBLAS",
+    "licence": "BSD-3-Clause",
+    "notices": [
+     "numpy-2.2.4.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy.libs/libscipy_openblas64_-6bb31eeb.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/_core/_multiarray_umath.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/fft/_pocketfft_umath.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/linalg/_umath_linalg.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_bounded_integers.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_common.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_generator.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_mt19937.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_pcg64.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_philox.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/_sfc64.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/bit_generator.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2005-2024, NumPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "numpy",
+    "version": "2.2.4"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/numpy/random/mtrand.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "MIT",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "rpds-py",
+    "version": "2026.6.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/rpds/rpds.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "gpl-family",
+    "component": "GCC runtime library",
+    "licence": "GPL-3.0-with-GCC-exception",
+    "notices": [
+     "scipy-1.15.3.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "gpl-with-gcc-runtime-exception",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy.libs/libgfortran-040039e1.so.5.0.0"
+  },
+  {
+   "licence": {
+    "category": "lgpl",
+    "component": "libquadmath",
+    "licence": "LGPL-2.1-or-later",
+    "notices": [
+     "scipy-1.15.3.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "lgpl",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy.libs/libquadmath-96973f99.so.0.0.0"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "component": "OpenBLAS",
+    "licence": "BSD-3-Clause-Attribution",
+    "notices": [
+     "scipy-1.15.3.dist-info/LICENSE.txt"
+    ],
+    "source": "dist-info-bundled-stanza (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy.libs/libscipy_openblas-68440149.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/_lib/_ccallback_c.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/_lib/_uarray/_uarray.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/_lib/messagestream.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/fft/_pocketfft/pypocketfft.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/integrate/_dop.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/integrate/_lsoda.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/integrate/_odepack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/integrate/_quadpack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/integrate/_vode.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_bspl.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_dfitpack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_dierckx.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_fitpack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_interpnd.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_ppoly.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_rbfinterp_pythran.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/interpolate/_rgi_cython.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_cythonized_array_utils.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_decomp_interpolative.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_decomp_lu_cython.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_decomp_update.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_fblas.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_flapack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_linalg_pythran.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_matfuncs_expm.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_matfuncs_sqrtm_triu.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/_solve_toeplitz.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/cython_blas.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/linalg/cython_lapack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/ndimage/_nd_image.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/ndimage/_ni_label.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/ndimage/_rank_filter_1d.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_bglu_dense.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_cobyla.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_cython_nnls.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_direct.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_group_columns.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_highspy/_core.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_highspy/_highs_options.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_lbfgsb.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_lsap.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_lsq/givens_elimination.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_minpack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_moduleTNC.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_pava_pybind.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_slsqp.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_trlib/_trlib.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/optimize/_zeros.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/_csparsetools.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/_sparsetools.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_flow.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_matching.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_min_spanning_tree.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_reordering.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_shortest_path.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_tools.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/csgraph/_traversal.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_dsolve/_superlu.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_eigen/arpack/_arpack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_propack/_cpropack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_propack/_dpropack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_propack/_spropack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/sparse/linalg/_propack/_zpropack.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_ckdtree.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_distance_pybind.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_distance_wrap.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_hausdorff.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_qhull.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/_voronoi.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/spatial/transform/_rotation.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_comb.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_ellip_harm_2.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_gufuncs.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_specfun.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_special_ufuncs.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_ufuncs.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/_ufuncs_cxx.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/cython_special.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/special/libsf_error_state.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_ansari_swilk_statistics.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_biasedurn.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_levy_stable/levyst.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_mvn.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_qmc_cy.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_rcont/rcont.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_sobol.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_stats.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.; OSI Approved :: BSD License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "scipy",
+    "version": "1.15.3"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/scipy/stats/_stats_pythran.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence": {
+    "category": "identified",
+    "licence": "MIT; OSI Approved :: MIT License",
+    "notices": [],
+    "source": "distribution-metadata (declared)"
+   },
+   "licence_class": "identified",
+   "owner": {
+    "manager": "pypi",
+    "name": "pyyaml",
+    "version": "6.0.2"
+   },
+   "path": "$ENV/lib/python3.13/site-packages/yaml/_yaml.cpython-313-x86_64-linux-gnu.so"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/libdl.so.2"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/libm.so.6"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/libpthread.so.0"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/librt.so.1"
+  },
+  {
+   "licence_class": null,
+   "owner": {
+    "manager": "operating system"
+   },
+   "path": "/usr/lib/x86_64-linux-gnu/libutil.so.1"
+  }
+ ],
+ "locks": {
+  "nlp-linux-x86_64.conda.txt": "d2f20f2de8bcfca1d512c252e7b1e3edf3976d10c77037283ed15adb43afc70a",
+  "nlp.pip.lock": "1fc7ccada0ba67beb66c5df6ad8492e1b4e6d3d44b5edcff59067a339a08c063",
+  "trust-region.pip.lock": "f3ebe3baee324211a379b5f2622cb26042bfe237095f1c00a447ce41ed16b3f9"
+ },
+ "pip_distributions": [
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "MIT",
+   "license_files": {
+    "licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f"
+   },
+   "name": "attrs",
+   "version": "26.1.0",
+   "wheels": [
+    "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": "GNU Lesser General Public License v3 or later (LGPLv3+)",
+   "license_classifiers": [
+    "OSI Approved"
+   ],
+   "license_expression": null,
+   "license_files": {},
+   "name": "casadi",
+   "version": "3.8.0",
+   "wheels": [
+    "09603ec05585d8257bd54aa20063c35786408358379c94be4c4f71277052edf1",
+    "36e89b11f53964de7a2a3967b8cb167cb7fa456f5b1f46d0274ff69049803bfd",
+    "8630f9c68c7d05b49b538f05cc4f0873f0eaac720153c324f3dd00fc222b4d79",
+    "b58ae6f3784b5553461d70de9848ca5c893e5ae3eb81d00959dce2ce8484da58"
+   ]
+  },
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "MIT",
+   "license_files": {
+    "licenses/COPYING": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439"
+   },
+   "name": "jsonschema",
+   "version": "4.26.0",
+   "wheels": [
+    "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"
+   ]
+  },
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "MIT",
+   "license_files": {
+    "licenses/COPYING": "42dcd63495f87b4eb7c7757afa379bb55a53f94afd7a5f657d9adf57236e515c"
+   },
+   "name": "jsonschema-specifications",
+   "version": "2025.9.1",
+   "wheels": [
+    "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": "Copyright (c) 2005-2024, NumPy Developers.",
+   "license_classifiers": [
+    "OSI Approved :: BSD License"
+   ],
+   "license_expression": null,
+   "license_files": {
+    "LICENSE.txt": "c002bd26de7dc7aa464250a0de063d58fe55974452e4389e5c21c350a820bf06"
+   },
+   "name": "numpy",
+   "version": "2.2.4",
+   "wheels": [
+    "207a2b8441cc8b6a2a78c9ddc64d00d20c303d79fba08c577752f080c4007ee3",
+    "6f527d8fdb0286fd2fd97a2a96c6be17ba4232da346931d967a0630050dfd298",
+    "79bd5f0a02aa16808fcbc79a9a376a147cc1045f7dfe44c6e7d53fa8b8a79392",
+    "bce43e386c16898b91e162e5baaad90c4b06f9dcbe36282490032cec98dc8ae7"
+   ]
+  },
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "Apache-2.0 OR BSD-2-Clause",
+   "license_files": {
+    "licenses/LICENSE": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+    "licenses/LICENSE.APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "licenses/LICENSE.BSD": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5"
+   },
+   "name": "packaging",
+   "version": "26.3",
+   "wheels": [
+    "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "BSD-3-Clause",
+   "license_files": {
+    "licenses/LICENSE.md": "a57ea3ac2d2dec65238989c17c7f4839481b9810bcec159c7977eac55fc75e69"
+   },
+   "name": "pyomo",
+   "version": "6.10.1",
+   "wheels": [
+    "9efddbc4c83971189047e734ba108ca6fdde8ff3390e0944e6eb928db0707ecd"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": "MIT",
+   "license_classifiers": [
+    "OSI Approved :: MIT License"
+   ],
+   "license_expression": null,
+   "license_files": {
+    "LICENSE": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4"
+   },
+   "name": "pyyaml",
+   "version": "6.0.2",
+   "wheels": [
+    "0ffe8360bab4910ef1b9e87fb812d8bc0a308b0d0eef8c8f44e0254ab3b07133",
+    "50187695423ffe49e2deacb8cd10510bc361faac997de9efef88badc3bb9e2d1",
+    "70b189594dbe54f75ab3a1acec5f1e3faa7e8cf2f1e08d9b561cb41b845f69d5",
+    "8388ee1976c416731879ac16da0aff3f63b286ffdd57cdeb95f3f2e085687563"
+   ]
+  },
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "MIT",
+   "license_files": {
+    "licenses/COPYING": "42dcd63495f87b4eb7c7757afa379bb55a53f94afd7a5f657d9adf57236e515c"
+   },
+   "name": "referencing",
+   "version": "0.37.0",
+   "wheels": [
+    "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "MIT",
+   "license_files": {
+    "licenses/LICENSE": "314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909"
+   },
+   "name": "rpds-py",
+   "version": "2026.6.3",
+   "wheels": [
+    "54f45a148e28767bf343d33a684693c70e451c6f4c0e9904709a723fafbdfc1f",
+    "9250a9a0a6fd4648b3f868da8d91a4c52b5811a62df58e753d50ae4454a36f80",
+    "acac386b453c2516111b50985d60ce46e7fadb5ea71ae7b25f4c946935bf27cf",
+    "f4d78253f6996be4901669ad25319f842f740eccf4d58e3c7f3dd39e6dde1d8f"
+   ]
+  },
+  {
+   "compiled": true,
+   "license": "Copyright (c) 2001-2002 Enthought, Inc. 2003-2024, SciPy Developers.",
+   "license_classifiers": [
+    "OSI Approved :: BSD License"
+   ],
+   "license_expression": null,
+   "license_files": {
+    "LICENSE.txt": "828cb9a7369c0a9f633ce7c10023f8d822f0f76b54ce25c723361d45b088879a"
+   },
+   "name": "scipy",
+   "version": "1.15.3",
+   "wheels": [
+    "79167bba085c31f38603e11a267d862957cbb3ce018d8b38f79ac043bc92d825",
+    "8c9ed3ba2c8a2ce098163a9bdb26f891746d02136995df25227a20e71c396ebb",
+    "b90ab29d0c37ec9bf55424c064312930ca5f4bde15ee8619ee44e69319aab163",
+    "c9deabd6d547aee2c9a81dee6cc96c6d7e9a9b1953f74850c179f91fdc729cb7"
+   ]
+  },
+  {
+   "compiled": false,
+   "license": null,
+   "license_classifiers": [],
+   "license_expression": "PSF-2.0",
+   "license_files": {
+    "licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+   },
+   "name": "typing-extensions",
+   "version": "4.16.0",
+   "wheels": [
+    "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+   ]
+  }
+ ],
+ "platform": "linux-x86_64"
+}

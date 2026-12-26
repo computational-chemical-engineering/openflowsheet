@@ -16,6 +16,8 @@
 # The audited environment's inventory is re-taken with NLP-1 as the workload
 # (scripts/m03_ipopt_inventory.py --check, audit §9 item 1) unless --no-inventory is given, and so
 # is the Ipopt executable's (`--workload trsp-exe`, M05 WO-1, audit §11).
+# After them the inventory of every platform (scripts/environment_inventory.py --check, X07b design
+# section 4.5) is compared with this platform's record.
 #
 # Usage: scripts/m03_nlp_check.sh [--no-inventory] [prefix] [cache] [-- pytest arguments]
 #        defaults: .venv-nlp and .reference-downloads/m03-ipopt ; the cache is the one
@@ -89,6 +91,15 @@ if [ "$INVENTORY" -eq 1 ]; then
         echo "--- inventory --check (trsp-exe): exit 0"
     else
         echo "--- inventory --check (trsp-exe): exit $?"
+        status=1
+    fi
+fi
+if [ "$INVENTORY" -eq 1 ]; then
+    echo "=== environment inventory --check ==="
+    if "$PREFIX/bin/python" scripts/environment_inventory.py --env "$PREFIX" --check; then
+        echo "--- environment inventory --check: exit 0"
+    else
+        echo "--- environment inventory --check: exit $?"
         status=1
     fi
 fi

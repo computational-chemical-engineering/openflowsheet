@@ -1092,6 +1092,20 @@ checks:
     inputs: [scripts/p03_binary_inventory.py]
     cost_s: 10
     expect: 0
+  # Judges the committed record without the environment; scripts/m03_nlp_check.sh makes it again.
+  - id: x07b_environment_inventory
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", linux-x86_64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-linux-x86_64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
   - id: m06_w27_acquire
     argv: [python, scripts/m06_w27_acquire.py, "--check"]
     env: {}
