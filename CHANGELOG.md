@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- F7, the internals of dynamic runs: a new operation, `submit_run`, runs the run kinds `simulation` and `optimization`, and
+  the run kinds and solver routes this build knows are listed.
+- A stopped `optimization` job can be resumed (`resume_from`); a `simulation` cannot.
+- There is no dynamic simulation yet: the run kind `transient` is listed and refused.
+
 ## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set
