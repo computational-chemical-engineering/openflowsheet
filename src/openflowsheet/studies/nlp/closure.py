@@ -49,6 +49,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
 
+from openflowsheet import _platform
 from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
 from openflowsheet.compile.reference import state_vector
@@ -220,8 +221,9 @@ class SolverAvailability:
 
 
 def running_platform() -> str:
-    """The running platform as `AUDITED_PLATFORMS` names it: `<sys.platform>-<machine>`."""
-    return f"{sys.platform}-{platform.machine()}"
+    """The running platform as `AUDITED_PLATFORMS` names it: its id (`_platform.platform_id`), or
+    `<sys.platform>-<machine>` where it has none."""
+    return _platform.platform_id() or f"{sys.platform}-{platform.machine()}"
 
 
 def audited_solver(platform_id: str | None = None) -> SolverAvailability:
