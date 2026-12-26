@@ -47,10 +47,12 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from packaging.requirements import Requirement
-from packaging.utils import canonicalize_name, parse_wheel_filename
+# `packaging` is imported where it is used: `scripts/environment_inventory.py` takes
+# `distribution_fields` in an `nlp` environment, which holds it on Linux x86-64 only.
+if TYPE_CHECKING:
+    from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = "t07-server-licences-v1"
@@ -84,12 +86,16 @@ ALLOWED_FOR: dict[tuple[str, str], str] = {
 
 
 def extra_requirements(pyproject: Path, extra: str) -> list[Requirement]:
+    from packaging.requirements import Requirement  # noqa: PLC0415
+
     with pyproject.open("rb") as handle:
         project = tomllib.load(handle)["project"]
     return [Requirement(text) for text in project["optional-dependencies"][extra]]
 
 
 def base_requirements(pyproject: Path) -> list[Requirement]:
+    from packaging.requirements import Requirement  # noqa: PLC0415
+
     with pyproject.open("rb") as handle:
         project = tomllib.load(handle)["project"]
     return [Requirement(text) for text in project["dependencies"]]
@@ -97,6 +103,8 @@ def base_requirements(pyproject: Path) -> list[Requirement]:
 
 def lock_pins(lock: Path) -> dict[str, str]:
     """`requirements.lock`'s `name==version` pins, keyed by canonical name."""
+    from packaging.utils import canonicalize_name  # noqa: PLC0415
+
     pins: dict[str, str] = {}
     for line in lock.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#") and "==" in line:
@@ -113,6 +121,9 @@ def _wanted(requirement: Requirement, extras: set[str]) -> bool:
 
 def closure(roots: list[Requirement]) -> dict[str, metadata.Distribution]:
     """Every installed distribution reachable from `roots`, keyed by canonical name."""
+    from packaging.requirements import Requirement  # noqa: PLC0415
+    from packaging.utils import canonicalize_name  # noqa: PLC0415
+
     found: dict[str, metadata.Distribution] = {}
     extras: dict[str, set[str]] = {}
     queue = [requirement for requirement in roots if _wanted(requirement, set())]
@@ -160,6 +171,8 @@ def _compiled(distribution: metadata.Distribution) -> bool:
 
 def _wheels(directory: Path | None, name: str, version: str) -> dict[str, dict[str, str]]:
     """The downloaded wheels of one distribution, keyed by platform (`any`, `x86_64`, `aarch64`)."""
+    from packaging.utils import parse_wheel_filename  # noqa: PLC0415
+
     if directory is None:
         return {}
     found: dict[str, dict[str, str]] = {}

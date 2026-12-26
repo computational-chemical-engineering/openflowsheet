@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -90,6 +92,7 @@ def test_a_library_is_owned_by_the_package_that_lists_it(
         (MACOS, "/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate"),
         (WINDOWS, r"C:\Windows\System32\ntdll.dll"),
         (WINDOWS, r"C:\WINDOWS\SYSTEM32\kernel32.dll"),
+        (WINDOWS, r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MpOAV.dll"),
     ],
 )
 def test_the_operating_systems_libraries_need_no_package(platform_id: str, path: str) -> None:
@@ -108,6 +111,7 @@ def test_the_operating_systems_libraries_need_no_package(platform_id: str, path:
         (MACOS, "/usr/local/lib/libomp.dylib"),
         (WINDOWS, r"C:\Program Files\Tool\hook.dll"),
         (WINDOWS, r"D:\Windows.old\hook.dll"),
+        (WINDOWS, r"C:\ProgramData\Tool\hook.dll"),
     ],
 )
 def test_a_library_no_package_owns_fails(platform_id: str, path: str) -> None:
@@ -342,6 +346,21 @@ def test_a_metis_other_than_conda_forges_5_1_0_fails(platform_id: str, path: str
 
 
 # -- the facts that need no environment ----------------------------------------------------------
+
+
+def test_the_inventory_needs_no_packaging() -> None:
+    """Only Linux x86-64's locks hold `packaging`; the script runs in every environment."""
+    code = (
+        "import sys, importlib.metadata as m; sys.modules['packaging'] = None\n"
+        "import environment_inventory as e\n"
+        "print(e.T07.distribution_fields('numpy', m.distribution('numpy'))['name'])"
+    )
+    folders = [str(REPO_ROOT / "scripts"), str(REPO_ROOT / "src")]
+    environ = os.environ | {"PYTHONPATH": os.pathsep.join(folders)}
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False, env=environ
+    )
+    assert (done.returncode, done.stdout.strip()) == (0, "numpy"), done.stderr[-2000:]
 
 
 def test_a_package_whose_cache_is_gone_is_refused(tmp_path: Path) -> None:

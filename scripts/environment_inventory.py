@@ -131,11 +131,14 @@ MKL_LIBRARY: Final = re.compile(r"\A(lib)?mkl_", re.IGNORECASE)
 HSL_LIBRARY: Final = re.compile(r"hsl|\A(lib)?ma(27|57|77|86|97)", re.IGNORECASE)
 METIS: Final = ("conda-forge", "metis", "5.1.0")
 
-#: Where each system keeps its own libraries. `/usr/local` is not one of them.
+#: Where each system keeps its own libraries. `/usr/local` is not one of them. Windows loads its
+#: antivirus, Defender, into every process, from a folder of its own that has the version in it.
 SYSTEM_DIRECTORIES: Final = {
     "linux": re.compile(r"/(usr/)?lib(32|64)?/"),
     "macos": re.compile(r"/usr/lib/|/System/"),
-    "windows": re.compile(r"[a-z]:\\windows\\", re.IGNORECASE),
+    "windows": re.compile(
+        r"[a-z]:\\(windows|programdata\\microsoft\\windows defender\\platform)\\", re.IGNORECASE
+    ),
 }
 
 
