@@ -100,6 +100,23 @@ def test_a_heater_behind_a_feed_that_stops_stays_dormant(
             assert flows.tobytes() == bytes(flows.nbytes)  # +0.0, no sign
 
 
+@pytest.mark.parametrize("ramped", [False, True])
+@pytest.mark.parametrize("size", [100.0, 37.0, 1e-2, 1e-6])
+def test_three_heaters_behind_a_feed_that_stops(size: float, ramped: bool) -> None:
+    """FINDING F7-FIX-B-5: the held solve at 5 s left the feed's own flow at 2.1e-25 (a ramp from
+    37 mol/s) or 2.1e-22 (a step from 1e-6 mol/s), and the run ended there."""
+    listed = ("h1", "h2", "h3")
+    if ramped:
+        stop = feed([1.0, 5.0, 10.0], [size, 0.0, 0.0], "piecewise_linear")
+    else:
+        stop = feed([5.0], [size, 0.0])
+    problem, result = _run(listed, stop, 1)
+    assert result.end is None
+    assert result.steps == result.solves == 20
+    after = _flows(problem, result, listed)[[row.t > 5.0 for row in result.rows]]
+    assert after.tobytes() == bytes(after.nbytes)
+
+
 @pytest.mark.parametrize("order", [1, 2])
 @pytest.mark.parametrize("size", [100.0, 1e-2])
 @pytest.mark.parametrize("ramped", [False, True])

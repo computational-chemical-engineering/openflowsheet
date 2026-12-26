@@ -42,7 +42,7 @@ from openflowsheet.dynamic.reopening import as_declared, rendered
 from openflowsheet.dynamic.run_state import RunEndError, RunState
 from openflowsheet.dynamic.search import Hit, Reopen
 from openflowsheet.dynamic.zero_crossing import with_the_inputs
-from openflowsheet.dynamic.zero_passing import zeros_passed
+from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.material.phase_id import PhaseId, phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
 from openflowsheet.numerics.solve_record import Trace
@@ -303,7 +303,7 @@ class Regroup:
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        return replace(result, x=zeros_passed(problem, result.x))
+        return replace(result, x=settled(problem, result.x))
 
     def _outward(self, operator: CompiledProblem, x: npt.NDArray[np.float64]) -> str | None:
         """The outlet amount on its bound at `x` that Newton's direction takes past it, or `None`:
