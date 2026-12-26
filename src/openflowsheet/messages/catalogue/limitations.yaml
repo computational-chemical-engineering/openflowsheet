@@ -734,6 +734,6 @@ entries:
   kind: notice
   complete: false
   title: L-F7-2
-  summary: 'Only an `optimization` job resumes (`submit_run` with `resume_from`; ADR 0066 D14 and Amendment
-    1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation`
-    job does not resume in the middle of a solve.'
+  summary: 'Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066
+    D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`:
+    a plain `simulation` job does not resume in the middle of a solve.'

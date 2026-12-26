@@ -4,7 +4,8 @@
 
 - F7, the internals of dynamic runs: a new operation, `submit_run`, runs the run kinds `simulation` and `optimization`, and
   the run kinds and solver routes this build knows are listed.
-- A stopped `optimization` job can be resumed (`resume_from`); a `simulation` cannot.
+- A stopped `optimization` job can be resumed (`resume_from`) once one of its starts has ended; a `simulation` cannot.
+- A project in which an optimisation was resumed needs 0.8 or later: 0.7.1 cannot list its jobs.
 - There is no dynamic simulation yet: the run kind `transient` is listed and refused.
 
 ## v0.7.0 — released 2026-12-24

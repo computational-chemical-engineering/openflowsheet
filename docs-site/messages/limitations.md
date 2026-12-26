@@ -162,7 +162,7 @@ One section per row of the support matrix's limitations: what this version does 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Only an `optimization` job resumes (`submit_run` with `resume_from`; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle of a solve.
+- **Summary:** Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle of a solve.
 
 <a id="L-GP-1"></a>
 
