@@ -172,7 +172,7 @@ That the members suffice for X22 or TX: neither was designed against them. That 
 
 ## Amendment 1 (2026-12-25, D08-X13-R5): start of a kinetic unit, two notices, the void label
 
-**Status: Proposed** by the design lane; the user's acceptance of this ADR (card `ofs-08-x13-adr-0082`) does not cover it.
+**Status: Accepted, 2026-12-25** (the user, card `ofs-08-x13-amendment` A, text of 24447c857), 1-1 to 1-9.
 
 Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`. The decisions above are not rewritten; no result that converges now changes.
 
@@ -181,7 +181,7 @@ Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`
 - **1-2** (D4; R-1234). `std.pfr` has two forms, by ADR 0065 Amendment 7-1: `reactor_at_rest`, trigger the inlet, swaps `colloc` for the labels on ξ and, `isothermal`, `iso` for the
   label on T_R; `reactor_dormant`, trigger the outlet, swaps `rx_energy` for the label on ĥ_O. `std.cstr` and the equilibrium units keep one form.
   A row freed by a void label passes to the unit's next label in declaration order, also when that label stands in the unit's next form, and whichever forms are selected
-  (**Proposed**; DECISION LINE08-X13-FREED-ROW, R-1255): with T_R specified, `iso` serves the label of ĥ_O and `rx_energy` gives Q. This is right for `std.pfr` by its rows: with T_R fixed
+  (DECISION LINE08-X13-FREED-ROW, R-1255): with T_R specified, `iso` serves the label of ĥ_O and `rx_energy` gives Q. This is right for `std.pfr` by its rows: with T_R fixed
   `iso` determines ĥ_O, the variable of the next label, and `rx_energy` then determines Q. It does not follow from the declaration order for another unit: E-F6-9's generator must judge
   every unit with a label on `x` in a specification set that fixes the variable.
 - **1-3** (D8; R-1231, R-1236). Two more codes, both notices: `rate_beyond_resolution(<instance>, <r>)` and `steady_state_not_found(<instance>, <reason>)`, the reason one of `exhausted`, `domain`,

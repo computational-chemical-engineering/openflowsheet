@@ -1237,7 +1237,7 @@ exit tests). It changes no result of an existing unit.
 
 ### Notes to Amendment 14 (2026-12-25, D08-X13-R5; `docs/derivations/X13-rulings.md`)
 
-**Status: Proposed** by the design lane; the user's acceptance of Amendment 14 does not cover these notes.
+**Status: Accepted, 2026-12-25** (the user, card `ofs-08-x13-amendment` A, text of 24447c857): 14-1 and 14-2.
 
 - **14-1** (D7; R-1233, R-1255). A label determines a variable that dormancy leaves undetermined. A label `zero` on an owned variable `x` that a specification fixes is void in that
   specification set: the specification stays, and the row that the label would have replaced serves the unit's next label in declaration order, also in its next form. A label on `h` or `T`

@@ -22109,7 +22109,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 ## R-1255: a row freed by a void label passes to the unit's next label, also in its next form (LINE08-X13-FREED-ROW) (2026-12-25)
 
-(2026-12-25; X13; orchestrator's decision for the reviewer, built by LINE08-X13-WO9.) Text: ADR 0082 Amendment 1-2 (Proposed); `units_v2/forms.py::without_void`; `docs/X13_DECISIONS.md` "X13-WO9".
+(2026-12-25; X13; orchestrator's decision for the reviewer, built by LINE08-X13-WO9.) Text: ADR 0082 Amendment 1-2 (Accepted 2026-12-25); `units_v2/forms.py::without_void`; `docs/X13_DECISIONS.md` "X13-WO9".
 
 **Why.** `std.pfr` has two forms (R-1234), so `iso`, freed by a specified T_R, and the label on ĥ_O stand in different forms. With T_R specified, `iso` is H(T_R) = ĥ_O: if the label replaced `rx_energy`, ĥ_O would have two rows and Q none. The rule is resolved over all forms at compile, not per selection: the specification is there in every pattern.
 
@@ -22149,7 +22149,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 ## R-1290: `isothermal.<unit>` ties T_R of an isothermal `std.pfr` to its outlet (LINE08-X13-REVIEW M1) (2026-12-25)
 
-(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: ADR 0082 Amendment 1-9 (Proposed); X13-spec section 4, V7; `verify/plug_flow_check.py::isothermal_check`.
+(2026-12-25; X13; build lane, LINE08-X13-WO11; the reviewer's finding.) Text: ADR 0082 Amendment 1-9 (Accepted 2026-12-25); X13-spec section 4, V7; `verify/plug_flow_check.py::isothermal_check`.
 
 **Why.** V7 marches at the T_R of the state, the row `iso` was judged by the unit's own code alone, and Q is free. With `iso` reading node 1, PF1 (N = 4) was VERIFIED at T_R 589.9 K beside an outlet of 700 K. The row gives 7680 W there, 6e-11 W for the right unit.
 
@@ -22165,7 +22165,7 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 ## R-1292: a label on `h` or `T` keeps C5; only a label on `x` is void where a specification fixes the variable (LINE08-X13-REVIEW M3, S3) (2026-12-25)
 
-(2026-12-25; X13; text only, LINE08-X13-WO11.) Text: ADR 0065 note 14-1, ADR 0082 Amendment 1-2 and 1-4 (all Proposed); `units_v2/forms.py::without_void`, `label_rows`.
+(2026-12-25; X13; text only, LINE08-X13-WO11.) Text: ADR 0065 note 14-1, ADR 0082 Amendment 1-2 and 1-4 (all Accepted 2026-12-25); `units_v2/forms.py::without_void`, `label_rows`.
 
 **Why.** Note 14-1 said that the void label holds for `h` and `T` too; the code and D7's C5 let the specification's row leave there. Amendment 1-2 gave a reason that does not carry its rule: that `iso` can serve the label of the outlet's enthalpy is a property of `std.pfr`'s rows.
 
