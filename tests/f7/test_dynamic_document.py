@@ -16,7 +16,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import drum_units  # type: ignore[import-not-found]  # noqa: E402
 from document_support import (  # type: ignore[import-not-found]  # noqa: E402
     REVISION,
     ROOT,
@@ -38,6 +37,8 @@ from openflowsheet.dynamic.opening import OpeningRefusedError, open_run  # noqa:
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1  # noqa: E402
+from openflowsheet.registry import Registry, discovery  # noqa: E402
+from openflowsheet.std import flash_dynamic, pid_dynamic  # noqa: E402
 from openflowsheet.units_v2.holdups import unavailable  # noqa: E402
 from openflowsheet.units_v2.types import (  # noqa: E402
     ContributionV2,
@@ -124,9 +125,6 @@ def test_each_refusal_has_its_code_and_pointer(case: dict[str, Any]) -> None:
 
 def test_the_revision_in_a_steady_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """`mode_unsupported(steady, <instance>)`, before anything is compiled."""
-    registry = drum_units.registry()
-    monkeypatch.setattr(route, "default_registry", lambda: registry)
-    monkeypatch.setattr("openflowsheet.registry.default_registry", lambda: registry)
     monkeypatch.setattr(route, "compile_units", lambda *a, **k: pytest.fail("compiled"))
     with pytest.raises(route.V2RunRefusedError) as refused:
         route.compile_v2(REVISION, stack(), F6_COMPILED_V1)
@@ -209,8 +207,10 @@ def test_the_variants_refusals(members: dict[str, Any], code: str, pointer: str)
 
 
 def test_two_variants_need_a_choice() -> None:
-    other = drum_units.entries()[0]
-    registry = drum_units.registry_with([{**other, "id": "std.flash.rigid"}])
+    tables = discovery.builtin_tables()
+    tables["std"] = [*tables["std"], {**flash_dynamic.DESCRIPTOR, "id": "std.flash.rigid"}]
+    registry = Registry.build(builtin_tables=tables, packages=[])
+    assert registry.quarantined == ()
     with pytest.raises(DynamicRefusedError) as refused:
         bound(STEADY, _variant(), registry=registry)
     (found,) = refused.value.refusals
@@ -431,8 +431,9 @@ def test_an_event_of_a_kind_without_a_floor() -> None:
 
 
 def _unit_refusal(monkeypatch: pytest.MonkeyPatch, change: Any) -> tuple[str, dict[str, str]]:
-    contribute = drum_units.Drum.contribute
-    monkeypatch.setattr(drum_units.Drum, "contribute", lambda *a: change(contribute(*a)))
+    drum = flash_dynamic.FlashDynamic
+    contribute = drum.contribute
+    monkeypatch.setattr(drum, "contribute", lambda *a: change(contribute(*a)))
     with pytest.raises(DynamicRefusedError) as refused:
         bound()
     (found,) = refused.value.refusals
@@ -472,14 +473,13 @@ def test_the_states_a_unit_may_declare(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_manifests_zero_holdup_form_reaches_the_volume() -> None:
-    drum, controller = drum_units.entries()
-    manifest = drum["payload"]
+    manifest = flash_dynamic.MANIFEST
     volume = {**manifest["control_volumes"][0], "zero_holdup_form": "emptied"}
     contribution = ContributionV2(holdups=(HoldupDecl("cv", "main", "mixed", ()),))
     found = with_manifest_forms(contribution, {**manifest, "control_volumes": [volume]})
     assert found.holdups[0].zero_holdup_form == "emptied"
     assert unavailable("drum", found) == ["zero_holdup_form:drum:cv"]
-    assert with_manifest_forms(contribution, controller["payload"]) is contribution
+    assert with_manifest_forms(contribution, pid_dynamic.MANIFEST) is contribution
 
 
 # -- the drum without its level controller ---------------------------------------------------------
