@@ -28,6 +28,7 @@ from loop_support import bdf, over_limit
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.stepper import StepSettings, run
+from openflowsheet.phase.contract import ZERO_FLOW_FORM
 
 POINT: Final = "drum#contents"
 VOID: Final = (f"{DRUM}/vapor_outlet", "valve_void")
@@ -221,24 +222,44 @@ def test_a_reversal_with_five_components() -> None:
     assert ends == pytest.approx([14.955421, 14.698701, 14.543220], abs=1e-5)
 
 
-def test_a_small_feed_that_ramps_to_nothing_ends_typed() -> None:
-    """FINDING F7-WO6e-B, a limit and not a wish: at the breakpoint 1e-10 of a feed of 0.5 mol/s
-    per component is within its specification's tolerance, so the held solve keeps it,
-    and the next step has no feed in the rows of one that flows. A step to nothing runs."""
+def _stopped(result: Any) -> list[tuple[float, str, str]]:
+    return [(r.t, c[2], c[3]) for r in result.groups for c in r.changes if c[0] == ZERO_FLOW_FORM]
+
+
+def test_a_small_feed_that_ramps_to_nothing() -> None:
+    """FINDING F7-WO6e-B, repaired (DECISION LINE08-F7-ZERO): at the breakpoint 1e-10 of a feed of
+    0.5 mol/s per component is within its specification's tolerance. The feed stops there as a step
+    does."""
     names = list(zip(COMPONENTS, SHARES, strict=True))
     cooling = duty([5.0], [0.0, -1.0e4])
     ramp = [_line(f"n_{c}", (5.0, 10.0), (RATE * s, 0.0)) for c, s in names]
-    _, result = _cubic_run([*ramp, cooling], 20.0, 1.0)
-    assert (result.end.code, dict(result.end.params)) == (
-        "time_step_refused",
-        {"reason": "singular", "time": "10"},
-    )
-    assert _closes(result)
+    problem, result = _cubic_run([*ramp, cooling], 20.0, 1.0)
+    assert result.end is None and result.rows[-1].t == 20.0 and _closes(result)
+    assert _stopped(result) == [(10.0, "absent", "present")]
+    flows = [problem.variable_ids.index(v) for v in problem.specified(problem.values) if "~n" in v]
+    assert len(flows) == len(COMPONENTS)
+    assert all(row.x[flows].tolist() == [0.0] * 5 for row in result.rows if row.t > 10.0)
     step = [
         duty([5.0], [RATE * s, 0.0]) | {"target": {"specification": f"n_{c}"}} for c, s in names
     ]
     _, result = _cubic_run([*step, cooling], 20.0, 2.0)
     assert result.end is None and result.rows[-1].t == 20.0 and _closes(result)
+    assert _stopped(result) == [(5.0, "absent", "present")]
+
+
+def test_a_feed_of_which_the_solve_sees_a_part() -> None:
+    """One component's last flow is above the tolerance and the others' are below it: the solve
+    alone would leave the others, and the feed with four components."""
+    tops = dict.fromkeys(COMPONENTS, 1.0) | {COMPONENTS[0]: 100.0}
+    ramps = [
+        _line(f"n_{c}", (5.0, 5.1, 5.2), (RATE * s, tops[c], 0.0))
+        for c, s in zip(COMPONENTS, SHARES, strict=True)
+    ]
+    problem, result = _cubic_run([duty([5.0], [0.0, 0.0]), *ramps], 8.0, 1.0)
+    tolerances = {tolerance for _, tolerance in problem.specified(problem.values).values()}
+    assert any(1e-10 <= tolerance < 1e-8 for tolerance in tolerances)
+    assert result.end is None and result.rows[-1].t == 8.0
+    assert _stopped(result) == [(5.2, "absent", "present")]
 
 
 def test_a_step_that_floods_the_drum_at_second_order() -> None:

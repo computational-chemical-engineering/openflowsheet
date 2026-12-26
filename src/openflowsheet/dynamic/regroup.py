@@ -33,7 +33,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
-from openflowsheet.dynamic.inputs import advanced
+from openflowsheet.dynamic.inputs import advanced, input_values
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.run_state import RunEndError, RunState
@@ -162,7 +162,7 @@ class Regroup:
             attempts = 0
             further = self._kept(hits)
         else:
-            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"])
+            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
             further = self._remembered(hits)
         self._seeded(hits, before)
         changes = self._changes(before)
@@ -230,7 +230,7 @@ class Regroup:
         except EventConflictError as error:
             raise RunEndError(error.coded) from error
 
-    def _reinitialised(self, hits: Sequence[Hit]) -> int:
+    def _reinitialised(self, hits: Sequence[Hit], at_break: bool) -> int:
         """The held solve at the present instant; the number of attempts it took."""
         state = self._state
         before = dict(state.held)
@@ -244,7 +244,8 @@ class Regroup:
                 opening.pop(hit.key[:2], None)
             else:
                 opening[hit.key[:2]] = value
-        result = self._held_solve(opening)
+        start = self._with_the_inputs(opening) if at_break else state.x
+        result = self._held_solve(opening, start)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
         self._readings = state.reader.readings(result.x)
@@ -259,13 +260,39 @@ class Regroup:
             self._opened(point, state.past[point])
         return len(result.attempts)
 
-    def _held_solve(self, opening: Mapping[tuple[str, str], Any]) -> ContractResult:
-        """The present state solved with its differential columns held, from `opening`; raises the
-        end of the run where that has no answer."""
+    def _with_the_inputs(self, opening: dict[tuple[str, str], Any]) -> npt.NDArray[np.float64]:
+        """The present state, with the flows that the inputs take to or from 0 at their values on
+        the new segment, and `opening` with the zero-flow forms of that state. A line to 0 ends at
+        1e-10 of its other end (R-1260). For a small feed that is within the tolerance of its
+        specification: the solve would leave it, and the form with it (DECISION LINE08-F7-ZERO).
+        Where the solve sees every such change, state and forms are left to it."""
+        state, problem = self._state, self._state.problem
+        crossing, hidden = {}, False
+        given = input_values(state.spec.time_inputs, state.segments, state.t)
+        for column, (value, tolerance) in problem.specified(given).items():
+            now = float(state.x[problem.variable_ids.index(column)])
+            if (now == 0.0) != (value == 0.0):
+                crossing[column] = value
+                hidden = hidden or abs(now - value) <= tolerance
+        if not hidden:
+            return state.x
+        x = held_start(problem, state.x, crossing)
+        keys = [key for key in opening if key[0] == ZERO_FLOW_FORM]
+        forms = {key: problem.zero_flow_form(key[1], x) for key in keys}
+        if all(opening[key] == form for key, form in forms.items()):
+            return state.x
+        opening.update(forms)
+        return x
+
+    def _held_solve(
+        self, opening: Mapping[tuple[str, str], Any], x: npt.NDArray[np.float64]
+    ) -> ContractResult:
+        """The state `x` solved with its differential columns held, from `opening`; raises the end
+        of the run where that has no answer."""
         state, problem = self._state, self._state.problem
         self._as_declared()
         pairs = state.spec.differential_map
-        x, at = state.x, state.problem.variable_ids.index
+        at = problem.variable_ids.index
         held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
         operator = held_operator(problem, pairs, held)
         start = held_start(problem, x, held)

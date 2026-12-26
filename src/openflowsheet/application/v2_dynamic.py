@@ -72,7 +72,7 @@ from openflowsheet.registry import default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2.parse import parse
 from openflowsheet.units_v2.binding import admit, owner_of, signal_rows, v2_units
-from openflowsheet.units_v2.compile import specification_value_id
+from openflowsheet.units_v2.compile import specification_row_id, specification_value_id
 from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
 from openflowsheet.units_v2.templates import TemplateRefusedError
 from openflowsheet.units_v2.types import EventAction
@@ -123,6 +123,17 @@ class TimedProblem(route.V2Problem):
     def parameters(self) -> dict[str, float]:
         """The full parameter vector now."""
         return {**self.compiled.spec.parameters, **self.values}
+
+    def specified(self, values: Mapping[str, float]) -> dict[str, tuple[float, float]]:
+        """The columns that a specification fixes at one of the parameter `values`: that value and
+        the tolerance of the specification's row."""
+        found = {}
+        for row in self.topology.specifications:
+            name = specification_value_id(row.id)
+            if name in values:
+                tolerance = self.row_tolerance[specification_row_id(row.id)]
+                found[row.target] = values[name], tolerance
+        return found
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
         own = self._separations.get(instance)

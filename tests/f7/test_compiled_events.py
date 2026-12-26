@@ -132,6 +132,30 @@ def test_a_feed_that_ramps_to_or_from_nothing(
     assert at_zero == [pytest.approx(1e-8, rel=1e-12)] * len(at_zero)
 
 
+@pytest.mark.parametrize("size", [10.0, 1.0, 1e-2, 1e-4])
+@pytest.mark.parametrize("starts", [False, True])
+def test_the_size_of_a_feed_does_not_move_its_zero(size: float, starts: bool) -> None:
+    """FINDING F7-WO6e-B, DECISION LINE08-F7-ZERO: 1e-10 of these feeds is within the tolerance of
+    the specification, so the held solve at the breakpoint does not see that the feed stops or
+    starts. Before the repair 10 and 1 mol/s stopped at 6.45 and 5.19 s, 1e-2 ended `singular`,
+    and a start at 1 mol/s or less ended `domain`."""
+    ramp = ([1.0, 5.0], [0.0, size]) if starts else ([1.0, 5.0, 10.0], [size, 0.0, 0.0])
+    _, result = drum_run(
+        drum(0.2, [feed(*ramp, "piecewise_linear")], 12.0, LIQUID), StepSettings(1.0)
+    )
+    assert result.end is None
+    assert result.steps == result.solves == 12
+    expected = (1.0, "present", "absent") if starts else (5.0, "absent", "present")
+    assert _forms(result) == [expected]
+
+
+def test_a_small_feed_that_is_not_nothing_keeps_its_form() -> None:
+    ramp = feed([1.0, 5.0], [100.0, 1e-6], "piecewise_linear")
+    problem, result = drum_run(drum(0.2, [ramp], 12.0, LIQUID), StepSettings(1.0))
+    assert result.end is None and _forms(result) == []
+    assert result.rows[-1].x[problem.variable_ids.index("I@mixed~n[H2O]")] == 1e-6
+
+
 # -- a phase that is seeded and taken back ---------------------------------------------------------
 
 
