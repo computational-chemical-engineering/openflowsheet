@@ -309,3 +309,6 @@ Line references to `ci.yml` in `docs/NEW_HOST_SETUP.md` moved by 7 lines. M07's 
 **DECISION X07B-7-7 (the orchestrator, after the report): `scripts/t08_support_matrix.py` compares Python series.** The job `reactor` names `3.13.5`, the exact version of the reactor's environment, and T08.A20 failed: envelope `3.13`, code
 `3.13` and `3.13.5`. The envelope states a series, so a patch counts as its series; a job on another series still fails, with a test for both. Alternative: `3.13` in the job, which would then test another patch than the design names.
 Reversible by: reverting the commit.
+
+**DECISION X07B-7-8 (the orchestrator, after the report): the test of R-1063 names two jobs.** `test_ci_installs_the_windows_lock_on_the_windows_leg_only` allowed one installing step in the whole workflow; the job `reactor` has a Windows
+leg and needs the lock too. The test now asks it of `check` and `reactor`, each with the same guard, options and order. Reversible by: reverting the commit.
