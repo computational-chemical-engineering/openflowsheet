@@ -40,6 +40,7 @@ from f4_schema_support import F4_MOVED_OPERATIONS, without_f4
 from f5_schema_support import F5_CONTRACT, F5_MOVED_OPERATIONS, without_f5
 from f6_cycle_schema_support import F6_CYCLE_MOVED_OPERATIONS, without_f6_cycle
 from f7_checkpoint_schema_support import without_f7_checkpoint
+from f7_fixd_schema_support import with_document_sha256
 from f7_runs_schema_support import without_f7_runs
 from f7_schema_support import F7_MOVED_OPERATIONS, without_f7
 from f7_submit_schema_support import F7_SUBMIT_OPERATIONS, without_f7_submit
@@ -211,11 +212,16 @@ def _live_response(operation: Operation) -> Any:
     return _resolved(dict(operation.response_schema), "", _published(), ())
 
 
+def _wo8_response(operation: Any) -> Any:
+    """`_live_response` as F7-WO8 left it (`with_document_sha256`, the newest link)."""
+    return with_document_sha256(_live_response(operation))
+
+
 def resolved_response(operation: Operation) -> Any:
     """`_live_response` without F7-WO8's, F7-WO7b's and F7-WO7a's additions
     (`without_f7_checkpoint`, `without_f7_submit`, `without_f7_runs`, the newest links), which every
     snapshot up to `SNAPSHOT_F7` predates."""
-    return without_f7_runs(without_f7_submit(without_f7_checkpoint(_live_response(operation))))
+    return without_f7_runs(without_f7_submit(without_f7_checkpoint(_wo8_response(operation))))
 
 
 def _digest(document: Any) -> str | None:
@@ -524,6 +530,16 @@ SNAPSHOT_F7_SUBMIT: dict[str, str | None] = {
     "submit_run": "e5a7fc40b484c91d66dddf2a6e7255db0abda3e204c9c4fccaf2cd1a3167e802",
     "wait_job": "bbdb66eb9154c9a8f7cfe14cc483e9f6b91d395b8163467a7af9e7b64f3781fa",
 }
+#: F7-FIX-D (ADR 0066 Amendment 2, B-5): no `{sha256}` in the `documents` of a `run` body. With it
+#: (`with_document_sha256`) each row is its `SNAPSHOT_F7_CHECKPOINT` value again.
+SNAPSHOT_F7_DOCUMENTS: dict[str, str | None] = {
+    "submit_job": "93e7bd8fd3428263f9e6e41a7fe888de0f0f49620240facc6bf71d7eb60cf760",
+    "submit_run": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+    "get_job": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+    "list_jobs": "78ceacba84bc7edde168945c634e9af00f2d27686e4f2b5facafc7aa401b04d0",
+    "wait_job": "ba55caf5828a938f165ab01772cd418052ada8d7ef5bc053d353d107e870c6de",
+    "cancel_job": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+}
 #: F7-WO8 (ADR 0066 D12, D14): D12's seven artifact kinds in every reference to an artifact. Without
 #: them (`tests/f7_checkpoint_schema_support.py`) each row is its earlier value again
 #: (`test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snapshot`).
@@ -597,6 +613,7 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F7_RUNS,
         **SNAPSHOT_F7_SUBMIT,
         **SNAPSHOT_F7_CHECKPOINT,
+        **SNAPSHOT_F7_DOCUMENTS,
     }
     assert set(SNAPSHOT_F7) == F7_MOVED_OPERATIONS
     assert set(SNAPSHOT_F6_CYCLE) == F6_CYCLE_MOVED_OPERATIONS
@@ -625,7 +642,7 @@ def test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot(
     rows = EARLIER_ROWS
     assert {name: _digest(resolved_response(op)) for name, op in rows.items()} == earlier
     live = {
-        name: _digest(without_f7_submit(without_f7_checkpoint(_live_response(op))))
+        name: _digest(without_f7_submit(without_f7_checkpoint(_wo8_response(op))))
         for name, op in rows.items()
     }
     assert {name for name in live if live[name] != earlier[name]} == set(SNAPSHOT_F7_RUNS)
@@ -634,10 +651,10 @@ def test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot(
 def test_f7_submit_without_its_additions_every_response_is_its_earlier_snapshot() -> None:
     earlier = {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7, **SNAPSHOT_F7_RUNS}
     live = {
-        name: _digest(without_f7_checkpoint(_live_response(op))) for name, op in OPERATIONS.items()
+        name: _digest(without_f7_checkpoint(_wo8_response(op))) for name, op in OPERATIONS.items()
     }
     stripped = {
-        n: _digest(without_f7_submit(without_f7_checkpoint(_live_response(op))))
+        n: _digest(without_f7_submit(without_f7_checkpoint(_wo8_response(op))))
         for n, op in OPERATIONS.items()
     }
     assert stripped == {**earlier, "submit_run": earlier["get_job"]}
@@ -651,9 +668,16 @@ def test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snaps
         **SNAPSHOT_F7_RUNS,
         **SNAPSHOT_F7_SUBMIT,
     }
-    live = {name: _live_response(op) for name, op in OPERATIONS.items()}
+    live = {name: _wo8_response(op) for name, op in OPERATIONS.items()}
     assert {n: _digest(without_f7_checkpoint(row)) for n, row in live.items()} == earlier
     assert {n for n in live if _digest(live[n]) != earlier[n]} == set(SNAPSHOT_F7_CHECKPOINT)
+
+
+def test_with_the_document_sha256_every_response_is_f7_checkpoints_snapshot() -> None:
+    moved = {n: _digest(_wo8_response(OPERATIONS[n])) for n in SNAPSHOT_F7_DOCUMENTS}
+    assert moved == {n: SNAPSHOT_F7_CHECKPOINT[n] for n in SNAPSHOT_F7_DOCUMENTS}
+    live = {n: _live_response(op) for n, op in OPERATIONS.items()}
+    assert {n for n, row in live.items() if with_document_sha256(row) != row} == set(moved)
 
 
 def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> None:

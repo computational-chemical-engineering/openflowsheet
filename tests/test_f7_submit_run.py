@@ -103,7 +103,7 @@ def test_simulation_and_optimization_give_submit_jobs_requests() -> None:
         (_request("simulation", options={"policy_id": "x"}), "/options/policy_id"),
         (_request("simulation", options={"revision_id": "x"}), "/options/revision_id"),
         (
-            _request("optimization", {**REVISION, "economics": {"sha256": "0" * 64}}),
+            _request("optimization", {**REVISION, "economics": {"artifact_id": "a:b"}}),
             "/documents/economics",
         ),
     ],

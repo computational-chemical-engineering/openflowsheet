@@ -448,18 +448,6 @@
                     "$ref": "#/$defs/artifact_id"
                   }
                 }
-              },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "sha256"
-                ],
-                "properties": {
-                  "sha256": {
-                    "$ref": "#/$defs/sha256"
-                  }
-                }
               }
             ]
           }

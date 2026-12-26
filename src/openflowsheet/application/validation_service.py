@@ -274,12 +274,6 @@ class ValidationService:
 
     def _check_document(self, pointer: str, reference: Mapping[str, str]) -> None:
         """Raise unless the project stores the JSON document `reference` names."""
-        if "sha256" in reference:
-            raise api_error(
-                "invalid_request",
-                "this build resolves a run's document by revision_id or artifact_id only",
-                pointer=pointer,
-            )
         try:
             found = stored_document(self._core.store, self._core.files_root, reference)
         except CheckpointReferenceError as error:

@@ -191,6 +191,9 @@ function, a registered digest and Frank's carry extended to name it):
 - c_26, R-1353 (F7-FIX-D; docs/reviews/LINE08-F7-review-C.md, C-2): the reviewed text of
   `submit_run`, restored by `tests/f7_fixd_schema_support.py`'s `without_f7_text`; `D_26` =
   `836c922c…` (`tests/test_t08_w2_surface_digest.py`'s `F7_TEXT_SERVED_SHA256`), onto c_25.
+- c_27, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
+  `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_27` =
+  `bd1aa458…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_26. It changes no description text.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -601,6 +604,16 @@ def strip_f7_text(tools: Tools) -> Tools:
     return without_f7_text(copy.deepcopy(tools))
 
 
+def strip_f7_documents(tools: Tools) -> Tools:
+    """s_27 (R-1354): `with_document_sha256`."""
+    t08_rc._tests_on_path()
+    from f7_fixd_schema_support import with_document_sha256  # noqa: PLC0415
+
+    restored = with_document_sha256(copy.deepcopy(tools))
+    assert isinstance(restored, list)
+    return restored
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -768,6 +781,12 @@ LINKS: Final = (
         "R-1353",
         strip_f7_text,
         "836c922cbf376bcdb5cb0ea4107745e3ab231ea0769da77c11b00355abee698d",
+    ),
+    Link(
+        "c_27",
+        "R-1354",
+        strip_f7_documents,
+        "bd1aa458d1b73086891cee745f591e281484bd58f2ed395b6a70ffaedc209e0e",
     ),
 )
 
