@@ -958,3 +958,35 @@ FINDING F7-MRG-B: `application/v2_compiled_run.py` has 2026 lines of code and pa
 MEASURED: `tests/f7/test_reactor_in_time.py` (new): X13's KC1 `std.cstr` feeds F7's drum in one document. It binds with 39 variables and `quasi_steady_unit(R)`; at the state of the cstr's own steady run its rows are at most 5.8e-11 and its rate row 1.1e-14.
 
 MEASURED, closing runs (put in by the orchestrator; the engineer ended while its list was running): the engineer's list of 293 files at 8b56ca3a4: 8006 passed, 48 skipped, 24 xfailed, 6 files bad. Five of them (`test_perf5_property_cache.py` and four of `tests/f6`) had no `scripts/` on the import path; with it 80 passed, none skipped. The sixth, `test_wo_ledger.py`, read this branch's old ledger; with main merged in 23 passed. The other 115 files at 432335a75 (main efe12d4ff merged in, documents only): 3720 passed, 20 skipped, 3 xfailed; F0 PASS on nine sets.
+
+## F7-MRG (X13 taken into F7), 2026-12-26, branch wp/F7-X13, base dfebc54eb, merged 55929000a
+
+The two sides have two merge bases (4192fc40b, d35d9593a); each side's changes below are read against their merge. Two files were changed by both sides without a conflict and needed a repair (F7-MRG-1, `tests/f7/method_runs.py` with `test_composed_events.py`).
+
+Resolved by hand, source:
+
+- `application/v2_compiled_run.py`: F7 binds an instance in its own mode, X13 binds each reaction with its rate. Now `UnitBinding` has `building.mode(...)` and `referenced_rates(...)`.
+- `application/v2_instances.py`: F7 has `with_defaults` and a `default_from` parameter, X13 the rates, nodes and `unit_ports`. Now both; the kind check (LINE08-KIND) was the same on both sides.
+- `compile/structure_v2.py`: F7 adds `units_v2/manifest_holdups.py` to the compiler's set, X13 `units_v2/nodes.py` and 17 others. Now the union.
+- `units_v2/manifest.py`: both changed `_differential_columns`. X13 left a steady unit's `holdup_balance` row unjudged; F7 moved the rules to `manifest_holdups.py`, which does the same (ADR 0066 A-3). F7's module stands, X13's index and basis rules stand beside it. `nodes_problem` runs before `differential_problem`, so an index with `node` never reaches a holdup column.
+- `messages/catalogue/{limitations,notices,refusals}.yaml`: the union, X13's entries first. No code twice.
+
+DECISION F7-MRG-1: X13's `StateInputs` has one tuple of amounts per inlet; F7's fill flash (`v2_dynamic._flashed`) and two test files pass one inlet as `(names,)`. No other reading is possible.
+DECISION F7-MRG-2: `dynamic.opening.no_derivatives` named the columns of a point by the components of one inlet. X13's points have a column per inlet and component, then the extents. It now names them so, and only the inlets' amounts say whether the point has material; a point with one inlet is read as before. Alternative: leave it, with a wrong name or an `IndexError` for a reactor point in a dynamic document. Reversible: commit 839003904.
+DECISION F7-MRG-3: `submit_run` has its row in `OPERATIONS_SINCE_C3` (R-1295, on X13's side the one list of these operations): right `execute`, commit 47c3921f6, link c_25, R-1311. F7's row in the test's own list went with that list. Reversible: commit b3eb9135d.
+
+The served chain: c_22 F7-A1, c_23 R-1166 (X13), then F7's R-1280 c_24 `90af83fe…`, R-1314 c_25 `6bde9407…`, R-1326 c_26 `111848e6…`, R-1353 c_27 `7ec33439…`, R-1354 c_28 `a6fafa0c…`. With F7's five stripped the digest is X13's `e55970a0…`; no lower link and no snapshot of a response moves. The five register entries and R-1311 say their new links. `submit_run.md` is unchanged, SHA-256 648df675…8bbe.
+
+**F7-MRG-PIN.** `compiler_sha256` e20fb280 (F7) and 3af63d52 (X13) -> ff700815: the union of the sets and of the edits. PERF-2: F1 cold and replay a98e386b, F5D d125a7c3; F4 de76bd51 unmoved.
+MEASURED: at the merged tree with X13's source hashes and set forced into `selfhash.file_sha`, the compiler digest is 3af63d52 and the samples give X13's pins (F1 27f83535, F5D 132d9c7f); with F7's forced, e20fb280 and F7's pins (F1 b7e4633a, F5D d385d81e). `x_sha256` is equal in all twelve samples (c57f3626, 297dbed2, 89227638). `BASE_MODEL_VERSION` of `tests/f6/test_template_run.py` is F7's d1346d5b: `registry/descriptor.py` is F7's alone.
+Generated again, each from the joined source: `tables.sha256`, the registry digest b4469e8e, the message pages, the support matrix (155 manifests' rows, 1516 limitations and 209 checks: 1725), two `message_entry` fixtures. 127 built-in descriptors in 9 tables.
+
+FINDING F7-MRG-A: a point of a unit with rates that gets a second phase during a run in time raises X13's `reaction_phase_ambiguous` as `V2RunRefusedError` from `V2Problem._check_opening`. The step loop (`dynamic/`) has no handler for it, so the run would end in an exception and not in a typed refusal. Read from the code, not run; no public route reaches the loop. For TX.
+FINDING F7-MRG-B: `application/v2_compiled_run.py` has 2026 lines of code and passes codehealth's 2000 (`huge_file`); each side alone is below. Not split here: a merge moves no code. Debt over touched files against dfebc54eb 730.60 -> 712.70, against 55929000a 271.10 -> 284.00 (F7's own, already logged). Paydown: the start functions.
+MEASURED: `tests/f7/test_reactor_in_time.py` (new): X13's KC1 `std.cstr` feeds F7's drum in one document. It binds with 39 variables and `quasi_steady_unit(R)`; at the state of the cstr's own steady run its rows are at most 5.8e-11 and its rate row 1.1e-14.
+
+MEASURED, acceptance, at 8b56ca3a4 (F0 at b3eb9135d; only a test file differs):
+- `scripts/corpus_identity.py --check`: PASS, M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+- 293 test files (all of `tests/f6`, `tests/f7`, `tests/x13`, `tests/test_msg*`, `test_t07_*`, `test_t08_w2_*`, every file with a conflict and every file that names a source file with a conflict), each in a process of its own: 8,006 passed, 8 failed, 1 collection error, 48 skipped, 24 xfailed. One failure is the known `test_live_ledger_passes[0.8]` (this branch's ledger is old). The other seven are `tests/test_perf5_property_cache.py`, which fails alone in the same way (7 failed, 33 passed) at 55929000a and at dfebc54eb: it imports `coverage_matrix` without `scripts/` on the path. After `tests/f4` is collected: 40 passed. The error and three files skipped whole in `tests/f6` have the same cause; with `scripts/` on the path: 40 passed.
+- ruff, `ruff format --check` and mypy clean. Generators `--check` clean: registry_builtin, msg_catalogue (check, sync-limitations), t08_support_matrix, doc_pages, f6_legacy_adaptable, f7_absent, t07_reference, wo_ledger.
+- Not run: the whole suite, CI, the other rows of `scripts/generator_checks.yaml`.
