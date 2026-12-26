@@ -3000,6 +3000,23 @@
           "id": "h_liquid",
           "quantity_kind": "specific_enthalpy",
           "statement": "h_liquid - sum_(p->liquid) H_p / sum_(p->liquid) m_p = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "p_inlet",
+          "quantity_kind": "pressure",
+          "statement": "inlet_pressure vessel only: P_in - P = 0"
         }
       ],
       "semantic_roles": [

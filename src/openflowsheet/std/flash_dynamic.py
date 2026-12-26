@@ -15,7 +15,9 @@ Owned, in this order: `x[h]` and `x[p]` of the contents, `x[level]`, `x[flow_vap
 - `level_state`, `flow_<port>` and `h_<port>`: a unit reads a phase by its slot, and which phase has
   the slot is known at an opening only. So the unit declares each as its column alone
   (`separated_contents` of the manifest) and the route writes it (`application.v2_separation`), with
-  the amount rows `route_<port>_<k>`.
+  the amount rows `route_<port>_<k>`;
+- `p_inlet` (`inlet_pressure: vessel` only): P_in - P, for a source that leaves P open, as another
+  drum's outlet does. With `upstream` the feed keeps its own P and is throttled at the inlet.
 
 An outlet that no phase leaves by carries +0.0 and its enthalpy is a label. There is no initializer:
 a run starts from a steady state or from given contents (`application.v2_dynamic`).
@@ -169,6 +171,7 @@ MANIFEST: Final = common_manifest(
         manifest_row("volume_state", "volume", "V - sum_p V_p = 0"),
         manifest_row("level_state", "dimensionless", "level - V_liquid / V = 0"),
         *(entry for port in PORTS for entry in _outlet_rows(port)),
+        manifest_row("p_inlet", "pressure", "inlet_pressure vessel only: P_in - P = 0"),
     ],
     # the duty goes into the contents, which have one temperature
     heat_ports=[{"port": "duty", "side": "main", "from": POINT, "to": POINT}],
@@ -204,11 +207,12 @@ DESCRIPTOR: Final = descriptor(
 )
 
 
-def _row_ids(carried: tuple[str, ...]) -> tuple[str, ...]:
+def _row_ids(carried: tuple[str, ...], at_vessel: bool) -> tuple[str, ...]:
     """The rows in their order; the amounts' first, one per component and unindexed for one."""
     amounts = ("n_hold",) if len(carried) == 1 else tuple(f"n_hold[{c}]" for c in carried)
     outlets = (row for port in PORTS for row in (f"flow_{port}", f"h_{port}"))
-    return (*amounts, "u_hold", "energy_state", "volume_state", "level_state", *outlets)
+    inlet = ("p_inlet",) if at_vessel else ()
+    return (*amounts, "u_hold", "energy_state", "volume_state", "level_state", *outlets, *inlet)
 
 
 def _held_ids(instance: str, carried: tuple[str, ...]) -> tuple[str, ...]:
@@ -292,6 +296,10 @@ def _separation(at: _Columns) -> Iterator[RowSpecV2]:
         yield _alone(f"h_{port}", at.outlets[port].h, "specific_enthalpy")
 
 
+def _inlet_pressure(at: _Columns) -> RowSpecV2:
+    return closure("p_inlet", lambda x, o, p, a: x[at.inlet.pressure] - x[at.pressure], "pressure")
+
+
 class FlashDynamic:
     reactivation: Final = MANIFEST["reactivation"]
     t_seed: Final = MANIFEST["t_seed"]
@@ -302,12 +310,12 @@ class FlashDynamic:
 
     def __init__(self, parameters: Mapping[str, Any]) -> None:
         self.parameters = dict(parameters)
+        self.at_vessel = parameters["inlet_pressure"] == "vessel"
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
         """D3's declaration with the volume, its columns and the routed point."""
-        assert self.parameters["inlet_pressure"] == "upstream"
         carried = tuple(map(str, binding.ports["inlet"][0].carried))
-        found = declaration(self, binding, _DECLARED, _row_ids(carried))
+        found = declaration(self, binding, _DECLARED, _row_ids(carried, self.at_vessel))
         return replace(
             found,
             owned_variables=(*found.owned_variables, *_held_ids(binding.instance, carried)),
@@ -330,8 +338,9 @@ class FlashDynamic:
         )
         volume = HoldupDecl(VOLUME, "main", "mixed", tuple(at.amounts), volume=at.volume)
         amounts = zip(names, at.amounts, strict=True)
+        inlet = (_inlet_pressure(at),) if self.at_vessel else ()
         return ContributionV2(
-            rows=(*_balances(names, at), *_closures(at), *_separation(at)),
+            rows=(*_balances(names, at), *_closures(at), *_separation(at), *inlet),
             owned_variables=tuple(at.owned()),
             parameters=tuple(
                 (vid, self.parameters[p["name"]])
