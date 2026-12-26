@@ -751,10 +751,10 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-9', 'E-F7-10']
     lane: Opus
-    status: open
+    status: running
     order: 200
     branch: 'wp/F7'
-    brief: null
+    brief: 'docs/briefs/LINE08-F7-WO8.md'
     judgment: null
     merge: null
     note: ''
@@ -946,7 +946,7 @@ workorders:
     source: 'docs/TX_DECISIONS.md TX-WO2b-2 to -5 (wp/TX)'
     closes: ['rulings: restart at a jump, scale of E, phi, closure floor, three F7 findings']
     lane: architect
-    status: briefed
+    status: running
     order: 197
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R3.md'
@@ -959,10 +959,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['options, policy TX-dynamic-v1, codes']
     lane: Opus
-    status: open
+    status: running
     order: 224
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO3'
+    brief: 'docs/briefs/LINE08-TX-WO3.md'
     judgment: null
     merge: null
     note: 'needs WO1b'
@@ -1089,10 +1089,10 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['openflowsheet.environments: locks, build, verify; G3']
     lane: Opus
-    status: open
+    status: running
     order: 242
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-2.md'
     judgment: null
     merge: null
     note: ''
