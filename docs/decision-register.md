@@ -21717,3 +21717,16 @@ termination residual. It is compared where both candidates are the same start. I
 **Rejected.** A platform-difference row (no such row is possible on aarch64, and the path moves with the processor on Linux x86-64 too); a stable choice among tied starts in 0.8 (it amends spec 8.5 and moves OPT-A2b's candidate, and no claim needs it).
 
 **What would reopen it.** A change of the optimiser that re-takes its records anyway: the stable choice then costs nothing extra.
+
+## R-1382: the name of the least margin in Q-F2 is judged in its own report; elsewhere neither its start nor its quantity is compared with the record (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R2; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 10, which replaces the point on `q_f2.closest.start` in its section 5. `closest` in `benchmarks/m03/nlp-measurements.json` names the start and the quantity with the least ratio of tolerance to
+value. On every machine each ratio must be its own quotient and `closest` exactly the first of the least, at least the margin factor 10 (B12); and of the quantities other than Ipopt's final primal infeasibility the closest must be the record's, `stationarity_residual` of start 0 (B13).
+`closest.start` and `closest.quantity` are compared with the record on the recorded class only. Section 10.4 lists every other name in the compared documents that a least or greatest value, or an order, gives. No tolerance and no recorded file changes.
+
+**Why.** Ipopt's final primal infeasibility is 3 to 16 units of 2^-37 on the machines seen, so which start has the most is roundoff: start 2 instead of 1 with the kernel `Sandybridge`. With one unit in every start the quantity would change too. A ratio was not tied to its value before: 2e-9
+with its old ratio passed.
+
+**Rejected.** The exception "where the two least ratios agree within 1e-9" (it holds by chance on Windows and not under `Sandybridge`); comparing the quantity everywhere (it can move for the same reason; B13 asks more and does not); a wider band; a platform-difference row.
+
+**What would reopen it.** A machine where B13 fails, or a change of Q-F2's quantities or of Ipopt's options. Open: the replay of an optimisation record compares V2's `worst_variable` exactly (X07B-R2-1), which is the program's behaviour and needs its own order.
