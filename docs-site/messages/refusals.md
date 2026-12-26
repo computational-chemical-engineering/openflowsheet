@@ -3254,7 +3254,7 @@ The state was computed with the property method cubic.pr-v1, but the revision as
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
 - **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;); unit: &lt;instance&gt;.
-- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+- **Why:** A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. This version has these units, but it does not offer that run yet. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
 - **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;. For a controller refused as `proportional_only`, set `law: pi`.
 - **Parameters:** `mode` (text), `instance` (text, optional), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
@@ -3264,7 +3264,7 @@ Example:
 
 ```text
 The run's mode dynamic is not supported here.
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Why:     A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. This version has these units, but it does not offer that run yet. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
   Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic. For a controller refused as `proportional_only`, set `law: pi`.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)
@@ -3275,7 +3275,7 @@ Example:
 
 ```text
 A proportional-only controller (law p) has no steady state of its own: a steady run needs integral action (law pi).
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Why:     A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. This version has these units, but it does not offer that run yet. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
   Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in steady. For a controller refused as `proportional_only`, set `law: pi`.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)

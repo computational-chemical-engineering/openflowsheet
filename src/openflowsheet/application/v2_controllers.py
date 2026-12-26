@@ -30,6 +30,9 @@ refusals.
   <= 0 (`parameter_quantity_invalid`); `law: p` is admitted. Its declared row `<pid>.pid` is
   out - u, so the reading carries u = out - row, and a saturated regime changes the integral's
   rate row `<pid>.integral` too (`RateRow`), which keeps its id: the differential map names it.
+  Both units are built in; a steady run refuses the variant before this module reads it
+  (`units_v2.binding.steady_refusals`), and `v2_dynamic` binds it. No public run kind does so yet:
+  `transient` is TX-WO6's.
 - **Notice** (`regime_notices`): `controller_saturated(<instance>, <regime>)` per saturated loop.
 """
 

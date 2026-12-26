@@ -24,6 +24,10 @@ notebook's closing cell states in bold with the value it computes.
 change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test_x13_examples.py` solves each with the
 command line (`project init`, `api commit_change`, `api solve`).
 
+**The level loop.** `level-loop-revision.json` and `level-loop-scenario.json` are a steam drum with a level controller
+(`std.flash.dynamic`, `std.pid.dynamic`) and a step of its feed. No public operation runs them yet (the run kind
+`transient` is refused); `tests/tx/test_dynamic_units.py` binds the pair and runs it with the internal step loop.
+
 An example is a demonstration, never gate evidence by itself: release claims come from the
 registered benchmark cases and the evidence manifests (plan §5.1, §6).
 

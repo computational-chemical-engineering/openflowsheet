@@ -2524,7 +2524,7 @@ entries:
       # F6-WO7b (ruling Q-F6-WO7b-C): why the unit cannot run in the mode, when it is the unit's
       reason: {type: text, optional: true, label: reason}
     summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})][; unit: {instance!raw}]."
-    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
+    why: "A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. This version has these units, but it does not offer that run yet. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
     action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}. For a controller refused as `proportional_only`, set `law: pi`."
     variants:
       - when: {equals: {reason: proportional_only}}
