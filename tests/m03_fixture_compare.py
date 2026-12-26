@@ -77,6 +77,11 @@ Every rule was found by regenerating every fixture with each linear back-solve's
 perturbed by k ulps with random signs (eight regenerations, k = 1, 2, 2, 2, 4, 8, 16, 64): each
 compares clean under these rules, against a raw difference in 1 100 to 1 350 leaves.
 
+A document of the audited environment is recorded on Linux x86-64. On another platform
+`of_this_platform` first takes out what cannot be equal there (X07b design section 5): the
+iteration and evaluation counts of a start that is not `KKT_POINT_VERIFIED`, and which environment
+made it. Every rule and band above then holds unchanged; on Linux x86-64 it changes nothing.
+
 What this does not relax: every structural member, every status and outcome, every count the
 policy compares, and every class (i) value at 1e-9 relative. The `test_..._still_catches_...` test
 in `test_m03_schemas.py` shows that a perturbed fixture value is still caught.
@@ -91,7 +96,10 @@ from typing import Any, Final
 
 from m03_support import number, reference
 
+from openflowsheet import _platform
+from openflowsheet.environments import new_record
 from openflowsheet.run.compare import CURRENT_POLICY_ID, V2_RELATIVE_TOLERANCE, differences
+from openflowsheet.studies.nlp import closure
 from openflowsheet.studies.nlp.formulation import IPOPT_OPTIONS
 from openflowsheet.studies.nlp.tolerances import TAU_FEAS
 from openflowsheet.studies.sensitivity import TAU_CONSISTENCY_ABS
@@ -126,6 +134,9 @@ PATH_COUNTERS: Final = {
 CONVERGED_STATUSES: Final = (1, 2, 3, 4)
 #: Rule 6.
 VOLATILE: Final = "wall_time_s"
+#: Where the audited environment's documents were recorded, and what a start counts.
+RECORDED_ON: Final = "linux-x86_64"
+COUNTS: Final = ("iterations", "evaluations")
 
 
 def fixture_differences(emitted: Any, committed: Any) -> list[str]:
@@ -175,6 +186,52 @@ def measurement_differences(emitted: Any, committed: Any) -> list[str]:
             found.append(f"<root>.q_f2.closest.ratio: {ratio!r} is inside {factor!r}")
         closest["ratio"] = reference_closest["ratio"] = _checked("at least the margin factor")
     return found + fixture_differences(mine, theirs)
+
+
+def of_this_platform(
+    emitted: Any, committed: Any, platform_id: str | None = None
+) -> tuple[Any, Any]:
+    """The two documents of the audited environment, ready to compare on `platform_id` (default:
+    this one): as they are where the committed one was recorded, else what section 5 of the X07b
+    design compares."""
+    platform_id = platform_id or _platform.platform_id()
+    if platform_id == RECORDED_ON:
+        return emitted, committed
+    mine, theirs = copy.deepcopy(emitted), copy.deepcopy(committed)
+    _leave_out_counts(mine, theirs)
+    if isinstance(theirs, dict) and isinstance(mine, dict):
+        if "environment" in theirs.get("solver", {}) and "environment" in mine.get("solver", {}):
+            _expect_environment(mine["solver"], theirs["solver"], platform_id)
+    return mine, theirs
+
+
+def _leave_out_counts(mine: Any, theirs: Any) -> None:
+    """Take the counts out of each start both documents hold unverified."""
+    if isinstance(theirs, list) and isinstance(mine, list):
+        for left, right in zip(mine, theirs, strict=False):
+            _leave_out_counts(left, right)
+    if not (isinstance(theirs, dict) and isinstance(mine, dict)):
+        return
+    classes = {side.get("classification", "KKT_POINT_VERIFIED") for side in (mine, theirs)}
+    if "KKT_POINT_VERIFIED" not in classes:
+        for name in COUNTS:
+            if name in mine and name in theirs:
+                mine[name] = theirs[name] = _checked("not compared between platforms")
+    for key in mine.keys() & theirs.keys():
+        _leave_out_counts(mine[key], theirs[key])
+
+
+def _expect_environment(mine: Any, theirs: Any, platform_id: str | None) -> None:
+    """The committed solver block as this platform's environment writes it: the record of this
+    platform's locks, no Pyomo (only Linux x86-64's locks hold it), and the audit's sentence with
+    the gate as `closure` has it now (`scripts/unadmitted` adds to it). Of the OpenMP runtimes,
+    whose names and number differ, the thread counts are compared, one for all."""
+    theirs["detail"] = f"audited by {closure.AUDIT_DOCUMENT} ({closure.AUDIT_GATE})"
+    theirs["pyomo"] = None
+    theirs["environment"]["environment_record"] = new_record("nlp", platform_id, "none")
+    for side in (mine, theirs):
+        runtimes = side["environment"]["openmp"]
+        side["environment"]["openmp"] = sorted({item["max_threads"] for item in runtimes})
 
 
 # -- the pre-pass ---------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT, load_json
-from m03_fixture_compare import fixture_differences, measurement_differences
+from m03_fixture_compare import fixture_differences, measurement_differences, of_this_platform
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
 
@@ -295,24 +295,25 @@ def test_a39_no_casadi_metis_closure_object_is_mapped_and_nlpsol_is_never_called
     assert nlp_1.status == "KKT_POINT_VERIFIED"
     assert spy.nlpsol_calls == []
     assert loaded_stack.forbidden_loaded_libraries() == []
-    # G2 by the audit's own derivation: every ELF of the CasADi wheel that reaches a METIS 4
-    # carrier through DT_NEEDED, none of which may be mapped.
+    # G2 by the audit's own derivation, on Linux: every ELF of the CasADi wheel that reaches a
+    # METIS 4 carrier through DT_NEEDED, none of which may be mapped. The other wheels hold no ELF:
+    # there it is every file named after Ipopt, MUMPS or METIS. Each platform's wheel is another
+    # one, so the recorded count is Linux x86-64's only.
     import casadi
     import m03_ipopt_inventory
 
     site = Path(casadi.__file__).resolve().parent.parent
-    closure = {
-        os.path.realpath(site / key) for key in m03_ipopt_inventory.casadi_metis_closure(site)
-    }
-    inventory = load_json(REPO_ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json")
-    assert len(closure) == inventory["gates"]["G2"]["casadi_metis_closure_size"] > 0
-    assert not closure & {os.path.realpath(path) for path in mapped_paths()}
-
-
-def mapped_paths() -> set[str]:
-    with open("/proc/self/maps", encoding="utf-8") as handle:
-        rows = [line.rstrip("\n").split(None, 5) for line in handle]
-    return {row[5] for row in rows if len(row) == 6 and row[5].startswith("/")}
+    if sys.platform.startswith("linux"):
+        keys = m03_ipopt_inventory.casadi_metis_closure(site)
+    else:
+        named = loaded_stack.CASADI_METIS_CLOSURE
+        keys = [path for path in (site / "casadi").rglob("*") if named.search(path.name)]
+    closure = {os.path.realpath(site / key) for key in keys}
+    assert closure
+    if _platform.platform_id() == "linux-x86_64":
+        inventory = load_json(REPO_ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json")
+        assert len(closure) == inventory["gates"]["G2"]["casadi_metis_closure_size"]
+    assert not closure & set(loaded_stack.loaded_paths())
 
 
 # -- A40: the start records -----------------------------------------------------------------------
@@ -550,7 +551,7 @@ def test_the_nlp_fixtures_are_what_the_adapter_emits_today() -> None:
     for name, document in emitted.items():
         committed = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
         fresh = json.loads(m03_schema_fixtures.serialize(document))
-        found = fixture_differences(fresh, committed)
+        found = fixture_differences(*of_this_platform(fresh, committed))
         assert not found, (name, found)
 
 
@@ -562,4 +563,4 @@ def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin() -> Non
     assert measured["q_f2"]["closest"]["ratio"] >= m03_nlp_measurements.MARGIN_FACTOR
     committed = json.loads(m03_nlp_measurements.OUT.read_text(encoding="utf-8"))
     fresh = json.loads(m03_nlp_measurements.serialize(measured))
-    assert measurement_differences(fresh, committed) == []
+    assert measurement_differences(*of_this_platform(fresh, committed)) == []

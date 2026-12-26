@@ -348,7 +348,6 @@ def test_e_x06_13_an_optimize_record_under_a_project_policy_replays_without_the_
     `user.copy` (that document with only `policy_id` changed); each record reproduces in a fresh
     project where no policy is registered, with the same replay verdict and integrity. Needs the
     `nlp` extra: run in the audited environment (`scripts/m03_nlp_check.sh`)."""
-    pytest.importorskip("pyomo")
     pytest.importorskip("cyipopt")
     from openflowsheet.application.store import JOBS_DIR
     from openflowsheet.application.transaction_types import Change, Edit
