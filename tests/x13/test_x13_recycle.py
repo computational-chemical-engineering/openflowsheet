@@ -1,10 +1,12 @@
 """The third start of a `std.cstr` in a recycle, from empty tears (X13-spec 3.2; X13-rulings 12):
-X13.A50 (KC6 with a part of its outlet returned) and A51 (RC1, a recycle of another composition)."""
+X13.A50 (KC6 with a part of its outlet returned), A51 (RC1, a recycle of another composition) and
+A52 (the splitter's parts in that start, and Newton's matrix there; X13-rulings 14)."""
 
 from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
 import pytest
 from test_x13_second_start import (
     CASES,
@@ -56,7 +58,10 @@ def at_the_state_of(found: Any, case: dict[str, Any]) -> None:
     assert temperature(found) == pytest.approx(float(case["temperature_K"]), rel=0, abs=KELVIN)
 
 
-@pytest.mark.parametrize(("t_in", "part"), [(560, 0.2), (560, 0.5), (600, 0.5)])
+RETURNED = pytest.mark.parametrize(("t_in", "part"), [(560, 0.2), (560, 0.5), (600, 0.5)])
+
+
+@RETURNED
 def test_a50_the_tank_in_its_recycle_is_found_ignited(t_in: int, part: float) -> None:
     """As served. Which of the later starts converged is not asserted: the second one starts from a
     cold tank, and rounding decides what its solve does."""
@@ -150,6 +155,75 @@ def test_a50_a_run_that_converges_at_the_second_start_has_no_third(monkeypatch: 
     found = verified(with_a_recycle(fed_at(640), 0.2, 640.0))
     at_the_state_of(found, CASES["KC6"])
     assert (later_solves(found), made) == (1, [1])
+
+
+class MatrixSeenError(Exception):
+    """Ends a run whose matrix was the question."""
+
+
+def third_solve(monkeypatch: Any, revision: dict[str, Any], ends: bool) -> tuple[Any, Any, Any]:
+    """The start by variable and Newton's matrix there of the third solve of a run whose first two
+    solves count as failed, and the run; without `ends` it stops at the matrix."""
+    failed_solves(monkeypatch, 2)
+    solve, starts, matrices = v2_compiled_run._solved_from, [], []
+
+    def solved(problem: Any, start: Any) -> Any:
+        starts.append(dict(zip(problem.variable_ids, start.tolist(), strict=True)))
+        if len(starts) == 3:
+            jacobian = problem.jacobian
+
+            def recorded(x: Any) -> Any:
+                matrices.append(jacobian(x))
+                if not ends:
+                    raise MatrixSeenError
+                return matrices[-1]
+
+            problem.jacobian = recorded
+        return solve(problem, start)
+
+    monkeypatch.setattr(v2_compiled_run, "_solved_from", solved)
+    found = None
+    if ends:
+        found = run(revision)
+    else:
+        with pytest.raises(MatrixSeenError):
+            run(revision)
+    return starts[2], matrices[0].toarray(), found
+
+
+def least_singular_value(matrix: Any) -> float:
+    """Of `matrix` with the largest entry of each row, then of each column, scaled to 1."""
+    scaled = matrix / np.abs(matrix).max(axis=1, keepdims=True)
+    scaled = scaled / np.abs(scaled).max(axis=0, keepdims=True)
+    return float(np.linalg.svd(scaled, compute_uv=False)[-1])
+
+
+@RETURNED
+def test_a52_the_third_start_parts_the_outlet(t_in: int, part: float, monkeypatch: Any) -> None:
+    """The start differs from the solution in flows only, and all rows are linear in these: the
+    first step is exact. A second one is allowed for its rounding."""
+    revision = with_a_recycle(fed_at(t_in), part, t_in)
+    start, matrix, found = third_solve(monkeypatch, revision, ends=True)
+    for branch, share in (("S4", part), ("S5", 1.0 - part)):
+        for species in SHIFT:
+            whole = start[f"S@fluid~n[{species}]"]
+            assert start[f"{branch}@fluid~n[{species}]"] == pytest.approx(share * whole, rel=1e-15)
+        for name in ("h", "P"):
+            assert start[f"{branch}~{name}"] == start[f"S~{name}"]
+    assert least_singular_value(matrix) > 1e-9
+    assert (found.result.outcome, failing(found), later_solves(found)) == ("CONVERGED", [], 2)
+    at_the_state_of(found, LOOPS[f"KC6_fed_at_{t_in}_K"])
+    assert found.result.attempts[-1].iterations <= 2
+
+
+@RETURNED
+def test_a52_control_the_whole_outlet_in_both(t_in: int, part: float, monkeypatch: Any) -> None:
+    """Copied as in the other starts, the recycle takes the tank's whole outlet: the matrix is
+    singular. The number of iterations is no control, rounding decides it."""
+    monkeypatch.setattr(v2_compiled_run, "SPLITTER", "none")
+    revision = with_a_recycle(fed_at(t_in), part, t_in)
+    _, matrix, _ = third_solve(monkeypatch, revision, ends=False)
+    assert least_singular_value(matrix) < 1e-14
 
 
 def with_a_mixed_inlet(revision: dict[str, Any], part: float, t_in: float) -> dict[str, Any]:

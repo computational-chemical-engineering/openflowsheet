@@ -52,7 +52,9 @@ connection overrides propagation there too (finding W4-F8). A cycle with no decl
 that fails with an outcome of `v2_repropagation.RETRY` is answered once: the start is repeated on
 a fresh problem with each tear at the outlet state the first pass discarded, and solved again; the
 second result is used only when it converged (`repropagated`; D08-SCALE §5.1). In that pass each
-`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). A derived
+`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). The third
+start, from empty tears, is such a pass in which `std.splitter` gives each branch its part of the
+inlet's amounts (`_parted_states`; X13-rulings 14). A derived
 specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
 W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
 routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
@@ -1522,8 +1524,8 @@ def _start(
     refill: bool = False,
 ) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring). A tear in `given` starts at its state there, as
-    it stands (no point), any other at its hint; with `refill` each tear ends at the state that its
-    source gave in this propagation."""
+    it stands (no point), any other at its hint; with `refill` a splitter parts its inlet
+    (`_parted_states`) and each tear ends at the state that its source gave in this propagation."""
     topology, compiled = problem.topology, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # D10: a `{signal: c}` specification fixes the target c probes as well
@@ -1546,7 +1548,7 @@ def _start(
         if found is None:
             raise V2RunRefusedError([_unavailable("initializer:cycle", "F6-WO5")])
         at = found
-        _start_unit(problem, pending.pop(at), states, fixed, values, tears)
+        _start_unit(problem, pending.pop(at), states, fixed, values, tears, refill)
     if refill:
         states.update(problem.discarded)
     return _signal_start(problem, seeding, _filled(problem, states, values))
@@ -1612,6 +1614,7 @@ def _start_unit(
     fixed: Mapping[str, float],
     values: dict[str, float],
     tears: frozenset[str],
+    refill: bool,
 ) -> None:
     """One ready unit of `_start`: its outlet states into `states` (a declared tear keeps its
     seed), then the unit's own `initialize` values into `values`. Its code reads and writes its
@@ -1627,7 +1630,10 @@ def _start_unit(
         for port, found in unit.wiring.material.items()
         if all(c.connection in terms.inlets for c in found)
     }
-    new = _outlet_states(problem, item, states, fixed, values)
+    if refill and terms.model_id == SPLITTER:
+        new = _parted_states(unit, states)
+    else:
+        new = _outlet_states(problem, item, states, fixed, values)
     # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1), kept
     # aside for a second start
     problem.discarded.update((c, state) for c, state in new.items() if c in tears)
@@ -1707,6 +1713,20 @@ def _copied_states(
         for copied in unit.wiring.material[port]:
             new[copied.connection] = state
     return new
+
+
+def _parted_states(
+    unit: UnitToCompile, states: Mapping[str, tuple[float, ...]]
+) -> dict[str, tuple[float, ...]]:
+    """A splitter's outlet states in the third start: each branch its part of the inlet's amounts,
+    so that its rows hold, at the inlet's ĥ and P. With the whole inlet in each (`_copied_states`,
+    as in the other starts) a recycle would take a tank's whole outlet, and in the tank's energy
+    row the outlet's ĥ then has the factor 0: Newton's matrix is singular (X13-rulings 14)."""
+    (inlet,), branches = unit.wiring.material["inlet"], unit.wiring.material["outlet"]
+    *amounts, h, p = states[inlet.connection]
+    fraction: float = unit.model.split_fraction  # type: ignore[attr-defined]
+    parts = zip(branches, (fraction, 1.0 - fraction), strict=True)
+    return {b.connection: (*(part * n for n in amounts), h, p) for b, part in parts}
 
 
 def _filled(
@@ -2227,6 +2247,8 @@ def _unit_code_seen(
 
 #: The unit that a second start settles (`v2_reactor_start.settled_extents`).
 CSTR: Final = "std.cstr"
+#: The unit that parts its inlet in the third start (`_parted_states`).
+SPLITTER: Final = "std.splitter"
 
 _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,
