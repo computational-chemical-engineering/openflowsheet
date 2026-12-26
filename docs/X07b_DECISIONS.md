@@ -609,3 +609,27 @@ margin factor. It is B8's rule, and `closest` follows from numbers that are each
 | `generator_checks.py --affected a35995539` | 28 of 29 pass; `wo_ledger` fails on 810a7315, a merge into `wp/F7` that is not in this branch |
 | `test_x07*`, `test_opt_*`, `test_m03_*` and the other files that name what changed | 798 passed, 3 xfailed |
 | the surface suites, with aarch64 admitted | 2572 passed, 28 skipped: no served digest moved |
+
+**DECISION X07B-12-8: Linux aarch64 is admitted, in one commit of its own** (`AUDITED_PLATFORMS`, the record, its row in `generator_checks.yaml`, the tests that used aarch64 as the refused platform now use macOS). Reversible by: that commit. Admission still needs a green leg at the merge
+head (design, section 3 and gates G5, G6). *The review of its record,* `nlp-inventory-linux-aarch64.json` of run 51982268206, committed byte for byte:
+
+| Compared | Result |
+| --- | --- |
+| the two locks it names, against the packaged files' SHA-256 | equal |
+| its 41 conda packages against the lock | the same 41 hashes, names, versions and builds; 37 `linux-aarch64`, 4 `noarch` |
+| its 10 pip distributions against `nlp.pip.lock` | every wheel hash is in the lock |
+| declared licences against the accepted ones | no other licence on a loaded library; `failures` empty. The six packages with one (ca-certificates, ld_impl, ncurses, readline, tk, tzdata) load nothing, as on x86-64 |
+| licence texts of the 40 conda packages both have | the same names and hashes; no other declared licence |
+| versions against x86-64 | eight newer: ca-certificates, libexpat, libhwloc, liblzma, libsqlite, llvm-openmp, pip, tzdata; `ld_impl_linux-aarch64` for `ld_impl_linux-64` |
+| pip against x86-64 | without `packaging` and `pyomo` (the trust-region study's); numpy's `LICENSE.txt` as in X07B-12-5 |
+| loaded libraries | 150 against 179: without the three `libquadmath`, and without modules of scipy that x86-64 loads through the trust-region study; no MKL, no HSL, METIS from conda only |
+
+**What else changes for a user on aarch64 is not done: no test and no generator demands it now.** X07B-6 writes it, with the merge. The texts that say Linux x86-64 only: `messages/catalogue/refusals.yaml` (`nlp_solver_unavailable`: why, action, gap) and
+`limitations.yaml` L-OPT-1, `benchmarks/t08/support_envelope.yaml` L-OPT-1, and what is generated from them (`docs-site/messages/refusals.md` and `limitations.md`, `docs/support-matrix.md`); by hand `docs-site/guide/optimisation.md` (lines 14 and 154), `limitations.md` (39),
+`concepts.md` (33), `studies.md` (16), `getting-started/install.md` (45); ADR 0032 Amendment 2 (b), "Linux x86-64 is the only admitted platform now"; the audit's sections 1 and 11. Until then a user on aarch64 can optimise while the texts say he cannot. The trust-region study stays on
+Linux x86-64.
+
+**What the next dispatch must show for aarch64 to stay admitted.** All six steps green at the merge head: `inventory` reproduces the committed record; `tests` has no failure and its JUnit says `elsewhere` with the kernels; the reports' `solver.detail` no longer says `NOT ADMITTED`. The kernels of
+SciPy's OpenBLAS already differ between dispatch 2 (`armv8sve`) and 3 (`neoversen2`), so X07B-12-6 can turn a leg red by the runner alone.
+
+Not run: Windows, macOS, aarch64. Not admitted: Windows and macOS (card `ofs-08-casadi-runtime`).

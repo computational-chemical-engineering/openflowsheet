@@ -41,7 +41,7 @@ JOB: dict[str, Any] = WORKFLOW["jobs"]["environments"]
 UNADMITTED = REPO_ROOT / "scripts" / "unadmitted"
 FIXTURES = REPO_ROOT / "tests" / "fixtures" / "schemas"
 NLP_MARK = re.compile(r"^(pytestmark = |@)pytest\.mark\.nlp", re.MULTILINE)
-WINDOWS, AARCH64 = "windows-x86_64", "linux-aarch64"
+WINDOWS, AARCH64, MACOS = "windows-x86_64", "linux-aarch64", "macos-arm64"
 ELSEWHERE = Machine(WINDOWS, {"openblas.dll": "Zen"})
 RECORDED = Machine("linux-x86_64", {"libopenblas.so": "Zen", "libscipy_openblas.so": "Haswell"})
 OTHER_KERNEL = Machine("linux-x86_64", {"libopenblas.so": "Nehalem"})
@@ -214,20 +214,30 @@ def _ask(platform_id: str, *folders: Path, problems: tuple[str, ...] = ()) -> tu
 
 
 def test_the_jobs_folder_lets_the_solver_run_and_the_report_says_so() -> None:
-    refused, admitted = _ask(AARCH64), _ask(AARCH64, UNADMITTED)
-    assert not refused[0] and f"the platform {AARCH64} is not audited" in refused[1]
+    refused, admitted = _ask(MACOS), _ask(MACOS, UNADMITTED)
+    assert not refused[0] and f"the platform {MACOS} is not audited" in refused[1]
     assert admitted[0]
-    assert f"(G-A10; NOT ADMITTED: {AARCH64}, solved by the CI job `environments`" in admitted[1]
+    assert f"(G-A10; NOT ADMITTED: {MACOS}, solved by the CI job `environments`" in admitted[1]
 
 
-def test_the_jobs_folder_changes_nothing_on_an_admitted_platform() -> None:
-    plain = _ask("linux-x86_64")
+@pytest.mark.parametrize("platform_id", ["linux-x86_64", AARCH64])
+def test_the_jobs_folder_changes_nothing_on_an_admitted_platform(platform_id: str) -> None:
+    plain = _ask(platform_id)
     assert plain == (True, "audited by docs/m03-ipopt-audit.md (G-A10)")
-    assert _ask("linux-x86_64", UNADMITTED) == plain
+    assert _ask(platform_id, UNADMITTED) == plain
+
+
+def test_every_admitted_platform_has_its_inventory_and_its_check() -> None:
+    from openflowsheet.studies.nlp.closure import AUDITED_PLATFORMS
+
+    checks = (REPO_ROOT / "scripts" / "generator_checks.yaml").read_text(encoding="utf-8")
+    for platform_id in AUDITED_PLATFORMS:
+        assert (REPO_ROOT / f"benchmarks/x07b/nlp-inventory-{platform_id}.json").is_file()
+        assert f'"--recorded", {platform_id}]' in checks
 
 
 def test_the_jobs_folder_waives_no_other_condition() -> None:
-    available, detail = _ask(AARCH64, UNADMITTED, problems=("no environment record",))
+    available, detail = _ask(MACOS, UNADMITTED, problems=("no environment record",))
     assert not available and "no environment record" in detail
 
 

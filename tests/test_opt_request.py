@@ -477,10 +477,11 @@ def test_g11_an_unaudited_platform_is_unavailable_naming_it(
     # the extra present on an unaudited platform: unavailable, naming the platform
     with monkeypatch.context() as present:
         present.setattr(closure, "NLP_LIBRARIES", ())
-        solver = audited_solver("linux-aarch64")
+        solver = audited_solver("macos-arm64")
         assert not solver.available
-        assert "the platform linux-aarch64 is not audited" in solver.detail
-        assert "platform" not in audited_solver("linux-x86_64").detail
+        assert "the platform macos-arm64 is not audited" in solver.detail
+        for admitted in ("linux-x86_64", "linux-aarch64"):
+            assert "platform" not in audited_solver(admitted).detail
     monkeypatch.setattr(closure, "running_platform", lambda: "darwin-arm64")
     with pytest.raises(ApplicationError) as refused:
         validation.validate(
