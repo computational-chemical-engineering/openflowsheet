@@ -1,0 +1,103 @@
+{
+ "assigned": {
+  "parameters": {
+   "k": 1.5
+  },
+  "states": {}
+ },
+ "counters": {
+  "accepted_steps": 4,
+  "corrector_solves": 10
+ },
+ "events": {
+  "groups": 1,
+  "slides": [
+   [
+    "event",
+    "high",
+    1,
+    3
+   ]
+  ],
+  "watches": [
+   [
+    "event",
+    "high",
+    "rising",
+    "armed",
+    1e-08,
+    1e-08,
+    false
+   ],
+   [
+    "event",
+    "low",
+    "falling",
+    "armed",
+    1e-08,
+    1e-08,
+    false
+   ],
+   [
+    "event",
+    "seen",
+    "rising",
+    "armed",
+    1e-07,
+    1e-07,
+    false
+   ],
+   [
+    "event",
+    "seen",
+    "falling",
+    "below",
+    1e-07,
+    1e-07,
+    false
+   ],
+   [
+    "event",
+    "near",
+    "falling",
+    "armed",
+    1e-07,
+    1e-07,
+    false
+   ]
+  ]
+ },
+ "history": [
+  {
+   "order": 1,
+   "q": "v+IhO4OwAik/8LYGF2BhvA==",
+   "t": 0.7761289389117569,
+   "x": "P/elaFWIYKhAB6VoVYhgpw=="
+  },
+  {
+   "order": 0,
+   "q": "v9hvwtyb0/4/72sUoYE/Lw==",
+   "t": 0.5261289389117569,
+   "x": "P/mZmZmZqphACZmZmZmqmA=="
+  }
+ ],
+ "inputs": {
+  "feed": 1
+ },
+ "integrator": {
+  "floats": {},
+  "h_next": 0.25,
+  "id": "bdf.fixed1",
+  "ints": {},
+  "order": 1,
+  "version": "1"
+ },
+ "ledger": {
+  "removals": [],
+  "start": "P/AAAAAAAAA=",
+  "t0": 0,
+  "throughput": "P/nGo9k4YtA=",
+  "closure": "PVGXmYEt6hE="
+ },
+ "signature": []
+}

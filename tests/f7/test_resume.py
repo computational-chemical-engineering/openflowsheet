@@ -20,6 +20,7 @@ from openflowsheet.dynamic import resume as resuming
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, decoded, encoded
 from openflowsheet.dynamic.record import interpolated
 from openflowsheet.dynamic.trajectory import TrajectoryReader
+from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
 #: The drum's: the first after liquid has appeared, one by the cadence, the first after it has left.
 CHOSEN = {"drum": (0, 1, 4), "tank": (0, 4, 7)}
@@ -311,3 +312,16 @@ def test_the_programs_hash_is_of_its_version_and_every_module(
         assert hashed("a") != first
     finally:
         checkpoint.program_sha256.cache_clear()
+
+
+def test_a_body_may_have_the_largest_closure_per_balance() -> None:
+    """F7-REVIEW-C, C-11: the member is optional and base64; `ledger` stays closed otherwise."""
+    fixture = Path(__file__).parent / "fixtures" / "transient_checkpoint" / "with_closure.json"
+    body = json.loads(fixture.read_bytes())
+    assert decoded(body["ledger"]["closure"]).tolist() == [2.5e-13]
+    validate_document(resuming.BODY_SCHEMA, body)
+    for ledger in ({"closure": [2.5e-13]}, {"closures": ""}):
+        with pytest.raises(DocumentSchemaError):
+            validate_document(resuming.BODY_SCHEMA, {**body, "ledger": body["ledger"] | ledger})
+    del body["ledger"]["closure"]
+    validate_document(resuming.BODY_SCHEMA, body)
