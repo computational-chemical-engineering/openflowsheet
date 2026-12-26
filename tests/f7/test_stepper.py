@@ -140,6 +140,15 @@ STEP, AT = 0.125, 0.95
 TAU_LOC = 1e-14 * 1.075
 
 
+def test_a_vessel_without_its_watch_does_not_pass_the_drain() -> None:
+    """Q1.A11's mutation control: without the event the step below m = 0 is not a valid trial."""
+    result = _drained()
+    assert result.end is not None
+    assert (result.end.code, result.end.params["reason"]) == ("time_step_refused", "below_bound")
+    last = result.rows[-1]
+    assert 100.0 - 1e-7 <= last.t < 100.0 and 0.0 < last.x[0] <= 1e-9
+
+
 def real(name: str, initial: float = 0.0) -> DiscreteState:
     return DiscreteState(name, "probe", None, initial)
 
