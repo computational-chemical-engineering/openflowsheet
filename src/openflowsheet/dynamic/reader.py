@@ -70,6 +70,11 @@ class WatchReader:
         self._event_bands = {event.id: self._event_band(event) for event in spec.events}
 
     @property
+    def reads_algebraic(self) -> bool:
+        """Whether a declared event reads an algebraic column."""
+        return any(self._slopes.values())
+
+    @property
     def linear(self) -> frozenset[str]:
         """The events that read algebraic columns and are linear in them: each derivative by such a
         column is a finite constant of the problem."""

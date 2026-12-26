@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 import sys
 import zlib
 from typing import Any
@@ -14,14 +15,17 @@ from cases import (  # type: ignore[import-not-found]
     POLICY,
     Case,
     Leaning,
+    chosen,
     dimer,
     imposed,
     robertson,
     tank,
     washed,
 )
+from event_cases import Crossing, with_events  # type: ignore[import-not-found]
 from loop_support import SpecProblem, loop_problem, opened  # type: ignore[import-not-found]
 
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.control import ImposedControl
 from openflowsheet.dynamic.corrector import Solved, StepRefusedError
 from openflowsheet.dynamic.formula import BDF_VARIABLE, HistoryRow
@@ -261,6 +265,62 @@ def test_a_wrong_matrix_is_made_anew_once() -> None:
     with pytest.raises(StepRefusedError) as refused:
         corrector.solve(1e-6, -1e-6 * start, start, start)
     assert refused.value.reason == "not_converged" and case.problem.made == 2
+
+
+# -- once more, where an event reads an algebraic column (2.6, "Band") -----------------------------
+
+
+class _Refusing(SpecProblem):  # type: ignore[misc]
+    """The residual number `refused` has no value."""
+
+    calls, refused = 0, 0
+
+    def residual(self, x: Any) -> Any:
+        self.calls += 1
+        if self.calls == self.refused:
+            raise DomainError("refused")
+        return super().residual(x)
+
+
+def _dimer_step(rtol: float, once_more: bool, refused: int = 0) -> tuple[Solved, _Refusing]:
+    """2 s from the start of TX-3 in one step of order 1."""
+    case = dimer()
+    problem = case.problem
+    problem.__class__ = _Refusing
+    problem.calls, problem.refused = 0, refused
+    corrector = RowCorrector(problem, problem.pairs, case.settings(rtol), once_more)
+    start = opened(problem, case.start).x
+    return corrector.solve(0.5, -0.5 * start[:1], start, start), problem
+
+
+def test_a_further_update_with_the_same_matrix() -> None:
+    x = (math.sqrt(1.2**2 + 80.0 * 2.1) - 1.2) / 40.0  # 20 x^2 + 1.2 x = 2.1
+    exact = np.array([2.1 - 0.2 * x, x, 10.0 * x**2])
+    plain, _ = _dimer_step(1e-4, False)
+    further, _ = _dimer_step(1e-4, True)
+    assert further.iterations == plain.iterations + 1
+    left, less = (float(np.abs(found.x - exact).max()) for found in (plain, further))
+    assert left > 1e-9 and less < 0.1 * left
+    assert further.own == pytest.approx((further.rates + 0.5 * 2.1) / 0.5, rel=1e-15)
+
+
+def test_where_the_further_update_is_refused_the_state_before_it_stands() -> None:
+    plain, problem = _dimer_step(1e-4, False)
+    kept, _ = _dimer_step(1e-4, True, refused=problem.calls + 1)
+    assert kept.x.tobytes() == plain.x.tobytes() and kept.own.tobytes() == plain.own.tobytes()
+
+
+def test_only_an_event_on_an_algebraic_column_asks_for_it() -> None:
+    """Neither event fires in 5 s; the one on the held amount leaves every bit of the run."""
+
+    def rows(*events: Crossing) -> list[bytes]:
+        case = with_events(dimer(), events)
+        return [row.x.tobytes() for row in chosen(case, 5.0, 1e-4).result.rows]
+
+    held = Crossing("held", lambda x, p: x["n"] - 0.1, "falling")
+    read = Crossing("read", lambda x, p: x["y"] - 0.1, "falling")
+    assert rows(held) == rows()
+    assert rows(read) != rows()
 
 
 # -- the loop --------------------------------------------------------------------------------------

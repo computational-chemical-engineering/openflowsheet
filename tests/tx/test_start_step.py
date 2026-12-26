@@ -21,6 +21,7 @@ from method_runs import MethodRun  # type: ignore[import-not-found]
 from tank_support import composed  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic.control import ErrorControl, Estimates
+from openflowsheet.dynamic.row_corrector import RowCorrector
 from openflowsheet.dynamic.start import Restart, StartSettings
 from openflowsheet.dynamic.stepper import StepSettings
 
@@ -117,6 +118,19 @@ def _due(name: str, made: Any, more: float) -> None:
     assert found.after < more / 1038.0 and more / 1080.0 < found.until
 
 
+@pytest.fixture
+def settled_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the further update of the corrector (`RowCorrector`, "Once more"). With it the solves
+    below are no longer refused, and the search has nothing to show."""
+    begin = RowCorrector.__init__
+
+    def plain(self: RowCorrector, *given: Any, once_more: bool) -> None:
+        begin(self, *given)
+
+    monkeypatch.setattr(RowCorrector, "__init__", plain)
+
+
+@pytest.mark.usefixtures("settled_only")
 def test_an_event_in_steps_without_a_solution_has_a_bracket_only() -> None:
     """P passes 300 Pa more at 0.29 s, where no step from t = 0 has a solution. In the step that
     passes 3000 Pa more, at 2.9 s, the solves are refused here and there too."""
@@ -137,6 +151,14 @@ def test_two_events_there_have_one_bracket() -> None:
     assert (first.after, first.until) == (second.after, second.until)
 
 
+def test_with_the_further_update_the_event_has_its_instant() -> None:
+    made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0)])
+    assert made.result.end is None and made.result.unlocated == []
+    (found,) = [g for g in made.result.groups if g.events]
+    assert 300.0 / 1080.0 < found.t < 300.0 / 1038.0
+
+
+@pytest.mark.usefixtures("settled_only")
 def test_such_an_event_with_an_action_ends_the_run() -> None:
     probe = _gas(1e-7, 1e3).case.problem
     (duty,) = [name for name in probe.parameters if "duty" in name.lower()]

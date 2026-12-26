@@ -13,6 +13,11 @@ with G_r the sum of |dF_r/dx_j x_j|. So the ledger closes to that difference of 
 and a holdup that is small against what passes through it keeps the solver's value; its X_c may be
 far off, even negative.
 
+**Once more.** The updates stop below a tenth of the weights, and what is left then is whatever the
+last one happened to gain. Where a declared event reads an algebraic column that can be more than
+the event's band (2.6, "Band"), so there a settled state gets one more update with the matrix it
+has, and is judged again. The state after it is the solution: it is stored, booked and read.
+
 The bounds are those of `Corrector`, and its rule 4 comes before the row test. An amount lost to
 `amount_underflow` is +0.0 in both values.
 """
@@ -27,6 +32,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import scipy.sparse as sp
 
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.corrector import (
     Corrector,
     CorrectorSettings,
@@ -35,6 +41,7 @@ from openflowsheet.dynamic.corrector import (
     fixed_columns,
 )
 from openflowsheet.numerics.linear import KeptFactorization, solve_linear_kept
+from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -141,9 +148,12 @@ class RowCorrector(Corrector):
         problem: CompiledProblem,
         pairs: Sequence[DifferentialPair],
         settings: RowCorrectorSettings,
+        once_more: bool = False,
     ) -> None:
+        """`once_more`: every settled state gets a further update."""
         super().__init__(problem, pairs, CorrectorSettings())
         self._norm, self._numbers = settings.norm, settings.numbers
+        self._once_more = once_more
 
     def _solve(
         self,
@@ -182,12 +192,29 @@ class RowCorrector(Corrector):
                 continue
             if settled(update.size, last, self._numbers):
                 found, open_row = self._judged(step, newton, point, update)
+                if found is not None and self._once_more:
+                    return *self._further(step, newton, point, found), None, count + 1
                 if found is not None:
                     return found, point, None, count
             elif last is not None and update.size > self._numbers.diverging * last:
                 break
             last = update.size
         return None, point, open_row, count
+
+    def _further(
+        self, step: _Step, newton: _Newton, point: _Point, found: Solved
+    ) -> tuple[Solved, _Point]:
+        """The solution one update after `found`, the solution at `point`; `found` itself where that
+        update is cut short, refused or does not pass."""
+        try:
+            further, update = self._updated(step, newton, point)
+            again = self._judged(step, newton, further, update)[0] if update.whole else None
+        except (StepRefusedError, DomainError, FlashError):
+            again = None
+        if again is not None:
+            return again, further
+        self._reached = point.x
+        return found, point
 
     def _updated(self, step: _Step, newton: _Newton, point: _Point) -> tuple[_Point, _Update]:
         wanted = newton.update(point.residual)
@@ -235,8 +262,10 @@ def corrector_for(
     problem: CompiledProblem,
     pairs: Sequence[DifferentialPair],
     settings: CorrectorSettings | RowCorrectorSettings,
+    read: bool,
 ) -> Corrector:
-    """The corrector that `settings` are of."""
+    """The corrector that `settings` are of. `read`: whether a declared event reads an algebraic
+    column."""
     if isinstance(settings, RowCorrectorSettings):
-        return RowCorrector(problem, pairs, settings)
+        return RowCorrector(problem, pairs, settings, once_more=read)
     return Corrector(problem, pairs, settings)
