@@ -261,7 +261,8 @@ class StepSearch:
         past = None
         if key[0] == "phase_set" and not banded:
             past = self._state.problem.point_inputs(key[1], at.solved.x)
-        located = key[0] not in _DECLARED or not trials.refused_below(length)
+        doubted = self._control.by_error and key[0] in _DECLARED
+        located = not (doubted and trials.refused_below(length))
         return Hit(key, length, at.t, tau, solves + 1, past, located=located)
 
     # -- a refused step ----------------------------------------------------------------------------
@@ -428,7 +429,7 @@ class StepSearch:
         state = self._state
         if state.fired.get(("phase_set", "entering")):
             return None
-        longest = state.s_stop - state.history[0].s if self._control.looks_ahead else h
+        longest = state.s_stop - state.history[0].s if self._control.by_error else h
         found = reopened_by(state, h, longest)
         if found is None:
             return None
