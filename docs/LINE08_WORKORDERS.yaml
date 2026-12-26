@@ -1505,13 +1505,26 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environments CI job, three legs; G5, G6']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:310'
     merge: null
     note: 'needs X07B-3; Windows needs card ofs-08-x07b-platforms'
+  - id: 'X07B-R1'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/X07b_DECISIONS.md, X07B-4-1 and X07B-4-6 (wp/X07b)'
+    closes: ['what NLP-INF and NLP-1 must show on another platform']
+    lane: specifier
+    status: running
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-R1.md'
+    judgment: null
+    merge: null
+    note: 'before any platform is admitted'
   - id: 'X07B-5'
     aliases: []
     package: 'X07b'
