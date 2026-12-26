@@ -8,8 +8,9 @@ from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, TX_DYNAMIC_V1
 
-#: Of `F7-dynamic-v1` at 0a0444f50, before `TX-dynamic-v1` was built on it.
-F7_SHA256 = "4be0e68b1c433a207406f27208be8cae41aad0644bb24bde86246dbca51725ae"
+#: Of `F7-dynamic-v1` at 246a392d4, before `TX-dynamic-v1` was put beside it: with `slide_factor`
+#: (75e721e05), which it did not have at 0a0444f50 (4be0e68b).
+F7_SHA256 = "20e93469b932b6abc22698c373daeb39ada2cf53da2ea3ffced55a39fe261faf"
 
 
 def test_f7_s_document_did_not_move() -> None:

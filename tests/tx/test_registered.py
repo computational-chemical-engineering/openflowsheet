@@ -265,7 +265,7 @@ def test_the_condition_after_every_event(case_id: str) -> None:
     restarts = sum(row.order == 0 for row in made.result.rows[1:])
     assert len(groups) == restarts
     for found in (first, *groups):
-        assert found.rcond_1 > NEAR_SINGULAR and found.limitation is None
+        assert found.rcond_1 > NEAR_SINGULAR and found.notice is None
 
 
 # -- a rejected first step -------------------------------------------------------------------------
