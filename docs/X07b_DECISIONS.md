@@ -314,3 +314,18 @@ Reversible by: reverting the commit.
 leg and needs the lock too. The test now asks it of `check` and `reactor`, each with the same guard, options and order. Reversible by: reverting the commit.
 
 **X07B-7, run 1 of 3 on Windows** (the orchestrator, 2026-12-26 12:54Z): dispatched at the commit of this line, `reactor=windows`. The push itself is marked to skip the full CI, which this branch does not need yet. Results follow here.
+
+**MEASURED X07B-7-9: run 1 of 3 on Windows, 51950670749 at c17178dfa, K1 to K5 PASS** (Windows Server 2025, Python 3.13.5). The module three times: 19 passed and 4 skipped each (the four that imitate Windows on POSIX), 0 failed.
+
+| Gate | Bound | First run of the module |
+| --- | --- | --- |
+| K1 | 20 of 20 in 30 s | 20 of 20, slowest 0.453 s; without the bootstrap it hangs (stopped at 30 s) |
+| K2 | 1.0 to 3.5 s | 1.009 s |
+| K3 | 1.0 s after the grace of 0.5 s; 2.0 s | both gone 0.539 s after the cancel; child gone 0.005 s after the worker |
+| K4 | 2.0 s; exit 70 in 2.0 s | both gone 0.005 s after the launcher; exit 70 after 0.011 s; two processes, the redirector and its interpreter |
+| K5 | none alive; three green runs | none alive; three of three |
+
+Beside the gates: the polling fallback answers 20 of 20 and is not needed; the `__PYVENV_LAUNCHER__` route works and is not needed; numpy with scipy 3 of 3.
+
+**FINDING X07B-7-10 (confirms X07B-7-2 (b)): on Windows a process does not see its parent end.** `os.getppid()` was 5640 before and after. It is the only sign by which a worker learns that its server died (`application/jobs/worker.py:148`), so an
+orphaned worker runs on to the end of its job there. Work order X07B-11.
