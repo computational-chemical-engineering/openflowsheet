@@ -70,4 +70,5 @@ def test_the_locator_numbers_are_in_the_document() -> None:
         "seed_fraction": 1e-9,
         "slide_firings": 5,
         "slide_steps": 3,
+        "slide_factor": 10.0,
     }

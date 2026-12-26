@@ -17,8 +17,10 @@ full of liquid that solve may have no answer: past the band the stability test r
 and the vapour of the new one is less than the least phase fraction.
 
 **Guards.** A declared event fires once at an instant, an implied coordinate at most twice, and
-`slide_firings` firings in a row, each within `slide_steps` accepted steps of the last, are too
-many: `event_chattering(<event>)`.
+`slide_firings` firings in a row are too many: `event_chattering(<event>)`. In a row: within
+`slide_steps` accepted steps of the last one, and so soon after it that no event is told apart from
+it, `slide_steps` times the smallest length or `slide_factor` tau_ev. Steps alone do not say so: at a
+long step each firing of a right cycle ends one.
 """
 
 from __future__ import annotations
@@ -94,9 +96,12 @@ class Regroup:
         policy: DynamicPolicy,
         restarted: Callable[[npt.NDArray[np.float64]], None],
         records: list[GroupRecord],
+        lengths: tuple[float, float],
     ) -> None:
+        """`lengths`: the normal and the smallest length of a step."""
         self._state, self._policy = state, policy
         self._restarted, self._records = restarted, records
+        self._normal, self._smallest = lengths
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
 
@@ -113,6 +118,16 @@ class Regroup:
         for hit in sorted(hits, key=lambda hit: (hit.t, hit.key)):
             events, solves = ((hit.key[1], ()),), ((hit.key[1], hit.solves),)
             self._records.append(GroupRecord(hit.t, events, solves=solves, recorded=True))
+
+    def stepped(self) -> None:
+        """After an accepted step: the firings that a next one would not follow in a row are
+        forgotten."""
+        state, numbers = self._state, self._policy.locator
+        tau_ev = numbers.group_factor * numbers.c_loc_algebraic * (abs(state.t) + self._normal)
+        soon = max(numbers.slide_steps * self._smallest, numbers.slide_factor * tau_ev)
+        for key, (_, steps) in list(state.slides.items()):
+            if state.steps - steps > numbers.slide_steps or state.t - state.slid[key] > soon:
+                del state.slides[key], state.slid[key]
 
     def reopened(self, change: Reopen) -> None:
         """A further group at the present instant: the step's first set was not right."""
@@ -213,9 +228,8 @@ class Regroup:
         state, numbers, key = self._state, self._policy.locator, (coordinate, subject)
         state.fired[key] = state.fired.get(key, 0) + 1
         allowed = 1 if coordinate == "event" else _AT_ONE_INSTANT
-        firings, last = state.slides.get(key, (0, state.steps))
-        firings = firings + 1 if state.steps - last <= numbers.slide_steps else 1
-        state.slides[key] = (firings, state.steps)
+        firings = state.slides.get(key, (0, 0))[0] + 1
+        state.slides[key], state.slid[key] = (firings, state.steps), state.t
         if state.fired[key] > allowed or firings >= numbers.slide_firings:
             name = subject if coordinate == "event" else f"{coordinate}:{subject}"
             raise RunEndError(Coded("event_chattering", {"event": name}))

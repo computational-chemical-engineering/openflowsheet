@@ -175,7 +175,10 @@ class _Loop:
         ledger = Ledger(given.balances, problem.variable_ids, rows)
         self.state = RunState(given, reader, first, entries)
         self.result = RunResult([first], [], ledger)
-        self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
+        lengths = settings.h, settings.h * settings.smallest
+        self.regroup = Regroup(
+            self.state, given.policy, self._restarted, self.result.groups, lengths
+        )
         corrector = Corrector(problem, spec.differential_map, settings.corrector)
         self.search = StepSearch(self.state, corrector, settings.integrator, given.policy.locator)
 
@@ -213,7 +216,8 @@ class _Loop:
             self._checkpoints.stepped(self.state, self._body)
 
     def _may_stop(self) -> bool:
-        return self.state.t < self._horizon.t_end and not self.search.approaching
+        unfinished = self.search.approaching or self.state.slides
+        return self.state.t < self._horizon.t_end and not unfinished
 
     def _body(self) -> dict[str, Any]:
         """The checkpoint's body at the accepted state. This integrator has no numbers of its
@@ -236,6 +240,7 @@ class _Loop:
         self.on_row(self.state)
         self.regroup.recorded(found.recorded)
         state.stepped(trial.watches, {hit.key for hit in (*found.hits, *found.recorded)})
+        self.regroup.stepped()
         self.result.touched += state.touches(trial.t)
         state.anchor()
 

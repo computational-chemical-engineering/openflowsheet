@@ -230,5 +230,5 @@ def test_a_phase_that_no_step_holds_ends_typed(monkeypatch: pytest.MonkeyPatch) 
     result = _flipped(0.9)
     assert result.end is not None and result.end.code == "event_chattering"
     changes = [r.changes[0][2:] for r in result.groups if r.changes]
-    assert changes == [(ONE, TWO), (TWO, ONE)] * 4
+    assert changes == [(ONE, TWO), (TWO, ONE)] * 5
     assert result.groups[0].t < result.groups[2].t < result.groups[0].t + 1e-6

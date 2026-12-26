@@ -69,8 +69,11 @@ class RunState:
         self.past: dict[str, tuple[float, ...]] = {}
         self.beyond: npt.NDArray[np.float64] | None = None
         self.steps = 0
-        #: By (coordinate, subject): firings in a row and the accepted steps at the last one.
+        #: By (coordinate, subject): firings in a row and the accepted steps at the last one, while
+        #: the next may follow it (`Regroup.stepped`), and the time of the last one. No checkpoint
+        #: is written while there is one.
         self.slides: dict[tuple[str, str], tuple[int, int]] = {}
+        self.slid: dict[tuple[str, str], float] = {}
         #: Firings by (coordinate, subject) at the present instant.
         self.fired: dict[tuple[str, str], int] = {}
         #: Armed functions that are in their band since: a touch or an event will follow.

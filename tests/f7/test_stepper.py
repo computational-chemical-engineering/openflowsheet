@@ -267,6 +267,26 @@ def test_an_action_reads_a_line_at_its_own_instant() -> None:
         assert result.rows[-1].x[1] == pytest.approx(2.21, abs=1e-6)
 
 
+@pytest.mark.parametrize("h", [0.1, 1.0, 5.0])
+def test_a_cycle_of_two_events_is_not_a_slide_at_any_step(h: float) -> None:
+    """F7-REVIEW-B, B4: x' = d with d := -1 at x = 1 and +1 at x = 0, from 0.5: 40 firings in 40 s,
+    1 s apart. At 5 s each one ends a step."""
+    problem = SpecProblem(["x"], [("rx", lambda x, p: p["d"] + 0.0 * x["x"], "x")], {"d": 1.0})
+    given = loop_problem(
+        problem,
+        40.0,
+        events=[
+            Event("full", "high", "rising", 0, (EventAction("assign", "d", -1.0),)),
+            Event("empty", "low", "falling", 0, (EventAction("assign", "d", 1.0),)),
+        ],
+        outputs=[output("high", lambda x, p: x["x"] - 1.0), output("low", lambda x, p: x["x"])],
+        states=[real("d", 1.0)],
+    )
+    result = run(given, opened(problem, {"x": 0.5}), StepSettings(h))
+    assert result.end is None
+    assert [record.t for record in result.groups] == pytest.approx([k + 0.5 for k in range(40)])
+
+
 # -- inputs ----------------------------------------------------------------------------------------
 
 
