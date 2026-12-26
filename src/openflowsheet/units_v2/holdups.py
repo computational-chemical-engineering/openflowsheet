@@ -49,6 +49,7 @@ __all__ = [
     "contents",
     "lowered_map",
     "mass_entries",
+    "per_time",
     "state_dimension",
     "unavailable",
     "unit_problem",
@@ -67,7 +68,7 @@ _DIFFERENTIAL: Final = frozenset({"holdup_balance", "state_rate"})
 _TIME_INDEX: Final = 2
 
 
-def _per_time(dimension: Sequence[int], power: int) -> tuple[int, ...]:
+def per_time(dimension: Sequence[int], power: int) -> tuple[int, ...]:
     """`dimension` with its time exponent (ADR 0001 D1.2's order) lowered by `power`."""
     return tuple(
         exponent - power if index == _TIME_INDEX else exponent
@@ -82,7 +83,7 @@ def state_dimension(kind: str, kinds: Mapping[str, tuple[int, ...]]) -> tuple[in
     inner = kind[len("integral(") : -1] if integrated else kind
     if inner not in kinds:
         return None
-    return _per_time(kinds[inner], -1 if integrated else 0)
+    return per_time(kinds[inner], -1 if integrated else 0)
 
 
 def unavailable(instance: str, contribution: ContributionV2) -> list[str]:
@@ -128,7 +129,7 @@ def _pair_problem(
     if pair.holdup_kind is not None and not _holds(pair.holdup_kind, owned[pair.column]):
         return "holdup_kind"
     column = state_dimension(owned[pair.column], kinds)
-    if column is None or _per_time(column, 1) != tuple(rows[pair.row].dimension):
+    if column is None or per_time(column, 1) != tuple(rows[pair.row].dimension):
         return "dimension"
     return None
 

@@ -1,0 +1,13 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/3/accumulation": {
+      "kind": "algebraic"
+    }
+  },
+  "rule": "every rate state has a row",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/internal_variables/3"
+  }
+}

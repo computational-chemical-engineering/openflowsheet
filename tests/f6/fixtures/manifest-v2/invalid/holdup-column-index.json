@@ -1,0 +1,15 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/internal_variables/0": {
+      "name": "n_vessel",
+      "field": "N",
+      "quantity_kind": "amount"
+    }
+  },
+  "rule": "a holdup's column has its row's index",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/0/accumulation/holdup/index"
+  }
+}

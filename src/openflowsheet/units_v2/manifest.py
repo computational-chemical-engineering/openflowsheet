@@ -25,10 +25,9 @@ state, in the ADR's order:
   point of the side; `heat_curve` names a `heat_ports` entry's port and side;
 - at most one `variant_of` level: the model a variant names is not itself a variant;
 - every `holdup_balance` row names a declared control volume;
-- every differential row has a column to give the rate of (ADR 0066 D2): a `holdup_balance` row an
-  internal variable of its holdup kind's field (`N` for `amount`, `A` for `attribute`, `U` for
-  `internal_energy`, else `K`), a `state_rate` row the `r` variable its `state.symbol` names, of
-  the state's quantity kind;
+- with the mode `dynamic`, every differential row has one column of its own to give the rate of,
+  of the right kind, index and dimension, and every such column its row; without it there is no
+  `state_rate` row (ADR 0066 D2 to D4; `units_v2.manifest_holdups` states the rules);
 - control-volume ids and state-point ids are disjoint;
 - `reactions` is declared iff an internal variable or a row has `index: reaction` (Amendment 9-1);
 - a `domain.values_from` parameter is structural, not manipulable, dimensionless, without
@@ -66,6 +65,7 @@ from typing import Any, Final
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.units_v2.manifest_holdups import differential_problem
 
 __all__ = [
     "MANIFEST_FORMAT",
@@ -105,10 +105,6 @@ _PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
 #: (`registry/builtin/units.json`), which the default context reads without building a registry.
 SEEDED_HOLDUP_KINDS: Final = frozenset(
     {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
-)
-#: ADR 0066 D2: the internal-variable field of a holdup kind's columns; `K` for any other kind.
-_HOLDUP_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
-    {"amount": "N", "attribute": "A", "internal_energy": "U"}
 )
 #: D15's built-in `semantic_role` vocabulary: ADR 0054's fourteen values (the v1 enum of
 #: `process-revision.schema.json`, unchanged) in their order, then ADR 0062 D11's four.
@@ -366,28 +362,6 @@ def _volumes_declared(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _differential_columns(manifest: Mapping[str, Any]) -> str | None:
-    fields = {variable["field"] for variable in manifest["internal_variables"]}
-    states = {
-        variable["name"]: variable["quantity_kind"]
-        for variable in manifest["internal_variables"]
-        if variable["field"] == "r"
-    }
-    # A steady unit's holdup_balance row stays algebraic and owns no holdup (ADR 0066 A-3).
-    owned = "dynamic" in manifest["modes"]
-    for index, row in enumerate(manifest["rows"]):
-        accumulation = row["accumulation"]
-        where = f"/rows/{index}/accumulation"
-        if accumulation["kind"] == "holdup_balance":
-            if owned and _HOLDUP_FIELDS.get(accumulation["holdup"]["kind"], "K") not in fields:
-                return f"{where}/holdup/kind"
-        elif accumulation["kind"] == "state_rate":
-            state = accumulation["state"]
-            if states.get(state["symbol"]) != state["quantity_kind"]:
-                return f"{where}/state/symbol"
-    return None
-
-
 def _volume_point_ids_disjoint(manifest: Mapping[str, Any]) -> str | None:
     points = {point["id"] for point in manifest["state_points"]}
     for index, volume in enumerate(manifest["control_volumes"]):
@@ -554,7 +528,7 @@ def manifest_problem(
         _heat_curve(manifest),
         _one_variant_level(manifest, context),
         _volumes_declared(manifest),
-        _differential_columns(manifest),
+        differential_problem(manifest),
         _volume_point_ids_disjoint(manifest),
         _reactions_declared(manifest),
         _values_from_form(manifest),

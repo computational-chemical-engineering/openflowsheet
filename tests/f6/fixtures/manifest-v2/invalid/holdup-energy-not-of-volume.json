@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/control_volumes/0/energy": false
+  },
+  "rule": "an internal energy only in a volume with energy",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/1/accumulation/holdup/kind"
+  }
+}

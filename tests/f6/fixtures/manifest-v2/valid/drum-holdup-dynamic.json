@@ -87,8 +87,8 @@
         0,
         -1,
         0,
-        0,
         1,
+        0,
         0
       ],
       "statement": "dN/dt = n_in - n_out",
@@ -106,8 +106,8 @@
       },
       "quantity_kind": "heat_rate",
       "dimension": [
-        1,
         2,
+        1,
         -3,
         0,
         0,
@@ -128,8 +128,8 @@
       },
       "quantity_kind": "heat_rate",
       "dimension": [
-        1,
         2,
+        1,
         -3,
         0,
         0,
@@ -180,8 +180,8 @@
         0,
         -1,
         0,
-        0,
         1,
+        0,
         0
       ],
       "statement": "sum n = 0"

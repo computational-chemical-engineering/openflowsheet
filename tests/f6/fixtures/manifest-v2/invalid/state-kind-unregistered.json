@@ -1,0 +1,12 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/3/accumulation/state/quantity_kind": "nothing",
+    "/internal_variables/3/quantity_kind": "nothing"
+  },
+  "rule": "a state's quantity kind is registered",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/3/accumulation/state/quantity_kind"
+  }
+}

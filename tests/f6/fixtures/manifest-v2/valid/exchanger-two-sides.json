@@ -62,8 +62,8 @@
       },
       "quantity_kind": "heat_rate",
       "dimension": [
-        1,
         2,
+        1,
         -3,
         0,
         0,

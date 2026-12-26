@@ -1,0 +1,13 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/modes": [
+      "steady"
+    ]
+  },
+  "rule": "no state_rate row on a unit without a dynamic mode",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/3/accumulation/kind"
+  }
+}

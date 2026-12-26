@@ -1,0 +1,58 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/control_volumes": [
+      {
+        "id": "vessel",
+        "side": "main",
+        "holds": "side_definition",
+        "energy": true,
+        "non_material": [
+          {
+            "kind": "wall_energy",
+            "datum": {
+              "T_ref": 298.15
+            }
+          }
+        ],
+        "zero_holdup_form": "empty"
+      },
+      {
+        "id": "jacket",
+        "side": "main",
+        "holds": "side_definition",
+        "energy": true,
+        "non_material": [],
+        "zero_holdup_form": "empty"
+      }
+    ],
+    "/rows/4": {
+      "id": "n_hold_2",
+      "accumulation": {
+        "kind": "holdup_balance",
+        "holdup": {
+          "cv": "jacket",
+          "kind": "amount",
+          "index": "carried"
+        }
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "statement": "dN/dt = n_in - n_out",
+      "index": "carried"
+    }
+  },
+  "rule": "every holdup_balance row has a column of its own",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/4/accumulation/holdup/cv"
+  }
+}
