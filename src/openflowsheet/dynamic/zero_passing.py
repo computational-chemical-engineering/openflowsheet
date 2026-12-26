@@ -16,7 +16,8 @@ A unit with a holdup is left out: its outlets follow what it holds, not its inle
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
+from itertools import chain
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -36,20 +37,22 @@ class Passage(NamedTuple):
 def passages(problem: Any) -> tuple[Passage, ...]:
     """The passage of every unit of the compiled `problem` that has inlets and no holdup, in plan
     order."""
-    position = {name: at for at, name in enumerate(problem.variable_ids)}
     pairs = problem.compiled.spec.differential_map or ()
     holding = {re.split("[@#]", pair.column)[0] for pair in pairs if pair.kind == "holdup"}
-
-    def amounts(connections: Iterable[str]) -> npt.NDArray[np.int64]:
-        layouts = [problem.layouts[name] for name in connections]
-        slots = [(c, c.slots[i]) for c in layouts for sub in c.substreams for i in sub.carried]
-        return np.array([position[c.variable_id(slot)] for c, slot in slots], dtype=np.int64)
-
+    through = [u for u in problem.topology.units if u.inlets and u.binding.instance not in holding]
     return tuple(
-        Passage(unit.binding.instance, amounts(unit.inlets), amounts(unit.outlets))
-        for unit in problem.topology.units
-        if unit.inlets and unit.binding.instance not in holding
+        Passage(u.binding.instance, _amounts(problem, u.inlets), _amounts(problem, u.outlets))
+        for u in through
     )
+
+
+def _amounts(problem: Any, connections: Sequence[str]) -> npt.NDArray[np.int64]:
+    """The columns of the amounts that `connections` carry."""
+    found: list[int] = []
+    for layout in map(problem.layouts.__getitem__, connections):
+        slots = chain.from_iterable(sub.carried for sub in layout.substreams)
+        found += [problem.variable_ids.index(layout.variable_id(layout.slots[i])) for i in slots]
+    return np.array(found, dtype=np.int64)
 
 
 def zeros_passed(problem: Any, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
