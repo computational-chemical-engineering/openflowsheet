@@ -121,8 +121,9 @@ def _run(
         follow(state)
 
     made.control.log = files.log
-    if not isinstance(made.opening, Mapping):
-        files.log.states |= {s.id: s.initial for s in made.binding.spec.discrete_states}
+    initial = {s.id: s.initial for s in made.binding.spec.discrete_states}
+    # what an event sets for the first time had its value of the start; a checkpoint's come first
+    files.log.states = {**made.binding.problem.values, **initial, **files.log.states}
     result = made.run(on_row, files.checkpoints)
     files.finish()
     notices = notices_of(made, result, jumps)

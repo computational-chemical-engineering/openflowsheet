@@ -11,7 +11,9 @@ from typing import Any
 
 import pytest
 import transient_support as support  # type: ignore[import-not-found]
+from document_support import bound as drum  # type: ignore[import-not-found]
 from documents import CASES, bound  # type: ignore[import-not-found]
+from test_dynamic_document import limits  # type: ignore[import-not-found]
 
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.dynamic.checkpoint import Envelope
@@ -137,6 +139,32 @@ def test_either_form_of_the_scenario_goes_on(app: LocalApplication) -> None:
         assert support.result_of(app, rest)["certificate"]["status"] == "VERIFIED"
         results.append(rest.as_document()["request"]["body"])
     assert results[0] == results[1]
+
+
+def test_a_condition_of_the_scenario_goes_on(app: LocalApplication) -> None:
+    """From a checkpoint before the event of a program and from one after it: the event has its
+    instant, and the value before and after, of the run that was not interrupted."""
+    event = {
+        "id": "trip",
+        "function": {"program": "limits", "output": "over"},
+        "direction": "falling",
+        "priority": 1,
+        "actions": [{"set": {"specification": "q_drum"}, "value": 0.0}],
+    }
+    programs = limits({"kind": "pressure", "value": 9.9e5})
+    members = {"t_end": 150.0, "record": "every_step", "events": [event], "programs": programs}
+    given = support.drum(app, **members)
+    whole = support.submitted(app, support.request(given, "whole", options=FIVE))
+    (found,) = support.result_of(app, whole)["events"]
+    assert (found["from"], found["to"]) == ({"q_drum~p": 1.7e6}, {"q_drum~p": 0.0})
+    count, ids = len(support.result_of(app, whole)["checkpoints"]), drum().problem.variable_ids
+    bodies = [_reference(app, whole, k)[1]["body"] for k in range(count)]
+    times = [body["t_r"] + body["history"][0]["s"] for body in bodies]
+    assert times[0] < found["t"] < times[-1]
+    for place in (0, count - 1):
+        reference, _ = _reference(app, whole, place)
+        asked = support.request(given, f"rest-{place}", options=FIVE, resume_from=reference)
+        _is_the_rest(app, whole, support.submitted(app, asked), ids)
 
 
 def test_a_checkpoint_of_another_run_is_refused_by_field(

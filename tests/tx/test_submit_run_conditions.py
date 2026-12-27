@@ -78,7 +78,7 @@ def test_a_condition_of_the_scenario_trips(app: LocalApplication) -> None:
     halved = _run(app, "halved", events=[_trip(value)], programs=programs)
     assert _instant(halved) == _instant(first)
     (event,) = halved["events"]
-    assert (event["from"], event["to"]) == ({"q_drum~p": None}, {"q_drum~p": 0.85e6})
+    assert (event["from"], event["to"]) == ({"q_drum~p": 1.7e6}, {"q_drum~p": 0.85e6})
 
 
 def test_an_event_without_its_program_is_refused(app: LocalApplication) -> None:
