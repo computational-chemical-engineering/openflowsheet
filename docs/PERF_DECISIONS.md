@@ -1322,3 +1322,8 @@ Order `docs/briefs/LINE08-SCALE-B2.md`. Main merged into wp/SCALE-B (cf9680bcc),
   reach a lockstep driver.
 - N5: the case `x13pfr` ends `LINE_SEARCH_FAILED`, certificate `FAILED`, in both trees. It is an identity case (444 tests), not a converged reactor; the converged reactors are in
   the coverage matrix.
+
+**SCALE-B4** (2026-12-27, `docs/briefs/LINE08-SCALE-B4.md`).
+- Merge: wp/X07b (0b00b998c) is in wp/SCALE-B at 15df50b47; `docs/decision-register.md` is the one file both changed, and no pin was re-taken.
+- Runs at 15df50b47: tests 1093 passed (named set), 23 (ledger), 573 (other readers of the pins), 959 in the default install; generator checks 115 PASS, 0 FAIL, 9 UNMET of 124; F0 PASS; ruff and mypy clean. The whole suite at 700443e43: 27801 passed, 0 failed.
+- Manifest: not committed. `schemas/evidence-manifest.schema.json` does not admit the id `SCALE-B`; adding it amends ADR 0059 D1 (its D3). Draft: `~/.cache/line07/scaleb4/manifest.draft.json`. B1 on Windows, macOS and Linux ARM is not measured; the package's CI run shows it.
