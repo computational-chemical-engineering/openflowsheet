@@ -66,23 +66,11 @@ def _ends_at_the_edge(made: Chosen, solves: int) -> None:
     assert solves <= 500
 
 
-#: FINDING TX-WO12-A: from some step on the state does not move by one ulp, a step twice as long is
-#: refused, and both lengths are above 2^-48 s. No accepted rule ends that before `max_steps`.
-STANDS = pytest.mark.xfail(strict=True, reason="FINDING TX-WO12-A: the state stands, s goes on")
-
-
-@pytest.mark.parametrize(
-    "restart",
-    [
-        100.0,
-        126.9,
-        133.0,
-        *(pytest.param(at, marks=STANDS) for at in (135.0, 136.0, 136.5, 136.9)),
-    ],
-)
+@pytest.mark.parametrize("restart", [100.0, 126.9, 133.0, 135.0, 136.0, 136.5, 136.9])
 def test_an_edge_after_a_breakpoint(restart: float, attempts: list[Any]) -> None:
     """At 133 s it ended in a `ZeroDivisionError`: 2^-30 of the first attempt is less than an ulp
-    of s."""
+    of s. From 135 s on it did not end: the lengths are above 2^-48 s, and the state does not move
+    by one ulp (FINDING TX-WO12-A)."""
     _ends_at_the_edge(chosen(_tank(restart), 1000.0, 1e-6, max_steps=200), len(attempts))
 
 

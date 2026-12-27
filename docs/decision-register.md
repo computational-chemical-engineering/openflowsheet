@@ -23326,3 +23326,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** The parameter's value times the time passed for `received`: it would be equal by construction and see no error of the owner's row.
 
 **What would reopen it.** A child that also reports the change of its own content: the second half of the balance could then be checked.
+
+## R-1433: a shortened step that leaves the state bit for bit as it was ends the run (2026-12-28)
+
+(2026-12-28; TX; ruled by the orchestrator on FINDING TX-WO12-A; `docs/design/TX-design.md` 2.4, "The state stands"; `StepSearch._stands`.) A state that the model refuses is approached by halving. Near it the lengths can lie above 2^-48 of the time since the restart and still move no number of x: the next longer attempt starts from the same state and is refused again, and the run went on to `max_steps`. It now ends `time_step_refused(step_too_short)`. Only after a refusal by the model (`domain`, `below_bound`), without an event at the end of the step, and not for the first step after a restart.
+
+**Rejected.** 2^-48 of t in place of s: it ends sound first steps at large t (ADR 0083 D2). A limit on shortened steps in a row: a new number, and sound approaches have some 25 of them. No doubling after a refusal: the same step is repeated at the shorter length. The rule after any refusal (as the finding proposed): the error test and the corrector can pass a shorter length at a state that does not move.
+
+**What would reopen it.** A sound run that it ends, for example one whose model refuses by the time and not by the state.

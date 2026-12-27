@@ -15,7 +15,7 @@ belongs to the step at whose end it is past, whatever ended that step. A refused
 - a component that enters phases that do not hold it: the point is opened again first (Q-AB-4);
 - else a step that is too long, and the longest halving that is valid stands. Below the smallest
   length, or one that is too short beside s (`StepControl.too_short`), the run ends
-  `time_step_refused`.
+  `time_step_refused`; also where the halving that stands does not move the state.
 
 The control judges the full step before its functions are read. Behind a refused one there is no
 complete step, so it judges the longest valid trial that is made of it. A step that ends at an event
@@ -30,6 +30,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
+
+import numpy as np
 
 from openflowsheet.dynamic.corrector import Corrector, Solved, StepRefusedError
 from openflowsheet.dynamic.entering import kernel_set, reopened_by
@@ -47,7 +49,6 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
 
 if TYPE_CHECKING:
-    import numpy as np
     import numpy.typing as npt
 
     from openflowsheet.dynamic.control import StepControl
@@ -303,7 +304,19 @@ class StepSearch:
             if not self._control.judge(end, trials.history):
                 self._next = None
                 return Found(None, trials.solves)
-        return self._with_events(trials, end, known)
+        found = self._with_events(trials, end, known)
+        if self._stands(found, refused):
+            return self._no_step(trials, StepRefusedError("step_too_short"), h)
+        return found
+
+    def _stands(self, found: Found, refused: StepRefusedError) -> bool:
+        """Whether a step made of a refused one leaves x bit for bit as it was. Every longer length
+        from there starts from the same state, where the model refuses it again (TX-design 2.4,
+        "The state stands"). Not so for the first step after a restart, whose slope row goes."""
+        if found.trial is None or found.hits or refused.reason not in ("domain", "below_bound"):
+            return False
+        old = self._state.history[0]
+        return old.s > 0.0 and np.array_equal(found.trial.solved.x, old.x)
 
     def _relaid(self, trials: Trials, c: float) -> None:
         """A first step that became `c` long has the slope row of that length. Its solution stands:
