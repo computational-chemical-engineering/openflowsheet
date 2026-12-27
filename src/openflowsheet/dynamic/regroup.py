@@ -43,6 +43,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
 from openflowsheet.dynamic.found import Hit, Reopen
+from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.inputs import advanced
 from openflowsheet.dynamic.location import Memory
@@ -63,7 +64,9 @@ from openflowsheet.units_v2 import controller
 if TYPE_CHECKING:
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.corrector import CorrectorSettings
     from openflowsheet.dynamic.reader import Key
+    from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.phase.compiled_problem import CompiledProblem
     from openflowsheet.phase.contract import ContractResult
@@ -112,8 +115,9 @@ class Regroup:
         policy: DynamicPolicy,
         restarted: Callable[[npt.NDArray[np.float64]], None],
         records: list[GroupRecord],
+        corrector: CorrectorSettings | RowCorrectorSettings,
     ) -> None:
-        self._state, self._policy = state, policy
+        self._state, self._policy, self._corrector = state, policy, corrector
         self._restarted, self._records = restarted, records
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
@@ -121,6 +125,13 @@ class Regroup:
         #: Of the last held solve: the notice, and the end of the run if no group follows.
         self._limitation: Coded | None = None
         self._deficient: RunEndError | None = None
+
+    def judged(self) -> Coded | None:
+        """The notice of the index at the present state; raises the end of the run."""
+        try:
+            return self._index.check_restart(self._state.x)
+        except IndexRefusedError as error:
+            raise RunEndError(error.coded) from error
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -319,8 +330,8 @@ class Regroup:
     def _held_solve(
         self, opening: Mapping[tuple[str, str], Any], x: npt.NDArray[np.float64]
     ) -> ContractResult:
-        """The state `x` solved with its differential columns held, from `opening`; raises the end
-        of the run where that has no answer."""
+        """The state `x` solved with its differential columns held, from `opening`, and `refined`;
+        raises the end of the run where that has no answer."""
         state, problem = self._state, self._state.problem
         as_declared(problem)
         pairs = state.spec.differential_map
@@ -340,7 +351,7 @@ class Regroup:
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        x = settled(problem, result.x)
+        x = refined(problem, pairs, settled(problem, result.x), self._corrector)
         self._judge(result, x)
         return replace(result, x=x)
 

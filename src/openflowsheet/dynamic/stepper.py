@@ -42,6 +42,7 @@ from openflowsheet.dynamic.formula import (
     Integrator,
     TrajectoryRow,
 )
+from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.ledger import Balance, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
@@ -165,7 +166,13 @@ def run(
     if opening.record.algebraic is not None:
         loop.result.opened_near_singular = opening.record.algebraic.notice
     loop.on_row(loop.state)
-    return loop.run(loop.regroup.at_start)
+
+    def begin() -> None:
+        if loop.state.x is not opening.x:  # `refined`: the opening's notice is not of this state
+            loop.result.opened_near_singular = loop.regroup.judged()
+        loop.regroup.at_start()
+
+    return loop.run(begin)
 
 
 def resume(
@@ -204,11 +211,13 @@ def resume(
 @dataclass(frozen=True, slots=True)
 class Beginning:
     """Where a loop begins: the row, `first.s` after the restart at `t_r`, and the rendered
-    signature of the solve that opened it, none where a checkpoint has it."""
+    signature of the solve that opened it, none where a checkpoint has it. `solved`: the row is that
+    of an opening's solve, which the loop refines (`held_state`); a checkpoint's stays."""
 
     first: HistoryRow
     entries: Sequence[tuple[str, str, str]]
     t_r: float
+    solved: bool = False
 
     @classmethod
     def at(cls, given: RunProblem, opening: Opening) -> Beginning:
@@ -216,7 +225,7 @@ class Beginning:
         x, names = opening.x, given.problem.variable_ids
         own = x[[names.index(pair.column) for pair in given.spec.differential_map]]
         first = HistoryRow(0.0, 0, x, own, np.zeros((2, len(given.balances))))
-        return cls(first, opening.record.signature, given.spec.horizon.t0)
+        return cls(first, opening.record.signature, given.spec.horizon.t0, solved=True)
 
 
 class _Loop:
@@ -230,6 +239,9 @@ class _Loop:
         checkpoints: Checkpoints | None = None,
     ) -> None:
         problem, spec, first = given.problem, given.spec, beginning.first
+        if beginning.solved:
+            x = refined(problem, spec.differential_map, first.x, settings.corrector)
+            first = replace(first, x=x)
         fixed = FixedControl(settings.h, settings.integrator.order, settings.smallest)
         self._settings, self._horizon, self._control = settings, spec.horizon, control or fixed
         self.on_row = on_row or (lambda state: None)
@@ -245,7 +257,9 @@ class _Loop:
         self._columns = corrector.columns
         self.state = RunState(given, reader, first, beginning.entries, beginning.t_r)
         self.result = RunResult([TrajectoryRow.of(self.state.t, first)], [], ledger)
-        self.regroup = Regroup(self.state, given.policy, self._restarted, self.result.groups)
+        self.regroup = Regroup(
+            self.state, given.policy, self._restarted, self.result.groups, settings.corrector
+        )
         self.search = StepSearch(
             self.state, corrector, settings.integrator, given.policy.locator, self._control
         )
