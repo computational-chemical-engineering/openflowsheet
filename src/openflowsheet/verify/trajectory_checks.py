@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
+from itertools import pairwise
 from math import isfinite
 from typing import TYPE_CHECKING, Literal
 
@@ -82,6 +83,24 @@ class _History:
         del self.nodes[8:], self.accepted[8:]
 
 
+def _cut(
+    part: Segment, parts: Sequence[Segment], groups: Sequence[GroupRecord], by_event: bool
+) -> bool:
+    """Whether an event ended the one step of `part`: it was located, and the restart at the step's
+    end is its group's. A breakpoint alone is known before the step, and the control keeps the start
+    step short beside what is left. A run that ended there has no such restart, at most the
+    group."""
+    if len(part.rows) != 1:
+        return False
+    after = next((new.group for old, new in pairwise(parts) if old is part), None)
+    if part is parts[-1]:
+        if by_event:
+            return True
+        last = groups[-1] if groups else None
+        after = None if last is part.group or (last is not None and last.recorded) else last
+    return after is not None and bool(after.solves) and after.t == part.rows[0].t
+
+
 class Checks:
     """`sizes`: the usual size of every column, the floor of a balance row's bracket. `balance_row`
     is the limit of item 4. `left_out`: (subject, reason) of what could not be checked."""
@@ -113,8 +132,10 @@ class Checks:
         signature: Sequence[tuple[str, str, str]],
         stored: bool,
         ended: bool,
+        by_event: bool = False,
     ) -> None:
-        """`stored`: every accepted step has its row. `ended`: before the horizon."""
+        """`stored`: every accepted step has its row. `ended`: before the horizon, `by_event`: at
+        an event, which the record need not have as a group."""
         parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
         if parts is None:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
@@ -128,6 +149,8 @@ class Checks:
                     self.found["phase_sets"].see(1.0, "events", part.first.t)
                 return
             held = self._segment(part, held, stored)
+            if part.start is not None and not _cut(part, parts, groups, by_event):
+                self._start_length(part)
         last = parts[-1].rows[-1] if parts[-1].rows else None
         if last is not None:
             self._solved(held, last)
@@ -228,16 +251,19 @@ class Checks:
     # -- the steps --------------------------------------------------------------------------------
 
     def _start_step(self, held: Signature, part: Segment, history: _History) -> Evaluated | None:
-        """The start step's row: a solved state of the new set, one step of order 1 from s = 0, and
-        short beside the step that follows it."""
+        """The start step's row: a solved state of the new set, one step of order 1 from s = 0."""
         row = part.start
         assert row is not None and row.s is not None
         found = self._solved(held, row)
         if found is not None:
             self._balanced(row, found, 1, row.s, history)
-        if part.rows and part.rows[0].s:
-            self.found["start_steps"].see(row.s / part.rows[0].s, "s", row.t)
         return found
+
+    def _start_length(self, part: Segment) -> None:
+        """A start step is short beside the step that follows it, unless an event ended that one."""
+        row = part.start
+        if row is not None and row.s is not None and part.rows and part.rows[0].s:
+            self.found["start_steps"].see(row.s / part.rows[0].s, "s", row.t)
 
     def _step(
         self, held: Signature, row: TrajectoryRow, history: _History, t_r: float, opened: bool

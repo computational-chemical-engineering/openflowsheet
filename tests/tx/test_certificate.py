@@ -15,10 +15,15 @@ import documents  # type: ignore[import-not-found]
 import numpy as np
 import pytest
 import stored_runs  # type: ignore[import-not-found]
+from flow_cases import with_events  # type: ignore[import-not-found]
 
 import openflowsheet.verify as verify
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.dynamic.formula import BDF_VARIABLE, StepFormula
+from openflowsheet.dynamic.spec import Horizon
+from openflowsheet.dynamic.weights import WeightedNorm
+from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
+from openflowsheet.registry.tokens import Coded
 from openflowsheet.verify.trajectory import (
     NOT_RECHECKED,
     StoredRun,
@@ -137,6 +142,87 @@ def test_an_altered_algebraic_column_in_a_start_row(column: str, item: str) -> N
     altered = made.changed(_start_row(made), column, lambda value: value * (1.0 + 1e-3))
     found = failed(altered)
     assert (found.get(item) or "").startswith("drum")
+
+
+@functools.cache
+def _drum_with(level: float | None) -> Any:
+    """The cubic drum up to 12 s; with `level` an event ends the step in which its pressure falls
+    below it, after the appearance of the liquid."""
+    from cubic_drum import (  # type: ignore[import-not-found]  # noqa: PLC0415
+        DRUM,
+        P_OUT,
+        documents,
+        duty,
+        filled,
+        molar_volume,
+        opened,
+        outlet_pressures,
+    )
+
+    volume = (f"{DRUM}/volume/value", 100.0 * molar_volume())
+    revision = outlet_pressures(documents([volume]), P_OUT)
+
+    def given() -> Any:
+        problem, opening = opened(filled(revision, [duty([40.0], [-1.4e4, 1.0e4])], 80.0))
+        spec = dataclasses.replace(problem.spec, time_inputs=(), horizon=Horizon(0.0, 12.0))
+        problem = dataclasses.replace(problem, spec=spec, policy=TX_DYNAMIC_V1)
+        write = ("q_drum~p", -1.3e4)
+        declared = (
+            []
+            if level is None
+            else [("low", lambda x: x["drum~x[p]"] - level, "pressure", "falling", write)]
+        )
+        return with_events(problem, declared), opening
+
+    problem, opening = given()
+    names = problem.problem.variable_ids
+    atol = 1e-6 * np.array([problem.problem.scaling.column[name] for name in names])
+    posed = stored_runs.Posed(problem, opening, WeightedNorm(1e-6, atol))
+    return stored_runs.made(posed, lambda: given()[0])
+
+
+def _first_step(made: Any) -> tuple[Any, Any, Any]:
+    """The restart row of the first start step, that row, and the first accepted one."""
+    at = _start_row(made)
+    return tuple(made.stored.rows[at - 1 : at + 2])  # type: ignore[return-value]
+
+
+@functools.cache
+def _ended_early() -> Any:
+    """The event lies between one and two lengths of the start step after the appearance."""
+    _, start, first = _first_step(_drum_with(None))
+    k = _drum_with(None).names.index("drum~x[p]")
+    part = 0.5 * start.s / (first.s - start.s)
+    return _drum_with(float(start.x[k] + part * (first.x[k] - start.x[k])))
+
+
+def test_an_event_may_end_the_step_after_a_start_step() -> None:
+    made = _ended_early()
+    _, start, first = _first_step(made)
+    assert start.s < first.s < 1.9 * start.s
+    assert made.stored.groups[1].events[0][0] == "low_event"
+    found = certify_trajectory(made.stored)
+    assert found.status == "VERIFIED", items(found)["start_steps"]
+
+
+@pytest.mark.parametrize("group", ["none", "breakpoint"])
+def test_a_long_start_step_without_an_event_fails(group: str) -> None:
+    """The same rows, whose first step no event ended: the run stops there, or an input breaks."""
+    made = _ended_early()
+    if group == "none":
+        end = _start_row(made) + 2
+        rows, groups = made.stored.rows[:end], made.stored.groups[:1]
+    else:
+        rows = made.stored.rows
+        groups = [
+            dataclasses.replace(g, solves=(), breakpoint=True) if k == 1 else g
+            for k, g in enumerate(made.stored.groups)
+        ]
+    found = certify_trajectory(dataclasses.replace(made.stored, rows=rows, groups=groups))
+    assert items(found)["start_steps"].outcome == "fail"
+    too_short = Coded("time_step_refused", {"reason": "step_too_short", "time": "9"})
+    ended = dataclasses.replace(made.stored, rows=rows, groups=groups, end=too_short)
+    assert items(certify_trajectory(ended))["start_steps"].outcome == "fail"
 
 
 def test_a_loss_in_a_column_judged_on_the_floor() -> None:

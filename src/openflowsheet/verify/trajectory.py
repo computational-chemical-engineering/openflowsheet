@@ -42,6 +42,19 @@ _NEAR_SINGULAR: Final = "dae_index_near_singular"
 #: What a run's record cannot be judged without.
 _NOT_STORED: Final = "steps_not_stored"
 
+#: The typed ends that an event gives, whose step it ended.
+_AT_AN_EVENT: Final = frozenset(
+    {
+        "outlet_flow_reversal",
+        "event_chattering",
+        "simultaneous_event_conflict",
+        "discrete_state_not_adjacent",
+        "holdup_dormancy_unsupported",
+        "reinitialisation_failed",
+        "dae_index_unsupported",
+    }
+)
+
 #: What every certificate says (S9 of the design).
 STATEMENTS: Final = (
     "The local error of each step was controlled at the relative tolerance {rtol:g}. The global "
@@ -142,7 +155,9 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     sizes = np.asarray(record.norm.atol / record.norm.rtol, dtype=np.float64)
     checks = Checks(given, sizes, 1e-9 if numbers is None else numbers.balance_row)
     stored = given.spec.horizon.interval is None
-    checks.run(record.rows, record.groups, record.signature, stored, record.end is not None)
+    ended = record.end is not None
+    by_event = record.end is not None and record.end.code in _AT_AN_EVENT
+    checks.run(record.rows, record.groups, record.signature, stored, ended, by_event)
     ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
     found = {**checks.found, **ledger}
     limitations = [Coded("not_rechecked", {"subject": s, "reason": r}) for s, r in checks.left_out]
