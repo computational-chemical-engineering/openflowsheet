@@ -554,3 +554,14 @@ The id of an output stays `<program SHA-256>:<output id>`.
 
 *Migration.* None: `transient` is `declared` in every release, so no stored scenario or functional program exists outside the tests. *Surfaces:* the input schema and the description of the tool `submit_run`; no other tool.
 *Acceptance:* the tests of TX-WO6B (`TX-design.md`, section 9).
+
+## Amendment 4: what a checkpoint pins (2026-12-27)
+
+**Status: Proposed, 2026-12-27**, design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design, rejected alternatives: `docs/design/TX-design.md`, 15.2 and 15.3. Register R-1429, R-1430. Where an item differs from D14, the item governs.
+
+**D-1 (D14). The inputs by role.** The envelope has `inputs`, `{<role>: <SHA-256>}`, in place of `inputs_sha256`. A resume whose inputs differ is refused `checkpoint_incompatible(<role>)`, the first in the order of the envelope. The route `dae-bdf` has the roles `revision`, `dynamic_scenario`, `options`, `policy`, `data_lock`, `program`, `time_files`.
+**D-2 (D14). The program.** `program` is the SHA-256 of the distribution's version and its modules. A checkpoint of another version of the program is refused.
+**D-3 (D14). The files of the run so far.** The envelope has `files`, `{"trajectory": <SHA-256>, "decisions": <SHA-256>}`, of the trajectory's manifest and of the index of the decision record as they stood at the checkpoint; `null` for a kind without a trajectory. A resume reads both, and every file they name, before its first step, and is refused `checkpoint_incompatible(trajectory)` or `(decisions)` where one is not there or is another.
+**D-4 (D11). The certificate of a resumed run** covers the whole run, the earlier jobs' rows included, and names the time of the checkpoint.
+
+*Migration.* None: no release writes a checkpoint of a run (`schemas/run-checkpoint.schema.json` is not in 0.7). *Surfaces:* none. *Acceptance:* the tests of TX-WO11 (`TX-design.md`, section 9).

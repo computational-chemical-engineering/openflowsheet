@@ -365,3 +365,12 @@ Status stays Proposed. S1 follows the orchestrator's decision on the reviewer's 
 
 Not applied: N6 (E-F8-9's mutation control) is a note outside the consolidated edit list. The build-order paragraph
 gains one sentence recording that Amendment 4 and the sheet ruled the batched questions.
+
+## Amendment 1: the decision record of a run in time, and when it is replayed (2026-12-27)
+
+**Status: Proposed, 2026-12-27**, design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design: `docs/design/TX-design.md`, 15.2 and 15.3 C. Register R-1429, R-1431.
+
+**E-1 (D8). An entry kind more.** `group`, one per group of events, before its `event` entries: `r0` `{instant, breakpoint, located, recorded}`, `numeric` `{t}`; class R0 sequence, t numerical. Without it a breakpoint that has no event is not in the record, and the record cannot say which events started the integrator again.
+**E-2 (D8, "TX builds"; the WO7 row). `forced_replay` in two parts.** TX builds the decision records and the replay of a bound run from its record (`dynamic/forced_replay.py`). The replay bundle of a `run` job, the choice of the mode for it, Q9.R8's judgement near a threshold, E-F8-9 and Q9.A9 come in a package after 0.8, with these exits unchanged. Until then the mode is refused `construct_unavailable(forced_replay, <that package>)`, and the documentation says that a run in time cannot be packed into a replay bundle.
+
+*Migration.* None: no release writes a decision record. *Acceptance:* E-1: TX-WO11; E-2: the words of TX-WO9 and the refusal.

@@ -1178,3 +1178,12 @@ exit tests). It changes no result of an existing unit.
   by `docs/derivations/X13-spec.md` 2.2 to 2.6. This replaces "refuses R != ∅ until X13".
 - **D1** (ADR 0082 D2). For such a point the slot limits are E at TP and E + 1 otherwise, E the rank of the conserved basis over the species that can be present. They limit the
   result, not the search. Signature, phase ids, screens and closure are unchanged.
+
+## Amendment 13: the screen of a held solve (2026-12-27)
+
+**Status: Proposed, 2026-12-27**, design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Derivation, measurements, rejected alternatives: `docs/design/TX-design.md`, 15.1. Register R-1428.
+
+**D3, D5 (ADR 0005 D3, "a flagged trial asks the kernel for its regime").** In the held solve at an event of a run in time, and only there: once a line search has a refused trial whose signature is adjacent to the frozen one, a later trial of it with an indicator below -tau_tm (1e-8, the limit of the closure's test) is refused, reported in that signature, without asking the kernel. A trial with an indicator between -tau_tm and 0 asks each time.
+An indicator below -tau_tm is a witness against the frozen set, so the refusals, the restart and the closure are those of D3. A steady solve asks as before.
+
+*Migration.* None; no stored number, policy value or pin moves. *Acceptance:* the tests of TX-WO10 (`TX-design.md`, section 9): bit-equal runs with the rule and without it.
