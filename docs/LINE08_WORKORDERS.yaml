@@ -2086,3 +2086,5 @@ non_wo_merges:
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: 'd01955c1'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '068f6465'
+    reason: 'the records branch takes main (F7); no work order'
