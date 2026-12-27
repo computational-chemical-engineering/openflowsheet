@@ -196,7 +196,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: F7.GENERATORS; LINE08 F7-WO9, 2026-12-26) moves it.
 #: X07b's tested manifest (9fb46de5, 7 limitations, 2 non-pass checks: G7 on macOS arm64 and
 #: Windows; X07B-6) moves it, on main's with F7 (X07B-MRG).
-HARVEST_SIZE = (156, 1523, 211)
+#: X07b's second manifest (0f817d499, 7 limitations, every check passes; the merge head) moves it.
+HARVEST_SIZE = (157, 1530, 211)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

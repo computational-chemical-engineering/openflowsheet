@@ -12649,25 +12649,21 @@ harvest:
 - manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
   item: limitations[0]
   sha256: cf006840a959344e004438da26261f4586deac7c96e9f8c59e298455025867c4
-  class: E
-  to:
-  - L15
-  - L-OPT-1
-  note: 'user-facing: the admitted platforms (L15, L-OPT-1); the merge-head legs are the release''s to see'
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the admitted platforms'
 - manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
   item: limitations[1]
   sha256: e3c1ec74f569c4abdc14267fadb15b64cddfb0205334743e0e41306458724984
-  class: E
-  to:
-  - L15
-  note: 'user-facing: CoolProp not tested on Windows (L15, platforms row)'
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, tested since'
 - manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
   item: limitations[2]
   sha256: b3a21e04e4d2d96989ff37d107ec3cae9a5ce44ad281e5a3b09670a404c5a7f1
-  class: E
-  to:
-  - L15
-  note: 'user-facing: replay on one platform identity (ADR 0007 D3.3)'
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the amendments, Accepted since'
 - manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
   item: limitations[3]
   sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
@@ -12697,15 +12693,59 @@ harvest:
   item: checks[8]
   sha256: a73d6f2c4be7803ce9c490377dcf71f9494e45f3d9135041a5a787fa6575afcb
   check_id: X07b.G7-macos-arm64
-  class: E
-  to:
-  - L15
-  note: 'user-facing: CoolProp on that platform (L15; the installation page)'
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on macOS arm64, passes since'
 - manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
   item: checks[9]
   sha256: 84fe6b225aa823d566a5581c1d69d841d5ea7f2ba9c24341adcbbd7e8f217457
   check_id: X07b.G7-windows-x86_64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, passes since'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[0]
+  sha256: 6fb97dfa3b1fc791426bb7c861138e810d400a4df7e272c19b1e1400154fab93
   class: E
   to:
   - L15
-  note: 'user-facing: CoolProp on that platform (L15; the installation page)'
+  - L-OPT-1
+  note: 'user-facing: the admitted platforms (L15, L-OPT-1)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[1]
+  sha256: 1786a71bfd1516c3248ada492efc4b8b31cf23364cc2d9634c56fe0b813bbeb4
+  class: E
+  to:
+  - L15
+  note: 'user-facing: replay on one platform identity (ADR 0007 D3.3)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[2]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[3]
+  sha256: 6e194d932a9d107aeb844a1264653b5a24eb1da8df0cc2408541d39f45992099
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[4]
+  sha256: 5494ebfaeb780abcb35953aecf40949700ad839bc638a7f67e1319aece2f8df9
+  class: P
+  to: []
+  note: 'test note: bits recorded on Linux'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'

@@ -1030,3 +1030,9 @@ Environments run 52097008164, Windows x86-64: the wheel is admitted by its hash 
 Environments run 52100073685 at c5bd8b739: Linux aarch64 and macOS arm64 green on all eight steps (`coolprop` 4700 and 4693 tests, 0 failed, 0 skipped). Windows: seven steps pass; `coolprop` was stopped by the step's limit of 25 minutes in its last module, after 35 modules with 4673 tests, 0 failed, 0 skipped. No test hung: the last module had run for about a minute and its first six tests had passed, the IDAS reference among them. The runner was slower than that of run 52097008164, where the step took 18 minutes (the first two modules, side by side: 11 min 17 s against 7 min 30 s).
 
 DECISION: the step's limit is 45 minutes and the job's 75 (design section 7's 45 was set before CoolProp's modules ran on Windows). A limit is there for a hang; each module still has its own of 20 minutes. Rejected: modules left out on Windows.
+
+## The ninth environments run and the second manifest, 2026-12-27, by the orchestrator
+
+Run 52104444060 at 0f817d499: Linux aarch64, macOS arm64 and Windows x86-64 green on all eight steps. `coolprop`: 4700, 4693 and 4693 tests, 0 failed, 0 skipped; `tests`: 56, 55 and 55; `lca`: 4 each. With it the pages' statements hold that CoolProp is tested on the four platforms (R-1411) and that the four are admitted.
+
+DECISION: a second manifest, `evidence/X07b/0f817d499…/manifest.json`, with every gate passed; the first one stays as it was written, since the accepted text of ADR 0032 Amendment 2 names it, and its five outdated items are classed as superseded in the harvest. Rejected: the first manifest edited or moved.
