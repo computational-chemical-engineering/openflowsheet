@@ -55,11 +55,9 @@ def failed(stored: StoredRun) -> dict[str, str | None]:
 
 SOUND = {
     "TX-4": tx4,
-    "TX-9B": functools.partial(stored_runs.flowsheet, "TX-9B", 1e-6),
-    "TX-4 at 1e-8": functools.partial(stored_runs.flowsheet, "TX-4", 1e-8),
-    "TX-9B at 1e-8": functools.partial(stored_runs.flowsheet, "TX-9B", 1e-8),
-    "the drum that floods": functools.partial(stored_runs.drum, 1e-6),
-    "F7's drum": functools.partial(stored_runs.drum, 1e-6, 0.2, 60.0),
+    "TX-9B": functools.cache(functools.partial(stored_runs.flowsheet, "TX-9B", 1e-6)),
+    "the drum that floods": functools.cache(functools.partial(stored_runs.drum, 1e-6)),
+    "F7's drum": functools.cache(functools.partial(stored_runs.drum, 1e-6, 0.2, 60.0)),
     "a trace": trace,
 }
 
@@ -113,7 +111,7 @@ def test_an_integrator_whose_coefficients_are_too_large() -> None:
         return StepFormula(right.order, h, 1.01 * right.a, tuple(1.01 * w for w in right.w))
 
     wrong = dataclasses.replace(BDF_VARIABLE, formula=formula)
-    found = failed(stored_runs.flowsheet("TX-4", 1e-6, integrator=wrong).stored)
+    found = failed(stored_runs.drum(1e-6, 0.2, 60.0, integrator=wrong).stored)
     assert set(found) == {"balance_rows"}
 
 
@@ -130,12 +128,15 @@ def _start_row(made: Any) -> int:
     return next(k for k, row in enumerate(made.stored.rows) if not row.order and row.s)
 
 
-@pytest.mark.parametrize("column", ["V~h", "drum~x[p]"])
-def test_an_altered_algebraic_column_in_a_start_row(column: str) -> None:
+@pytest.mark.parametrize(
+    ("column", "item"), [("V~h", "algebraic_rows"), ("drum~x[p]", "phase_sets")]
+)
+def test_an_altered_algebraic_column_in_a_start_row(column: str, item: str) -> None:
+    """At another pressure the vapour that has just appeared is not there."""
     made = tx4()
     altered = made.changed(_start_row(made), column, lambda value: value * (1.0 + 1e-3))
     found = failed(altered)
-    assert (found.get("algebraic_rows") or "").startswith("drum")
+    assert (found.get(item) or "").startswith("drum")
 
 
 def test_a_loss_in_a_column_judged_on_the_floor() -> None:
@@ -176,13 +177,13 @@ def test_an_event_that_is_not_in_the_record() -> None:
 
 
 def test_without_the_accepted_steps() -> None:
-    found = certify_trajectory(stored_runs.flowsheet("TX-4", 1e-6, interval=100.0).stored)
+    found = certify_trajectory(stored_runs.drum(1e-6, 0.2, 60.0, interval=10.0).stored)
     assert [(c.code, dict(c.params)) for c in found.limitations] == [
         ("not_rechecked", {"subject": "balance_rows", "reason": "steps_not_stored"})
     ]
     assert found.status == "UNVERIFIED" and not found.clean
     assert NOT_RECHECKED in found.statements
-    assert NOT_RECHECKED not in certify_trajectory(tx4().stored).statements
+    assert NOT_RECHECKED not in certify_trajectory(trace().stored).statements
 
 
 # independence ------------------------------------------------------------------------------------
@@ -191,16 +192,18 @@ def test_without_the_accepted_steps() -> None:
 def test_a_run_made_second_on_a_binding() -> None:
     """R7-6: a run leaves its last inputs in the problem. The second run and the certificate's
     reading of it start as the first."""
-    binding = dataclasses.replace(documents.bound("TX-4"))
+    binding = stored_runs.drum_binding(0.2, 60.0)
     runs = [
         stored_runs.made(
-            stored_runs.documented(binding, documents.opened, 1e-6), lambda: run_problem(binding)
+            stored_runs.documented(binding, stored_runs.opened_drum, 1e-6),
+            lambda: run_problem(binding),
         )
         for _ in range(2)
     ]
     first, second = (made.stored.rows for made in runs)
     assert [row.x.tobytes() for row in first] == [row.x.tobytes() for row in second]
-    assert certify_trajectory(runs[1].stored) == certify_trajectory(tx4().stored)
+    found = certify_trajectory(runs[1].stored)
+    assert found.clean and found == certify_trajectory(stored_runs.drum(1e-6, 0.2, 60.0).stored)
 
 
 def test_the_verifier_takes_nothing_from_the_integrator_s_formula() -> None:

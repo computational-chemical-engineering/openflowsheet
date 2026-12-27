@@ -96,30 +96,29 @@ def made(posed: Posed, bind: Callable[[], Any], integrator: Integrator = BDF_VAR
     return Made(stored, result, names)
 
 
-def flowsheet(
-    case_id: str,
+def flowsheet(case_id: str, rtol: float) -> Made:
+    """TX-4 or TX-9B as documents."""
+    posed = documented(documents.bound(case_id), documents.opened, rtol)
+    return made(posed, lambda: run_problem(documents.bound(case_id)))
+
+
+def drum_binding(volume: float, t_end: float, interval: float | None = None) -> Any:
+    bound = drum_runs.drum(volume, [FEED], t_end)
+    horizon = dataclasses.replace(bound.spec.horizon, interval=interval)
+    spec = dataclasses.replace(bound.spec, horizon=horizon)
+    return dataclasses.replace(bound, spec=spec, policy=TX_DYNAMIC_V1)
+
+
+def drum(
     rtol: float,
+    volume: float = 1.0,
+    t_end: float = 400.0,
     interval: float | None = None,
     integrator: Integrator = BDF_VARIABLE,
 ) -> Made:
-    """TX-4 or TX-9B as documents."""
-
-    def found() -> Any:
-        return _recording(documents.bound(case_id), interval)
-
-    posed = documented(found(), documents.opened, rtol)
-    return made(posed, lambda: run_problem(found()), integrator)
-
-
-def drum(rtol: float, volume: float = 1.0, t_end: float = 400.0) -> Made:
     """F7's drum with twice its feed from 5 s on; that of 1 m3 has lost its vapour at 361.5 s."""
-
-    def found() -> Any:
-        bound = drum_runs.drum(volume, [FEED], t_end)
-        return _recording(dataclasses.replace(bound, policy=TX_DYNAMIC_V1), None)
-
-    posed = documented(found(), opened_drum, rtol)
-    return made(posed, lambda: run_problem(found()))
+    posed = documented(drum_binding(volume, t_end, interval), opened_drum, rtol)
+    return made(posed, lambda: run_problem(drum_binding(volume, t_end, interval)), integrator)
 
 
 def trace(rtol: float = 1e-6) -> Made:
@@ -146,8 +145,3 @@ def opened_drum(found: Any) -> Any:
     x = np.array([state[name] for name in given.problem.variable_ids])
     pairs = found.spec.differential_map
     return given, open_run(given.problem, pairs, found.policy.solve, x, held)
-
-
-def _recording(found: Any, interval: float | None) -> Any:
-    horizon = dataclasses.replace(found.spec.horizon, interval=interval)
-    return dataclasses.replace(found, spec=dataclasses.replace(found.spec, horizon=horizon))

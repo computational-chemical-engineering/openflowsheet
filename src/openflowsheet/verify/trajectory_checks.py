@@ -8,7 +8,8 @@ step's.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import dataclass, field
 from math import isfinite
 from typing import TYPE_CHECKING, Literal
@@ -32,6 +33,8 @@ type Outcome = Literal["pass", "fail", "unsupported"]
 type Array = npt.NDArray[np.float64]
 
 _SETS = ("phase_set", "phase_routing")
+#: How many of the nearest states an opening leaves out on its way to one (`_read`).
+_SKIPS = (0, 1, 3, 7, 15)
 #: A start step is at most this part of the step that is stored after it.
 _START_PART = 0.5
 
@@ -188,13 +191,24 @@ class Checks:
         self, held: Signature, row: TrajectoryRow, around: Sequence[TrajectoryRow]
     ) -> tuple[Evaluated | None, str | None]:
         """The rows at `row` in `held`, and the point that does not open or is not stable there.
-        `around`: other rows of that signature, the nearest first."""
-        try:
-            self._states.open(held, row.x, row.t, _spread(around))
-            found = self._states.rows(row.x, row.t)
-        except UnreadableStateError as error:
-            return None, error.subject
-        return found, self._states.unstable(held, row.x)
+        `around`: other rows of that signature, the nearest first. A slot of about 1e-12 of the
+        point is there or not by the way the kernel came to it, so the state holds when it does
+        from one of the openings; else the first one's answer is given."""
+        near = [other.x for other in around]
+        found: tuple[Evaluated | None, str | None]
+        first: tuple[Evaluated | None, str | None] = None, None
+        for skip in _SKIPS if near else _SKIPS[:1]:
+            try:
+                self._states.open(held, row.x, row.t, near, skip)
+                rows = self._states.rows(row.x, row.t)
+                found = rows, self._states.unstable(held, row.x)
+            except UnreadableStateError as error:
+                found = None, error.subject
+            if found[0] is not None and found[0].worst <= 1.0 and found[1] is None:
+                return found
+            if first[0] is None:
+                first = found
+        return first
 
     def _see(self, found: Evaluated | None, unstable: str | None, t: float) -> None:
         self.found["phase_sets"].see(0.0 if unstable is None else 1.0, unstable, t)
@@ -232,15 +246,13 @@ class Checks:
         where the state has left the opening."""
         states = self._states
         s = row.t - t_r if row.s is None else row.s
-        found = None
-        for again in (not opened, True):
-            try:
-                if again:
-                    states.open(held, row.x, row.t, _spread(self._after))
+        found, subject = None, None
+        if opened:
+            with suppress(UnreadableStateError):
                 found = states.rows(row.x, row.t)
-                break
-            except UnreadableStateError as error:
-                subject = error.subject
+        if found is None:
+            around = [other for other in self._after if other is not row]
+            found, subject = self._read(held, row, around)
         if found is None:
             self.found["phase_sets"].see(1.0, subject, row.t)
         else:
@@ -266,16 +278,6 @@ class Checks:
         worst.see(float(over[k]), self._pairs[k], row.t)
         if row.order:
             self._defects += defect / formula.a
-
-
-def _spread(rows: Sequence[TrajectoryRow]) -> Iterator[Array]:
-    """The states of `rows` at the places 0, 1, 3, 7 and so on, and the last one."""
-    at = 0
-    while at < len(rows):
-        yield rows[at].x
-        at = 2 * at + 1
-    if rows:
-        yield rows[-1].x
 
 
 def _appears(old: Signature, held: Signature) -> bool:

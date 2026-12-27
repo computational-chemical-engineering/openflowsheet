@@ -7,7 +7,7 @@ evaluates the rows with the scenario's inputs at the state's time. No solve and 
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -90,17 +90,23 @@ class StoredStates:
     # -- the signature ----------------------------------------------------------------------------
 
     def open(
-        self, held: Mapping[tuple[str, str], str], x: Array, t: float, near: Iterable[Array] = ()
+        self,
+        held: Mapping[tuple[str, str], str],
+        x: Array,
+        t: float,
+        near: Sequence[Array] = (),
+        skip: int = 0,
     ) -> None:
         """Opens the problem at `x` in the rendered signature `held`; `near` are other stored states
-        of that signature, the nearest first. Raises `UnreadableStateError`."""
+        of that signature, the nearest first; a point that is opened at one of them follows the
+        others to `x`, but for the nearest `skip`. Raises `UnreadableStateError`."""
         problem: Any = self.problem
         self._inputs(t)
         subject, found = "", dict[tuple[str, str], Any](held)
         try:
             for (coordinate, subject), value in held.items():
                 if coordinate == "phase_set":
-                    found[coordinate, subject] = self._opened(subject, value, x, near)
+                    found[coordinate, subject] = self._opened(subject, value, x, near, skip)
             for (coordinate, subject), value in held.items():
                 if coordinate != "phase_routing":
                     continue
@@ -114,7 +120,7 @@ class StoredStates:
             problem.mark_labelled(frozenset())
         open_rows(problem, found)
 
-    def _opened(self, point: str, held: str, x: Array, near: Iterable[Array]) -> Any:
+    def _opened(self, point: str, held: str, x: Array, near: Sequence[Array], skip: int) -> Any:
         """`point` open at the recorded set. Near a boundary the flash may name another one; the
         point is then opened where the flash names the recorded one, and followed from there: a slot
         that is claimed at the state itself keeps the claimed amount, 1e-9 of the total, where the
@@ -125,26 +131,23 @@ class StoredStates:
         now = tuple(label(name) for name in model.signature(point) or ())
         if model.opened_dormant(point) or now == wanted:
             return now
-        passed: list[tuple[float, ...]] = []
-        for other in near:
-            there = self.problem.point_inputs(point, other)
+        for k in _places(len(near)):
             try:
-                model.open(point, there)
+                model.open(point, self.problem.point_inputs(point, near[k]))
             except _REFUSALS:
                 continue
             if tuple(label(name) for name in model.signature(point) or ()) == wanted:
-                self._followed(point, reversed(passed))
+                self._followed(point, near[skip:k][::-1])
                 return wanted
-            passed.append(there)
         model.open(point, inputs)
         return model.open_at(point, inputs, wanted)
 
-    def _followed(self, point: str, places: Iterable[tuple[float, ...]]) -> None:
-        """The opening of `point` taken along `places`; one where the set has no solution is left
+    def _followed(self, point: str, states: Sequence[Array]) -> None:
+        """The opening of `point` taken along `states`; one where the set has no solution is left
         out."""
-        for inputs in places:
+        for x in states:
             try:
-                self.problem.model.anchor(point, inputs)
+                self.problem.model.anchor(point, self.problem.point_inputs(point, x))
             except _REFUSALS:
                 continue
 
@@ -198,3 +201,10 @@ class StoredStates:
         return (
             term.sign * total * (1.0 if term.factor is None else float(x[self._names[term.factor]]))
         )
+
+
+def _places(count: int) -> list[int]:
+    """Where among `count` states the flash is asked, the middle first: a slot is small at either
+    end of its segment."""
+    asked = [count // 2, count // 4, 3 * count // 4, 0, count - 1]
+    return list(dict.fromkeys(asked)) if count else []
