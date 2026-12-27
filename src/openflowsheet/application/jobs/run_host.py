@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Final
@@ -80,7 +81,9 @@ class JobRunHost:
                 return None
             found = self._store.artifact(f"{source.job_id}:{RUN_DIR}/{name}")
             if found is not None:
-                return checked_bytes(self._root, found)
+                with suppress(CheckpointReferenceError):
+                    return checked_bytes(self._root, found)
+                return None
             job = self._store.get_job(source.job_id)
             body = None if job is None else job.request.body
         return None

@@ -3,6 +3,7 @@ TX-design section 7; ADR 0066 D14)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterator
 from dataclasses import replace
@@ -15,6 +16,7 @@ from document_support import bound as drum  # type: ignore[import-not-found]
 from documents import CASES, bound  # type: ignore[import-not-found]
 from test_dynamic_document import limits  # type: ignore[import-not-found]
 
+from openflowsheet.application.jobs.run_host import JobRunHost
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.dynamic.checkpoint import Envelope
 from openflowsheet.dynamic.trajectory import TrajectoryReader
@@ -201,3 +203,71 @@ def test_a_checkpoint_of_another_run_is_refused_by_field(
 
         monkeypatch.setattr(transient, "_envelope", of_another)
         assert refused("-".join(places), given, FIVE) == places[-1]
+
+
+#: What the checkpoint pins, by file: the field that a refusal names.
+PINNED = {
+    "trajectory/manifest-000001.json": "trajectory",
+    "trajectory/chunk-000000.bin": "trajectory",
+    "decision-records/index-000001.json": "decisions",
+    "decision-records/part-0000.json": "decisions",
+}
+
+
+def test_an_earlier_file_that_is_gone_or_changed_refuses_before_a_step(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D-3. Nothing is opened and nothing solved: `prepared` is not reached. Without the index the
+    result would have no event from before the checkpoint."""
+    given = support.case(app, "TX-4", t_end=60.0, inputs=[])
+    made = support.submitted(app, support.request(given, "whole", options=FIVE))
+    reference, document = _reference(app, made, 1)
+    written = support.files(app, made)
+    assert document["trajectory_upto_chunk"] == 1
+    assert document["files"] == {
+        "trajectory": hashlib.sha256(written["trajectory/manifest-000001.json"]).hexdigest(),
+        "decisions": hashlib.sha256(written["decision-records/index-000001.json"]).hexdigest(),
+    }
+    solved: list[int] = []
+    prepared, earlier = transient.prepared, JobRunHost.earlier
+
+    def counted(*args: Any) -> Any:
+        solved.append(1)
+        return prepared(*args)
+
+    monkeypatch.setattr(transient, "prepared", counted)
+
+    def resumed(key: str) -> Any:
+        asked = support.request(
+            given, key.replace(" ", ":").replace("/", ":"), options=FIVE, resume_from=reference
+        )
+        return support.submitted(app, asked)
+
+    def refused(key: str) -> Any:
+        job = resumed(key)
+        assert (job.status, job.outputs, solved) == ("failed", (), []), key
+        assert job.error.detail["code"] == "checkpoint_incompatible"
+        return job.error.detail["field"]
+
+    for name, field in PINNED.items():
+        row = app.store.artifact(f"{made.job_id}:run/{name}")
+        assert row is not None
+        path = app.files_root / row.relpath
+        held = path.read_bytes()
+        path.unlink()
+        assert refused(f"gone {name}") == field
+        other = bytearray(held)
+        other[len(other) // 2] ^= 1
+        path.write_bytes(bytes(other))
+        assert refused(f"changed {name}") == field
+        path.write_bytes(held)
+
+        # a store that has the changed file as its own: the pin tells
+        def another(self: Any, asked: str, name: str = name, data: bytes = bytes(other)) -> Any:
+            return data if asked == name else earlier(self, asked)
+
+        with monkeypatch.context() as patched:
+            patched.setattr(JobRunHost, "earlier", another)
+            assert refused(f"registered {name}") == field
+
+    assert resumed("all there").status == "completed" and solved == [1]

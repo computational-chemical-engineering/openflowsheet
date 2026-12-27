@@ -2,14 +2,15 @@
 
 A `DecisionLog` is given to the run's control (`ErrorControl.log`). The loop writes to it, in the
 order in which they happen: `step` for each accepted step, `step_rejected` for each attempt that was
-not, and at each instant that ends in a group its `event` entries, then `segment` and `reinit` where
-the integrator starts again. The `r0` members are the run's facts, which every platform repeats; the
-`numeric` ones are records of this run.
+not, and at each instant that ends in a group a `group` entry and its `event` entries, then
+`segment` and `reinit` where the integrator starts again. The `r0` members are the run's facts,
+which every platform repeats; the `numeric` ones are records of this run.
 
 It is a record only: a run with a log has the bits of a run without one.
 
 An event entry's id is the event's, or `<coordinate>:<subject>` where a discrete state changed by
-itself. `read_entries` reads the record back.
+itself; what the event writes is a number, what such a state changes to a name. `read_entries` reads
+the record back, and `groups_in` gives its groups.
 """
 
 from __future__ import annotations
@@ -33,7 +34,9 @@ __all__ = [
     "PART_ENTRIES",
     "DecisionLog",
     "DecisionParts",
+    "RecordedGroup",
     "events_in",
+    "groups_in",
     "part_name",
     "read_entries",
 ]
@@ -107,6 +110,8 @@ class DecisionLog:
         """What happened at an instant."""
         instant = self.earlier[1] + self._groups
         self._groups += 1
+        flags = {name: getattr(group, name) for name in ("breakpoint", "located", "recorded")}
+        self._add("group", {"instant": instant, **flags}, {"t": group.t})
         for name, writes in group.events:
             before = {target: self.states.get(target) for target, _ in writes}
             self.states.update(writes)
@@ -169,6 +174,38 @@ def read_entries(index: Mapping[str, Any], read: Callable[[str], bytes | None]) 
         if data is None or hashlib.sha256(data).hexdigest() != part["sha256"]:
             raise ValueError(f"{name} is not the part of its index")
         found += json.loads(data)["entries"]
+    return found
+
+
+@dataclass
+class RecordedGroup:
+    """A `group` entry with its events: of a `regroup.GroupRecord` what says where the sets and the
+    parameters of the run change."""
+
+    t: float
+    breakpoint: bool
+    located: bool
+    recorded: bool
+    events: list[tuple[str, tuple[tuple[str, float], ...]]] = field(default_factory=list)
+    changes: list[tuple[str, str, str, str]] = field(default_factory=list)
+
+
+def groups_in(entries: Sequence[Mapping[str, Any]]) -> list[RecordedGroup]:
+    """The groups of a run in the order in which they happened."""
+    found: list[RecordedGroup] = []
+    for entry in entries:
+        r0 = entry["r0"]
+        if entry["kind"] == "group":
+            flags = (r0["breakpoint"], r0["located"], r0["recorded"])
+            found.append(RecordedGroup(entry["numeric"]["t"], *flags))
+        elif entry["kind"] == "event":
+            new = tuple(r0["to"].items())
+            if any(isinstance(value, str) for _, value in new):
+                ((subject, value),) = new
+                coordinate = r0["id"].removesuffix(f":{subject}")
+                found[-1].changes.append((coordinate, subject, r0["from"][subject], value))
+            else:
+                found[-1].events.append((r0["id"], new))
     return found
 
 

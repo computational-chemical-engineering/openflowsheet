@@ -19,11 +19,11 @@
       "required": ["seq", "kind", "r0", "numeric"],
       "properties": {
         "seq": {"type": "integer", "minimum": 0},
-        "kind": {"enum": ["step", "step_rejected", "event", "segment", "reinit", "structure", "master_iteration", "seed"]},
+        "kind": {"enum": ["step", "step_rejected", "group", "event", "segment", "reinit", "structure", "master_iteration", "seed"]},
         "r0": {"type": "object"},
         "numeric": {"type": "object"}
       },
-      "description": "`step`: numeric has t (its end), h and order as accepted, the corrector's iterations, and `tried` and `smallest`, the length of the attempt and the least it may be cut to; `start`, the length of the start step before it. `step_rejected`: r0 has the reason; numeric t (its start), h, order, `smallest` and `start`. `event`: r0 has the instant's number, the id, and what was assigned from and to; numeric the located t. `segment`: r0 has its index and the active specification set, null without one; numeric t. `reinit`: r0 has the rendered signature after it."
+      "description": "`step`: numeric has t (its end), h and order as accepted, the corrector's iterations, and `tried` and `smallest`, the length of the attempt and the least it may be cut to; `start`, the length of the start step before it. `step_rejected`: r0 has the reason; numeric t (its start), h, order, `smallest` and `start`. `group`, one per group of events and directly before them: r0 has the instant's number, and whether an input breaks there (`breakpoint`), whether a step located an event of it (`located`) and whether its events had no action, so that nothing started again (`recorded`); numeric t. `event`: r0 has the instant's number, the id, and what was assigned from and to; numeric the located t. `segment`: r0 has its index and the active specification set, null without one; numeric t. `reinit`: r0 has the rendered signature after it."
     }
   }
 }

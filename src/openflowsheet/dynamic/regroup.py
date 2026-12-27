@@ -108,6 +108,10 @@ class GroupRecord:
     algebraic: BlockCondition | None = None
     jump: tuple[tuple[str, float], ...] = ()
 
+    @property
+    def located(self) -> bool:
+        return bool(self.solves)
+
 
 class Regroup:
     def __init__(

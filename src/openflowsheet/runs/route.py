@@ -45,7 +45,8 @@ class RunHost(Protocol):
         """The checkpoint that `resume_from` names; `None` when the job starts at the beginning."""
 
     def earlier(self, name: str) -> bytes | None:
-        """The output `name` of the job that wrote the checkpoint, or of one that it resumed."""
+        """The output `name` of the job that wrote the checkpoint, or of one that it resumed; `None`
+        when there is none, or its file is not the registered one."""
 
     def events(self) -> int:
         """How many events the job has (a checkpoint's `job_sequence`)."""

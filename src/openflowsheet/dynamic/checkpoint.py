@@ -6,7 +6,7 @@ is its own; `Envelope.body_of` refuses the first that differs, `checkpoint_incom
 an input by its role. Every kind has `program_sha256()` among its inputs, as the role `program`: a
 `model_version` has at most the compiler's own hash, not that of the modules that step or verify.
 Where the checkpoint stands in its run, `trajectory_upto_chunk` and `job_sequence`, is recorded and
-not compared.
+not compared. `files` pins what the run wrote so far; who resumes reads it (`runs/time_files.py`).
 
 The body is the kind's, of the schema `body_schema`. This module does not read it, apart from
 `encoded` and `decoded`, the form of a vector in a body: base64 of its `ieee754-be-v1` bytes.
@@ -79,12 +79,19 @@ class Envelope:
         }
 
     def document(
-        self, body: Mapping[str, Any], trajectory_upto_chunk: int | None, job_sequence: int
+        self,
+        body: Mapping[str, Any],
+        trajectory_upto_chunk: int | None,
+        job_sequence: int,
+        files: Mapping[str, str | None] | None = None,
     ) -> dict[str, Any]:
-        """The checkpoint of this run with `body`."""
+        """The checkpoint of this run with `body`. `files` are the SHA-256 of the trajectory's
+        manifest and of the decision record's index as they stand beside it, `None` of a kind
+        without a trajectory."""
         found = {
             **self._identity(),
             "body": dict(body),
+            "files": None if files is None else dict(files),
             "trajectory_upto_chunk": trajectory_upto_chunk,
             "job_sequence": job_sequence,
         }

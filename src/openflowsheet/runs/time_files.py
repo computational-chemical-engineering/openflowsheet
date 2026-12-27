@@ -5,7 +5,10 @@ A route makes one `TimeFiles` and hands its `recorder` and `checkpoints` to the 
 calls `finish`. A checkpoint closes the trajectory's chunk; the manifest of the chunks so far, not
 complete, stands beside it. In a job that resumes, `body` is the checkpoint's, and the chunks go on
 from it: the manifest names those of the earlier jobs too, which hold their files
-(`RunHost.earlier`).
+(`RunHost.earlier`). The checkpoint pins the manifest and the index of the decision record beside
+it, and these every chunk and part. All of them are read here before the run takes a step, and one
+that is not there or is another refuses the checkpoint: the result promises the whole trajectory
+and every event.
 """
 
 from __future__ import annotations
@@ -26,7 +29,12 @@ from openflowsheet.dynamic.decisions import (
 )
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
-from openflowsheet.dynamic.trajectory import TrajectoryReader, TrajectoryRow, TrajectoryWriter
+from openflowsheet.dynamic.trajectory import (
+    TrajectoryReader,
+    TrajectoryRow,
+    TrajectoryWriter,
+    chunk_name,
+)
 
 if TYPE_CHECKING:
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
@@ -63,21 +71,22 @@ class TimeFiles:
         """`every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
         fields (`TrajectoryWriter`). The three decide what the files hold, so they are an input of
         the run beside those of `envelope`, by the role `TIME_FILES`. Raises `CheckpointError` when
-        the job resumes from a checkpoint of another run."""
+        the job resumes from a checkpoint of another run or one whose files are not all there."""
         own = {"every": every, "policy": policy.as_document(), "optional": list(optional)}
         inputs = {**envelope.inputs, TIME_FILES: document_sha256(own)}
         self._host, self._envelope = host, replace(envelope, inputs=inputs)
         found = host.checkpoint()
         #: The body to resume from; `None` in a job that starts at the beginning.
         self.body = None if found is None else self._envelope.body_of(found)
-        earlier = [] if found is None else self._chunks(found["trajectory_upto_chunk"])
+        #: The chunks of the run by name, for its own reader.
+        self._data: dict[str, bytes] = {}
+        earlier = [] if found is None else self._chunks(found)
         self._writer = TrajectoryWriter(
             self._chunk, host.job_id, envelope.model_version, variable_ids, optional, earlier
         )
-        #: The chunks of this job by name, for the run's own reader, and the last one that a
-        #: manifest has.
-        self._data: dict[str, bytes] = {}
+        #: The last chunk that a manifest has, and the files that a checkpoint pins.
         self._named: int | None = None
+        self._pins: dict[str, str | None] = {"trajectory": None, "decisions": None}
         #: References of this job's checkpoints, oldest first.
         self.written: list[dict[str, Any]] = []
         #: The rows of the earlier jobs' chunks. The last one is the checkpoint's state.
@@ -120,7 +129,7 @@ class TimeFiles:
     def rows(self) -> list[TrajectoryRow]:
         """The finished trajectory, read back from its files."""
         manifest = self._writer.manifest(complete=True)
-        return TrajectoryReader(manifest, self._variable_ids, self._read).rows()
+        return TrajectoryReader(manifest, self._variable_ids, self._data.get).rows()
 
     def events(self) -> list[dict[str, Any]]:
         """The events of the whole run, as a result document lists them."""
@@ -129,11 +138,15 @@ class TimeFiles:
     def _decided(self, checkpoint: Mapping[str, Any], log: DecisionLog) -> list[dict[str, Any]]:
         """Reads the decision record up to `checkpoint`, after which `log` goes on; its parts. A run
         without a control of its own has none."""
-        data = self._host.earlier(_index(checkpoint["trajectory_upto_chunk"]))
-        if data is None:
+        pin = checkpoint["files"]["decisions"]
+        if pin is None:
             return []
-        index = json.loads(data)
-        self._earlier = read_entries(index, self._host.earlier)
+        upto = checkpoint["trajectory_upto_chunk"]
+        index = json.loads(self._read("decisions", _index(upto), pin))
+        try:
+            self._earlier = read_entries(index, self._host.earlier)
+        except ValueError as error:
+            raise CheckpointError("decisions") from error
         body = checkpoint["body"]
         log.follow(self._earlier, body["events"]["groups"])
         log.states |= body["assigned"]["states"] | body["assigned"]["parameters"]
@@ -148,17 +161,27 @@ class TimeFiles:
         self._decisions.close()
         index = self._decisions.index()
         if index["parts"]:
-            self._decision(name, canonical_json(index))
+            data = canonical_json(index)
+            self._pins["decisions"] = hashlib.sha256(data).hexdigest()
+            self._decision(name, data)
 
-    def _read(self, name: str) -> bytes | None:
-        found = self._data.get(name)
-        return self._host.earlier(name) if found is None else found
+    def _read(self, field: str, name: str, sha256: str) -> bytes:
+        """The file `name` of an earlier job, which had `sha256`."""
+        data = self._host.earlier(name)
+        if data is None or hashlib.sha256(data).hexdigest() != sha256:
+            raise CheckpointError(field)
+        return data
 
-    def _chunks(self, upto: int | None) -> list[dict[str, Any]]:
-        data = None if upto is None else self._host.earlier(_beside(upto))
-        if data is None:
-            raise CheckpointError("trajectory_upto_chunk")
-        chunks: list[dict[str, Any]] = json.loads(data)["chunks"]
+    def _chunks(self, checkpoint: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """Reads the trajectory up to `checkpoint`; the entries of its chunks."""
+        upto, pins = checkpoint["trajectory_upto_chunk"], checkpoint["files"]
+        if pins is None or upto is None:
+            raise CheckpointError("trajectory")
+        manifest = json.loads(self._read("trajectory", _beside(upto), pins["trajectory"]))
+        chunks: list[dict[str, Any]] = manifest["chunks"]
+        for entry in chunks:
+            name = chunk_name(entry["index"])
+            self._data[name] = self._read("trajectory", name, entry["sha256"])
         return chunks
 
     def _chunk(self, name: str, data: bytes) -> None:
@@ -167,6 +190,7 @@ class TimeFiles:
 
     def _manifest(self, name: str, *, complete: bool) -> str:
         data = canonical_json(self._writer.manifest(complete))
+        self._pins["trajectory"] = hashlib.sha256(data).hexdigest()
         return self._host.output("trajectory_manifest", name, data)
 
     def _checkpoint(self, body: dict[str, Any]) -> None:
@@ -177,7 +201,7 @@ class TimeFiles:
         self._close_decisions(_index(upto))
         self._manifest(_beside(upto), complete=False)
         self._named = upto
-        document = self._envelope.document(body, upto, self._host.events())
+        document = self._envelope.document(body, upto, self._host.events(), self._pins)
         name = f"checkpoints/checkpoint-{upto:06d}.json"
         data = canonical_json(document)
         found = self._host.output("run_checkpoint", name, data)
