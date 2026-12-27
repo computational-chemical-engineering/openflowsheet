@@ -400,7 +400,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: sets, `units_v2/{manifest,compile,types}.py` and `material/model.py` with both sides'
 #: changes; no computed bit moves; old e20fb280 (F7) and 3af63d52 (X13); `docs/F7_DECISIONS.md`
 #: "F7-MRG-PIN").
-COMPILER_SHA256_PIN = "ff7008159798e326cb1d69884d9fcee1b421b8669a121ead9464cb511bca1584"
+#: -> 875b9656 (SCALE-B2: the trial jobs in lockstep; the new `phase/lockstep.py` joins the set;
+#: `phase/{trials,reuse,multiphase}.py`, `methods/{cubic_pr,phase_model}.py` and
+#: `compile/structure_v2.py`; no computed bit moves; old ff700815; `docs/PERF_DECISIONS.md`
+#: "SCALE-B2-PIN").
+COMPILER_SHA256_PIN = "875b9656dcfff8a577d88c6a7bce182eac5ccac5830c9cbda367ac25eb6b904f"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
