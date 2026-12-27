@@ -4,6 +4,7 @@ rule 1): Newton's updates go on until one is at most 0.1 weights."""
 from __future__ import annotations
 
 import dataclasses
+import json
 from typing import Any
 
 import documents  # type: ignore[import-not-found]
@@ -20,11 +21,16 @@ from event_cases import drum, drum_with_loop  # type: ignore[import-not-found]
 from loop_support import opened as start_of  # type: ignore[import-not-found]
 from synthetic_method import registered as method  # type: ignore[import-not-found]
 
+from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.canonical import canonical_json
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.corrector import CorrectorSettings
 from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
+from openflowsheet.dynamic.options import flowsheet_norm, options_of
+from openflowsheet.dynamic.resume import Checkpoints
+from openflowsheet.dynamic.stepper import StepSettings, resume, run
 from openflowsheet.registry.tokens import Coded
 
 RTOL = 1e-8
@@ -170,3 +176,35 @@ def test_a_start_whose_block_is_singular_after_it_ends_typed(
         made = documents.flowsheet(documents.bound("TX-4"), "TX-4", RTOL)
     assert made.result.end is not None and made.result.end.code == "dae_index_unsupported"
     assert made.result.steps == 0
+
+
+# -- a checkpoint ----------------------------------------------------------------------------------
+
+
+def test_a_resumed_run_goes_on_from_the_state_after_it() -> None:
+    """Fixed steps of 20 s with the corrector that has weights, from a start with P off: a run
+    resumed from any of its first checkpoints or its last has the rows of the whole one, bit for
+    bit. The held solve of the duty's step at 2000 s is behind the earlier ones."""
+    bodies: list[Any] = []
+
+    def every() -> Checkpoints:
+        return Checkpoints(lambda body: bodies.append(canonical_json(body)), 40)
+
+    with method():
+        found = documents.bound("TX-4")
+        given, opening = opened(found)
+        x, at = opening.x.copy(), given.problem.variable_ids.index("drum~x[p]")
+        x[at] += LEFT
+        norm = flowsheet_norm(options_of({"rtol": RTOL}), found.problem, found.revision.document)
+        settings = StepSettings(20.0, corrector=corrector_settings(norm))
+        whole = run(given, dataclasses.replace(opening, x=x), settings, checkpoints=every())
+        written = [json.loads(text) for text in bodies]
+        assert whole.end is None and whole.rows[0].x[at] != x[at] and len(written) > 3
+        for body in (*written[:2], written[-1]):
+            rest = resume(run_problem(found), body, settings, checkpoints=every())
+            assert rest.end is None and rest.rows[0].t > 0.0
+            assert _bits(rest.rows) == _bits(whole.rows[-len(rest.rows) :])
+
+
+def _bits(rows: Any) -> list[Any]:
+    return [(row.t, row.x.tobytes(), row.q.tobytes()) for row in rows]
