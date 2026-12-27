@@ -911,3 +911,54 @@ The largest A14 at H/2 and H/4 is 4.8e-13 (H/4, rtol 1e-8): the step formula's r
 6. A material flow that a child takes to or from 0: `zero_crossing.with_the_inputs` looks at the time inputs only.
 
 **Closing runs** (at 2bd01e548; logs in `~/.cache/line07/txwo8a/`). `tests/f7` and `tests/tx` in one process: 1369 passed, 4 skipped. Every one of the 583 runs that TX-WO7's battery hashed at the base's source is found bit for bit (`cmpset.py`; one process shares cached runs between files, so runs are compared and not their places). Generator checks `--affected 5cf7b2c4e`: 30 of 31; `wo_ledger` fails on merges of other branches (`merge without ledger row`), as before. F0 passes. `codehealth diff`: debt over the touched files 8 to 3, no failure.
+
+## TX-WO11 (a resumed run is certified as a whole), 2026-12-27/28, branch wp/TX-WO11, base 6bcac7938
+
+Brief `LINE08-TX-WO11`; registers R-1429 to R-1431, R-1436, R-1437; ADR 0066 Amendment 4, ADR 0067 Amendment 1. Scripts and logs: `~/.cache/line07/txwo11/`.
+
+- **FINDING TX-WO11-A (existing; a wrong run is `VERIFIED`). In a job an event of the scenario that sets a parameter does nothing.** ADR 0066 D5 has the action `{set: <pid>, value}`. The binder accepts it and makes the parameter one that changes in time (`_TimedTargets`), the group records `from` and `to`, and then `RunState.write_assigned` writes only parameters that are a `discrete_state` of the specification. No shipped unit has a real one, so nothing is written. `StoredStates._write` has the same filter, so the certificate agrees with the run. Smallest case: the steam drum of `examples/level-loop-*.json`, 150 s, "P below 9.90 bar, falling: duty to 0". The result says 1.7e6 to 0 at 96.747 s; the duty is 1.7e6 W in the first row and in the last, `VERIFIED`. TX-WO6B's table shows it too: "duty to 0" and "duty to half" have the same 79 steps. The library's tests did not see it: `flow_cases.with_events` declares the state itself.
+  PROPOSAL, tried at run time only (`findA.py`): both filters out, so that all of `assigned.parameters` is written. The duty then ends at 0, 71 steps for 55, `VERIFIED`, also resumed, and with 1e4 in place of 0 in the record `FAILED` (`q_drum#spec`). To decide with it: a parameter that has a time input and an event too. Not built: it changes the numbers of runs, which this order must keep. `tests/tx/test_resumed_certificate.py` has it as a strict `xfail`, which the repair turns red.
+- **DECISION TX-WO11-1 (an input that only the checkpoint has).** The first role of this run that differs or is missing is named; where there is none, the first by name that only the checkpoint has. The kind `optimize` has its roles by the same rule: another request is `request_sha256`, another program `program`, another Ipopt `solver`.
+- **DECISION TX-WO11-2 (`files.decisions` may be null).** For a run without a control, which records nothing (F7's probe route). A route with a control has entries at every checkpoint.
+- **DECISION TX-WO11-3 (a file that changed on disk).** `RunHost.earlier` answers `None` for it, as for one that is gone, so the refusal is `checkpoint_incompatible(trajectory)` or `(decisions)`; before, it was `invalid_request`. The pin is compared as well, for a store that has the changed file as its own.
+- **DECISION TX-WO11-4 (what tells an event from a set that changed).** Both are `event` entries. An event's id may read `phase_routing:drum`, but what it writes is a number, and what a set changes to is a name. `groups_in` goes by that.
+- **DECISION TX-WO11-5 (one way to the groups).** The route takes the opening signature and the groups from the decision record for every run, resumed or not. That they are the `GroupRecord`s is tested on TX-4, TX-9B and the cubic drum with a located and a recorded event.
+- **DECISION TX-WO11-6 (where the program is named).** `program: {version, sha256}` at the top of the result. The hash is the one read when the run began, which the checkpoints pin.
+- **The control on a written value** is at the library (`test_certificate.py`, the drum whose event sets the duty), with its groups through the record: by FINDING A a job's certificate cannot see it.
+
+**The three points beside the block.** (1) `value: null` was TX-WO6B's; added is `reason: not_finite`, and a test through a job. (2) `program` in the result: DECISION 6. (3) The store of the certificate's flashes is one dictionary, `StoredStates._flashes`, by the point and its exact inputs; the document has the same bytes.
+
+| CPU s of one certificate, rtol 1e-6 | before | after | flashes |
+| --- | --- | --- | --- |
+| TX-9B | 17.0 | 13.2 | 45 to 17 |
+| TX-4 | 14.4 | 12.1 | 37 to 13 |
+| F7's drum, floods at 361.5 s | 3.4 | 3.4 | 33 to 12 |
+
+(On a machine with a load of 20 on 16 cores.)
+
+**MEASURED, a resumed run.** TX-4, TX-9B, F7's cubic drum (80 s) and the steam drum with an event of the scenario, each from a checkpoint in the middle, from the first one after its last event, and by two resumes in a row: `VERIFIED`, and the certificate's document is that of the run that was not stopped but for the one statement; events, ledger, notices, counts and the trajectory's hashes too. Two of them ran in a worker process as well (`test_resumed_job.py`).
+
+| control, all hashes made again | result |
+| --- | --- |
+| nothing changed | the files are byte-equal, `VERIFIED` |
+| N_A of row 40 of TX-4 1e-6 off | `FAILED`, `balance_rows` at `drum@mixed#cv~N[A]` |
+| the first group of TX-4 without its events | `FAILED`, `phase_sets` at the drum's point |
+| the duty that an event set 1 % off (at the library) | `FAILED`, `algebraic_rows` at `q_drum#spec` |
+| two inputs differ | the first in the order of the envelope is named |
+| manifest, chunk, index or part gone, one bit changed, or changed in the store itself | refused, `trajectory` or `decisions`, before anything is opened |
+
+**Pins that moved.** The catalogue digest, twice, by the texts of `checkpoint_incompatible` and `not_rechecked`: `ea1939e2...` to `2d794919...` to `22e6f0a4...`, in two fixtures, with two message pages. No served surface, no registry digest: none of the four schemas is served.
+
+**For TX-WO8b.**
+1. The exchange record is a third member of the checkpoint's `files`: the schema's object is closed, so it is added there, in `TimeFiles._pins`, and read before the first step like the other two (`TimeFiles._read`, with the field's name in the refusal).
+2. The group of an exchange is a `group` entry with `located`, `breakpoint` and `recorded` false, and the exchange's `event` after it writes the child's values. `segments` in `verify/trajectory_steps.py` takes a group with neither `located` nor `breakpoint` for a set changed at the same history, while an exchange starts the integrator again: it needs a flag of its own there.
+3. The values of an exchange are written only if FINDING A is repaired or they are declared as states.
+4. The refusals of `run` and `resume` for a problem with an exchange stand.
+
+**For TX-WO9.**
+1. A result says which program made it, `program`; a stopped run goes on under the same program only, and else is refused `checkpoint_incompatible(program)`: after an update it starts from the beginning.
+2. `resume_from` is taken from the job's list of outputs, not from the result, whose `checkpoints` have the name, the time and the steps.
+3. A resumed run is `VERIFIED` as a whole; the certificate names the checkpoint's time.
+4. No text may promise that an event sets a value before FINDING A is repaired.
+
+**Closing runs** (in a detached copy at the head; logs in `~/.cache/line07/txwo11/out/`): `hashall.sh` for every file of `tests/f7` and `tests/tx` with a hash per run against 6bcac7938, `suites.sh`, `gen.sh`, `dv.sh`. Their results are below when judged.
