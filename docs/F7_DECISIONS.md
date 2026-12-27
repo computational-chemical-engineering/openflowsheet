@@ -984,4 +984,6 @@ Brief `LINE08-F7-FIX-F`; register R-1391. The run: 1 m3 (3.17e4 mol) of liquid N
 - **The edge is sharp now.** From 3.152e-8 mol/s up every feed tried runs (30 feeds up to 9.5e-8), below it every one ends `time_step_refused(domain, 0)` (Q-AB-4). Before, 5 of 8 feeds from 3.166e-8 to 7e-8 ended `reinitialisation_failed`.
 - **The test**, `test_a_gas_that_enters_a_liquid_opens_a_bubble`: 6 feeds, whole steps, the absent components bitwise 0. All 6 fail without the repair, 3 of them typed.
 - **Cost:** 0.38 ms of the 8.3 ms of a Newton iteration here (16 calls). A run takes 5 steps and 6 solves.
-- **For TX.** Its `newton_step` has the same text but for the name `fixed_columns`, and `row_corrector.StepMatrix.update` calls `fixed_columns` directly: the merge must give both the released set, and `update` the iterate and the bounds.
+- **For TX, MEASURED in a scratch copy of a36d3565c** (`bdf.variable`, rtol 1e-6, 0 kW, the same sweep, default kernel): 78 of the 188 runs (41 %) are refused: 58 `reinitialisation_failed`, 13 `step_too_short`, 7 `below_bound`; at 1e-5 and 1e-4 mol/s 5 of 42. With the
+  released set in its `newton_step` and in `row_corrector`'s `update` (which gets the iterate and the bounds) all 188 run. Not committed there: the merge must give both places the set, since `update` calls `fixed_columns` itself. Below the edge (6 low feeds) one of the
+  typed ends stays `reinitialisation_failed` there.
