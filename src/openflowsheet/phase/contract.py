@@ -42,9 +42,14 @@ C = 1 in closed form, C > 1 tracked, where an `indicator_untracked` slot is neve
 falls to the closure's full trial search, whose witness flags), or at π ≥ 2 when a phase's amount is
 negative. A flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its
 set differs the trial reports the changed signature and the core rejects it `phase_update_required`.
-The residual is never altered and the screen never selects. *Closure* (ADR 0005 D4): at a converged
-state each point's active set is tested by `phase.stability` (the screen's function) and its
-amounts; an inadmissible point restarts in the kernel's set (`closure_projection`). First, the
+The residual is never altered and the screen never selects. *In a held solve* (`solve`'s
+`kernel_once`; ADR 0064 Amendment 13, `_LineSearch`) the first trial of a line search whose
+signature is adjacent settles the restart; a later trial of it with an indicator below -tau_tm, or
+with a witness of the search that stands in for an untracked slot, is refused with that signature
+and the kernel is not asked. A trial between -tau_tm and 0 asks each time.
+*Closure* (ADR 0005 D4): at a converged state each point's active set is tested by
+`phase.stability` (the screen's function) and its amounts; an inadmissible point restarts in the
+kernel's set (`closure_projection`). First, the
 `zero_flow_form` coordinate is recomputed at the converged state: a form whose value differs in
 either direction restarts in the adjacent signature (`closure_projection`, cause
 `kernel_disagrees(<instance:form>, <value>)`: the exact dormancy test is this coordinate's
@@ -85,7 +90,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
@@ -133,7 +138,7 @@ from openflowsheet.orchestrator.phase_contract import (
 )
 from openflowsheet.phase.compiled_problem import CompiledProblem
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
-from openflowsheet.phase.observations import observed_direction, screen_values
+from openflowsheet.phase.observations import Screened, observed_direction, screen_values
 from openflowsheet.phase.types import EquilibriumResult, StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
@@ -382,6 +387,25 @@ class _Wall(WallObserver):
         return select_restart(self.candidates, self._run.frozen, self._run.signatures)
 
 
+@dataclass(slots=True)
+class _LineSearch:
+    """The present line search's first refused trial with an adjacent signature, the one
+    `select_restart` takes (ADR 0064 Amendment 13). `once` is `solve`'s `kernel_once`; without it
+    nothing is kept and every flagged trial asks the kernel."""
+
+    once: bool = False
+    candidate: Signature | None = None
+
+    def begin(self) -> None:
+        """A line search begins: at each Jacobian and at the opening of an attempt."""
+        self.candidate = None
+
+    def note(self, frozen: Signature, reported: Signature) -> None:
+        """A trial was refused with `reported`."""
+        if self.once and self.candidate is None and adjacent(frozen, reported):
+            self.candidate = reported
+
+
 class _Run:
     """One solve's state: the frozen signature, the signatures seen by their core view, and the
     `PathOps` the shared `decide` asks (T03 §4.6–§4.7)."""
@@ -389,6 +413,7 @@ class _Run:
     lifted = True
 
     def __init__(self, problem: CompiledProblem, policy: SolvePolicy) -> None:
+        self.line_search = _LineSearch()
         self.problem = problem
         self.policy = policy
         self.model = problem.model
@@ -423,6 +448,7 @@ class _Run:
     def begin(self) -> None:
         """A new attempt: ruling 1's per-attempt observations and notes start empty."""
         self.refused_at, self.closure_observed, self.notes = {}, {}, {}
+        self.line_search.begin()
 
     def note_root_absent(self, message: str) -> None:
         """Ruling 1 (Q3): a flash's `root_absent` in `message` becomes the attempt's note."""
@@ -473,9 +499,26 @@ class _Run:
         refused: str | None = None
         if reported != list(self.frozen):  # ruling R2: zero flow first, no point evaluated
             return tuple(reported), None
-        for index, slot in enumerate(self.frozen):
-            refused = self._screen_slot(index, slot, x, reported, refused)
+        points: Iterable[Screened] = self._screened(x)  # each read and asked in its turn
+        candidate = self.line_search.candidate
+        if candidate is not None:  # all read, once: the tracked compositions move with each read
+            points = list(points)
+            if any(point.refuted for point in points):
+                return candidate, None
+        for point in points:
+            refused = self._ask(point, x, reported, refused)
         return tuple(reported), refused
+
+    def _screened(self, x: npt.NDArray[np.float64]) -> Iterator[Screened]:
+        """`screen`'s reads of the `phase_set` points at `x`, in order, each flag counted."""
+        for index, slot in enumerate(self.frozen):
+            if slot.coordinate != PHASE_SET:
+                continue
+            inputs = self.problem.point_inputs(slot.subject, x)
+            point = self._screen_flag(index, slot, inputs)
+            if point.flag is not None:
+                self.flags[point.flag] = self.flags.get(point.flag, 0) + 1
+            yield point
 
     def _zero_flow_report(self, x: npt.NDArray[np.float64]) -> list[Slot]:
         """`screen`'s zero-flow pass: the frozen signature with each `zero_flow_form` that
@@ -489,46 +532,38 @@ class _Run:
                     reported[index] = replace(slot, value=form)
         return reported
 
-    def _screen_slot(
+    def _ask(
         self,
-        index: int,
-        slot: Slot,
+        point: Screened,
         x: npt.NDArray[np.float64],
         reported: list[Slot],
         refused: str | None,
     ) -> str | None:
-        """`screen` at one `phase_set` slot: a flagged point's kernel set into `reported` (in
-        place) where it moved, else its refusal; returns the first refusal so far."""
-        if slot.coordinate != PHASE_SET:
+        """`screen` at one point it read: a flagged point's kernel set into `reported` (in place)
+        where it moved, else its refusal; returns the first refusal so far."""
+        if point.flag is None:
             return refused
-        inputs = self.problem.point_inputs(slot.subject, x)
-        flag, failure, removed, indicators = self._screen_flag(slot, inputs)
-        if flag is None:
-            return refused
-        self.flags[flag] = self.flags.get(flag, 0) + 1
+        slot, failure = self.frozen[point.index], point.failure
         try:
-            kernel = self.model.discover(slot.subject, inputs).signature
+            kernel = self.model.discover(slot.subject, point.inputs).signature
         except (DomainError, StatePointRefusedError) as error:
             return refused or failure or str(error)
         if kernel != slot.value:
-            reported[index] = replace(slot, value=kernel)
-            if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
+            reported[point.index] = replace(slot, value=kernel)
+            if point.flag == "indicator" and point.indicators is not None:  # ruling 1: refused
                 self.refused_at.setdefault(x.tobytes(), {}).update(
-                    screen_values(slot.subject, indicators)
+                    screen_values(slot.subject, point.indicators)
                 )
             elif failure is not None:  # ruling 1: a slot the point removed, its amount
                 self.refused_at.setdefault(x.tobytes(), {}).update(
-                    {f"amount:{slot.subject}:{name}": value for name, value in removed}
+                    {f"amount:{slot.subject}:{name}": value for name, value in point.removed}
                 )
         elif failure is not None:
             refused = refused or failure
         return refused
 
-    def _screen_flag(
-        self, slot: Slot, inputs: tuple[float, ...]
-    ) -> tuple[str | None, str | None, tuple[tuple[str, float], ...], Indicators | None]:
-        """One slot's screen (ADR 0005 D3): its flag (`indicator`, `amount`, `refused` or
-        `None`), the refusal's text, the slots a `SetChangedError` removed, and the indicators."""
+    def _screen_flag(self, index: int, slot: Slot, inputs: tuple[float, ...]) -> Screened:
+        """One slot's screen (ADR 0005 D3)."""
         flag: str | None = None
         failure: str | None = None
         removed: tuple[tuple[str, float], ...] = ()
@@ -548,7 +583,7 @@ class _Run:
             if isinstance(error, SetChangedError):
                 removed = error.removed
             self.note_root_absent(failure)
-        return flag, failure, removed, indicators
+        return Screened(index, inputs, flag, failure, removed, indicators)
 
     def kernel_signature(self, x: npt.NDArray[np.float64]) -> tuple[Signature, str | None]:
         """Each point's kernel set at `x` (the frozen value where the kernel cannot answer), and
@@ -911,6 +946,7 @@ class _Run:
             if not at_opening:  # D3: the opening state is not screened
                 reported, refused = self.screen(x)
                 if reported != self.frozen:
+                    self.line_search.note(self.frozen, reported)
                     # a phase-rejected trial's values are never read (`newton._rejection`)
                     return Evaluation("ok", values=nan, signature=self.remember(reported))
                 if refused is not None:
@@ -925,6 +961,7 @@ class _Run:
             return Evaluation("ok", values=values, signature=frozen)
 
         def jacobian(x: npt.NDArray[np.float64]) -> sp.spmatrix | npt.NDArray[np.float64]:
+            self.line_search.begin()
             try:
                 return problem.jacobian(x)
             except DomainError as error:
@@ -1285,6 +1322,19 @@ def _cycling(conversion: Conversion) -> Decision:
     )
 
 
+def _conflicting(run: _Run, decision: Decision) -> Decision:
+    """`decision`, or the terminal one of a converged attempt whose swapped row fails (sheet C5)."""
+    if decision.kind != "converged" or run.conflict is None:
+        return decision
+    row, value = run.conflict
+    return Decision(
+        "terminal",
+        "SPECIFICATION_CONFLICT",
+        f"zero_flow_conflict({row})",
+        observations={f"swapped_row:{row}": value},
+    )
+
+
 def solve(
     problem: CompiledProblem,
     x0: Sequence[float] | npt.NDArray[np.float64],
@@ -1292,6 +1342,7 @@ def solve(
     *,
     trace: Trace,
     opening: Opening | None = None,
+    kernel_once: bool = False,
 ) -> ContractResult:
     """Run the attempt loop (module docstring) from the initializer's state `x0`. Raises
     `ContractRefusedError` for a policy other than v3 (ADR 0064 D3).
@@ -1300,10 +1351,17 @@ def solve(
     attempt opens with, by (coordinate, subject): a phase set at the point's last solved state
     (`MaterialModel.open_at`: no flash), a routing's assignment, a form, a regime. A coordinate it
     does not name opens as without it. Closure is unchanged, so an attempt whose prescribed value
-    does not close restarts as any other. `None` is the steady solve."""
+    does not close restarts as any other. `None` is the steady solve.
+
+    `kernel_once` (ADR 0064 Amendment 13; for a held solve) spares the flashes of a line search
+    whose restart is settled (module docstring, *Screen*). The trace's `trial` events and `flags`
+    then differ from those without it, and where the kernel keeps the frozen set below -tau_tm (its
+    search misses the composition, or the new phase is `within_tau_beta`) a trial is halved that
+    would have been accepted."""
     if (refusal := v2_compiled_refusal(policy)) is not None:
         raise ContractRefusedError(refusal)
     run = _Run(problem, policy)
+    run.line_search.once = kernel_once
     x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
     try:
@@ -1356,14 +1414,7 @@ def solve(
             policy=policy,
             used=used,
         )
-        if decision.kind == "converged" and run.conflict is not None:
-            row, value = run.conflict
-            decision = Decision(
-                "terminal",
-                "SPECIFICATION_CONFLICT",
-                f"zero_flow_conflict({row})",
-                observations={f"swapped_row:{row}": value},
-            )
+        decision = _conflicting(run, decision)
         opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
         if decision.kind == "restart":
             opened, decision = _restart_opening(run, decision)

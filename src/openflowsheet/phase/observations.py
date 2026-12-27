@@ -1,16 +1,45 @@
 """The numbers behind an attempt's cause, as `phase.contract` records them in
-`AttemptRecord.observations` (X08 review ruling 1): moved from there (F6-SATB)."""
+`AttemptRecord.observations` (X08 review ruling 1): moved from there (F6-SATB); and what its screen
+read of a point."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 
 from openflowsheet.phase.indicators import Indicators
+from openflowsheet.phase.trials import TAU_TM
 
-__all__ = ["observed_direction", "screen_values"]
+__all__ = ["Screened", "observed_direction", "screen_values"]
+
+
+@dataclass(frozen=True, slots=True)
+class Screened:
+    """One `phase_set` point of a trial as the screen read it: its place in the signature, its
+    inputs, its flag (`indicator`, `amount`, `refused` or `None`), the refusal's text, the slots a
+    `SetChangedError` removed, and the indicators."""
+
+    index: int
+    inputs: tuple[float, ...]
+    flag: str | None
+    failure: str | None
+    removed: tuple[tuple[str, float], ...]
+    indicators: Indicators | None
+
+    @property
+    def refuted(self) -> bool:
+        """An indicator below -tau_tm, or a witness of the search in place of an untracked slot
+        (below -tau_tm by its definition, `phase.stability`): the closure refuses the set here (ADR
+        0064 Amendment 13)."""
+        found = self.indicators
+        if found is None:
+            return False
+        if any(value < -TAU_TM for _, value in found.iota):
+            return True
+        return found.closure is not None and found.closure.witness is not None
 
 
 def observed_direction(
