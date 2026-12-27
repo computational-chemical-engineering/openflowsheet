@@ -3,7 +3,8 @@
 - the Windows watch (`jobs.worker._owner_watch`) on a given parent sentinel: the worker goes on
   while that process lives and exits with `EXIT_OWNER_GONE` at the first check after its death,
   though `os.getppid()` did not change;
-- the POSIX watch: a changed `os.getppid()`, and no other sign;
+- the POSIX watch: an `os.getppid()` that is not the server's number, and no other sign, also when
+  the server died before the watch began;
 - `t07_process_support.gone` for a live process, an ended one nobody has waited for (a zombie on
   POSIX, a process object kept by an open handle on Windows) and a reaped one.
 
@@ -64,12 +65,28 @@ def test_the_windows_watch_follows_the_parents_sentinel(monkeypatch: pytest.Monk
         server.join(60.0)
 
 
-def test_the_posix_watch_is_the_parents_number(monkeypatch: pytest.MonkeyPatch) -> None:
+def _posix_watch(monkeypatch: pytest.MonkeyPatch, server: int, *seen: int) -> worker._WorkerSignal:
+    """The POSIX watch of a worker of the process `server`, whose `os.getppid()` gives `seen`."""
+    owner = multiprocessing_process._ParentProcess(  # type: ignore[attr-defined]
+        "server", server, None
+    )
+    numbers = iter(seen)
     monkeypatch.setattr(worker, "is_windows", lambda: False)
-    numbers = iter((100, 100, 1))
+    monkeypatch.setattr(multiprocessing, "parent_process", lambda: owner)
     monkeypatch.setattr(os, "getppid", lambda: next(numbers))
-    signal_ = _signal(monkeypatch)
+    return _signal(monkeypatch)
+
+
+def test_the_posix_watch_is_the_parents_number(monkeypatch: pytest.MonkeyPatch) -> None:
+    signal_ = _posix_watch(monkeypatch, 100, 100, 1)
     assert not signal_.is_set()
+    with pytest.raises(_ExitError, match=f"^{worker.EXIT_OWNER_GONE}$"):
+        signal_.is_set()
+
+
+def test_a_server_dead_before_the_watch_began_is_noticed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review N5: the worker's first look already finds another parent."""
+    signal_ = _posix_watch(monkeypatch, 100, 1, 1)
     with pytest.raises(_ExitError, match=f"^{worker.EXIT_OWNER_GONE}$"):
         signal_.is_set()
 

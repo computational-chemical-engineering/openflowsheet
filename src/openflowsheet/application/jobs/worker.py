@@ -122,17 +122,19 @@ def _redirect_output(path: Path) -> None:
 def _owner_watch() -> Callable[[], bool]:
     """A function that tells whether the server that started this worker has died.
 
-    POSIX: `os.getppid()` changes when the parent dies and the worker is given to another process.
-    Windows never changes it, so there the worker asks `multiprocessing`'s parent process, whose
-    sentinel is a handle on the server. `spawn` opens it before it copies the worker's pipe out of
+    POSIX: `os.getppid()` is no longer the server's number once the server is dead and the worker
+    given to another process. The number is the one the server wrote down for this worker, so a
+    server that died before this function ran is noticed too. Windows never changes `os.getppid()`,
+    so there the worker asks `multiprocessing`'s parent process, whose sentinel is a handle on the
+    server. `spawn` opens it before it copies the worker's pipe out of
     the same handle, so a worker that got its arguments holds the server's own handle, and an open
     handle keeps naming that process after its death, whatever process gets its number."""
+    owner = multiprocessing.parent_process()
+    assert owner is not None  # `ProcessExecutor` starts every worker with `spawn`
     if is_windows():
-        owner = multiprocessing.parent_process()
-        assert owner is not None  # `ProcessExecutor` starts every worker with `spawn`
         return lambda: not owner.is_alive()
-    parent = os.getppid()
-    return lambda: os.getppid() != parent
+    server = owner.pid
+    return lambda: os.getppid() != server
 
 
 class _WorkerSignal:
