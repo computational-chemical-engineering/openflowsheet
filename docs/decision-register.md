@@ -23270,3 +23270,27 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A refused step for `reaction_phase_ambiguous`: the phase is there at every shorter step too, and the run would end `step_too_short`, which names nothing. A common base class for the two errors: it changes a source that is in the compiler's hash.
 
 **What would reopen it.** A unit that holds amounts and has rates (X26).
+
+## R-1419: the scenario of a run in time comes in the request of `submit_run`, and the job names it by its hash (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.1; ADR 0066 Proposed Amendment 3, C-1 and C-4; answers finding TX-WO6-A; waits for the user.) `documents.dynamic_scenario` is `{document}` or `{artifact_id}`. Submission stores the document as `dynamic-scenario:<document_sha256>`, without a job, and puts the id in its place before the request is hashed. `job.schema.json` does not change; one tool moves. No other role takes `{document}`. `policy_id: "default"` is `TX-dynamic-v1` for this kind.
+
+**Rejected.** The document kept in the job's request (it comes back at every look at the job, up to 1 MiB, moves the schema of every job tool, and one scenario has two hashes); an operation that stores a document; `{document}` for a revision, past `commit_change`; the scenario's schema in the tool list (13,700 characters, and a recursive grammar that cannot be inlined).
+
+**What would reopen it.** A second kind of run with a document of its own; a client that cannot write a scenario from the tool's text and the refusals.
+
+## R-1420: a scenario holds its conditions, by name, with limits that have a kind (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.2; ADR 0066 Proposed Amendment 3, C-2 and C-3; answers finding TX-WO6-B, shown by a run, and finding D08-TX-R8-1; waits for the user.) `programs` in the scenario; an event names a program in it; an output has its expression in place; `names.parameters` takes `{kind, value}` beside a parameter id. No role and no new kind of document.
+
+**Rejected.** References by SHA-256 with the documents beside them: a client of the tools alone cannot make a canonical form and hash it. A role for programs: one role names one document. Refusing such events in 0.8: the binder, the location and the certificate for them are built, only the door is missing. A constant with a unit in the expression grammar, which kinetics use too.
+
+**What would reopen it.** A store for expressions: the form by SHA-256 then comes back beside these.
+
+## R-1421: `verify` stands above `dynamic`; the route of a run in time stands in `application` (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.3; changes DECISION F7-WO3-7.) The estimate of `rcond_1` goes to `numerics/conditioning.py`, so nothing in `dynamic` needs `verify`, and the certificate stands above what it judges. It may import `dynamic.inputs` and `dynamic.reopening` at run time and nothing else of `dynamic`, by a test and a rule of the contract. `runs/transient*.py` go to `application/v2_time_{route,result}.py`. F2's findings and context leave `validation.py`, which ends its cycle with the binder.
+
+**Rejected.** `runs` above `application`, or the binder below `runs`; the certificate's modules inside `dynamic`; a changed contract without the moves.
+
+**What would reopen it.** The calculation engine as a layer of its own below `application`: route and binder then go there together.
