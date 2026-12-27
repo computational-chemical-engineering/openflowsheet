@@ -450,7 +450,8 @@ the inventory.
 - Mode B (an artifact that contains these bytes) is not covered: the route installs from
   conda-forge and PyPI into the user's own prefix (mode A). Vendoring any of it would need the
   notice bundle of ADR 0006 D5 and a fresh audit.
-- aarch64 and any Python other than 3.13.5 are not audited.
+- aarch64 and any Python other than 3.13.5 are not audited. (Since 2026-12-26 section 14 admits
+  Linux aarch64, macOS arm64 and Windows x86-64; any other Python stays outside.)
 - Object-level attribution inside a conda package is package-level (each object gets its package's
   notices), except for the three objects of §6.5; that is an inference, as P03's name rule was.
 - It says nothing about Ipopt's numerical behaviour on NLP-1 (WO-8, Q-F2) or about PyNumero's
@@ -601,4 +602,31 @@ The three notices of §6.5 are no longer fetched into the environment at each bu
 `benchmarks/m03/notices/`, copied from the environment of §12, each with its `SOURCE` (URL, SHA-256 of the archive and
 member), and the inventory reads them there. Both inventories were re-taken in a new build: besides the
 paths of those notices only `locks` moved, and G1 to G6 stay PASS. The locks of the three other platforms
-are outside this audit: nothing has been built from them.
+are outside this audit: nothing has been built from them. (True on that day; section 14 admits them.)
+
+## 14. Linux aarch64, macOS arm64 and Windows x86-64 admitted (X07B-12-8 and X07B-ADMIT-1, 2026-12-26)
+
+The `PASS` of G-A10 covers these three platforms too, each by its own record: the environment built from the packaged
+lock (CPython 3.13.5, Ipopt 3.14.20, cyipopt 1.7.0), its packages and the libraries loaded by a solve of NLP-1.
+
+| Platform | Record in `benchmarks/x07b/` | conda packages | pip distributions | Libraries loaded | `failures` |
+| --- | --- | --- | --- | --- | --- |
+| Linux aarch64 | `nlp-inventory-linux-aarch64.json` | 41 | 10 | 150 | none |
+| macOS arm64 | `nlp-inventory-macos-arm64.json` | 33 | 10 | 486 | none |
+| Windows x86-64 | `nlp-inventory-windows-x86_64.json` | 27 | 10 | 150 | none |
+
+**Runs of the CI job `environments`.** 52013540335 (at 52a898a65) made the records of macOS and Windows and reproduced that
+of aarch64. 52048769117 (at c9ac53607) built each environment, reproduced all three records (step `inventory`) and passed
+the steps `tests` and `runs`. The runs and their decisions: `docs/X07b_DECISIONS.md` (X07B-12-8, X07B-ADMIT-1 and the fifth environments run).
+
+**What the records are judged by** (`scripts/environment_inventory.py`): each loaded library is a package's or the operating
+system's; its licence is accepted, in section 7 or by the card `ofs-08-casadi-runtime` (R-1380), or is read from its text; no package is `mkl` or `intel*`; a loaded
+METIS is conda-forge's `metis` 5.1.0; no name is HSL's. On Windows no library named METIS is loaded.
+
+**What differs from Linux x86-64.** G1 to G6 of `scripts/m03_ipopt_inventory.py`, which read the symbols of each object, were
+run on Linux x86-64 only. On the three platforms METIS, MKL and HSL are known by file and package names. The Ipopt executable
+and the trust-region study (section 11) stay Linux x86-64's.
+
+**Refused before every solve, on all four platforms** (`studies/nlp/loaded_stack.py`): an HSL or MKL library, CasADi's own
+Ipopt, MUMPS or METIS, an Ipopt, MUMPS or METIS from outside the environment, and cyipopt, numpy, scipy or casadi from outside
+it. A file `ipopt.opt` in the working directory is not read, so it cannot name another linear solver (R-1403).

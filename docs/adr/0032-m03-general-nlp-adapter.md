@@ -67,7 +67,7 @@ After the build of WO-7 and before WO-8 (specification §16). No decision is rev
 ## Amendment 2 (build lane from the design note `docs/design/X07b-environments.md`, 2026-12-26)
 
 **Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. It changes D1's route to Ipopt and D5's distribution. D2, D3, D4 and D6 stand.
-The evidence is in `docs/X07b_DECISIONS.md` (section X07B-1); the items marked *planned* are the note's and are not measured yet.
+The evidence is in `docs/X07b_DECISIONS.md` (sections X07B-1 to X07B-6) and in the manifest `evidence/X07b/9fb46de5…/manifest.json`, whose status is `tested`.
 
 **(a) The adapter calls cyipopt directly; PyNumero is removed.** This departs from blueprint [A06], which names a PyNumero `ExternalGreyBoxModel`, and adopts the alternative this ADR
 set aside ("cyipopt directly, without PyNumero"). What [A06] asks of the bridge is kept: the compiled residuals and exact sparse Jacobian, an explicit limited-memory Hessian, no second
@@ -84,10 +84,20 @@ model by hand.
   (ADR 0038) only, whose 169 tests in the audited environment pass without the library.
 - *Rejected.* Compiling the library on each OS; PyNumero on Linux and the direct route elsewhere (two numerical paths for one claim); shipping our own compiled library.
 
-**(b) Distribution: a lock per platform, an admission rule, no MKL** (*planned*, X07B-2 to X07B-4). The `nlp` environment gets one hash-pinned conda lock for each of linux x86-64, linux
-aarch64, Windows x86-64 and macOS arm64. A platform is supported only when, at the merge head, its leg of the `environments` CI job is green and its licence record passes; until then it is
-refused with today's typed answer. Linux x86-64 is the only admitted platform now. Intel MKL is excluded, so the Windows lock pins the MUMPS build that does not need it. D5's gate is
-otherwise unchanged: METIS 5 or newer if any, no HSL, no object of CasADi's METIS 4.0 closure.
+**(b) Distribution: a lock per platform, an admission rule, no MKL.** The `nlp` environment has one hash-pinned conda lock for each of Linux x86-64, Linux aarch64, Windows x86-64 and
+macOS arm64, and the solver is admitted on these four and on no other (`closure.AUDITED_PLATFORMS`); macOS x86-64, for one, is refused. Intel MKL is excluded, so the Windows lock pins the
+MUMPS build that does not need it. D5's gate is otherwise unchanged: METIS 5 or newer if any, no HSL, no object of CasADi's METIS 4.0 closure.
+
+- *Admission rule.* A platform is supported only when, at the merge head, its leg of the `environments` CI job is green and its licence record passes; one that misses this is taken out of the
+  list and refused with the typed answer `NLP_SOLVER_UNAVAILABLE`.
+- *Evidence* (`evidence/X07b/9fb46de5…/manifest.json`, gates G2 to G6). Linux x86-64: measured on the workstation. Linux aarch64, macOS arm64 and Windows x86-64: run 52048769117 of the job at
+  c9ac53607, where the environment was built from its lock and verified, NLP-1 and every OPT benchmark ended `KKT_POINT_VERIFIED`, and the licence record in `benchmarks/x07b/` was reproduced.
+  In that run the leg of Linux aarch64 is green; those of macOS and Windows are red at their CoolProp step alone, which is not of this environment. No run has been made at the merge head yet.
+- *What is refused with it.* The solver runs only in an environment that carries the builder's record of the packaged locks. A conda environment made by hand is refused, even one made from the
+  same packages, and so is an environment with another lock.
+- *Microsoft's runtime.* The user accepted Microsoft's C++ runtime (`vc14_runtime`, `vcomp14`) and `ucrt`, under Microsoft's terms, for this environment on Windows (card
+  `ofs-08-x07b-platforms`, choice C; R-1343; audit section 7). The user of the program downloads them from conda-forge; the project does not distribute them.
+
 Accepted by the user for this environment (card `ofs-08-casadi-runtime`, 2026-12-26; R-1380), on the projects' own texts in `benchmarks/m03/notices`: in casadi 3.8.0's Windows wheel the GCC
 runtime (`libgcc_s_seh-1.dll`, `libstdc++-6.dll`) and `libwinpthread-1.dll`, in its macOS wheel `libc++.1.0.dylib`, and numpy's `msvcp140` on Windows. This accepts those files and admits no platform.
 
