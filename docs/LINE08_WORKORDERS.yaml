@@ -1415,10 +1415,10 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['a scenario in the request; its conditions in the scenario']
     lane: Opus
-    status: open
+    status: running
     order: 230
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO6B'
+    brief: 'docs/briefs/LINE08-TX-WO6B.md'
     judgment: null
     merge: null
     note: 'after TX-WO7; card ofs-08-scenario-request'
@@ -1441,10 +1441,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulation in the loop']
     lane: Opus
-    status: open
+    status: running
     order: 229
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO8a'
+    brief: 'docs/briefs/LINE08-TX-WO8a.md'
     judgment: null
     merge: null
     note: 'needs WO2'
@@ -1870,13 +1870,26 @@ workorders:
     source: 'docs/design/D08-scale.md WO-B'
     closes: ['independent review of the lockstep trials']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 258
     branch: 'wp/SCALE-B'
     brief: 'docs/briefs/LINE08-SCALE-B-REVIEW.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:398'
     merge: null
     note: 'then the manifest, main merged in, one CI run'
+  - id: 'SCALE-B3'
+    aliases: []
+    package: 'F6'
+    source: 'docs/reviews/LINE08-SCALE-B-review.md (wp/SCALE-B)'
+    closes: ['S1 to S3 of the review; the corrections of the log']
+    lane: Sonnet
+    status: running
+    order: 259
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B3.md'
+    judgment: null
+    merge: null
+    note: 'then main merged in after X07b, the manifest, one CI run'
   - id: 'SCALE-C'
     aliases: ['K0e', 'K1', 'K1P']
     package: 'K0'
