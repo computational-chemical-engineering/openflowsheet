@@ -981,3 +981,33 @@ Merge commit b742209fb of 6444a8a77 (`wp/D08-F7-CHECK`) into 328f7a61d; 14 confl
 | ruff; mypy | clean; 664 files, no issue |
 
 **Not shown.** The three modules added to the leg, and what is left out of it, on Windows, macOS and aarch64: the next `environments` dispatch. That a checkpoint of one real platform is refused on another: the test gives the record another platform's name.
+
+## X07B-16: CoolProp on Windows admitted, the two amendments Accepted (2026-12-27; R-1411, R-1412)
+
+**Dated lines on what is above.** X07B-5's STOP for Windows is decided: card `ofs-08-coolprop-windows`, choice A (R-1411). ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are no longer Proposed: card `ofs-08-x07b-amendments`, choice A (R-1412). X07B-6's "CoolProp tested on Linux x86-64, aarch64 and macOS arm64" now reads on the pages as the four platforms. **The run that shows it for Windows comes after this order** (the next `environments` dispatch); until it is green, the sentence is ahead of its evidence.
+
+**The wheel.** `coolprop-8.0.0-cp312-abi3-win_amd64.whl`, downloaded from PyPI, SHA-256 `f1f78a2e...`, read, not run. `coolprop.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll`, SHA-256 `a4c2229b...`, version resource 14.40.33810.0. Its `LICENSE` with LF line ends has the hash of the other three (`9bf83533...`).
+
+**Built.** `t07_licence_inventory.py`, for an extra only: a licence file is hashed with LF line ends; a library under `<name>.libs/` of a distribution the extra names, installed or in a wheel, must be in `ADMITTED_BUNDLED` by path and bytes, or the record's `failures` names it; the Windows wheel's row lists it under `bundled`. The record is the generator's, from the four wheels.
+
+**DECISION X07B-16-1: the library is recorded in the wheel's row (`wheels.windows-x86_64.bundled`), and only the extra's named distributions are judged.** The brief fixes the content, not the key. Judging dependencies too would fail `numpy.libs` in A42. Alternative: a list of its own on the distribution's row. Reversible by: `_wheel_bundled` and its two calls. The installed check sees the files that the distribution's `RECORD` lists, not every file in the folder.
+
+**Where the lock is installed.** `environments_leg.py` (`coolprop` step) is the only place that runs it on Windows; it had no Windows stop of its own and is unchanged. `ci.yml` (`check`, `rc-coolprop`), `site.yml` and `release_rc_local.py` run it on Linux or as before. `s07_evidence_manifest.py`'s wheel check asks for two hashes, which has not held since macOS's was added: an S07 evidence generator, left.
+
+**The CoolProp modules on Windows.** Read by pattern (encodings, subprocesses, paths used as keys, digests, signals), not line by line. `venv_variables` sets `PYTHONUTF8=1`; `.gitattributes` and the job's `core.autocrlf false` give LF; the path written into `test_bnd_boundary.py`'s script goes through `repr`; the digest of Linux's bits and the bitwise module are already left out off Linux. Nothing certain to repair was found, so no test changed for Windows and none is left out anew. Not ruled out: Windows' libm in the unmarked digests (they held on macOS), and long paths.
+
+**Injections** (each restored): a fifth hash in the lock fails A37; a file `coolprop.libs/other.dll` in the installed distribution fails A39's read-back.
+
+**Manifest statements now out of date** (`evidence/X07b/9fb46de5...`, not edited): `limitations[1]` (CoolProp not tested on Windows, hash not in the lock, no card), `limitations[2]` (the amendments "are Proposed"), `checks[9]` (description "card open"; its value stays true of run 52048769117). The envelope's harvest note on `limitations[1]` follows that item.
+
+**MEASURED X07B-16-1 (Linux x86-64, 2026-12-27, at 6931a08da).**
+
+| Check | Result |
+| --- | --- |
+| `tests/test_s07_packaging.py`, a venv of its own from `requirements.lock` and `requirements-coolprop.lock` | 13 passed |
+| `test_x07b_*.py` and the test files that read the changed texts, the root venv | 2432 passed, 5 skipped |
+| F0 | PASS, M1 to M9 (M9 42/42) |
+| `generator_checks.py --affected 9bcff5912` | 115 PASS, 0 FAIL, 9 UNMET of 124 |
+| ruff; mypy; `t08_support_matrix.py --check` | clean; 664 files, no issue; 0 problems |
+
+No other CoolProp module was changed or run. Not shown: any run on Windows.
