@@ -1988,6 +1988,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-X07B-CASADI-CARD.md
   - docs/briefs/LINE08-TX-A1-CARD.md
   - docs/briefs/LINE08-X07B-COOLPROP-CARD.md
+  - docs/briefs/LINE08-X07B-AMENDMENTS-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
