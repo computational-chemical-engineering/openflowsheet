@@ -23142,7 +23142,7 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 
 ## R-1407: an optimisation is resumed only in the environment that made its checkpoint (2026-12-27; X07B-MRG)
 
-(2026-12-27; LINE08-X07B-MRG; build lane.) F7's checkpoint carries `inputs_sha256`, everything the run reads by role (ADR 0066 D14); its role `solver` was the versions of Ipopt, cyipopt and Pyomo. X07b makes `optimize` available on four platforms, whose locks give the same versions, and the package is pure Python, so its program hash is the same on each. A project stopped on one platform and resumed on another would then give a report whose one `environment_record` names an environment that did not make its first starts. The role `solver` now holds the environment record too, and such a resume is refused `checkpoint_incompatible(inputs_sha256)`.
+(2026-12-27; LINE08-X07B-MRG; build lane.) F7's checkpoint carries `inputs_sha256`, everything the run reads by role (ADR 0066 D14); its role `solver` was the versions of Ipopt, cyipopt and Pyomo. X07b makes `optimize` available on four platforms. The locks of Linux aarch64, macOS arm64 and Windows give the same three versions (Pyomo is on Linux x86-64 only), and the package is pure Python, so its program hash is the same on each. A project stopped on one platform and resumed on another would then give a report whose one `environment_record` names an environment that did not make its first starts. The role `solver` now holds the environment record too, and such a resume is refused `checkpoint_incompatible(inputs_sha256)`.
 
 **Rejected.** One record per start in the report: a schema change, and no use for it is known. Comparing platforms alone: another lock on the same platform has the same fault.
 

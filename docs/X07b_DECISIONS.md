@@ -937,3 +937,47 @@ Findings: `docs/reviews/LINE08-X07b-review.md`. One commit per item on b7f234be4
 **What moved.** No recorded option, id, lock, record or digest, but the two fixtures' catalogue hash. The manifest `evidence/X07b/9fb46de5…` is not taken again.
 
 **Not shown.** macOS, Windows and aarch64: that a sound build there passes the new comparison (on macOS the hash of a file conda rewrote and signed again, on Windows conda's own entry scripts), that no `ipopt.opt` is read there, and N5 with a real server. The next `environments` dispatch shows the first; its nlp tests hold the second.
+
+## X07B-MRG: main with X13 and F7 taken into X07b (2026-12-27; R-1407)
+
+Merge commit b742209fb of 6444a8a77 (`wp/D08-F7-CHECK`) into 328f7a61d; 14 conflicts. What was generated is taken again in commits after it.
+
+**Dated notes on earlier parts.** Link c_22 of part X07B-3a (DECISION X07B-3a-7) is **c_29** since this merge: main's c_22 to c_28 are F7's and X13's. RP amendment A-16 of part X07B-6 is **A-17** (section 17.10): main's A-16 is REL071's (R-1200).
+
+| File | What each side had | What stands |
+| --- | --- | --- |
+| `scripts/m07a_rc.py` | main: c_22 to c_28, `F7_SUBMIT_FILE_SHA256`; X07b: a c_22 | main's links unchanged, then c_29 (R-1349), `D_29` = `77c7b1ab…`; its strip gives `D_28` = `a6fafa0c…` |
+| `application/jobs/worker.py` (no conflict) | main: the runner's imports parted; X07b: `_owner_watch` | both; they touch different lines, and `_WorkerSignal` has no caller of main's |
+| `studies/nlp/greybox.py` (no conflict) | main: `resumed_start`, `_verified` out of `solve_start`; X07b: the cyipopt adapter, `StartRun` unchanged in its members | both; `optimizer.json` has what `resumed_start` reads |
+| `studies/nlp/revision.py` (no conflict) | main: checkpoints and their envelope; X07b: two texts | both, and R-1407 below |
+| `run/compare.py` | X07b only: ADR 0025 Amendment 1 | X07b's |
+| `scripts/t08_numerical_policy.py` (no conflict) | main: F7's addendum; X07b: condition (e) | both; `--check` 0, the policy's bytes are X07b's |
+| `scripts/environments_leg.py` (X07b only) | lists held against the tests' marks | F7's resume test, `f7/test_drum_level.py` and `x13/test_x13_records.py` added; one test left out off Linux |
+
+**The surface.** `123fb2a8…` was X07b's served digest on F6-SATB's list; on main's it is `77c7b1ab44c3b1ca347185441c570946575c342a17bfc1cae28e077d3727b675`. One tool moves, `get_job_result`; of the resolved responses seven instead of six, since F7's `submit_run` answers a job. No description text changes, that of `submit_run` (`ofs-08-submit-run-text`) included.
+
+**FINDING X07B-MRG-1 (repaired, R-1407, a commit of its own).** An optimisation stopped in one environment was resumed in another, and its report then named the second for every start. F7's checkpoint holds the versions of Ipopt, cyipopt and Pyomo and the program's hash. They are equal on Linux aarch64, macOS arm64 and Windows (read in the locks; Pyomo is on Linux x86-64 only; the wheel is pure Python). **MEASURED:** with another platform in the environment record the resumed job ended `completed` and ran starts 2 and 3; now it is refused `checkpoint_incompatible(inputs_sha256)` and runs none.
+
+**DECISION X07B-MRG-1: the envelope's role `solver` holds the whole environment record.** Alternative: the platform alone. Reversible by: the commit "a resumed optimisation needs the environment that made its checkpoint".
+
+**DECISION X07B-MRG-2: F7's two long runs of `test_drum_level.py` are left out of the CoolProp step by name.** They skip without `OPENFLOWSHEET_F7_LONG`, and the step allows no skip. Alternative: setting the variable there, which makes the step longer. Reversible by: `NEEDS_F7_LONG`.
+
+**The environments run 52069696469 (328f7a61d; the coordinator's reading).** Windows' step `tests` was red only because `test_an_ipopt_from_outside_the_environment_is_refused` skips itself off Linux. It is left out there by name (`LINUX_NLP_ONLY`); a skip is still red. So S1's check (`solver_libraries_outside`) is shown off Linux by the constructed library lists only.
+
+**What moved, each from the joined source.** The two `message_entry` fixtures: `catalogue.sha256` to `6d6ba1e0…`. `HARVEST_SIZE` (155, 1516, 209) to (156, 1523, 211): X07b's manifest. `docs/support-matrix.md`: X07b's rows and texts. `SNAPSHOT_X07B`: seven rows.
+
+**MEASURED X07B-MRG (SMM-TR09, Linux x86-64; one core per run).**
+
+| Check | Result |
+| --- | --- |
+| an `nlp` environment built from this head | `verify` 0 |
+| `m03_nlp_check.sh` over every module with an `nlp` mark | 225 passed, 1 failed: `test_the_nlp_fixtures_are_what_the_adapter_emits_today`, because the runner had set two thread variables that the record has unset; with them unset that module and F7's resume test: 27 passed, `recorded class`. The three inventories reproduced |
+| NLP-1 | `KKT_POINT_VERIFIED`, 21, 16 and 17 iterations |
+| `generator_checks.py --affected 6444a8a77` | 111 pass, 9 not runnable here (their tools are absent). `t08_support_matrix` failed before it was rendered again and passes now. `s06_reference` and `s07_reference` were stopped by hand; the first passed inside `test_s09_references.py` |
+| 143 test files: X07b's, those with a conflict or that name a source file with one, T08's surface suites, the messages, F7's | no failure but one: `test_live_ledger_passes[0.8]` wants the row of 068f64656, which main has at 0066c7f9a and the coordinator brings in. Run in three parts, two of them stopped where the next began |
+| the 33 files of `tests/f7` | no failure |
+| the other `tests/test_t07_*` and `generator_checks` files | 445 of 1938 tests run, none failed, then stopped: the cores were taken. The rest is for the wide run |
+| F0 | PASS at df0e2eb92, after which no file of `src`, `benchmarks` or `schemas` changed |
+| ruff; mypy | clean; 664 files, no issue |
+
+**Not shown.** The three modules added to the leg, and what is left out of it, on Windows, macOS and aarch64: the next `environments` dispatch. That a checkpoint of one real platform is refused on another: the test gives the record another platform's name.
