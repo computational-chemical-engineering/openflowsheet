@@ -134,6 +134,10 @@ NEEDS_A_BUILD_PYTHON: Final = (
     "test_a29_a_built_sdist_and_wheel_hold_no_coolprop_file_and_no_fluid_json"
 )
 X86_64_ONLY: Final = "tests/test_s07_registration.py::test_a31a_the_digests_own_machine_is_bitwise"
+#: Off Linux: a digest of Linux's bits (row X07a-L14).
+LINUX_BITS_ONLY: Final = (
+    "tests/x17/test_x17_exposure.py::test_e2_without_transport_the_document_is_mains_byte_for_byte"
+)
 LCA_MODULE: Final = "tests/test_e01_b_brightway.py"
 #: The records of the tests' optimisations that are uploaded, from the tests' own folders.
 KEPT: Final = "optimization-report.json"
@@ -429,6 +433,7 @@ def coolprop_selection(platform_id: str) -> tuple[list[str], list[str]]:
     left_out = [NEEDS_NO_COOLPROP, NEEDS_A_BUILD_PYTHON]
     if not platform_id.startswith("linux-"):
         modules.remove(BITWISE_MODULE)
+        left_out.append(LINUX_BITS_ONLY)
     if platform_id != "linux-x86_64":
         left_out.append(X86_64_ONLY)
     return modules, left_out

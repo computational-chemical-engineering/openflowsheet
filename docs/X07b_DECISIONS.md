@@ -837,3 +837,8 @@ Where the rule compares the two estimates it calls the comparison of before, so 
 | ruff; mypy; code health | clean; 583 files, no issue; debt 12.00 to 12.00 |
 
 Not run: macOS, Windows, aarch64. Row X07a-L3 is shown on its recorded numbers; macOS's own `rcond_1` is not in the row and was formed from its estimate and the fixture's `one_norm`.
+
+## The fifth environments run (52048769117 at c9ac53607), read by the orchestrator, 2026-12-27
+
+- **Linux aarch64: every step passes,** `coolprop` and `lca` included. **macOS arm64:** all but one test of `coolprop`: `test_x17_exposure.py`'s digest of a solved document, whose bits are Linux's. It is a P2 test without its marker, since no macOS leg had CoolProp before. Split: the digest under `bitwise_baseline(row="X07a-L14")`, the rest on every platform; the step leaves the digest out off Linux. **Windows x86-64:** build, verify, probe, tests, runs, inventory and `lca` pass; `coolprop` stops at pip's hash check, as X07B-5 forecast (card `ofs-08-coolprop-windows`).
+- *Inferred, not shown:* that the macOS document differs in last digits only. The report has the digest and not the document.

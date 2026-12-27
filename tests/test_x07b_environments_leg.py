@@ -280,6 +280,7 @@ def test_the_leg_runs_every_module_that_skips_without_coolprop() -> None:
 def test_what_the_coolprop_step_leaves_out_exists(platform_id: str) -> None:
     modules, left_out = leg_script.coolprop_selection(platform_id)
     assert (leg_script.BITWISE_MODULE in modules) == platform_id.startswith("linux-")
+    assert (leg_script.LINUX_BITS_ONLY in left_out) != platform_id.startswith("linux-")
     assert (leg_script.X86_64_ONLY in left_out) == (platform_id != "linux-x86_64")
     for node in left_out:
         module, name = node.split("::")
