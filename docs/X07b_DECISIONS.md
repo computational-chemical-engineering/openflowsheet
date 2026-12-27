@@ -802,3 +802,10 @@ Until it is decided the `coolprop` step on Windows ends at pip's hash check (by 
 | `generator_checks.py --affected 9692d81a9` | 29 of 30 pass; `wo_ledger` fails on 810a7315 as in X07B-12-7 |
 
 Not run: macOS, Windows, aarch64.
+
+**X07B-5, the runs (Linux x86-64, at d666bc2ee).** `coolprop`: PASS, 35 modules, 4660 tests, 0 failed, 0 skipped; about 14 min with two processes on one shared core slot. `lca`: PASS, 4 tests, 0 skipped. `test_s07_packaging.py` fails on an added foreign hash and on the macOS hash removed (both injected, then restored).
+`test_s07_packaging.py`, `test_x07b_*.py`, `test_generator_checks.py`, `test_prepush.py`: 489 passed. ruff and mypy clean at the step's commit. `generator_checks.py --affected 9692d81a9` (at 35d82ec14): 109 PASS, 2 FAIL (`wo_ledger`, `t07_reference`, known before), 8 UNMET.
+
+**Finding.** `test_perf5_property_cache.py` imports `coverage_matrix` from `scripts/` without putting it on `sys.path`; it passes after other modules and fails alone (7 tests). The step puts `scripts` on the path; the test is not changed.
+
+**Not verified.** Any platform but Linux x86-64: no run of either step on aarch64, macOS or Windows, so their skips and bitwise differences are unknown; the runners' times. What the extension modules link statically (the wheels hold no list of it, on Linux either). On Windows the `coolprop` step fails at the hash check until the stop above is decided.
