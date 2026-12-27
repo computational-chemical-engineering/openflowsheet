@@ -1727,11 +1727,11 @@ workorders:
     source: 'docs/reviews/LINE08-X07b-review.md (wp/X07b)'
     closes: ['M1 to M3, S1 to S5 of the review of X07b']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-FIX-A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:362'
     merge: null
     note: 'before the last environments dispatch and the card of the two amendments'
   - id: 'X07B'
