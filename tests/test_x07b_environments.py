@@ -353,6 +353,19 @@ def test_a_build_ends_with_verify(
     assert list(tmp_path.iterdir()) == []
 
 
+def test_the_callers_pip_and_python_variables_do_not_reach_an_installer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review N4."""
+    for name in ("PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PYTHONPATH"):
+        monkeypatch.setenv(name, "elsewhere")
+    program = (
+        "import os, sys; "
+        "sys.exit(any(n.startswith('PIP_') or n == 'PYTHONPATH' for n in os.environ))"
+    )
+    build.run([sys.executable, "-c", program])
+
+
 def test_an_interrupted_build_leaves_no_prefix(
     installers: Installers, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

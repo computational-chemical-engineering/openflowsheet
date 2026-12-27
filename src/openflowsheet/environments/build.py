@@ -41,9 +41,12 @@ from openflowsheet.environments.verify import differences
 
 
 def run(argv: Sequence[str | Path], extra: Mapping[str, str] | None = None) -> None:
-    """Run one installer command, its output passed on. The caller's `PYTHON*` variables do not
-    reach it, and neither does the user site, which conda's Python enables."""
-    environ = {name: value for name, value in os.environ.items() if not name.startswith("PYTHON")}
+    """Run one installer command, its output passed on. The caller's `PYTHON*` and `PIP_*` variables
+    do not reach it (`PIP_INDEX_URL` would say where an unhashed wheel comes from), and neither does
+    the user site, which conda's Python enables."""
+    environ = {
+        name: value for name, value in os.environ.items() if not name.startswith(("PYTHON", "PIP_"))
+    }
     environ |= {"PYTHONNOUSERSITE": "1", **(extra or {})}
     command = [str(word) for word in argv]
     status = subprocess.run(command, env=environ, check=False).returncode
