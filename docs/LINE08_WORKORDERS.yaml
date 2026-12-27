@@ -1818,13 +1818,26 @@ workorders:
     source: 'docs/design/D08-scale.md WO-B'
     closes: ['lockstep trials, gates B1 to B5']
     lane: Opus
-    status: open
+    status: running
     order: 240
     branch: 'wp/SCALE-B'
-    brief: null
+    brief: 'docs/briefs/LINE08-SCALE-B2.md'
     judgment: null
     merge: null
     note: 'coded at 5d01581e, not judged (LINE07_DECISIONS 2026-12-22 21:35Z)'
+  - id: 'TX-PROF'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 10, G5; hub 2026-12-27'
+    closes: ['where the time of a run in time goes; a list of possible changes']
+    lane: Opus
+    status: running
+    order: 241
+    branch: null
+    brief: 'docs/briefs/LINE08-TX-PROF.md'
+    judgment: null
+    merge: null
+    note: 'read only; the report goes to docs/reviews/'
   - id: 'SCALE-C'
     aliases: ['K0e', 'K1', 'K1P']
     package: 'K0'
