@@ -2069,16 +2069,16 @@ An event cannot be located on a quantity of kind diffusivity: no smallest meanin
 **Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
 - **Summary:** The moment at which &lt;event&gt; happens could not be found.
-- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept.
+- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears.
 - **Parameters:** `event` (text)
 
 Example:
 
 ```text
 The moment at which phase_set:V1#cv happens could not be found.
-  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept.
+  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    event_location_failed (openflowsheet explain event_location_failed)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_location_failed
