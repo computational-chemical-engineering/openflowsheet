@@ -1493,13 +1493,26 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulation in the loop']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 229
     branch: 'wp/TX-WO8a'
     brief: 'docs/briefs/LINE08-TX-WO8a.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:422'
     merge: null
     note: 'needs WO2'
+  - id: 'TX-WO12'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8a-D (wp/TX-WO8a)'
+    closes: ['a run refused soon after a restart ends typed']
+    lane: Opus
+    status: running
+    order: 266
+    branch: 'wp/TX-WO12'
+    brief: 'docs/briefs/LINE08-TX-WO12.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO8b; beside TX-WO6B and TX-WO10'
   - id: 'TX-WO8b'
     aliases: []
     package: 'TX'
