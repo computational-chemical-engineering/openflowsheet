@@ -382,7 +382,7 @@ axes:
       with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
       the reactor environment is not built or tested there, and F0's M7 replay verdicts there await
       a ruling. The nlp environment is built and tested on all four (X07b), its trust-region study
-      on x86-64 Linux only. The coolprop extra is not tested on Windows.
+      on x86-64 Linux only. The coolprop extra is tested on all four.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4

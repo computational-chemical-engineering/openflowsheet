@@ -99,8 +99,8 @@ What differs from Linux:
 - **Replay.** macOS arm64 and Windows x86-64: bundles made on the same platform identity replay
   exactly; bundles from another platform are inspected, not reproduced (ADR 0007 D3.3,
   Amendment 3).
-- The `coolprop` extra installs from PyPI's Windows wheel, but we have not tested it on Windows:
-  its wheel audit and its tests cover Linux and macOS arm64.
+- The `coolprop` extra installs from PyPI's Windows wheel. It is tested on Windows x86-64, as on
+  Linux x86-64, Linux aarch64 and macOS arm64.
 
 ## macOS
 

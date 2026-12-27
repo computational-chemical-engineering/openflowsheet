@@ -17,8 +17,7 @@
 - The NLP adapter calls cyipopt directly; PyNumero and `libpynumero_ASL` are gone, and Pyomo is installed only on Linux
   x86-64.
 - An optimisation record names the environment it was made in; its replay is claimed on the same platform identity.
-- **CoolProp** is tested on Linux x86-64, Linux aarch64 and macOS arm64. On Windows it installs from PyPI and is not
-  tested by us.
+- **CoolProp** is tested on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64.
 - **LCA** (`lca`): the Brightway tests pass on the four platforms.
 
 ### Fixed

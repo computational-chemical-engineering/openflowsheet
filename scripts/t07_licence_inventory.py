@@ -45,8 +45,10 @@ import hashlib
 import importlib.metadata as metadata
 import json
 import re
+import struct
 import sys
 import tomllib
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -85,6 +87,17 @@ ALLOWED_FOR: dict[tuple[str, str], str] = {
     "the server extra by Frank (Decision Desk ofs-x07a-pywin32-licence, option A): R-1063",
 }
 
+
+# A library that a wheel of the extra carries beside its own modules (`<name>.libs/`, put there by
+# `delvewheel` or `auditwheel`), admitted by (PEP 503 name, path) with its bytes. Any other file
+# there, or other bytes at that path, fails the verdict.
+ADMITTED_BUNDLED: dict[tuple[str, str], dict[str, str]] = {
+    ("coolprop", "coolprop.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll"): {
+        "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+        "name": "Microsoft's C++ runtime library msvcp140",
+        "accepted": "Decision Desk ofs-08-coolprop-windows, choice A, signed 2026-12-27 07:09:59Z",
+    },
+}
 
 # (record key, what a wheel's platform tag holds for it), X07b design section 4.5.
 WHEEL_PLATFORMS = (
@@ -156,7 +169,7 @@ def closure(roots: list[Requirement]) -> dict[str, metadata.Distribution]:
     return found
 
 
-def _licence_files(distribution: metadata.Distribution) -> dict[str, str]:
+def _licence_files(distribution: metadata.Distribution, crlf_is_lf: bool) -> dict[str, str]:
     files: dict[str, str] = {}
     for entry in distribution.files or []:
         path = str(entry)
@@ -167,7 +180,10 @@ def _licence_files(distribution: metadata.Distribution) -> dict[str, str]:
         if inside.startswith("licenses/") or base.startswith(
             ("LICENSE", "LICENCE", "COPYING", "NOTICE", "AUTHORS")
         ):
-            files[inside] = hashlib.sha256(Path(str(entry.locate())).read_bytes()).hexdigest()
+            data = Path(str(entry.locate())).read_bytes()
+            if crlf_is_lf:
+                data = data.replace(b"\r\n", b"\n")
+            files[inside] = hashlib.sha256(data).hexdigest()
     return dict(sorted(files.items()))
 
 
@@ -179,14 +195,57 @@ def _compiled(distribution: metadata.Distribution) -> bool:
     return purelib != ["true"] or any(not tag.endswith("-none-any") for tag in tags)
 
 
-def _wheels(directory: Path | None, name: str, version: str) -> dict[str, dict[str, str]]:
+def _file_version(data: bytes) -> str | None:
+    """The file version in a Windows binary's version resource (`VS_FIXEDFILEINFO`), if any."""
+    at = data.find(struct.pack("<I", 0xFEEF04BD))
+    if at < 0:
+        return None
+    _, _, high, low = struct.unpack_from("<4I", data, at)
+    return f"{high >> 16}.{high & 0xFFFF}.{low >> 16}.{low & 0xFFFF}"
+
+
+def _is_bundled(name: str, path: str) -> bool:
+    return path.startswith(f"{name}.libs/") and not path.endswith("/")
+
+
+def _admitted(name: str, path: str, digest: str) -> bool:
+    return ADMITTED_BUNDLED.get((name, path), {}).get("sha256") == digest
+
+
+def _bundled_row(name: str, path: str, data: bytes) -> dict[str, Any]:
+    digest = hashlib.sha256(data).hexdigest()
+    ruling = ADMITTED_BUNDLED[name, path] if _admitted(name, path, digest) else {}
+    return {"file": path, "sha256": digest, "version": _file_version(data), **ruling}
+
+
+def _installed_bundled(name: str, distribution: metadata.Distribution) -> list[dict[str, Any]]:
+    return [
+        _bundled_row(name, str(entry), Path(str(entry.locate())).read_bytes())
+        for entry in distribution.files or []
+        if _is_bundled(name, str(entry))
+    ]
+
+
+def _wheel_bundled(name: str, wheel: Path) -> list[dict[str, Any]]:
+    with zipfile.ZipFile(wheel) as archive:
+        return [
+            _bundled_row(name, path, archive.read(path))
+            for path in sorted(archive.namelist())
+            if _is_bundled(name, path)
+        ]
+
+
+def _wheels(
+    directory: Path | None, name: str, version: str, bundled: bool
+) -> dict[str, dict[str, Any]]:
     """The downloaded wheels of one distribution, keyed by platform (`any`, `x86_64` and `aarch64`
-    on Linux, `macos-arm64`, `windows-x86_64`)."""
+    on Linux, `macos-arm64`, `windows-x86_64`). With `bundled`, a wheel that carries libraries
+    lists them."""
     from packaging.utils import parse_wheel_filename  # noqa: PLC0415
 
     if directory is None:
         return {}
-    found: dict[str, dict[str, str]] = {}
+    found: dict[str, dict[str, Any]] = {}
     for path in sorted(directory.glob("*.whl")):
         wheel_name, wheel_version, _, tags = parse_wheel_filename(path.name)
         if wheel_name != name or str(wheel_version) != version:
@@ -206,6 +265,8 @@ def _wheels(directory: Path | None, name: str, version: str) -> dict[str, dict[s
         )
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         found[key] = {"file": path.name, "sha256": digest}
+        if bundled and (libraries := _wheel_bundled(name, path)):
+            found[key]["bundled"] = libraries
     return found
 
 
@@ -221,8 +282,11 @@ def verdict_of(entry: dict[str, Any]) -> str:
     return "ok"
 
 
-def distribution_fields(name: str, distribution: metadata.Distribution) -> dict[str, Any]:
-    """One distribution's licence terms, read from its installed metadata."""
+def distribution_fields(
+    name: str, distribution: metadata.Distribution, *, crlf_is_lf: bool = False
+) -> dict[str, Any]:
+    """One distribution's licence terms, read from its installed metadata. With `crlf_is_lf` a
+    licence file is hashed with its line ends made LF (CoolProp's Windows wheel has CRLF)."""
     meta = distribution.metadata
     licence = meta.get("License")
     return {
@@ -236,7 +300,7 @@ def distribution_fields(name: str, distribution: metadata.Distribution) -> dict[
             for value in meta.get_all("Classifier") or []
             if value.startswith("License ::")
         ),
-        "license_files": _licence_files(distribution),
+        "license_files": _licence_files(distribution, crlf_is_lf),
         "compiled": _compiled(distribution),
     }
 
@@ -252,19 +316,34 @@ def inventory(pyproject: Path, wheels: Path | None, extra: str = "server") -> di
             if pins.get(name) != version:
                 raise SystemExit(f"{name}: off-lock {version} (lock: {pins.get(name)})")
             base_members.append({"name": name, "version": version})
+    # The server record is older than both rules and is not taken again with them. Bundled
+    # libraries are judged in the distributions the extra names, not in what they depend on.
+    increment = extra != "server"
+    named = {requirement.name.lower() for requirement in roots} if increment else set()
     rows = []
+    unadmitted: set[str] = set()
     for name, distribution in sorted(members.items()):
-        entry = distribution_fields(name, distribution)
-        entry["wheels"] = _wheels(wheels, name, distribution.version)
+        entry = distribution_fields(name, distribution, crlf_is_lf=increment)
+        entry["wheels"] = _wheels(wheels, name, distribution.version, name in named)
         entry["verdict"] = verdict_of(entry)
         rows.append(entry)
+        if name in named:
+            libraries = _installed_bundled(name, distribution)
+            for wheel in entry["wheels"].values():
+                libraries += wheel.get("bundled", [])
+            unadmitted |= {
+                f"{name}: bundled library not admitted: {library['file']}"
+                for library in libraries
+                if not _admitted(name, library["file"], library["sha256"])
+            }
     record: dict[str, Any] = {
         "format": FORMAT if extra == "server" else FORMAT_COOLPROP,
         "extra": extra,
         "requirements": [str(requirement) for requirement in roots],
         "python": ".".join(str(part) for part in sys.version_info[:3]),
         "distributions": rows,
-        "failures": [f"{row['name']}: {row['verdict']}" for row in rows if row["verdict"] != "ok"],
+        "failures": [f"{row['name']}: {row['verdict']}" for row in rows if row["verdict"] != "ok"]
+        + sorted(unadmitted),
     }
     if extra != "server":
         record["base_members"] = base_members
