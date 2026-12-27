@@ -10,7 +10,7 @@
 4. **A run in time cannot be packed into a replay bundle in 0.8.** A replay bundle is the file with which somebody else repeats a calculation on another computer. The accepted design had this for runs in time in the same package. The core of it is built and works on one computer. What is missing is the bundle itself and the comparison between computers. The proposal: a package after 0.8, and the documentation of 0.8 says so.
    Until then a user repeats a run by submitting it again. The job keeps its whole record.
 
-One more change has no effect that a user sees, apart from time: at an event the program no longer repeats a slow phase calculation for an answer that it has already. Two test cases with a drum that fills up take about half the time, with every digit the same. Other cases gain little or nothing.
+One more change has no effect that a user sees, apart from time: at an event the program no longer repeats a slow phase calculation for an answer that it has already. Two test cases with a drum that fills up take about half the time, with every digit the same. Other cases gain little or nothing. In rare cases, such as a trace of a very volatile gas dissolved in water, the last digits can change, and now and then a calculation at an event can succeed where it failed before, or fail where it succeeded. A wrong result is not accepted: the check of the final state is unchanged.
 
 Nothing changes for steady calculations and optimizations. No released version writes such a checkpoint, so nothing that exists breaks.
 

@@ -23313,7 +23313,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1428: in a held solve a witness below the closure's limit refuses a trial by itself, and the kernel is asked once in a line search (2026-12-27)
 
-(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.1; ADR 0064 Amendment 13, Proposed; closes FINDING F7-WO4-3.) An indicator is tm at a tracked stationary composition, so iota < -1e-8 is the closure's own witness: the kernel's flash can add only which set it is, and the restart reads that of the first adjacent candidate. Between -1e-8 and 0 the kernel is asked each time, since it can name two phases where the closure accepts one (the flooding drum). TX-9B at rtol 1e-6: run 24.5 to 13.7 s, every bit equal.
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.1; ADR 0064 Amendment 13, Proposed; closes FINDING F7-WO4-3.) An indicator is tm at a tracked stationary composition, so iota < -1e-8 is the closure's own witness: the kernel's flash can add only which set it is (but for the exceptions in 15.1, where it answers the frozen set and digits can move: `docs/reviews/LINE08-TX-CHECK7.md`), and the restart reads that of the first adjacent candidate. Between -1e-8 and 0 the kernel is asked each time, since it can name two phases where the closure accepts one (the flooding drum). TX-9B at rtol 1e-6: run 24.5 to 13.7 s, every bit equal.
 
 **Rejected.** A band of 1e-7 or 1e-5: digits move, the width follows from the stiffness of the liquid and not from the kernel, and it gains 2 s more. No question between -1e-8 and 0: the flooding drum's digits move. The closure alone: the same, and it is the rule that ADR 0005 gave up. A warm bracket for the flash: the flash is then no function of its inputs alone.
 
