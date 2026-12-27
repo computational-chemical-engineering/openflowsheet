@@ -357,6 +357,37 @@ def test_a_steady_start_with_a_flow_that_follows_the_pressure(name: str, phases:
     assert not _guard_of(case).algebraic_condition(x).near_singular
 
 
+# -- entries that are only rounding (R4 1.4) -------------------------------------------------------
+
+
+def _through(entry: float, x: Sequence[float], nominal: float = 1.0) -> BlockCondition:
+    """The rows y = N and N + `entry` z = 0 with N held: z is on the only matching through
+    `entry`."""
+    entries = [[0.0, 1.0, 0.0], [-1.0, 1.0, 0.0], [1.0, 0.0, entry]]
+    problem = _linear(entries, ("balance", "same", "seen"), ("N", "y", "z"))
+    problem.scaling = Scaling(column={"N": 1.0, "y": 1.0, "z": nominal}, row=problem.scaling.row)
+    return _guard(problem, (_amount("balance", "N"),)).check_algebraic(np.array(x))
+
+
+def test_an_entry_that_is_only_rounding_determines_nothing() -> None:
+    """1e-14 of its row's terms, of which the largest is the held column's; one of 1e-12 does."""
+    with pytest.raises(IndexRefusedError) as refused:
+        _through(1e-14, [1.0, 1.0, 1.0])
+    assert refused.value.from_rank and refused.value.coded.code == "dae_index_unsupported"
+    assert refused.value.coded.params["rows"] == "seen"
+    sound = _through(1e-12, [1.0, 1.0, 1.0])
+    assert sound.own_rcond_1 is not None and sound.own_rcond_1 > 1e-2
+    assert sound.notice is not None  # in the fixed scales it is as small as it is
+
+
+def test_an_entry_counts_over_the_whole_size_of_its_column() -> None:
+    """The larger of the value and the nominal; and nothing is rounding in a row without terms."""
+    for x, nominal in (([1.0, 1.0, 100.0], 1.0), ([1.0, 1.0, 0.0], 100.0), ([0.0] * 3, 1.0)):
+        assert not _through(1e-14, x, nominal).singular
+    with pytest.raises(IndexRefusedError):
+        _through(1e-14, [1.0, 1.0, 0.0])
+
+
 # -- the names of free columns --------------------------------------------------------------------
 
 ROWS: Final = ("r0", "r1", "r2", "r3", "r4")

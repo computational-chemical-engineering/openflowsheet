@@ -11,7 +11,10 @@ With the map's rows and columns removed, A is the algebraic rows and Z the algeb
   In the block's own scales (`own_scales`) a singular block has no estimate, or one that is only
   rounding (`SINGULAR`), and is refused `dae_index_unsupported(<rows>)`: the pattern of a state
   point is full whatever its values are, so the matching above cannot see it (DECISION
-  LINE08-F7-A5). The rows are those that depend on each other.
+  LINE08-F7-A5). The rows are those that depend on each other. An entry that is only rounding would
+  be scaled to 1 like any other and hide a singular block, so it is taken as 0 there (`_sure`): one
+  through which a change of its column by the column's whole size, the larger of its value and its
+  nominal, does not move the row by more than `ROUNDING` of the sum of the row's terms.
   In the problem's fixed scales, `S_g^-1 (dg/dz) S_z`, an estimate below K04's 1e-8 says that the
   step's solves hardly determine the variables: the run carries `dae_index_near_singular` and goes
   on. A stream that hardly flows gives it, and its enthalpy is then less accurate; that block is
@@ -63,6 +66,9 @@ _NEAR: Final = 10.0
 #: combination of two others, rows and columns times 1 to 1e-12, the largest was 8.2e-17; it grows
 #: with the number of rows. In 20000 sound ones, scaled alike, the smallest was 8.8e-4.
 SINGULAR: Final = 1e-15
+#: Of a row's terms (R4 1.4). The rounding of a phase split leaves up to 1.1e-15 where dV/dP is 0;
+#: the smallest entry that a sound block needed was 7.5e-10, of a liquid with 1e-14 /Pa.
+ROUNDING: Final = 1e-13
 
 
 class IndexRefusedError(Exception):
@@ -145,14 +151,14 @@ class IndexGuard:
 
     def algebraic_condition(self, x: npt.NDArray[np.float64]) -> BlockCondition:
         """Q5.R11's estimates at `x`, without a verdict."""
-        return _condition(self._block(x)[0])
+        return _condition(*self._block(x)[:2])
 
     def check_algebraic(self, x: npt.NDArray[np.float64]) -> BlockCondition:
         """Q5.R11 at the consistent state `x`. Raises `IndexRefusedError`."""
-        block, rows = self._block(x)
-        condition = _condition(block)
+        block, sure, rows = self._block(x)
+        condition = _condition(block, sure)
         if condition.singular:
-            found = ", ".join(_dependent(block, rows))
+            found = ", ".join(_dependent(sure, rows))
             coded = Coded("dae_index_unsupported", {"rows": found} if found else {})
             raise IndexRefusedError(coded, from_rank=True)
         return condition
@@ -161,13 +167,19 @@ class IndexGuard:
         """The same where a held solve converged at `x`: its notice."""
         return self.check_algebraic(x).notice
 
-    def _block(self, x: npt.NDArray[np.float64]) -> tuple[sp.csc_matrix, list[str]]:
-        """The scaled algebraic block at `x` and its rows."""
+    def _block(self, x: npt.NDArray[np.float64]) -> tuple[sp.csc_matrix, sp.csc_matrix, list[str]]:
+        """The scaled algebraic block at `x`, the same without the entries that are only rounding,
+        and its rows."""
         ids = self._problem.row_ids
         rows = [k for k, r in enumerate(ids) if r not in self._differential_rows]
         columns = [c not in self._differential_columns for c in self._problem.variable_ids]
-        block = self._scaled(x).tocsr()[rows].tocsc()[:, np.flatnonzero(columns)]
-        return block, [ids[k] for k in rows]
+        whole = self._scaled(x).tocsr()
+        nominal = np.array([self._problem.scaling.column[c] for c in self._problem.variable_ids])
+        block, sure = (
+            matrix[rows].tocsc()[:, np.flatnonzero(columns)]
+            for matrix in (whole, _sure(whole, np.abs(x) / nominal))
+        )
+        return block, sure, [ids[k] for k in rows]
 
     def _scaled(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
         problem = self._problem
@@ -204,10 +216,21 @@ class IndexGuard:
         return IndexRefusedError(coded, from_rank=from_rank)
 
 
-def _condition(block: sp.csc_matrix) -> BlockCondition:
+def _sure(scaled: sp.csr_matrix, sizes: npt.NDArray[np.float64]) -> sp.csr_matrix:
+    """`scaled`, a whole Jacobian, with 0 for each entry that is only rounding; `sizes` are |x| over
+    the nominals. The scale of a row is in both sides of the comparison. A row whose terms are all 0
+    loses nothing."""
+    found = scaled.copy()
+    terms = np.repeat(abs(scaled) @ sizes, np.diff(scaled.indptr))
+    moved = np.abs(scaled.data) * np.maximum(sizes, 1.0)[scaled.indices]
+    found.data[moved <= ROUNDING * terms] = 0.0
+    return found
+
+
+def _condition(block: sp.csc_matrix, sure: sp.csc_matrix) -> BlockCondition:
     if block.shape[0] == 0:
         return BlockCondition(1.0, 1.0)  # nothing to solve for
-    own = own_scales(block)
+    own = own_scales(sure)
     return BlockCondition(
         _estimate(block), None if own is None else _estimate(own[0], "own_scales")
     )
@@ -218,7 +241,8 @@ def _estimate(matrix: sp.csc_matrix, scales: str = "CompiledProblem.scaling") ->
 
 
 def _dependent(block: sp.csc_matrix, rows: Sequence[str]) -> Sequence[str]:
-    """The rows of a singular block that depend on each other."""
+    """The rows of a singular block, without the entries that are only rounding, that depend on each
+    other."""
     own = own_scales(block)
     if own is not None:
         return [rows[at] for at in _free_columns(own[0].T.tocsc())]

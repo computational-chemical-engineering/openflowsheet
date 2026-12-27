@@ -11,7 +11,7 @@ from which the registration's h, v and K_i follow. The numbers are the registrat
 and their derivatives are written here and not taken from `event_cases.Drum`.
 
 `tx.synthetic-rigid` is the same fluid with kappa = 0: a flooded rigid vessel of it does not
-determine its pressure."""
+determine its pressure. The `STIFF` ones are nearly so."""
 
 from __future__ import annotations
 
@@ -174,6 +174,9 @@ METHOD_ID: Final = "tx.synthetic-drum"
 RIGID_ID: Final = "tx.synthetic-rigid"
 METHOD: Final = _method(METHOD_ID, FLUID.kappa)
 RIGID: Final = _method(RIGID_ID, 0.0)
+#: Nearly rigid liquids, by kappa, 1/Pa.
+STIFF: Final = {1e-11: "tx.synthetic-stiff-11", 1e-14: "tx.synthetic-stiff-14"}
+STIFF_11, STIFF_14 = (_method(name, kappa) for kappa, name in STIFF.items())
 
 
 def _descriptor(name: str, attribute: str) -> dict[str, Any]:
@@ -210,7 +213,7 @@ def _descriptor(name: str, attribute: str) -> dict[str, Any]:
 
 @functools.cache
 def registry() -> Registry:
-    """The built-in tables and the two methods."""
+    """The built-in tables and the methods of this module."""
     package = ExtensionPackage(
         distribution="tx-tests",
         distribution_version="1.0.0",
@@ -219,7 +222,12 @@ def registry() -> Registry:
         document={
             "package_format": "openflowsheet-extension-package-v1",
             "namespace": "tx",
-            "descriptors": [_descriptor(METHOD_ID, "METHOD"), _descriptor(RIGID_ID, "RIGID")],
+            "descriptors": [
+                _descriptor(METHOD_ID, "METHOD"),
+                _descriptor(RIGID_ID, "RIGID"),
+                _descriptor(STIFF[1e-11], "STIFF_11"),
+                _descriptor(STIFF[1e-14], "STIFF_14"),
+            ],
         },
     )
     built = Registry.build(builtin_tables=discovery.builtin_tables(), packages=[package])
