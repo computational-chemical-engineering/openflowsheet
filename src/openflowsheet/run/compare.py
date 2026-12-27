@@ -826,9 +826,7 @@ def _key_rule(compared: _ComparedObject, key: str) -> list[str] | None:
     if key in PHASE_BRANCH_FLOWS and _PHASE_BRANCH_ENTRY.match(where):
         return _phase_branch_flow(f"{where}.{key}", mine, theirs)
     # Row 13, Amendment 1: the estimate of the inverse's norm, where both sides hold its triple.
-    if key == INVERSE_NORM_ESTIMATE and _holds_triple(emitted) and _holds_triple(committed):
-        return _inverse_norm_estimate(f"{where}.{key}", emitted, committed)
-    return None
+    return _inverse_norm_rule(where, key, emitted, committed)
 
 
 def _provenance(where: str, key: str, mine: Any, theirs: Any) -> list[str]:
@@ -938,23 +936,28 @@ def _phase_branch_flow(where: str, emitted: Any, committed: Any) -> list[str]:
 
 def _holds_triple(document: Mapping[str, Any]) -> bool:
     """Whether `one_norm`, the estimate and `rcond_1` are all finite numbers above 0 here."""
-    members = (document.get(key) for key in (ONE_NORM, INVERSE_NORM_ESTIMATE, RECIPROCAL_CONDITION))
+    names = (ONE_NORM, INVERSE_NORM_ESTIMATE, RECIPROCAL_CONDITION)
+    members: list[Any] = [document.get(name) for name in names]
     return all(_real(value) and 0 < value <= sys.float_info.max for value in members)
 
 
-def _inverse_norm_estimate(
-    where: str, emitted: Mapping[str, Any], committed: Mapping[str, Any]
-) -> list[str]:
-    """Row 13, Amendment 1: each document's estimate is the reciprocal of its own `one_norm` times
-    `rcond_1`, relatively; the two estimates are compared with each other only where the greater
-    `rcond_1` is at least `ESTIMATES_COMPARED_FROM`. `one_norm` and `rcond_1` keep their rows."""
+def _inverse_norm_rule(
+    where: str, key: str, emitted: Mapping[str, Any], committed: Mapping[str, Any]
+) -> list[str] | None:
+    """Row 13, Amendment 1: None unless `key` is the estimate and both sides hold its triple.
+
+    Each document's estimate is the reciprocal of its own `one_norm` times `rcond_1`, relatively;
+    the two estimates are compared with each other only where the greater `rcond_1` is at least
+    `ESTIMATES_COMPARED_FROM`. `one_norm` and `rcond_1` keep their rows.
+    """
+    if key != INVERSE_NORM_ESTIMATE or not (_holds_triple(emitted) and _holds_triple(committed)):
+        return None
+    where = f"{where}.{key}"
     found = _own_reciprocal(f"{where} (the emitted document's own)", emitted)
     found += _own_reciprocal(f"{where} (the committed document's own)", committed)
-    if max(emitted[RECIPROCAL_CONDITION], committed[RECIPROCAL_CONDITION]) >= (
-        ESTIMATES_COMPARED_FROM
-    ):
-        mine, theirs = emitted[INVERSE_NORM_ESTIMATE], committed[INVERSE_NORM_ESTIMATE]
-        found += _differences_v2(mine, theirs, where, _RowFloor(None, None), None)
+    greater = max(emitted[RECIPROCAL_CONDITION], committed[RECIPROCAL_CONDITION])
+    if greater >= ESTIMATES_COMPARED_FROM:
+        found += _differences_v2(emitted[key], committed[key], where, _RowFloor(None, None), None)
     return found
 
 
