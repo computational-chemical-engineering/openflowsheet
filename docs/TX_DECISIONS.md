@@ -816,3 +816,25 @@ Brief `LINE08-TX-WO7`; registers R-1417, R-1418. Scripts and logs: `~/.cache/lin
 **Closing chain.** `~/.cache/line07/txwo7/chain.sh`: the battery `tests/f7`, `tests/tx`, run-kind and replay suites with a hash per run against `txwo6a/fin` (`final.log`), generator checks (`gen2.log`), F0 (`f0.log`), `default-venv` (`default.log`); last line of `final.log` `CHAIN DONE`. Not judged at this commit.
 
 **For TX-WO8b.** A child's state goes into the body beside `integrator`, and its restoring into `resume.restored`; a checkpoint at an exchange is to be taken before the group, which `_Loop._advanced` does not do (none is written at a step that ends in a group). The exchange record has no entry kind in the decision record yet. `Checkpoints.notices` carries limitations over a resume.
+
+## TX-WO10 (the screen of a held solve), 2026-12-27, branch wp/TX-WO10, base 5fe153ae6
+
+Brief `LINE08-TX-WO10`; TX-design 15.1, ADR 0064 Amendment 13, R-1428. Scripts and logs: `~/.cache/line07/txwo10/`.
+
+- **BUILT.** `phase.contract.solve(..., kernel_once=False)`, set by `Regroup._solved` for both solves of a held solve and by nothing else. `_LineSearch` keeps the line search's first adjacent signature and forgets it at each Jacobian and at the opening of an attempt; `phase.observations.Screened` is one point as the screen read it, `refuted` where an indicator is below -tau_tm or the search in place of an untracked slot has a witness. A witness is below -tau_tm by its definition, so its value is not compared again.
+- **DECISION TX-WO10-1 (several points).** "A trial whose least iota" is read over all points of the trial: once a line search has its candidate, every point is read first, once and in order, and if one is refuted none asks. Without a candidate, and in every solve without the keyword, each point is read and asked in turn, as before. Alternative: point by point, which asks for a point between -tau and 0 that stands before a refuted one. Reversible: `_Run.screen`.
+- **DECISION TX-WO10-2 (code health).** A sixth parameter of `solve` raises its debt, and `contract.py` passes 1000 lines of code. So `Screened` stands in `phase/observations.py`, and the terminal decision of a failed swapped row left `solve` for `_conflicting`, unchanged. Tried and dropped: the signature's types in a file of their own (two new edges against the layers), and `refuted` on `Indicators` (`phase/indicators.py` is in `COMPILER_MODULES`: a pin would move).
+- **DECISION TX-WO10-3 (`pure_evaluate` on the tests' fluid; its own commit).** The premise in `phase/reuse.py` says "calls no BLAS"; this fluid has one product of two terms by BLAS, for the mass. Written as a sum its last bit differs in 71560 of 200000 draws, so it stays. Its bits did not depend on the alignment of the arrays in 720000 products.
+- **FINDING TX-WO10-A (a control of the block does not act as written).** A second read of every point once a candidate is there moves no bit of the four runs at 1e-6; the block expects test (2) to fail. The contract test with the stand-in kernel counts the reads and does fail. The rule keeps one read per trial.
+
+**Controls** (`controls.sh`, each planted in a copy; all 17 tests pass without a fault):
+
+| fault | fails |
+| --- | --- |
+| no question from 0 down | bits of TX-9B; TX-9B's moved solve at d = 1e-3; two of the stand-in kernel |
+| a trial between -tau and 0 not flagged | bits of the flooding drum; its moved solves at d = -1e-6, -2e-10, 0, 5e-10 |
+| the candidate kept over a Jacobian | the contract test with two line searches |
+| each point read twice | the same test, by its count of reads; no run's bits |
+| `Regroup` without the keyword | the runs' own check of it |
+
+**Closing chain.** `chain.sh`: a hash per run of `tests/f7` and `tests/tx`, base (`base/`) against head (`head/`), judged by `cmp.py`; the suites of `tests/f5`, `f6`, `x13`, `w3`, `prisma` that reach the contract, `default-venv`, F0, the generator checks (`suite.log`, last line `CHAIN DONE`). Not judged at this commit.
