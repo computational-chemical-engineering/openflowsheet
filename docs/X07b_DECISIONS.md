@@ -812,7 +812,7 @@ Not run: macOS, Windows, aarch64.
 
 ## X07B-15: two certificates of a nearly singular matrix (ADR 0025 Amendment 1, Proposed; R-1395, R-1396)
 
-**Not signed.** The build is commits 7de6ba69b, the one named "the rule's condition sits in its own function", and the one with this log. They hold nothing else and are reverted together.
+**Not signed.** The build is commits 7de6ba69b, the one named "the rule's condition sits in its own function", and the two with this log. They hold nothing else and are reverted together.
 
 **Built.** E1 to E4 of ruling 1, section 11.3, in `run/compare.py` (`_inverse_norm_rule`), v2's path only. The limit is computed from the policy's data (1e-14 over 1e-9, which as a float is 9.999999999999999e-06). The data hold the rule under `inverse_norm_comparison`; `t08_numerical_policy.py --check` has a condition (e) for it.
 Where the rule compares the two estimates it calls the comparison of before, so two whole numbers are still compared exactly: canonical JSON writes a whole float as an integer, and 5 of the 85 committed objects have one.
@@ -829,6 +829,7 @@ Where the rule compares the two estimates it calls the comparison of before, so 
 | --- | --- |
 | both records of OPT-A3, replayed under `Haswell`, `Nehalem`, `Prescott`, `Sandybridge` and unset | 10 of 10 `MATCH` (at 7de6ba69b) |
 | `tests/test_opt_replay_nlp.py`, nlp environment, kernel unset; `Sandybridge` | 6 passed each |
+| `tests/test_m03_nlp_greybox.py`, nlp environment, recorded class, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` unset as the fixtures record | 23 passed. With the two set to 1, as `light.sh` sets them, the fixtures' test fails on those two recorded variables and on nothing else |
 | 131 files: users of the comparator and the surface suites | 4838 passed, 30 skipped, 1 failed (at 7de6ba69b): `test_cancel_stops_a_running_job` in `test_m06_browser_smoke.py`, two waits 0.34 s apart in order. It passed when run again |
 | the comparator's own suites again, at the last code commit | 1167 passed, 1 skipped |
 | F0 at the last code commit | PASS, M1 to M9 |
