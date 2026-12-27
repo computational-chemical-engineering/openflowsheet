@@ -736,7 +736,7 @@ The kernel refusal is planted by a stand-in for `open_run`, not met by a flowshe
 **For TX-WO7.** `TimeFiles` is made with the envelope already; hand `files.checkpoints` to the loop, drop `_Follow`'s closing of chunks, lift the refusal in `_options`, fill `checkpoints` in the result. The envelope's inputs are the two documents, options, policy and data lock.
 **For TX-WO8b.** Limitations of a co-simulated unit go through `notices_of` and `_FACTS`.
 **For TX-WO9.** First finding A. Then status `implemented` of `transient` and `dae-bdf` in `scripts/registry_builtin.py`. Texts:
-- `submit_run.md`: `~/.cache/line07/txwo6/submit_run.md`, copied to `docs/briefs/LINE08-TX-WO9-submit_run.md`, SHA-256 ee82abe557c8ca1b93991239ad0d850a2ad7b5648f1a5a9faaa5283c93b3cae2 (needs a card; written for `{artifact_id}`, so it changes with A).
+- `submit_run.md`: `~/.cache/line07/txwo6/submit_run.md`, copied to `docs/design/TX-WO9-submit_run.md`, SHA-256 ee82abe557c8ca1b93991239ad0d850a2ad7b5648f1a5a9faaa5283c93b3cae2 (needs a card; written for `{artifact_id}`, so it changes with A).
 - `mode_unsupported`, last two sentences of `why`: "To run the flowsheet in time, submit it with the run kind 'transient' and a scenario."
 - `READY_FOR_TRANSIENT`, `why`: "The status of a validation for the task 'transient'. The start and the inputs are in the scenario and are judged by the run."
 - Guide, "What is not available": strike the line "Dynamic simulation". "Units that run in time": "Submit them with `submit_run`, run kind `transient`, with a scenario." And section 11's R7 sentence: "a gas that enters a full liquid too slowly for a bubble within a quarter of the time to the next change: lengthen the run or start with the gas in it".
