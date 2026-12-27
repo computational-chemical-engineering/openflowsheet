@@ -23238,3 +23238,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A limit on an entry by itself; refusing by `rcond_1`; an exact zero in the phase split (it would move steady Jacobians).
 
 **What would reopen it.** A sound block with a needed entry below 1e-13 of its row's terms; a rounding entry above it.
+
+## R-1413: the certificate of a run in time reads the stored rows with a formula of its own; what it could not do makes it `UNVERIFIED` (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6A; TX-design section 7 and 3; ADR 0083 A1.) `verify/trajectory.py: certify_trajectory(StoredRun)`. The problem comes from a function that binds it anew, never the run's. a and psi of item 4 come from divided differences of the stored rows (`verify/trajectory_steps.py`); a test holds that `verify/` imports nothing from `dynamic/formula.py`. An item that could not be done (`record: {interval_s}`; the last row of a run that ended inside a group) gives `not_rechecked(<subject>, <reason>)` and the status `UNVERIFIED`, by the precedence of `verify/verdict.py`; `dae_index_near_singular` is a limitation of a `VERIFIED` one. A point whose set the flash does not name at a stored state is opened at another stored state of the same set and followed to it.
+
+**Rejected.** `VERIFIED` with the limitation for a trajectory without its steps: a balance that nobody read is no pass. Opening a set at the state itself where its slot is smaller than the seed: the kernel then keeps the claimed 1e-9 of the total, and a sound state misses its rows by 2.6e3 tolerances. One opening only: a slot of 9.3e-13 of the point is removed or kept by the way the kernel came to it (its limit is 1e-12), so a start step may hold from one opening and not from the nearest.
+
+**What would reopen it.** A sound run that fails an item; a co-simulated unit (WO8b), whose inputs are those of the exchange record.
+
+## R-1414: the numbers of the start step stand in `TX-dynamic-v1`; a refusal of the flowsheet that a run meets is its typed end (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6A; R-1327; closes F7-MRG-A and TX-MRG-A.) `StartSettings` is a member `integrator.start` of the policy, with the values it had; the policy's hash moves and is in no release. `reaction_phase_ambiguous` and a point's refusal end the run with their own code (`run_state.refusal_of`), and `kernel_set` names no set for a refused point. The step loop reads a refusal by its members `coded` or `refusals`, since `dynamic/` does not import `application/`. Any other error stays an exception.
+
+**Rejected.** A refused step for `reaction_phase_ambiguous`: the phase is there at every shorter step too, and the run would end `step_too_short`, which names nothing. A common base class for the two errors: it changes a source that is in the compiler's hash.
+
+**What would reopen it.** A unit that holds amounts and has rates (X26).
