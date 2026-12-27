@@ -1315,7 +1315,7 @@ workorders:
     branch: 'wp/TX-F7'
     brief: 'docs/briefs/LINE08-TX-FIX-A.md'
     judgment: 'docs/LINE08_DECISIONS.md:358'
-    closed_by: ['D08-TX-R7']
+    closed_by: ['D08-TX-R7', 'TX-FIX-B']
     merge: null
     note: 'before the reviewer of TX'
   - id: 'TX-WO5'
