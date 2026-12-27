@@ -1687,13 +1687,26 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['independent review of X07b']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-REVIEW.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:355'
     merge: null
     note: 'before the card of the two amendments and the merge of wp/X07b'
+  - id: 'X07B-FIX-A'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/reviews/LINE08-X07b-review.md (wp/X07b)'
+    closes: ['M1 to M3, S1 to S5 of the review of X07b']
+    lane: Opus
+    status: running
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-FIX-A.md'
+    judgment: null
+    merge: null
+    note: 'before the last environments dispatch and the card of the two amendments'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
