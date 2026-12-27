@@ -111,32 +111,35 @@ def _one_nan(part: Any) -> Any:
 def _differences(face: Any, t: Any, p: Any, n: Any) -> tuple[int, dict[str, str]]:
     """Points compared over `BATCHES`, and per field where a batch is not its single calls the
     first such point: the batch size, the point, both values (what a failing CI leg must name)."""
-    model = face.phase_models[0]
-    singles = [
-        face.evaluate(model, t[k : k + 1], p[k : k + 1], n[k : k + 1]) for k in range(len(t))
-    ]
     unanswerable = np.isnan(n).any(axis=1)
     compared = 0
     wrong: dict[str, str] = {}
-    for size in BATCHES:
-        for start in range(0, len(t) - size + 1, size * (1 if size > 7 else 4)):
-            cut = slice(start, start + size)
-            batch = face.evaluate(model, t[cut], p[cut], n[cut])
-            for k in range(size):
-                compared += 1
-                at = start + k
-                for (name, a), (_, b) in zip(
-                    _arrays(batch.point(k)), _arrays(singles[at]), strict=True
-                ):
-                    if unanswerable[at]:
-                        a, b = _one_nan(a), _one_nan(b)
-                    if (a.shape, a.dtype, a.tobytes()) != (b.shape, b.dtype, b.tobytes()):
-                        wrong.setdefault(
-                            name,
-                            f"C = {n.shape[1]}, batch of {size}, point {at}: T = {t[at]!r}, "
-                            f"P = {p[at]!r}, n = {n[at].tolist()!r}: batch {a.tolist()!r}, "
-                            f"single {b.tolist()!r}",
-                        )
+    for model in face.phase_models:
+        singles = [
+            face.evaluate(model, t[k : k + 1], p[k : k + 1], n[k : k + 1]) for k in range(len(t))
+        ]
+        for size in BATCHES:
+            starts = list(range(0, len(t) - size + 1, size))
+            if len(t) % size:  # the last batch overlaps, so every size covers every point
+                starts.append(len(t) - size)
+            for start in starts:
+                cut = slice(start, start + size)
+                batch = face.evaluate(model, t[cut], p[cut], n[cut])
+                for k in range(size):
+                    compared += 1
+                    at = start + k
+                    for (name, a), (_, b) in zip(
+                        _arrays(batch.point(k)), _arrays(singles[at]), strict=True
+                    ):
+                        if unanswerable[at]:
+                            a, b = _one_nan(a), _one_nan(b)
+                        if (a.shape, a.dtype, a.tobytes()) != (b.shape, b.dtype, b.tobytes()):
+                            wrong.setdefault(
+                                name,
+                                f"{model}, C = {n.shape[1]}, batch of {size}, point {at}: "
+                                f"T = {t[at]!r}, P = {p[at]!r}, n = {n[at].tolist()!r}: "
+                                f"batch {a.tolist()!r}, single {b.tolist()!r}",
+                            )
     return compared, wrong
 
 
@@ -313,6 +316,63 @@ def test_b3_an_omitted_and_an_excluded_slot(state: tuple[float, float], componen
         led = [r for r in together.witnesses if r is not None and int(np.argmax(r.w)) == 4]
         assert led and (reports[0].witness is None or np.argmax(reports[0].witness.w) != 4)
         assert "excluded" in {end.end for end in searches[0].ends}
+
+
+def _two_models(base: type[CubicPR], fluid: str) -> CubicPR:
+    """`base` with a second model `FLUID2` of other acentric factors, so the two models' numbers
+    differ, and `fluid_model` = `fluid`."""
+    other = CubicPR(replace(_parameters(5), acentric_factor=(0.05, 0.15, 0.25, 0.35, 0.45)))
+
+    class Two(base):  # type: ignore[valid-type, misc]
+        phase_models = ("FLUID", "FLUID2")
+        fluid_model = fluid
+
+        def evaluate(self, phase: str, temperature: Any, pressure: Any, n: Any) -> Any:
+            if phase == "FLUID":
+                return super().evaluate(phase, temperature, pressure, n)
+            return replace(other.evaluate("FLUID", temperature, pressure, n), phase=phase)
+
+    found: CubicPR = Two(_parameters(5))
+    return found
+
+
+@pytest.mark.parametrize("kind", ["single", "split"])
+@pytest.mark.parametrize("state", [UNSTABLE, STABLE], ids=["unstable", "stable"])
+def test_b3_two_models_keep_their_own_numbers(state: tuple[float, float], kind: str) -> None:
+    faces = [_two_models(base, kind) for base in (CubicPR, _Alone)]
+    one_point = [np.array([v]) for v in state] + [Z[None]]
+    first, second = (faces[0].evaluate(model, *one_point) for model in faces[0].phase_models)
+    assert first.ln_phi.value.tobytes() != second.ln_phi.value.tobytes()
+    runs, searches = [], []
+    for face in faces:
+        at = evaluate_point(face, "FLUID", *state, Z)
+        evaluator: Any = ExactEvaluate(face)
+        runs.append(run_trial_set(evaluator, *state, Z, np.log(Z) + at.ln_phi, face.phase_models,
+                                  [("FLUID", Z, at.ln_v)]))  # fmt: skip
+        searches.append(_verified(face, state))
+    assert repr(runs[0]) == repr(runs[1])
+    assert repr(searches[0]) == repr(searches[1])
+
+
+def test_a_job_2_nobody_asks_for_raises_nothing() -> None:
+    at = evaluate_point(CubicPR(_parameters(5)), "FLUID", *UNSTABLE, Z)
+    start = np.exp(np.log(Z) + at.ln_phi)  # job 2 starts at W = exp(d)
+
+    def raising(base: type[CubicPR]) -> CubicPR:
+        class Raising(base):  # type: ignore[valid-type, misc]
+            def evaluate(self, phase: str, temperature: Any, pressure: Any, n: Any) -> Any:
+                if any(row.tobytes() == start.tobytes() for row in np.asarray(n)):
+                    raise ArithmeticError("job 2")
+                return super().evaluate(phase, temperature, pressure, n)
+
+        found: CubicPR = Raising(_parameters(5))
+        return found
+
+    runs = [_run(raising(base), UNSTABLE) for base in (CubicPR, _Alone)]
+    assert repr(runs[0]) == repr(runs[1])
+    assert runs[0].skipped == ("FLUID",)
+    with pytest.raises(ArithmeticError):
+        _run(raising(CubicPR), UNSTABLE, skip=False)
 
 
 def test_prefetch_stores_the_one_point_answers() -> None:

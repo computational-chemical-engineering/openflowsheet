@@ -22983,9 +22983,9 @@ specification's row, the start of the held solve gets the input's value on the n
 
 **What would reopen it.** A second method that declares it, or a platform where a batch is not its single calls (R-1423).
 
-## R-1423: a platform where a batch differs from its single calls sets `batch_exact` false there (2026-12-27)
+## R-1423: a batch that differs from its single calls sets `batch_exact` false everywhere until the operation is named (2026-12-27, corrected 2026-12-27)
 
-(2026-12-27; build lane, LINE08-SCALE-B2.) Authority: `docs/design/D08-scale.md` section 6, B1's default; `docs/PERF_DECISIONS.md` SCALE-B2-1. The switch is `CubicPR.batch_exact` alone: both drivers read it, and without it each job runs to its end in the order of before, with the same results. `tests/f5/test_lockstep.py` compares 3080 points on every CI leg and names the field and the point. MEASURED: equal on x86_64/Haswell; the other legs not yet.
+(2026-12-27; build lane, LINE08-SCALE-B2.) Authority: `docs/design/D08-scale.md` section 6, B1's default; `docs/PERF_DECISIONS.md` SCALE-B2-1. The switch is `CubicPR.batch_exact` alone: both drivers read it, and without it each job runs to its end in the order of before, with the same results. Corrected 2026-12-27: if B1 fails, `batch_exact` is False everywhere until the operation is named; then it is decided by that operation, not by the platform (numpy chooses its loops by the processor's features). A green B1 proves the processor it ran on. `tests/f5/test_lockstep.py` compares 3080 points on every CI leg and names the field and the point. MEASURED: equal on x86_64/Haswell; the other legs not yet.
 
 **Rejected.** A tolerance in the comparison: the exact store would then hold bits that a single call does not return.
 

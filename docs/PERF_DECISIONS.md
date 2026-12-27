@@ -1309,3 +1309,16 @@ Order `docs/briefs/LINE08-SCALE-B2.md`. Main merged into wp/SCALE-B (cf9680bcc),
 - Tests: the changed files and their neighbours 135, 959 and 53 passed in three runs, a few files in two of them (one red first, the count pin above, then re-taken); the changed test files in
   the default install 85 passed; `mypy` and whole-tree ruff clean; `generator_checks.py --affected 0066c7f9a` 28 PASS of 28, F0 with it.
   The wide run at the final head: `~/.cache/line07/scaleb2.log`, details in `~/.cache/line07/scaleb2/s*.log` and `f0.log`.
+
+**Corrections after the review** (2026-12-27, SCALE-B3; `docs/reviews/LINE08-SCALE-B-review.md`; the sentences above stay as written).
+
+- S1 and S2: `tests/f5/test_lockstep.py` now drives two phase models whose numbers differ (B1 loops over `face.phase_models`; `test_b3_two_models_keep_their_own_numbers`)
+  and holds that a job 2 nobody asks for raises nothing (`test_a_job_2_nobody_asks_for_raises_nothing`). The review's three planted faults now fail them.
+- S3, over SCALE-B2-1: the switch is not the platform. numpy chooses its loops at run time by the processor's features, so a difference belongs to the processor and the numpy build.
+  If B1 fails, `batch_exact` is False everywhere until the operation is named; then it is decided by that operation. A green B1 proves the processor it ran on, not the leg's name.
+- N2, over gate B1: "1540 points each" was true of batches 13, 14 and 64 only in part (1534 to 1540) and of batches 1, 2, 5 and 7 not (385 or 386; a batch of 7 met two of the seven
+  edge kinds). Now every batch size covers all 1540 points of each C.
+- N4, over gate B2: "all coverage-matrix cases (131 rows)" is 128 rows, two for each of 64 cases, and the three columns. 17 of the 64 cases call the PR face; the other 47 do not
+  reach a lockstep driver.
+- N5: the case `x13pfr` ends `LINE_SEARCH_FAILED`, certificate `FAILED`, in both trees. It is an identity case (444 tests), not a converged reactor; the converged reactors are in
+  the coverage matrix.
