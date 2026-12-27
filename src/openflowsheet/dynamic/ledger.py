@@ -18,7 +18,7 @@ A rate state (a controller's integral) is not conserved and has no entry.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -142,16 +142,28 @@ class Ledger:
         missed = np.abs((after - before) - end.q.sum(axis=0))
         return np.asarray(missed / np.where(gross > 0.0, gross, 1.0), dtype=np.float64)
 
-    def document(self, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:
-        """The ledger from `start` to `end` (`schemas/balance-ledger.schema.json`)."""
+    def document(
+        self,
+        start: TrajectoryRow,
+        end: TrajectoryRow,
+        worst: npt.NDArray[np.float64] | None = None,
+    ) -> dict[str, Any]:
+        """The ledger from `start` to `end` (`schemas/balance-ledger.schema.json`). `worst`: the
+        largest `closures` at any accepted step, of a run whose columns have a usual size."""
+        entries = [self._entry(k, start, end) for k in range(len(self.balances))]
+        if worst is not None:
+            for k, entry in enumerate(entries):
+                gross = abs(entry["start"]) + abs(entry["end"]) + entry["throughput"]
+                entry["closure_worst"] = float(worst[k])
+                entry["floored"] = bool(gross < self._floor[k])
         return {
             "ledger_format": LEDGER_FORMAT,
             "t0": start.t,
             "t_end": end.t,
-            "balances": [self._entry(k, start, end) for k in range(len(self.balances))],
+            "balances": entries,
         }
 
-    def _entry(self, k: int, start: TrajectoryRow, end: TrajectoryRow) -> Mapping[str, Any]:
+    def _entry(self, k: int, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:
         balance = self.balances[k]
         before, after = (float(row.x[self._at[balance.column]]) for row in (start, end))
         net, sources = (float(end.q[i, k] - start.q[i, k]) for i in (0, 1))

@@ -111,6 +111,9 @@ class RunResult:
     groups: list[GroupRecord]
     ledger: Ledger
     end: Coded | None = None
+    #: The largest closure of each balance at any accepted step (`Ledger.closures`); `None` where
+    #: the columns have no usual size to judge it on.
+    closure: npt.NDArray[np.float64] | None = None
     underflows: list[Underflow] = field(default_factory=list)
     #: Functions that touched zero from above without an event, with the time (R2, "Touch").
     touched: list[tuple[float, Key]] = field(default_factory=list)
@@ -144,7 +147,7 @@ class RunResult:
         return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     def ledger_document(self) -> dict[str, Any]:
-        return self.ledger.document(self.first, self.rows[-1])
+        return self.ledger.document(self.first, self.rows[-1], self.closure)
 
 
 def run(
@@ -353,6 +356,8 @@ class _Loop:
         state.accept(row, solved.underflow)
         state.began = began
         state.closure = np.maximum(state.closure, ledger.closures(state.opened, state.history[0]))
+        if isinstance(self._settings.corrector, RowCorrectorSettings):
+            self.result.closure = state.closure
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         state.flowed(row.x)
