@@ -872,3 +872,32 @@ The largest A14 at H/2 and H/4 is 4.8e-13 (H/4, rtol 1e-8): the step formula's r
 6. A material flow that a child takes to or from 0: `zero_crossing.with_the_inputs` looks at the time inputs only.
 
 **Closing runs** (at 2bd01e548; logs in `~/.cache/line07/txwo8a/`). `tests/f7` and `tests/tx` in one process: 1369 passed, 4 skipped. Every one of the 583 runs that TX-WO7's battery hashed at the base's source is found bit for bit (`cmpset.py`; one process shares cached runs between files, so runs are compared and not their places). Generator checks `--affected 5cf7b2c4e`: 30 of 31; `wo_ledger` fails on merges of other branches (`merge without ledger row`), as before. F0 passes. `codehealth diff`: debt over the touched files 8 to 3, no failure.
+
+## TX-WO12 (a state that is refused soon after a restart), 2026-12-27, branch wp/TX-WO12, base 6dfa48429
+
+Brief `LINE08-TX-WO12`. Scripts and logs: `~/.cache/line07/txwo12/` (`measure.py`, `still.py`). The case is FINDING TX-WO8a-D's: a tank refused above 306.4 K, which it has at 136.96 s, with a breakpoint before it that changes nothing; rtol 1e-6.
+
+**Two causes, measured** by a log of (s_0, h, reason) of every solve.
+
+1. *The crash (133 s).* The search halves a refused step down to 2^-30 of its first attempt, and only the control's own proposal had the limit 2^-48 s_0. At s_0 = 3.962 s it went from 5.9e-14 s to 1.16e-16 s, where s_0 + h = s_0: a formula of length 0. At 100 and 126.9 s it went below the limit too (4 and 3 solves) and found a valid step first.
+2. *The run without end (135, 136, 136.5, 136.9 s): not the limit.* No length was below it. See FINDING TX-WO12-A.
+
+**Built (cause 1).** `StepControl.too_short(s)`: the accepted limit, max(2^-48 s, 1e-300 s), for `ErrorControl`; 0 for fixed and imposed steps, which have no such rule. `Trials` refuses a shorter length without a solve, so the halvings, the locations, a length kept from a location that stopped short, and the start step have it by one test. The search's halving that reaches it ends the run `step_too_short`; a slot that is gone, and a volume that is empty, are looked for first, as at the smallest length before.
+
+- **DECISION TX-WO12-1.** Where a halving is below both 2^-30 of the attempt and the limit, the end keeps the refusal's own reason (`domain`, ...), as before. Alternative: `step_too_short`. Reversible: the order of two tests in `StepSearch._refused`.
+- The limit is not written into `Proposal.smallest`: that number is in the decision record and in the slide guard.
+
+| breakpoint, s | before | now | solves now |
+| --- | --- | --- | --- |
+| 100 | `step_too_short`, 136.961934 | the same, one step earlier (1.1e-13 s) | 301 (306) |
+| 126.9 | `step_too_short`, 136.962375 | the same row | 241 (244) |
+| 133 | `ZeroDivisionError` | `step_too_short`, 136.962401 | 358 |
+| 135, 136, 136.5, 136.9 | no end in 15 s, some 3200 steps | no end | |
+
+**Tests.** `tests/tx/test_short_steps.py`: the seven breakpoints (the last four strict xfails, with `max_steps` 200), the edge after an event, 60 runs with refusals at random (every run ends, no two rows between restarts have one s); every one asserts that no solve is below the limit. Without the repair 4 fail and 7 have the error of that assertion (`without.log`).
+
+- **FINDING TX-WO12-A (STOP: it needs a rule that is not there).** *The smallest case:* breakpoint 136.9 s. From s_0 = 0.0624 s on, a step of 1.49e-14 s is refused, its half is solved, the length is doubled again, and so on. The half adds 3.2e-10 J to U = 6.4e6 J, whose ulp is 9.3e-10 J: x stays bit for bit what it was, so the next attempt meets the same refusal. In 647 such steps the first 25 moved the state and none after it did (135 s: 24 of 614; 136: 22 of 628; 136.5: 23 of 631). h/s_0 is 1.2e-13 there and 3.8e-15 at 135 s; the limit is 3.6e-15. So the limit cannot see it: it is relative to s, and the rounding that matters is that of the state. The run would end at `max_steps` (`step_limit`, 100000 steps; about 8 min by the measured rate, not run).
+  *Proposed text,* after "Too short (M1)" in TX-design 2.4: "**The state stands.** A step that was made shorter because a longer one was refused, that holds no event, and whose x is bit for bit that of the row before, is not accepted: the run ends `time_step_refused(step_too_short)`. Every longer length that is tried from there starts from the same state and is refused again." No new number.
+  *Measured in a trial copy* (`rule.log`, not in the branch): all seven end `step_too_short` at 136.9619 to 136.9624 s, with 241 to 358 solves; 100, 126.9 and 133 s do not change.
+  *Rejected:* 2^-48 of t in place of s: it ends the sound first steps of 1e-18 s at t = 1 s (ADR 0083 D2). A limit on shortened steps in a row: a new number, and sound approaches to an edge have some 25 of them. No doubling after a refusal: the same step is then repeated at the shorter length.
+  *Open for the design lane:* whether a first step after a restart, whose slope row changes with its length, may stand and still go on. `still_plugin.py` counts in the closing battery how often the rule would act there.
