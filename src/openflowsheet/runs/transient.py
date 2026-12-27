@@ -7,8 +7,11 @@ its trajectory in chunks as it goes, then its result document. A typed end of th
 completed job with its result: the trajectory up to it holds. What keeps a run from starting is a
 typed refusal, at the member of the request that it is about.
 
-An interrupted job keeps the rows it has, with a manifest that says it is not complete. A start from
-a checkpoint is refused `checkpoint_unsupported`: no checkpoint is written yet.
+An interrupted job keeps the rows it has, with a manifest that says it is not complete, and the
+checkpoints it wrote. What the run decides is recorded beside the trajectory
+(`dynamic/decisions.py`). A job with `resume_from` goes on from a checkpoint: it opens nothing at
+t0, its rows, events and counts are those of the run that was not interrupted, and its result has
+the whole trajectory, of which the first chunks are the earlier job's.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ from openflowsheet.dynamic.record import SLOPED
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.runs.route import RunAnswer, RunHost
 from openflowsheet.runs.time_files import TimeFiles
-from openflowsheet.runs.transient_result import Jumps, notices_of, result_document
+from openflowsheet.runs.transient_result import Jumps, notices_of, result_document, run_notices
 from openflowsheet.schema_check import validate_document
 from openflowsheet.verify.trajectory import StoredRun, TrajectoryCertificate, certify_trajectory
 
@@ -66,7 +69,11 @@ def route(host: RunHost) -> RunAnswer:
         return bind_dynamic(revision, scenario, host.records, policy=TX_DYNAMIC_V1)
 
     try:
-        made = prepared(bound(), options, TX_DYNAMIC_V1)
+        binding = bound()
+        ids = binding.problem.variable_ids
+        every = options.checkpoint_every
+        files = TimeFiles(host, _envelope(host, binding), ids, TX_DYNAMIC_V1, every, SLOPED)
+        made = prepared(binding, options, TX_DYNAMIC_V1, files.body)
     except DynamicRefusedError as error:
         found = [
             (refusal.coded, f"/documents/{_ROLES[refusal.document]}", refusal.pointer)
@@ -81,10 +88,6 @@ def route(host: RunHost) -> RunAnswer:
         pointer = "/initial_condition"
         found = [(error.coded, f"/documents/{SCENARIO}", pointer)]
         raise _refused(found, str(error)) from error
-    envelope = _envelope(host, made)
-    every = options.checkpoint_every
-    ids = made.given.problem.variable_ids
-    files = TimeFiles(host, envelope, ids, TX_DYNAMIC_V1, every, SLOPED)
     try:
         return _run(host, made, options, files, bound)
     except JobInterrupted:
@@ -108,16 +111,18 @@ def _run(
     files: TimeFiles,
     bound: Callable[[], DynamicBinding],
 ) -> RunAnswer:
-    jumps, follow = Jumps(), _Follow(host, made, files, options.checkpoint_every)
+    jumps, follow = Jumps(), _Follow(host, made)
+    files.checkpoints.notices = lambda result: run_notices(made, result, jumps)
 
     def on_row(state: RunState) -> None:
         files.recorder(state)
         jumps(state)
         follow(state)
 
-    before = made.binding.problem.jacobians
-    result = made.run(on_row)
-    count = made.binding.problem.jacobians - before
+    made.control.log = files.log
+    if not isinstance(made.opening, Mapping):
+        files.log.states |= {s.id: s.initial for s in made.binding.spec.discrete_states}
+    result = made.run(on_row, files.checkpoints)
     files.finish()
     notices = notices_of(made, result, jumps)
 
@@ -126,7 +131,7 @@ def _run(
 
     facts = [(t, coded) for t, coded in notices if coded.code in _FACTS]
     certificate = _certificate(made, options, result, files, facts, rebound)
-    document = result_document(made, result, notices, certificate, files.described(), count)
+    document = result_document(made, result, notices, certificate, files)
     validate_document(RESULT_SCHEMA, document)
     answer = host.output("run_result", RESULT, canonical_json(document))
     return RunAnswer(answer, certificate.status)
@@ -149,33 +154,31 @@ def _certificate(
         bind=rebound,
         norm=flowsheet_norm(options, made.binding.problem, made.binding.revision.document),
         rows=files.rows(),
-        signature=made.opening.record.signature,
+        signature=made.signature,
         groups=result.groups,
         ledger=result.ledger_document(),
         facts=facts,
         end=result.end,
+        begun=files.begun,
+        checkpoint=files.body,
     )
     return certify_trajectory(stored)
 
 
 class _Follow:
-    """The job's side of each accepted row: the interruption check, the progress in time and, at
-    the cadence of the checkpoints, a chunk of the trajectory."""
+    """The job's side of each accepted row: the interruption check and the progress in time. The
+    segments are counted from the job's own start."""
 
-    def __init__(self, host: RunHost, made: TimedRun, files: TimeFiles, every: int) -> None:
-        self._host, self._files, self._every = host, files, every
+    def __init__(self, host: RunHost, made: TimedRun) -> None:
+        self._host = host
         self._horizon = made.binding.spec.horizon
         self._told = -1.0
-        self._segment, self._steps = -1, 0
+        self._segment = 0 if isinstance(made.opening, Mapping) else -1
 
     def __call__(self, state: RunState) -> None:
         opened = state.history[0].order == 0
         if opened:
             self._segment += 1
-        else:
-            self._steps += 1
-            if self._steps % self._every == 0:
-                self._files.close_chunk()
         t0, t_end = self._horizon.t0, self._horizon.t_end
         part = (state.t - t0) / (t_end - t0)
         if opened or part >= self._told + _PROGRESS or state.t >= t_end:
@@ -189,15 +192,11 @@ class _Follow:
 
 
 def _options(request: Mapping[str, Any]) -> TransientOptions:
-    """The request's options with their defaults, its policy and its start judged first."""
+    """The request's options with their defaults, its policy judged first."""
     policy = request.get("policy_id")
     if policy not in (None, TX_DYNAMIC_V1.policy_id):
         message = f"a run of kind transient has the policy {TX_DYNAMIC_V1.policy_id}"
         raise api_error("not_found", message, pointer="/policy_id")
-    if request.get("resume_from") is not None:
-        code, kind = "checkpoint_unsupported", _KIND[0]
-        message = f"{code}({kind})"
-        raise api_error("unsupported", message, code=code, kind=kind, pointer="/resume_from")
     try:
         return options_of(request.get("options", {}))
     except OptionsRefusedError as error:
@@ -228,13 +227,13 @@ def _refused(refusals: Sequence[tuple[Coded, str, str]], message: str) -> Applic
     return api_error(code, message, **detail, refusals=listed)
 
 
-def _envelope(host: RunHost, made: TimedRun) -> Envelope:
+def _envelope(host: RunHost, binding: DynamicBinding) -> Envelope:
     """What this run and its checkpoints have in common."""
     request = host.request
     inputs = {role: document_sha256(_document(host, role)) for role in (REVISION, SCENARIO)}
     inputs["options"] = document_sha256(dict(request.get("options", {})))
     inputs["policy"] = document_sha256(TX_DYNAMIC_V1.as_document())
-    inputs["data_lock"] = made.binding.data_lock_sha256
+    inputs["data_lock"] = binding.data_lock_sha256
     rows = [("run_kind", *_KIND), ("solver_route", *_ROUTE)]
-    version = made.binding.problem.backend.metadata.model_version
+    version = binding.problem.backend.metadata.model_version
     return Envelope(_KIND, _ROUTE, inputs, version, rows, BODY_SCHEMA)

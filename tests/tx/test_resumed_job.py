@@ -1,0 +1,158 @@
+"""A run of kind `transient` that goes on from a checkpoint, through `submit_run` (TX-A12;
+TX-design section 7; ADR 0066 D14)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+import transient_support as support  # type: ignore[import-not-found]
+from documents import CASES, bound  # type: ignore[import-not-found]
+
+from openflowsheet.application.local import LocalApplication
+from openflowsheet.dynamic.checkpoint import Envelope
+from openflowsheet.dynamic.trajectory import TrajectoryReader
+from openflowsheet.runs import transient
+
+SHORT = 400.0
+EVERY = {"rtol": 1e-6, "checkpoint_every": 20}
+
+
+def _reference(app: LocalApplication, job: Any, place: int) -> tuple[dict[str, Any], Any]:
+    """`resume_from` of the job's checkpoint `place`, and the document."""
+    refs = [e.output for e in app.list_job_events(job.job_id, limit=500).items if e.output]
+    found = [ref for ref in refs if ref.kind == "run_checkpoint"][place]
+    document = json.loads(app.artifact_bytes(found.artifact_id))
+    return found.as_document(), document
+
+
+def _bits(app: LocalApplication, job: Any, ids: Any, earlier: dict[str, bytes]) -> list[Any]:
+    made = support.files(app, job)
+    manifest = json.loads(made["trajectory/manifest.json"])
+    rows = TrajectoryReader(manifest, ids, lambda name: made.get(name) or earlier.get(name)).rows()
+    return [(r.t, r.s, r.order, r.slope_length, r.x.tobytes()) for r in rows]
+
+
+def _is_the_rest(app: LocalApplication, whole: Any, rest: Any, ids: Any) -> None:
+    """Rows, events, counts, ledger, end and notices of `rest` are those of `whole`."""
+    assert (rest.error, rest.status) == (None, "completed")
+    earlier = support.files(app, whole)
+    assert _bits(app, rest, ids, earlier) == _bits(app, whole, ids, {})
+    one, other = support.result_of(app, whole), support.result_of(app, rest)
+    for name in ("t_reached", "end", "statistics", "trajectory", "ledger", "notices", "events"):
+        assert one[name] == other[name], name
+
+
+# in the worker ------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case_id", CASES)
+def test_a_registered_case_goes_on_in_a_worker(
+    case_id: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    support.offer(monkeypatch)
+    support.offer_to_workers(monkeypatch, tmp_path / "site")
+    for app in support.project(tmp_path / "project", executor="process"):
+        given = support.case(app, case_id)
+        whole = support.submitted(app, support.request(given, "whole", options=EVERY))
+        assert (whole.error, whole.status) == (None, "completed")
+        listed = support.result_of(app, whole)["checkpoints"]
+        assert len(listed) > 10 and listed[-1]["kind"] == "run_checkpoint"
+        reference, _ = _reference(app, whole, len(listed) // 2)
+        asked = support.request(given, "rest", options=EVERY, resume_from=reference)
+        rest = support.submitted(app, asked)
+        ids = bound(case_id).problem.variable_ids
+        _is_the_rest(app, whole, rest, ids)
+        certificate = support.result_of(app, rest)["certificate"]
+        assert certificate["status"] == "UNVERIFIED"
+        assert certificate["limitations"] == [
+            {
+                "code": "not_rechecked",
+                "params": {"subject": "rows_before_checkpoint", "reason": "resumed"},
+            }
+        ]
+        assert {item["outcome"] for item in certificate["items"]} == {"pass"}
+
+
+# in the test's process ----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[LocalApplication]:
+    support.offer(monkeypatch)
+    yield from support.project(tmp_path / "project")
+
+
+FIVE = {"checkpoint_every": 5}
+
+
+def test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The chunk after the last checkpoint is the cancelled job's and is not read again. Up to the
+    first event the run has one restart, so the whole of it is checked."""
+    given = support.case(app, "TX-4", t_end=SHORT / 2, inputs=[])
+    whole = support.submitted(app, support.request(given, "whole", options=FIVE))
+    follow, seen = transient._Follow.__call__, []
+
+    def cancelling(self: Any, state: Any) -> None:
+        seen.append(state.t)
+        if len(seen) == 14:
+            app.cancel_job(self._host.job_id)
+        follow(self, state)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(transient._Follow, "__call__", cancelling)
+        cut = support.submitted(app, support.request(given, "cut", options=FIVE))
+    assert cut.status == "cancelled"
+    names = support.files(app, cut)
+    assert {"trajectory/chunk-000002.bin", "trajectory/manifest-000002.json"} <= names.keys()
+    reference, document = _reference(app, cut, -1)
+    assert document["trajectory_upto_chunk"] == 1
+    rest = support.submitted(
+        app, support.request(given, "rest", options=FIVE, resume_from=reference)
+    )
+    _is_the_rest(app, whole, rest, bound("TX-4").problem.variable_ids)
+    certificate = support.result_of(app, rest)["certificate"]
+    assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])
+
+
+def test_a_checkpoint_of_another_run_is_refused_by_field(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The envelope has one hash for the documents, the options, the policy and the data lock."""
+    given = support.case(app, "TX-4", t_end=20.0, inputs=[])
+    made = support.submitted(app, support.request(given, "a", options=FIVE))
+    reference, _ = _reference(app, made, 0)
+
+    def refused(key: str, documents: Any, options: Any) -> Any:
+        asked = support.request(documents, key, options=options, resume_from=reference)
+        error = support.submitted(app, asked).error
+        assert error.code == "unsupported"
+        assert error.detail["pointer"] == "/body/resume_from"
+        assert error.detail["code"] == "checkpoint_incompatible"
+        return error.detail["field"]
+
+    other = support.case(app, "TX-9B", t_end=20.0, inputs=[])
+    scenario = json.loads(app.artifact_bytes(given["dynamic_scenario"]["artifact_id"]))
+    scenario["t_end"] = 21.0
+    longer = {
+        **given,
+        "dynamic_scenario": {"artifact_id": support.stored_scenario(app, scenario, "l")},
+    }
+    assert refused("b", given, {**FIVE, "rtol": 1e-5}) == "inputs_sha256"
+    assert refused("c", longer, FIVE) == "inputs_sha256"
+    assert refused("d", other, FIVE) == "inputs_sha256"
+    envelope = transient._envelope
+    for role in ("policy", "data_lock"):
+
+        def of_another(*host: Any, role: str = role) -> Envelope:
+            found = envelope(*host)
+            return replace(found, inputs={**found.inputs, role: "0" * 64})
+
+        monkeypatch.setattr(transient, "_envelope", of_another)
+        assert refused(role, given, FIVE) == "inputs_sha256"

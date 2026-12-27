@@ -10,13 +10,20 @@ from it: the manifest names those of the earlier jobs too, which hold their file
 
 from __future__ import annotations
 
+import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope
+from openflowsheet.dynamic.decisions import (
+    DecisionLog,
+    DecisionParts,
+    events_in,
+    read_entries,
+)
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
 from openflowsheet.dynamic.trajectory import TrajectoryReader, TrajectoryRow, TrajectoryWriter
@@ -25,12 +32,18 @@ if TYPE_CHECKING:
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.runs.route import RunHost
 
-__all__ = ["MANIFEST", "TimeFiles"]
+__all__ = ["DECISIONS", "MANIFEST", "TimeFiles"]
 
 #: The complete trajectory's manifest.
 MANIFEST: Final = "trajectory/manifest.json"
+#: The index of the whole decision record.
+DECISIONS: Final = "decision-records/index.json"
 #: The role in a checkpoint's inputs of what `TimeFiles` is given beside the envelope.
 TIME_FILES: Final = "time_files"
+
+
+def _index(chunk: int) -> str:
+    return f"decision-records/index-{chunk:06d}.json"
 
 
 def _beside(chunk: int) -> str:
@@ -65,7 +78,17 @@ class TimeFiles:
         #: manifest has.
         self._data: dict[str, bytes] = {}
         self._named: int | None = None
+        #: References of this job's checkpoints, oldest first.
+        self.written: list[dict[str, Any]] = []
+        #: The rows of the earlier jobs' chunks. The last one is the checkpoint's state.
+        self.begun = sum(entry["rows"] for entry in earlier)
         self._variable_ids = tuple(variable_ids)
+        self._earlier: list[dict[str, Any]] = []
+        #: What the run decides (`ErrorControl.log`), and the entries before the checkpoint.
+        self.log = DecisionLog()
+        parts = [] if found is None else self._decided(found, self.log)
+        run = (host.job_id, envelope.route)
+        self._decisions = DecisionParts(self.log, self._decision, *run, parts)
         self.recorder = Recorder(self._writer.append, policy, optional)
         self.checkpoints = Checkpoints(self._checkpoint, every)
 
@@ -73,11 +96,8 @@ class TimeFiles:
         """Closes the trajectory; the artifact id of its manifest."""
         self.recorder.flush()
         self._writer.close_chunk()
+        self._close_decisions(DECISIONS)
         return self._manifest(MANIFEST, complete=True)
-
-    def close_chunk(self) -> None:
-        """Gives the job the rows so far, for a run without checkpoints."""
-        self._writer.close_chunk()
 
     def interrupted(self) -> None:
         """Gives the job what an interrupted run has: the rows up to its last state, and a manifest
@@ -86,6 +106,7 @@ class TimeFiles:
         self._writer.close_chunk()
         upto = self._writer.last_chunk
         if upto is not None and upto != self._named:
+            self._close_decisions(_index(upto))
             self._manifest(_beside(upto), complete=False)
 
     def described(self) -> dict[str, Any]:
@@ -100,6 +121,34 @@ class TimeFiles:
         """The finished trajectory, read back from its files."""
         manifest = self._writer.manifest(complete=True)
         return TrajectoryReader(manifest, self._variable_ids, self._read).rows()
+
+    def events(self) -> list[dict[str, Any]]:
+        """The events of the whole run, as a result document lists them."""
+        return events_in([*self._earlier, *self.log.entries])
+
+    def _decided(self, checkpoint: Mapping[str, Any], log: DecisionLog) -> list[dict[str, Any]]:
+        """Reads the decision record up to `checkpoint`, after which `log` goes on; its parts. A run
+        without a control of its own has none."""
+        data = self._host.earlier(_index(checkpoint["trajectory_upto_chunk"]))
+        if data is None:
+            return []
+        index = json.loads(data)
+        self._earlier = read_entries(index, self._host.earlier)
+        body = checkpoint["body"]
+        log.follow(self._earlier, body["events"]["groups"])
+        log.states |= body["assigned"]["states"] | body["assigned"]["parameters"]
+        parts: list[dict[str, Any]] = index["parts"]
+        return parts
+
+    def _decision(self, name: str, data: bytes) -> None:
+        self._host.output("decision_record", name, data)
+
+    def _close_decisions(self, name: str) -> None:
+        """Writes the entries so far and the index of all parts, where there are any."""
+        self._decisions.close()
+        index = self._decisions.index()
+        if index["parts"]:
+            self._decision(name, canonical_json(index))
 
     def _read(self, name: str) -> bytes | None:
         found = self._data.get(name)
@@ -125,8 +174,19 @@ class TimeFiles:
         self._writer.close_chunk()
         upto = self._writer.last_chunk
         assert upto is not None  # the state of the checkpoint is a row
+        self._close_decisions(_index(upto))
         self._manifest(_beside(upto), complete=False)
         self._named = upto
         document = self._envelope.document(body, upto, self._host.events())
         name = f"checkpoints/checkpoint-{upto:06d}.json"
-        self._host.output("run_checkpoint", name, canonical_json(document))
+        data = canonical_json(document)
+        found = self._host.output("run_checkpoint", name, data)
+        self.written.append(
+            {
+                "kind": "run_checkpoint",
+                "artifact_id": found,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "size_bytes": len(data),
+                "name": name.rpartition("/")[2],
+            }
+        )

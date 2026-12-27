@@ -67,7 +67,9 @@ def test_the_same_request_twice_has_the_same_bits(app: LocalApplication) -> None
     assert first.job_id != second.job_id
     one, other = support.files(app, first), support.files(app, second)
     assert one.keys() == other.keys()
-    assert {n for n in one if one[n] != other[n]} == {"trajectory/manifest.json"}  # its run id
+    own = {n for n in one if one[n] != other[n]}  # those with its run id
+    records = {"decision-records/index.json", "decision-records/part-0000.json"}
+    assert own == {"trajectory/manifest.json", *records}
 
 
 def test_a_chunk_closes_at_the_cadence(app: LocalApplication) -> None:
@@ -109,7 +111,7 @@ def test_a_cancelled_job_keeps_its_rows(
     made = support.files(app, job)
     assert (job.error, job.status) == (None, "cancelled") and "result.json" not in made
     assert "trajectory/manifest.json" not in made
-    (name,) = (n for n in made if n.startswith("trajectory/manifest-"))
+    name = max(n for n in made if n.startswith("trajectory/manifest-"))
     manifest = json.loads(made[name])
     assert not manifest["complete"] and [c["rows"] for c in manifest["chunks"]] == [6, 5, 2]
     kept = b"".join(made[f"trajectory/chunk-{k:06d}.bin"] for k in range(3))
@@ -150,15 +152,6 @@ def test_an_option_that_is_not_one(
     error = _error(app, support.request(support.case(app, "TX-4"), options=options))
     assert (error.detail["code"], error.detail["pointer"]) == (code, pointer)
     assert error.code == ("invalid_request" if code == "schema_invalid" else "unsupported")
-
-
-def test_a_resume_is_refused() -> None:
-    """Admission wants a stored checkpoint, and no build writes one of this kind."""
-    reference = {"artifact_id": "j:run/checkpoints/checkpoint-000001.json", "sha256": "0" * 64}
-    with pytest.raises(ApplicationError) as refused:
-        transient._options({"resume_from": reference})
-    detail = refused.value.error.detail
-    assert (detail["code"], detail["pointer"]) == ("checkpoint_unsupported", "/resume_from")
 
 
 def test_another_policy(app: LocalApplication) -> None:

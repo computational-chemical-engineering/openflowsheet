@@ -276,7 +276,7 @@
       }
     },
     "checkpoints": {
-      "description": "Artifact references of the checkpoints. No build writes one yet.",
+      "description": "Artifact references of the checkpoints that this job wrote, oldest first: each may be the `resume_from` of another job.",
       "type": "array",
       "items": {
         "$ref": "job.schema.json#/$defs/artifact_ref"

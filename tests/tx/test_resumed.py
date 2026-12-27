@@ -4,21 +4,22 @@ not interrupted (`dynamic/resume.py`; TX-design sections 2.5 and 7)."""
 from __future__ import annotations
 
 import functools
+import itertools
 import json
 from collections.abc import Callable
 from typing import Any
 
 import documents  # type: ignore[import-not-found]
 import pytest
-from cubic_drum import DRUM  # type: ignore[import-not-found]
 from flow_cases import cubic_given, numbers  # type: ignore[import-not-found]
 
 from openflowsheet.canonical import canonical_json
-from openflowsheet.dynamic.checkpoint import CheckpointError
+from openflowsheet.dynamic.checkpoint import CheckpointError, decoded, encoded
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.dynamic.resume import Checkpoints
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, resume, run
+from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 
 RTOL = 1e-6
 
@@ -75,7 +76,7 @@ def _rest(case_id: str, body: Any) -> Any:
 
 
 def _tracking(body: Any) -> bool:
-    return ["regime", "lic", "tracking"] in body["signature"]
+    return any(entry[1:] == ["lic", "tracking"] for entry in body["signature"])
 
 
 #: TX-A12's places, but for the exchange of TX-8.
@@ -113,13 +114,29 @@ def test_a_resumed_flowsheet_has_every_later_bit(name: str) -> None:
 type Drum = tuple[Any, Any, Any, Any]
 
 
+def _posed(level: float | None) -> Drum:
+    write = ("q_drum~p", -1.3e4)
+    declared = [("low", lambda x: x["drum~x[p]"] - level, "pressure", "falling", write)]
+    given, opening, blocks = cubic_given((), declared if level else [], 20.0)
+    return (given, opening, *numbers(given, RTOL, blocks))
+
+
+@functools.cache
+def _level() -> float:
+    """The pressure eight steps after the liquid appears, in the drum without an event."""
+    given, opening, corrector, control = _posed(None)
+    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
+    rows = run(given, opening, settings, control=control).rows
+    born = next(k for k, row in enumerate(rows) if k and row.order == 0)
+    k = given.problem.variable_ids.index("drum~x[p]")
+    assert rows[born].x[k] > rows[born + 8].x[k] > rows[born + 9].x[k]
+    return float(rows[born + 8].x[k])
+
+
 def _drum() -> Drum:
     """The drum up to 20 s: liquid appears at about 9 s; the duty is lowered when the pressure falls
-    below 17 bar."""
-    write = ("q_drum~p", -1.3e4)
-    declared = [("low", lambda x: x["drum~x[p]"] - 1.7e6, "pressure", "falling", write)]
-    given, opening, blocks = cubic_given((), declared, 20.0)
-    return (given, opening, *numbers(given, RTOL, blocks))
+    below `_level`, which it does some steps later."""
+    return _posed(_level())
 
 
 def _run(body: Any, every: int, bodies: list[Any]) -> tuple[RunResult, ErrorControl]:
@@ -142,7 +159,7 @@ def test_the_checkpoint_at_an_appearance_is_one_step_later() -> None:
     accepted one has it, and a run from there has every bit, the event on the pressure included."""
     whole, bodies = _whole_drum(1)
     result = whole[0]
-    born = next(g for g in result.groups if any(c[1] == DRUM for c in g.changes))
+    born = next(g for g in result.groups if g.changes)
     acted = next(g for g in result.groups if g.events)
     assert result.end is None and born.t < acted.t < 20.0
     at = next(k for k, row in enumerate(result.rows) if row.t == born.t and row.order == 0)
@@ -155,24 +172,55 @@ def test_the_checkpoint_at_an_appearance_is_one_step_later() -> None:
     assert differing(whole, rest, body) == []
 
 
-def _from(place: Callable[[Any], bool], change: Callable[[Any], None]) -> list[str]:
-    """What differs in the run from the first body at `place`, altered by `change`."""
+def _from(place: Callable[[Any, Any], bool], change: Callable[[Any], None]) -> list[str]:
+    """What differs in the run from the first body at `place`, altered by `change`. A place is
+    known by the body and the one of the next step."""
     whole, bodies = _whole_drum(1)
-    body = next(body for body in bodies if place(body))
+    body = next(body for body, after in itertools.pairwise(bodies) if place(body, after))
     altered = json.loads(json.dumps(body))
     change(altered)
     assert altered != body
     return differing(whole, _run(altered, 1, []), body)
 
 
-def _started(body: Any) -> bool:
-    """Past the starting phase, at a high order."""
-    ints = body["integrator"]["ints"]
-    return not ints["starting"] and ints["order"] > 2
+def _ints(body: Any) -> dict[str, int]:
+    found: dict[str, int] = body["integrator"]["ints"]
+    return found
 
 
-def _starting(body: Any) -> bool:
-    return bool(body["integrator"]["ints"]["starting"])
+def _raises_next(body: Any, after: Any) -> bool:
+    """The next step is the one after which the order rises, by the count of equal steps."""
+    ints = _ints(body)
+    return (
+        not ints["starting"]
+        and body["t_r"] == after["t_r"]
+        and ints["steps_at_this_order_and_h"] == ints["order"]
+        and _ints(after)["order"] == ints["order"] + 1
+    )
+
+
+def _doubles_next(body: Any, after: Any) -> bool:
+    """The length is doubled after the next step, at an order that waits for it."""
+    ints, waits = _ints(body), TX_DYNAMIC_V1.integrator.steps.waiting_order
+    doubled = _ints(after).get("steps_since_doubling") == 0 and not ints["starting"]
+    return bool(doubled and _ints(after)["order"] >= waits)
+
+
+def _starting(body: Any, after: Any) -> bool:
+    return bool(_ints(body)["starting"] and _ints(after)["starting"])
+
+
+@functools.cache
+def _columns() -> list[int]:
+    given = _drum()[0]
+    names = given.problem.variable_ids
+    return [names.index(pair.column) for pair in given.spec.differential_map]
+
+
+def _apart(body: Any, after: Any) -> bool:
+    """X and x differ in the newest row, and steps follow it before the next event."""
+    row, columns = body["history"][0], _columns()
+    return body["t_r"] == after["t_r"] and encoded(decoded(row["x"])[columns]) != row["X"]
 
 
 def _drop_row(body: Any) -> None:
@@ -180,28 +228,25 @@ def _drop_row(body: Any) -> None:
 
 
 def _x_for_own(body: Any) -> None:
-    given = _drum()[0]
-    names = given.problem.variable_ids
-    columns = [names.index(pair.column) for pair in given.spec.differential_map]
-    from openflowsheet.dynamic.checkpoint import decoded, encoded  # noqa: PLC0415
-
     for row in body["history"]:
-        row["X"] = encoded(decoded(row["x"])[columns])
+        row["X"] = encoded(decoded(row["x"])[_columns()])
 
 
-def _count(name: str, value: Callable[[int], int]) -> Callable[[Any], None]:
-    def change(body: Any) -> None:
-        ints = body["integrator"]["ints"]
-        ints[name] = value(ints.get(name, 0))
-
-    return change
+def _count(name: str, value: int) -> Callable[[Any], None]:
+    return lambda body: _ints(body).__setitem__(name, value)
 
 
-CONTROLS: dict[str, tuple[Callable[[Any], bool], Callable[[Any], None]]] = {
-    "a history row dropped": (lambda body: len(body["history"]) == 3, _drop_row),
-    "X replaced by x": (_started, _x_for_own),
-    "steps at this order and h": (_started, _count("steps_at_this_order_and_h", lambda n: n + 3)),
-    "starting": (_starting, _count("starting", lambda n: 0)),
+def _other_length(body: Any) -> None:
+    body["integrator"]["floats"]["h_last"] *= 0.5
+
+
+CONTROLS: dict[str, tuple[Callable[[Any, Any], bool], Callable[[Any], None]]] = {
+    "a history row dropped": (lambda body, _: len(body["history"]) == 3, _drop_row),
+    "X replaced by x": (_apart, _x_for_own),
+    "steps at this order and h": (_raises_next, _count("steps_at_this_order_and_h", 0)),
+    "the length of those steps": (_raises_next, _other_length),
+    "steps since the last doubling": (_doubles_next, _count("steps_since_doubling", 0)),
+    "starting": (_starting, _count("starting", 0)),
 }
 
 

@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pytest
 import transient_support as support  # type: ignore[import-not-found]
-from documents import CASES, Flowsheet, flowsheet_run  # type: ignore[import-not-found]
+from documents import CASES, Flowsheet, with_checkpoints  # type: ignore[import-not-found]
 from t07_transport_support import CliClient, HttpClient, McpClient, PythonProcess, ThreadStream
 
 from openflowsheet.application.authz import grant
@@ -63,7 +63,7 @@ def test_a_registered_case_in_the_worker(case_id: str, workers: None, tmp_path: 
         given = support.case(app, case_id)
         job = support.submitted(app, support.request(given, options={"rtol": 1e-6}))
         assert (job.error, job.status) == (None, "completed")
-        result = _same(app, job, flowsheet_run(case_id, 1e-6))
+        result = _same(app, job, with_checkpoints(case_id, 1e-6, 100)[0])
         assert result["t_reached"] == 4000.0 and result["notices"] == []
         certificate = result["certificate"]
         assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])

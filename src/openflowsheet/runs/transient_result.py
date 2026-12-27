@@ -2,14 +2,14 @@
 TX-design section 7).
 
 The event ids with their assignments and `end` are the run's R0 facts, which a second run of the
-same request repeats exactly on any platform; times and counts are not. Nothing in the document is
-of the job that made it: the trajectory's files are named by their path among the job's outputs.
+same request repeats exactly on any platform; times and counts are not. The
+trajectory's files are named by their path among the job's outputs; only the references of the
+checkpoints are of the job that made it, since another job resumes from them by reference.
 """
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -25,9 +25,10 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.dynamic.stepper import RunResult
+    from openflowsheet.runs.time_files import TimeFiles
     from openflowsheet.verify.trajectory import TrajectoryCertificate
 
-__all__ = ["RESULT_FORMAT", "Jumps", "events_of", "notices_of", "result_document"]
+__all__ = ["RESULT_FORMAT", "Jumps", "notices_of", "result_document", "run_notices"]
 
 RESULT_FORMAT: Final = "openflowsheet-transient-result-v1"
 
@@ -39,53 +40,32 @@ def result_document(
     result: RunResult,
     notices: Sequence[Notice],
     certificate: TrajectoryCertificate,
-    trajectory: Mapping[str, Any],
-    jacobians: int,
+    files: TimeFiles,
 ) -> dict[str, Any]:
     end = None if result.end is None else result.end.as_document()
     return {
         "result_format": RESULT_FORMAT,
         "t_reached": result.rows[-1].t,
         "end": end,
-        "events": events_of(made, result.groups),
-        "statistics": _statistics(made, result, jacobians),
-        "trajectory": dict(trajectory),
+        "events": files.events(),
+        "statistics": _statistics(made, result),
+        "trajectory": files.described(),
         "ledger": result.ledger_document(),
         "certificate": certificate.as_document(),
-        "checkpoints": [],
+        "checkpoints": [dict(ref) for ref in files.written],
         "notices": [{"t": t, **coded.as_document()} for t, coded in notices],
     }
 
 
-def events_of(made: TimedRun, groups: Sequence[GroupRecord]) -> list[dict[str, Any]]:
-    """One entry per event and per discrete state that changed by itself, in the order applied.
-    `seq` counts the instants, which a breakpoint of an input is too: entries with one `seq`
-    happened together. `from` and `to` are the assignments, by what was assigned."""
-    states = {s.id: s.initial for s in made.binding.spec.discrete_states}
-    found: list[dict[str, Any]] = []
-    for seq, group in enumerate(groups):
-        for name, writes in group.events:
-            before = {target: states.get(target) for target, _ in writes}
-            states.update(writes)
-            entry = {"seq": seq, "t": group.t, "id": name}
-            found.append({**entry, "from": before, "to": dict(writes)})
-        for coordinate, subject, old, new in group.changes:
-            entry = {"seq": seq, "t": group.t, "id": f"{coordinate}:{subject}"}
-            found.append({**entry, "from": {subject: old}, "to": {subject: new}})
-    return found
-
-
-def _statistics(made: TimedRun, result: RunResult, jacobians: int) -> dict[str, Any]:
-    control = made.control
-    orders = Counter(row.order for row in result.rows if row.order)
-    located = sum(count for group in result.groups for _, count in group.solves)
+def _statistics(made: TimedRun, result: RunResult) -> dict[str, Any]:
+    control, counts = made.control, result.counts
     return {
         "steps": result.steps,
         "rejected": {"error_test": control.rejected, "no_solution": control.unsolved},
         "solves": result.solves,
-        "jacobians": jacobians,
-        "location_solves": located,
-        "order_histogram": {str(order): orders[order] for order in sorted(orders)},
+        "jacobians": counts.jacobians,
+        "location_solves": counts.location_solves,
+        "order_histogram": counts.as_document()["orders"],
     }
 
 
@@ -135,14 +115,21 @@ class Jumps:
                 yield group.t, Coded("state_jump", params)
 
 
-def notices_of(made: TimedRun, result: RunResult, jumps: Jumps) -> list[Notice]:
-    """What the run says besides its events, by time: of the binding at the start, of the index,
-    `state_jump`, `event_not_located` and, at the end, `event_in_band`."""
-    start, end = result.first.t, result.rows[-1].t
+def run_notices(made: TimedRun, result: RunResult, jumps: Jumps) -> list[Notice]:
+    """What the run has said so far besides its events, by time, that before a checkpoint included:
+    of the index, `state_jump` and `event_not_located`."""
     ended = None if result.end is None else result.end.params.get("event")
     lost = [(one.after, _not_located(one)) for one in result.unlocated if _name(one) != ended]
+    found = [*result.limitations, *jumps.notices(made, result.groups), *lost]
+    return sorted(found, key=lambda notice: notice[0])
+
+
+def notices_of(made: TimedRun, result: RunResult, jumps: Jumps) -> list[Notice]:
+    """All that the run says: of the binding at the start, `run_notices` and, at the end,
+    `event_in_band`."""
+    start, end = result.first.t, result.rows[-1].t
     found = [(start, coded) for coded in made.binding.notices]
-    found += [*result.limitations, *jumps.notices(made, result.groups), *lost]
+    found += run_notices(made, result, jumps)
     found += [(end, coded) for coded in result.notices]
     return sorted(found, key=lambda notice: notice[0])
 
