@@ -933,7 +933,7 @@ esac
 """
 
 
-@pytest.mark.skipif(os.name == "nt", reason="the script is for the release machine, Linux")
+@pytest.mark.skipif(sys.platform != "linux", reason="the script is for the release machine, Linux")
 @pytest.mark.parametrize(
     ("said", "arguments", "status", "line"),
     [

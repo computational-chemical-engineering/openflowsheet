@@ -1036,3 +1036,9 @@ DECISION: the step's limit is 45 minutes and the job's 75 (design section 7's 45
 Run 52104444060 at 0f817d499: Linux aarch64, macOS arm64 and Windows x86-64 green on all eight steps. `coolprop`: 4700, 4693 and 4693 tests, 0 failed, 0 skipped; `tests`: 56, 55 and 55; `lca`: 4 each. With it the pages' statements hold that CoolProp is tested on the four platforms (R-1411) and that the four are admitted.
 
 DECISION: a second manifest, `evidence/X07b/0f817d499…/manifest.json`, with every gate passed; the first one stays as it was written, since the accepted text of ADR 0032 Amendment 2 names it, and its five outdated items are classed as superseded in the harvest. Rejected: the first manifest edited or moved.
+
+## The first package CI run, 2026-12-27, by the orchestrator
+
+Run 52111363239 at cd26d8c4d. macOS: 24,862 passed, 6 failed, all six one test of `scripts/m03_nlp_check.sh`: it calls `realpath -m`, which macOS does not have.
+DECISION: the test runs on Linux only, by its condition (`sys.platform != "linux"`) as its reason says already; it left out Windows alone. The script stays: it passes on the recorded class only, Linux x86-64, and no user and no CI leg on macOS runs it.
+Alternative: a script without GNU's options: rejected, it would run on macOS up to a verdict that must be red there. Both Linux legs run the test.
