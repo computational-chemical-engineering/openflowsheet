@@ -809,3 +809,30 @@ Not run: macOS, Windows, aarch64.
 **Finding.** `test_perf5_property_cache.py` imports `coverage_matrix` from `scripts/` without putting it on `sys.path`; it passes after other modules and fails alone (7 tests). The step puts `scripts` on the path; the test is not changed.
 
 **Not verified.** Any platform but Linux x86-64: no run of either step on aarch64, macOS or Windows, so their skips and bitwise differences are unknown; the runners' times. What the extension modules link statically (the wheels hold no list of it, on Linux either). On Windows the `coolprop` step fails at the hash check until the stop above is decided.
+
+## X07B-15: two certificates of a nearly singular matrix (ADR 0025 Amendment 1, Proposed; R-1395, R-1396)
+
+**Not signed.** The build is commits 7de6ba69b, the one named "the rule's condition sits in its own function", and the one with this log. They hold nothing else and are reverted together.
+
+**Built.** E1 to E4 of ruling 1, section 11.3, in `run/compare.py` (`_inverse_norm_rule`), v2's path only. The limit is computed from the policy's data (1e-14 over 1e-9, which as a float is 9.999999999999999e-06). The data hold the rule under `inverse_norm_comparison`; `t08_numerical_policy.py --check` has a condition (e) for it.
+Where the rule compares the two estimates it calls the comparison of before, so two whole numbers are still compared exactly: canonical JSON writes a whole float as an integer, and 5 of the 85 committed objects have one.
+
+**Moved.** The SHA-256 of `numerical_policy_v2.yaml`, `6b449911...` to `ef093c2f...`, and the two pins of it (`tests/test_e01_a_links.py`, `scripts/e01_evidence_manifest.py`). No generator in the tree writes a current inventory of packaged files with that hash: the others that hold it are records of past release candidates and reviews, which stay. The next one is taken by the release candidate's own step. No digest of a bundle, a revision or a certificate moved.
+
+**DECISION X07B-15-1: R11-4 asks for a different kernel on x86-64 only.** Elsewhere the build may hold one kernel, and the test is then a replay in another process. Alternative: a skip. Reversible by: the test's condition.
+
+**Without the build** (the new tests on a4cd8553a): all 10 of R11 in `test_t08_adr0025.py` fail, and R11-4 fails with `MISMATCH`.
+
+**MEASURED X07B-15 (Linux x86-64, 2026-12-27).**
+
+| Check | Result |
+| --- | --- |
+| both records of OPT-A3, replayed under `Haswell`, `Nehalem`, `Prescott`, `Sandybridge` and unset | 10 of 10 `MATCH` (at 7de6ba69b) |
+| `tests/test_opt_replay_nlp.py`, nlp environment, kernel unset; `Sandybridge` | 6 passed each |
+| 131 files: users of the comparator and the surface suites | 4838 passed, 30 skipped, 1 failed (at 7de6ba69b): `test_cancel_stops_a_running_job` in `test_m06_browser_smoke.py`, two waits 0.34 s apart in order. It passed when run again |
+| the comparator's own suites again, at the last code commit | 1167 passed, 1 skipped |
+| F0 at the last code commit | PASS, M1 to M9 |
+| `generator_checks.py --affected a4cd8553a` | 27 of 28 pass; `wo_ledger` fails on 810a7315 as before |
+| ruff; mypy; code health | clean; 583 files, no issue; debt 12.00 to 12.00 |
+
+Not run: macOS, Windows, aarch64. Row X07a-L3 is shown on its recorded numbers; macOS's own `rcond_1` is not in the row and was formed from its estimate and the fixture's `one_norm`.

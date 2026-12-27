@@ -21797,3 +21797,19 @@ the floor of `rcond_1`, which is what is lost.
 **Rejected.** A rule now: no record shows the case, so it would be fitted to nothing.
 
 **What would reopen it.** The first sound record that fails on one of them; for the bound, the replay of an OPT-A3 record between the two Linux platforms or on a processor with AVX-512.
+
+## R-1395: Amendment 1 to ADR 0025 is built before it is signed, as commits that can be reverted together (2026-12-27; X07B-15)
+
+(2026-12-27; LINE08-X07B-15; build lane.) Authority: R-1393; the amendment's text now stands in ADR 0025 with its status **Proposed**. The user has not signed it, and nothing of it merges into `main` before that. The rule is in `run/compare.py`, v2's path only; the policy's data hold it under `inverse_norm_comparison`.
+The comparator computes the limit from the data's floor of `rcond_1` over the relative tolerance, and `scripts/t08_numerical_policy.py --check` refuses a file whose written limit is not that quotient (condition (e)). A `one_norm` times `rcond_1` that underflows to 0 is a difference, not an error.
+
+**Rejected.** `comparability_windows` for the limit (`rcond_1` would lose its comparison); the limit typed into the comparator.
+
+**What moved.** The SHA-256 of the policy's data file, and with it E01's two pins of it. No digest of a bundle, a revision or a certificate.
+
+**What would reopen it.** The user's answer. If it is no, revert the commits of X07B-15.
+
+## R-1396: row X07a-L3 loses the estimate's path (2026-12-27; X07B-15)
+
+(2026-12-27; LINE08-X07B-15; build lane.) Under R-1395 `qualification.regularity.inverse_one_norm_estimate` of `b1_forward_phase_boundary.json` no longer differs beyond the policy on macOS (`rcond_1` 2.87e-7, below the limit), and P3c asks for the exact set of paths, so it leaves `tests/conftest.py`. The other four paths and the row's measured numbers stay.
+Shown by the rule on the row's own numbers, not by a run on macOS. It goes back with a revert of R-1395.
