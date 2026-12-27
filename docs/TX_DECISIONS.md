@@ -553,3 +553,64 @@ FINDING TX-WO4-D: `tests/x11/test_x11_fit_record_op.py::test_x11_e6_the_served_l
 
 - **R-1391 in both correctors.** `corrector.still_columns` has the two sets of columns whose exact step is 0 (`_fixed`, and K03 5.3's released set on the bounds); `newton_step` and `row_corrector._Newton.update` read it, the second at its iterate. A matrix kept from an earlier iterate changes nothing in the reason: the update solves that matrix's linear system, and there the exact step of a closed set with a residual of exactly 0 is 0. No other rule moved.
 - Tests: `tests/tx/test_with_f7.py`, three trace feeds under `bdf.variable`, and the control without the released set. The sweep of F7-FIX-F and the hash comparison with 5ea75d40f: in `docs/LINE08_DECISIONS.md`.
+
+## TX-FIX-A (which steps have no solution, now that an absent component has no rounding), 2026-12-27, branch wp/TX-F7, base 71cf067b6
+
+Brief `LINE08-TX-FIX-A`; register R-1399, R-1400. "Without" means without the released set of R-1391 (`corrector._released` gives nothing). Scripts and logs in `~/.cache/line07/txfixa/`. Nothing under `src/` changed. rtol = 1e-6.
+
+- **MEASURED TX-FIX-A-1 (the lengths that are refused).** At each restart whose set moved, one step of order 1 from the restart, 8 lengths per decade from 1e-10 s to the next stop; every length by itself, with and without. "Gone": the slot is gone at the end of the step (`domain`).
+
+  | Case, restart | With R-1391: refused | Without: refused besides |
+  | --- | --- | --- |
+  | N2 1e-6 mol/s; 0, 1, 100 kW; t = 0 | below 0.018672, 0.018672, 0.018678 s, VAPOR gone; nothing above | 12, 13 and 18 of the 20 lengths above, in islands |
+  | N2 1e-7; 0, 1, 100 kW | below 0.18672, 0.18673, 0.18736 s | 10, 9 and 9 of 12 |
+  | N2 1e-8; 0, 1, 100 kW | below 1.8673, 1.8679, 1.9276 s | 4, 4 and 2 of 4 |
+  | cubic drum, 11.0817 s; liquid valve as registered | none | none |
+  | the same, valve `void` and open | above 12 s, `not_converged` | none |
+  | the same, valve wide open (the slide) | all at the first restart; above 2e-9 s at the next ones, FLUID.2 gone | none |
+  | drum of 1 m3 floods, 361.52 s | the longest only (38 s), `domain` | none |
+  | drum of 0.5 m3 floods, 181.34 s, vapour leaves | below 4e-9 s at the first restart, none short at the second; above 14 s; `domain` | none |
+  | the same, 213.86 s, vapour comes back | below 4e-8 s, VAPOR gone; above 3.5 s | none |
+  | water boils, 0.031 s | below 4e-7 s, VAPOR gone | none |
+  | water, the bubble collapses, 7.4735 s | none | none |
+  | heater on a drum's liquid outlet, 1.1844 s | none | none |
+
+  **So the rounding was in the N2 rows only, and there only above the edge.** The first refused range is the model's: the flash takes a slot of 1e-12 of the contents or less away (`TAU_BETA`), and N2 has to bring that bubble: 3.17e-8 mol, of which 59 % is N2, is 1.8672e-8 mol of it, the edge to five digits. The edge times the feed is 1.867e-8 mol from 1e-4 to 1e-8 mol/s (18 feeds and duties; at 1e-8 mol/s and 100 kW 1.93e-8), it is one edge, and 60 lengths within 10 % of it and 40 above it, for each of the 18, fall on the right side.
+  Two kernels (default and Nehalem) agree on every length of the table and on the edges to the last digit. Without the released set they do not: at 1e-6 mol/s and 100 kW 18 of the 20 are refused on one and 13 on the other.
+- **MEASURED TX-FIX-A-2 (each rule taken away; the runs).**
+
+  | Taken away | What breaks | Does a case remain? |
+  | --- | --- | --- |
+  | Start step | N2 at 1e-6 and 1e-7: all end `reinitialisation_failed` at 0 s. Cubic drum, `void` too, and heater: `step_too_short`; both flooding drums: `not_converged`, `domain`; water: `not_converged` at 7.4735 s | yes, 11 of the 16 cases |
+  | Its doubling | the same N2 runs; the 0.5 m3 drum ends `domain` at 181.34 s | yes |
+  | x_d - delta x' (x_d itself in its place) | P is 7, 113 and 225 weights late (N2 1e-6, 1e-7, 3e-8 at 1 kW) | yes |
+  | The bracket | 3e-8 mol/s, 1 kW: P0 + 300 Pa, due at 0.29 s, gets the instant 0.622 s | yes, before the first solved length |
+  | The bracket in later steps | nothing of the model's | **no: planted only** |
+  | `event_location_failed` | the same event with an action acts at an instant that is not its own | yes, the same feed |
+  | `zeros_passed` in the steps, and in held solves | nothing: 288 runs, 72 cases on two kernels, each without the pass in the steps and without it anywhere (1, 2, 3 heaters; feeds of 100, 37, 0.01, 1e-6 mol/s; ramp, step, and back; `bdf.variable` and `bdf.fixed1`), and the heater on a drum's liquid outlet whose liquid comes and goes, have the same steps, solves and changes of form, and flows of exactly 0 | **no: planted only** |
+
+- **FINDING TX-FIX-A-3 (a fault of the bracket; for the design lane, not repaired).** Of two events in the gap only the one that is located first gets a bracket. The second finds the solved length of the first just below its own, `Trials.refused_below` calls it located, and it is given out at the shortest solved length. At 1e-6 mol/s and 1 kW, P0 + 5 and + 15 Pa: 5 has 0 to 0.018672 s, 15 "is at" 0.018672 s and is due at 0.0144 s. At 3e-8, P0 + 300 and + 400: 400 "is at" 0.6225 s, due at 0.385 s. **With an action it acts there,** 0.24 s late, where alone it ends the run `event_location_failed`; so an event without an action, declared beside it, turns a typed end into a wrong run.
+  The released set did not cause it: the rounding made refusals between the two lengths, so the test passed by chance. A1-1 of ADR 0083 ("is not located") does not hold for such an event.
+  *Proposal:* the event is located where no refused length lies in its own bracket, `low, high = trials.bracket(past)` and `not any(low < c < high for c in trials.refused)`; no number changes. It was run in scratch only (`txfixa/proposal.py`): the test passes, and the event with the action ends the run typed; `tests/tx` with it: last line of this part. `test_two_events_there_have_one_bracket` is a strict `xfail` until it is ruled.
+- **FINDING TX-FIX-A-4 (rules without a case of the model's).** *Later steps:* TX-WO2c-4's "holds in every step" was measured on refusals that were the rounding (N2 1e-7, 1 kW, P0 + 3000 Pa: now at 2.8516 s, due 2.78 to 2.89 s). Proposal: keep it; it costs nothing, and a refusal in the middle of a later step is not excluded.
+  *`zeros_passed`:* R-1391 leaves nothing to pass on in any run tried. Proposal: keep it until a splitter, a mixer and a feed of several components have been run behind a stopped feed (only `std.heater` with water was), then rule on it.
+- **MEASURED TX-FIX-A-5 (the closure at 1e-6 mol/s, 0 kW, 2.0e-13).** It is roundoff. In this run the starting phase, which doubles at every step and is exempt from the doubling rule, reaches order 4; without duty nothing varies, so the rounding of D_m decides how far the order goes. The recurrence of the ledger with these lengths and orders makes 966 of one unit of rounding put into every step.
+  The contents of NH3, 31666 mol, have units in the last place of 3.6e-12 mol; the miss is 1.27e-8 mol, 3.6 units per step times 966. Without R-1391 the order stayed at 3 and the closure at 3.7e-15. The note has this growth as 7e3; doubling up to order 5 gives 2.9e4 at most in the first 13 steps, which is 6e-12 at 3.6 units, under the registered 1e-10 (TX-A7).
+  The test computes the growth from the run's own steps and asks 4 eps times it (here 8.6e-13; 6e-15 to 3.3e-14 in the other three). A loss of 1e-12 of the contents per step fails it in all four cases.
+- **The six tests.** Each fails when its rule is taken away (plugin `rules.py`, same directory).
+
+  | Test | Now |
+  | --- | --- |
+  | `a_gas_that_enters_a_liquid` | the bound above; delta times the feed is asked to be 1 to 2 times 1.87e-8 mol. Fails without the start step, its doubling, or with a loss |
+  | `the_start_step_itself_is_no_restart_state` | 1e-7 and 3e-8 mol/s, whose delta is long by nature: 113 and 225 weights, asked over 100 and 200 |
+  | `an_event_in_steps_without_a_solution_has_a_bracket_only` | 3e-8 mol/s, by nature, without switching the further update off. Its second part (a later step) is `so_it_has_in_a_later_step`, planted |
+  | `two_events_there_have_one_bracket` | by nature, 5 and 15 Pa; strict `xfail`, TX-FIX-A-3 |
+  | `such_an_event_with_an_action_ends_the_run` | 3e-8 mol/s, by nature |
+  | `the_pass_takes_what_rounding_leaves` (was `without_the_pass_...`) | planted: 1e-25 mol/s behind the heaters after every solve; with the pass exactly 0. Fails without it |
+
+  `with_the_further_update_the_event_has_its_instant` is `an_event_behind_them_has_its_instant`: the further update was not the reason.
+- **MEASURED TX-FIX-A-6 (other texts that rested on the rounding).** TX-WO2c-6: "the kernel accepts this set at scattered lengths" was the rounding. With `h_initial` 0.01, 0.1, 1 and 4 s N2 at 1e-6 mol/s with 0 and 1 kW and at 1e-7 with 1 kW runs to 5 s in all 12; at 1e-7 with 100 kW it ends `step_too_short` at all four. TX-WO2d-11, "why a solve that never reached the further update now converges": 0.284 s is above the edge of 0.187 s; the refusal was the rounding.
+- **FINDING TX-FIX-A-7 (the horizon decides about a trace).** The start step looks up to a quarter of the time to the next stop. At 1e-8 mol/s the edge is at 1.87 s: with a horizon of 5 s (1.25 s looked at) the run ends `reinitialisation_failed`, with 20 s it runs (0 kW, delta 2.62 s). The end is typed; nothing changed. For the design lane: whether the limit should be the kernel's reach.
+- **FINDING TX-FIX-A-8 (ADR 0083, accepted, not edited).** No sentence of it has a number of the rounding. Two sentences of A1-1: "An event below whose instant no length of the step could be solved is not located, **in any step**": of later steps no case is known (A-4). "**It is reported with the two times between which it lies**": not true of the second of two events (A-3). A1-2 and A1-6 rest on TX-WO2d-6 to -8; the runs of `test_event_band.py`, which hold them, did not move a bit with R-1391 (the orchestrator's comparison with 5ea75d40f). The scripts of WO2d were not run again.
+- **MEASURED TX-FIX-A-9 (who asks).** Over all of `tests/tx` a location ends above a refused length in four tests only, those of the bracket in `test_start_step.py`.
+- **NOT VERIFIED.** A controller's limit in the gap. Heaters with a feed of several components, splitters and mixers behind a stopped feed. Kernels other than the two. The proposal of A-3 under review.

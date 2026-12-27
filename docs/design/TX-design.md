@@ -193,6 +193,22 @@ So the bound does not rest on 1e-3, on h_a or on an unchanged slope: a lag that 
 
 (R5) The two typed ends depend on which lengths delta are tried: for 1e-7 mol/s without duty one between 0.19 and 0.86 s is solvable. They are logged and are **no pass criteria**; the rows that reach 5 s are.
 The refused start steps cost 0.02 s each. Without x_d as second guess the first of these runs needs 16 steps with 4 refusals in place of 7 with none.
+
+**Correction (2026-12-27, TX-FIX-A).** These runs had the factorization's rounding of absent components in them, 3e-24 mol, and steps were refused by it (R-1391). What is the model's: the flash drops a bubble of 1e-12 of the contents or less, so no step is solved below 1.87e-8 mol of N2 over the feed (0.0187 s at 1e-6 mol/s, 0.187 s at 1e-7, 1.87 s at 1e-8), and every longer one is. The table without the rounding:
+
+| N2, mol/s; duty | delta (refused before it) | x_d late | left after c. | norm(D_2) of the first step | end |
+| --- | --- | --- | --- | --- | --- |
+| 1e-6; 0 | 0.020 s (12) | 8.1e-3 | 6.1e-7 | 1.5e-6 | 5 s, 8 steps |
+| 1e-6; 1 kW | 0.020 s (12) | 7.1 | 9.7e-7 | 9.8e-4 | 5 s, 7 steps |
+| 1e-6; 100 kW | 0.020 s (12) | 707 | 4.4e-4 | 0.098 | 5 s, 1 rejected |
+| 1e-7; 1 kW | 0.33 s (16) | 113 | 1.3e-5 | 0.25 | 5 s, none rejected |
+| 1e-7; 0 | 0.33 s (16) | 0.013 | 9.3e-8 | 2.8e-5 | **5 s**, 4 steps |
+| 1e-7; 100 kW | 0.33 s (16) | | | 25, refused | typed, `step_too_short` |
+| 3e-8; 1 kW | 0.66 s (17) | 225 | 4.9e-5 | 0.98 | 5 s, none rejected |
+
+What no longer holds in the text above: that 1e-7 mol/s without duty ends typed, and that its end depends on the lengths tried (it ran at one between 0.19 and 0.86 s because of the edge at 0.187 s, and was refused above it by the rounding); that the second guess x_d saves 9 steps and 4 refusals (without it the first two runs are the same). The typed end at 1e-7 mol/s and 100 kW is the model's: the first test asks for a step shorter than the edge allows. 1e-8 mol/s ends typed at a horizon of 5 s, since the edge is past a quarter of it, and runs at 20 s.
+In e., N2 at 1e-7 mol/s and 1 kW has its event at 0.281 s, located, since the edge is before it; the rule for an event before delta has its case at 3e-8 mol/s (due at 0.29 s, bracket 0 to 0.622 s). The drums, the boiling water and the heater did not move: their refused lengths are the same with the rounding and without it (`docs/TX_DECISIONS.md`, TX-FIX-A).
+
 *Rejected (R4).* R3's rule, x_d itself as the restart state: P 17 weights late, and at h_0 = delta the first step repeats the start step. Ending the run where delta is lengthened: that ends runs that are sound (the table). A solve at 2 delta besides, to extrapolate: one more solve per change of set for what the slope gives. The start step as an accepted step that is booked: no lag at all and no row of its own, but then it needs an error test of its own, since the line through x_0 has the jump in it. Lengthening by 10: delta up to 10 times above the shortest that is solved, and the error of the first step 100 times.
 
 *Why not a held solve (R-1265).* At the instant the new phase has amount 0 and the old set is past its stability band, so neither set passes: the solve cycled. The start step is that solve with M/delta in place of the hold, so the balance rows bring the contents off the boundary. *Why not only for a phase that appears,* as WO2b's trial had it: the jump is as large where a phase leaves. F7's own cases under `bdf.variable`, rtol = 1e-6:
