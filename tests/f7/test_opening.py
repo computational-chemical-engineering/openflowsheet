@@ -181,14 +181,17 @@ def test_a_point_with_two_inlets_and_an_extent_names_each_column() -> None:
 
 def test_a_rank_at_a_bad_state_says_how_the_solve_ended() -> None:
     """FINDING F7-WO5-D: this tank has a steady state, but its solve ends at a singular one; the
-    rank there is not the cause of a refusal, only a possible one."""
+    rank there is not the cause of a refusal, only a possible one. Whether the last matrix is
+    singular or the solve stands still beside it is rounding: it differs between OpenBLAS's
+    kernels."""
     case, start, _ = _case(_valve(), "duty")
     start[case.problem.variable_ids.index(case.p)] = -1.0
-    with pytest.raises(OpeningRefusedError, match="the solve ended LINEAR_SOLVE_FAILED") as refused:
+    with pytest.raises(OpeningRefusedError, match="the solve ended ") as refused:
         open_run(case.problem, _pairs(case), POLICY, start)
     coded = refused.value.coded
     assert coded.code == "initial_solve_not_converged"
-    assert coded.params["outcome"] == "LINEAR_SOLVE_FAILED"
+    assert coded.params["outcome"] in ("LINEAR_SOLVE_FAILED", "STAGNATION")
+    assert str(refused.value).endswith(f"the solve ended {coded.params['outcome']}")
     assert set(coded.params["columns"].split(", ")) <= set(case.problem.variable_ids)
     assert refused.value.record.refusal == coded
 

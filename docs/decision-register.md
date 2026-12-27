@@ -23202,3 +23202,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A rule in this order for which entries count as zero: a numerical policy, for the design lane.
 
 **What would reopen it.** A ruling on that rule.
+
+## R-1391: the step loop gives K03's released set an exact step of 0 (2026-12-27)
+
+(2026-12-27; F7; build lane, LINE08-F7-FIX-F.) Authority: `docs/derivations/F7-absent.md` rule 4; K03 section 5.3 (R-064, R-1193); `docs/F7_DECISIONS.md` F7-FIX-F-1. The columns on their bound that are fixed by as many rows, which hold exactly and have no other entry, take step 0 in every step solve. An absent component got 3e-24 mol of the factorization's rounding, and the step was refused `below_bound`: a trace of gas that enters a full liquid opened its bubble or ended `reinitialisation_failed` by chance.
+
+**Rejected.** A tolerance on small flows. A second start or a limit on the halving: both hide the cause. The set without the bounds: wider than the accepted text.
+
+**What would reopen it.** A component that must leave its bound and has a step of 0 by this rule: its rows would then hold exactly without it.
+
+## R-1399: a step short of the flash's smallest bubble has no solution; the tests of `bdf.variable` take their unsolved steps from there (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-FIX-A; TX-design 2.5; `docs/TX_DECISIONS.md` "TX-FIX-A".) With R-1391 the refusals that were the rounding of absent components are gone. What is left after a component enters a full liquid is one edge: the flash drops a phase of 1e-12 of the contents or less, for N2 in the NH3 vessel 1.867e-8 mol over the feed. Start step, its doubling, the bracket of an event and `event_location_failed` keep cases by nature, and their tests use them. The bracket in later steps and the passing on of zeros have no known case; their tests plant one and say so. The ledger's closure is asked to be within 4 eps times the growth of its recurrence over the run's own steps.
+
+**Rejected.** Looser numbers in the six tests: they would hide that the cause had been the rounding. Removing the two rules without a case: that is the design lane's.
+
+**What would reopen it.** The ruling on FINDING TX-FIX-A-3 (the second of two events in the gap gets a wrong instant; a strict `xfail` holds the place); a run whose later step or whose stream behind a stopped feed is refused or left with rounding by the model.
