@@ -1458,7 +1458,9 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
 - **A-16 (§6.10; the job `environments`; R-1401; `docs/design/X07b-environments.md` section 7).** The jobs of the
   `release_rc` dispatch gain `environments` (`ci.yml`): on Linux aarch64, Windows x86-64 and macOS arm64 it builds the
   `nlp` and `lca` environments, runs their tests and the CoolProp modules, and takes the `nlp` inventory. Linux x86-64
-  has the same checks in the local runs at C. It is read once per release candidate.
+  has the same checks in the local runs at C. It is read once per release candidate. At C, rerun the failed jobs of the
+  `release_rc` run; never dispatch `environments` alone there: `scripts/release_rc.py` takes the greatest
+  `workflow_dispatch` run at C as the candidate's, so a second dispatch makes the candidate's own run refused.
 
   Why: an optional environment is not built on a push, so a change that breaks one is seen at the release candidate.
   No step, record, check id or assertion number changes, and no line file names the job. Affected: §6.10's job list.

@@ -21824,3 +21824,21 @@ file yet, and which clause would claim it is its author's). Evidence: `docs/deri
 (2026-12-27; LINE08-X07B-6; build lane.) The user pages, the message `nlp_solver_unavailable`, the support envelope (platforms, L-OPT-1) and the README now name the four platforms of `AUDITED_PLATFORMS`; the trust-region study stays Linux x86-64; replay of an
 optimisation record is claimed on one platform identity (ADR 0032 Amendment 2 and ADR 0025 Amendment 1 stay Proposed). CoolProp on Windows is stated as not tested in two sources, `docs-site/getting-started/install.md` and the platforms row of the envelope
 (card `ofs-08-coolprop-windows` open). Rejected: stating nothing for Windows (the extra installs there). Reversible by: the commit of X07B-6. Evidence: `docs/X07b_DECISIONS.md`, part X07B-6.
+
+## R-1403: the optimiser takes its options and its libraries from the audited environment only (2026-12-27; X07B-FIX-A)
+
+(2026-12-27; LINE08-X07B-FIX-A; build lane, on `docs/reviews/LINE08-X07b-review.md` M1 and S1.) Every solve sets Ipopt's `option_file_name` to the empty name, in the cyipopt adapter and in the trust-region study's Ipopt executable, so no `ipopt.opt` of the working directory is read. A loaded library
+named after Ipopt, MUMPS or METIS that does not lie under `sys.prefix`, links resolved on both sides, is a problem of the environment and refuses the solve (`NLP_SOLVER_UNAVAILABLE`).
+
+**Rejected.** The option in `IPOPT_OPTIONS` or `TRSP_OPTIONS`: a recorded option and an id would move for a setting that changes no solve. A refusal where such a file exists: the file is the user's, and may serve another program.
+
+**What moved.** No recorded option, id or digest. **What would reopen it.** An Ipopt that takes the empty name for a file, or a sound environment whose solver libraries lie outside its prefix. Evidence: `docs/X07b_DECISIONS.md`, part X07B-FIX-A.
+
+## R-1404: `verify` compares the conda packages' files, and a build trusts no cache (2026-12-27; X07B-FIX-A)
+
+(2026-12-27; LINE08-X07B-FIX-A; build lane, on review S2 and N2.) `verify` compares each file of the conda packages, less `.pyc`, with `sha256_in_prefix` of `conda-meta`, the hash as installed; for the files into which conda writes the prefix (228 of 5,876 on Linux x86-64) that is the only hash that can match. `build` ends with the
+same comparison. The hash of a file conda rewrites can only be taken after the rewriting, so it says nothing of a cache that was changed before; `build` therefore also compares the unpacked packages in the cache with the packages' own `info/paths.json`; a difference is `environment_cache_changed`, which names the cache and asks to delete it.
+
+**Rejected.** `--always-copy` alone (it parts the cache from the environments and does not find a changed cache). The files of the pip distributions stay compared by name and version: the review asked for conda's, and pip's record can be added the same way.
+
+**What moved.** `verify` takes 0.7 s. No lock, record or digest. **What would reopen it.** A platform on which a sound build differs from its own record: macOS and Windows have not run it yet. Evidence: `docs/X07b_DECISIONS.md`, part X07B-FIX-A.

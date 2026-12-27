@@ -14,6 +14,10 @@
   tested by us.
 - **LCA** (`lca`): the Brightway tests pass on the four platforms.
 
+### Fixed
+
+- **A file `ipopt.opt` in the working directory is no longer read.** Until now (seen in 0.7.0) its lines won over the options the optimiser sets, while the report still listed those: with `max_iter 3` in the file each start of a test problem that solves in 16 to 21 iterations ended `SOLVER_FAILED` after three, and the report said `max_iter` 500.
+
 ## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set

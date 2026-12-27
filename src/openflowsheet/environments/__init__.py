@@ -3,8 +3,8 @@ the record a built one carries. Layer introduced by package X07b (design section
 Amendment 2).
 
 `python -m openflowsheet.environments build nlp --prefix <dir>` makes the environment of the
-general-NLP path, or that of the offline LCA adapter (`lca`), from the hash-pinned locks in
-`locks/`, without a checkout, a compiler or an administrator's right. The result carries
+general-NLP path, or that of the offline LCA adapter (`lca`), from the locks in `locks/` (pinned by
+hash, but for `lca`'s base, `requirements.lock`, which pins versions), without a checkout, a compiler or an administrator's right. The result carries
 `share/openflowsheet/environment.json`: the environment, the platform id, the SHA-256 of each lock
 it was made from and how the project was installed; no clock value and no path, so two builds of
 the same locks write the same bytes.

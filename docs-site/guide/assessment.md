@@ -211,8 +211,9 @@ pip install "openflowsheet[lca]"
 ```
 
 The extra installs Brightway's `bw2data` and `bw2calc`; to build the
-audited environment instead, from hash-pinned locks, run
-`python -m openflowsheet.environments build lca --prefix ./ofs-lca`. The extra adds an offline adapter,
+audited environment instead, from pinned versions, run
+`python -m openflowsheet.environments build lca --prefix ./ofs-lca`; there, what the extra adds is
+also pinned by hash. The extra adds an offline adapter,
 `openflowsheet.assessment.lca.brightway`:
 
 - `build_unit_score_table(project, activities, categories, rights, table_id=...)` computes the
