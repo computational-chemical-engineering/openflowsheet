@@ -1310,13 +1310,26 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-TX-WO5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:356'
     merge: null
     note: 'needs WO2, WO2b, WO3, WO4'
+  - id: 'D08-TX-R7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, parts TX-WO5 and TX-FIX-A (wp/TX-WO5)'
+    closes: ['two events in one gap; the jump after a declared event; the singular block; the limit of state_jump']
+    lane: specifier
+    status: briefed
+    order: 226
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-D08-TX-R7.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO6; launched on the merge of wp/TX-F7 into wp/TX-WO5'
   - id: 'TX-WO6'
     aliases: []
     package: 'TX'
