@@ -7,7 +7,8 @@ in lockstep.
   amounts, extreme T and P), batches 1 to 64. At a NaN amount only the NaN's own sign bit may
   differ. The check catches a face that lies.
 - **The drivers**: lockstep and job by job give the same `TrialRun` and the verifier's search the
-  same `SearchResult`, with a witness, with a refused job, with job 2 skipped, merged and reversed;
+  same `SearchResult`, with a witness, with a refused job, with job 2 skipped, merged and reversed,
+  and with a trial omitted and an end excluded by ADR 0064 D6's `confined_exclusive`;
   an exception inside a batch is the one, with the message, that job by job meets first.
 """
 
@@ -18,8 +19,8 @@ import inspect
 import pkgutil
 import warnings
 from collections.abc import Callable, Iterator
-from dataclasses import fields
-from typing import Any, Final
+from dataclasses import fields, replace
+from typing import Any, ClassVar, Final
 
 import numpy as np
 import pytest
@@ -28,6 +29,7 @@ import openflowsheet.methods
 from openflowsheet.methods.cubic_pr import CubicParameters, CubicPR
 from openflowsheet.methods.phase_model import Field, PhaseModelValues
 from openflowsheet.phase.reuse import ExactEvaluate
+from openflowsheet.phase.stability import ActivePhase, tangent_plane
 from openflowsheet.phase.trials import (
     IDEAL_VAPOUR,
     TRIAL_SET_V1,
@@ -106,29 +108,35 @@ def _one_nan(part: Any) -> Any:
     return np.where(np.isnan(part), np.nan, part) if part.dtype.kind == "f" else part
 
 
-def _differences(face: Any, t: Any, p: Any, n: Any) -> tuple[int, set[str]]:
-    """Points compared over `BATCHES`, and the fields where a batch is not its single calls."""
+def _differences(face: Any, t: Any, p: Any, n: Any) -> tuple[int, dict[str, str]]:
+    """Points compared over `BATCHES`, and per field where a batch is not its single calls the
+    first such point: the batch size, the point, both values (what a failing CI leg must name)."""
     model = face.phase_models[0]
     singles = [
         face.evaluate(model, t[k : k + 1], p[k : k + 1], n[k : k + 1]) for k in range(len(t))
     ]
     unanswerable = np.isnan(n).any(axis=1)
-    compared, wrong = 0, set()
+    compared = 0
+    wrong: dict[str, str] = {}
     for size in BATCHES:
         for start in range(0, len(t) - size + 1, size * (1 if size > 7 else 4)):
             cut = slice(start, start + size)
             batch = face.evaluate(model, t[cut], p[cut], n[cut])
             for k in range(size):
                 compared += 1
+                at = start + k
                 for (name, a), (_, b) in zip(
-                    _arrays(batch.point(k)), _arrays(singles[start + k]), strict=True
+                    _arrays(batch.point(k)), _arrays(singles[at]), strict=True
                 ):
-                    if a.shape != b.shape or a.dtype != b.dtype:
-                        wrong.add(name)
-                    if unanswerable[start + k]:
+                    if unanswerable[at]:
                         a, b = _one_nan(a), _one_nan(b)
-                    if a.tobytes() != b.tobytes():
-                        wrong.add(name)
+                    if (a.shape, a.dtype, a.tobytes()) != (b.shape, b.dtype, b.tobytes()):
+                        wrong.setdefault(
+                            name,
+                            f"C = {n.shape[1]}, batch of {size}, point {at}: T = {t[at]!r}, "
+                            f"P = {p[at]!r}, n = {n[at].tolist()!r}: batch {a.tolist()!r}, "
+                            f"single {b.tolist()!r}",
+                        )
     return compared, wrong
 
 
@@ -151,7 +159,7 @@ def test_b1_a_batch_is_its_single_calls_bitwise(declared: type) -> None:
         with warnings.catch_warnings(), np.errstate(all="ignore"):
             warnings.simplefilter("ignore", RuntimeWarning)
             compared, wrong = _differences(face, *_states(len(face.components), 20261222))
-        assert wrong == set()
+        assert not wrong, "\n".join(f"{name}: {where}" for name, where in wrong.items())
         total += compared
     assert total >= 2000
 
@@ -175,7 +183,9 @@ def test_b1_catches_a_false_declaration() -> None:
     states = _states(2, 7)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore", RuntimeWarning)
-        assert _differences(face, *states)[1] == {"ln_phi.value"}
+        wrong = _differences(face, *states)[1]
+    assert set(wrong) == {"ln_phi.value"}
+    assert "batch of 2, point 0: T = " in wrong["ln_phi.value"]
 
 
 # -- the drivers ----------------------------------------------------------------------------------
@@ -263,6 +273,46 @@ def test_an_exception_in_a_batch_is_the_one_met_first_alone(reverse: bool, first
     assert messages[0] == messages[1]
     shares = [float(part) for part in messages[0].split("[")[1].rstrip("]").split(",")]
     assert int(np.argmax(shares)) == first
+
+
+def _exclusive(base: type[CubicPR], component: str) -> CubicPR:
+    """`base` with ADR 0064 D6's declaration for `component` and a model confined to it (`FLUID` on
+    the pure component), so FLUID omits `near_pure[<component>]` and no FLUID end led by it
+    decides the test."""
+    confined = f"FLUID({component})"
+
+    class Exclusive(base):  # type: ignore[valid-type, misc]
+        confined_exclusive = (component,)
+        supports: ClassVar = {confined: (component,)}
+        phase_models = ("FLUID", confined)
+
+        def evaluate(self, phase: str, temperature: Any, pressure: Any, n: Any) -> Any:
+            return replace(super().evaluate("FLUID", temperature, pressure, n), phase=phase)
+
+    found: CubicPR = Exclusive(_parameters(5))
+    return found
+
+
+@pytest.mark.parametrize("component", ["c0", "c4"])
+@pytest.mark.parametrize("state", [UNSTABLE, STABLE], ids=["unstable", "stable"])
+def test_b3_an_omitted_and_an_excluded_slot(state: tuple[float, float], component: str) -> None:
+    faces = [_exclusive(base, component) for base in (CubicPR, _Alone)]
+    together, alone = (_run(face, state) for face in faces)
+    assert repr(together) == repr(alone)
+    trials = {o.trial for o in together.outcomes}
+    assert f"near_pure[{component}]" not in trials and "near_pure[c1]" in trials
+    active, reports = [ActivePhase("FLUID", tuple(Z), 0)], []
+    for face in faces:
+        active[0] = replace(active[0], root=evaluate_point(face, "FLUID", *state, Z).root)
+        evaluator: Any = ExactEvaluate(face)
+        reports.append(tangent_plane(evaluator, *state, active, face.phase_models))
+    assert repr(reports[0]) == repr(reports[1])
+    searches = [_verified(face, state) for face in faces]
+    assert repr(searches[0]) == repr(searches[1])
+    if (state, component) == (UNSTABLE, "c4"):  # the liquid that splits off is led by c4
+        led = [r for r in together.witnesses if r is not None and int(np.argmax(r.w)) == 4]
+        assert led and (reports[0].witness is None or np.argmax(reports[0].witness.w) != 4)
+        assert "excluded" in {end.end for end in searches[0].ends}
 
 
 def test_prefetch_stores_the_one_point_answers() -> None:
