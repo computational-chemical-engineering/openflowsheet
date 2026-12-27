@@ -1674,10 +1674,10 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['docs, support envelope, manifest']
     lane: Sonnet
-    status: open
+    status: running
     order: 246
     branch: 'wp/X07b'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-6.md'
     judgment: null
     merge: null
     note: 'needs X07B-5'
