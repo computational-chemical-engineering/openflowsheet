@@ -335,7 +335,8 @@ def flowsheet(found: DynamicBinding, case_id: str, rtol: float, **options: Any) 
     norm = flowsheet_norm(settled, found.problem, found.revision.document)
     control = ErrorControl(control_settings(settled, norm, TX_DYNAMIC_V1))
     corrector = corrector_settings(norm, TX_DYNAMIC_V1)
-    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
+    start = TX_DYNAMIC_V1.integrator.start
+    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE, start=start)
     states: list[Any] = []
     result = run(given, opening, settings, on_row=states.append, control=control)
     chosen = Chosen(given, result, control, states[-1])

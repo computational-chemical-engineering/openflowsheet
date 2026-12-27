@@ -6,6 +6,7 @@ import pytest
 
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.formula import BDF_VARIABLE
+from openflowsheet.dynamic.stepper import StepSettings
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, TX_DYNAMIC_V1
 
 #: Of `F7-dynamic-v1` at 246a392d4, before `TX-dynamic-v1` was put beside it: with `slide_factor`
@@ -52,6 +53,7 @@ def test_its_numbers() -> None:
             "open_part": 0.05,
             "waiting_order": 3,
         },
+        "start": {"part": 1e-3, "factor": 2.0, "least": 2.0, "jump": 10.0, "jump_root": 2.0},
     }
     assert document["event_noise"] == {"least": 1e-11, "per_rtol_squared": 6e-3}
     assert document["certificate"] == {"balance_row": 1e-9}
@@ -67,3 +69,7 @@ def test_the_integrator_it_names_is_the_built_one() -> None:
 )
 def test_the_noise_of_an_event(rtol: float, noise: float) -> None:
     assert TX_DYNAMIC_V1.event_noise.at(rtol) == pytest.approx(noise)
+
+
+def test_the_start_steps_of_a_run_have_the_policy_s_numbers() -> None:
+    assert StepSettings(1.0).start == TX_DYNAMIC_V1.integrator.start

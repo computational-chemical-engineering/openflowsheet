@@ -26,6 +26,7 @@ They stand here only; `dynamic.options` hands them to the loop.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from types import MappingProxyType
@@ -45,6 +46,7 @@ __all__ = [
     "EventNoise",
     "IntegratorNumbers",
     "Locator",
+    "StartSettings",
     "StepNumbers",
     "TransientPolicy",
 ]
@@ -165,11 +167,29 @@ class StepNumbers:
 
 
 @dataclass(frozen=True, slots=True)
+class StartSettings:
+    """The start step (2.5): its length delta begins at `part` of the first step and grows by
+    `factor` when it is refused; the first step is at least `least` delta. A state that jumps by
+    more than `jump + jump_root sqrt(n)` weights, n the columns of the block, is not explained by
+    delta."""
+
+    part: float = 1e-3
+    factor: float = 2.0
+    least: float = 2.0
+    jump: float = 10.0
+    jump_root: float = 2.0
+
+    def jump_limit(self, columns: int) -> float:
+        return float(self.jump + self.jump_root * math.sqrt(columns))
+
+
+@dataclass(frozen=True, slots=True)
 class IntegratorNumbers:
     id: str = "bdf.variable"
     version: str = "1"
     corrector: CorrectorNumbers = CorrectorNumbers()
     steps: StepNumbers = StepNumbers()
+    start: StartSettings = StartSettings()
 
 
 @dataclass(frozen=True, slots=True)
