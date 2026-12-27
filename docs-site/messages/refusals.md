@@ -2547,17 +2547,17 @@ The formula of component CH3OH does not match its elemental composition.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The functional program is not valid at &lt;pointer&gt;.
-- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-- **Do:** Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's.
+- **Do:** Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
 - **Parameters:** `pointer` (text)
 - **See also:** [`expression_invalid`](#expression_invalid)
 
 Example:
 
 ```text
-The functional program is not valid at /outputs/0/expression.
-  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-  Do:      Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+The functional program is not valid at /programs/limits/names/variables/P.
+  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's.
+  Do:      Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    functional_program_invalid (openflowsheet explain functional_program_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#functional_program_invalid

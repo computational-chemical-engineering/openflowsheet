@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/dynamic-scenario.schema.json",
   "title": "DynamicScenario",
-  "description": "ADR 0066 D5 and Amendment 1 (A-3b, A-4): what a run in time adds to a revision, which it names by its `content_hash`: horizon, record rule, start, time inputs, events, and the dynamic variants of a steady revision. Times are seconds, other values the SI unit of their target's kind. The rules between members (breakpoints strictly inside (t0, t_end) and increasing, the count of a trajectory's values, every named instance, target and state) are the binder's (`application/v2_dynamic.py`). A function, or an action's value that is not a number, names an output of a functional program (`functional-program.schema.json`) by the program's SHA-256. Closed objects.",
+  "description": "ADR 0066 D5 and Amendment 1 (A-3b, A-4): what a run in time adds to a revision, which it names by its `content_hash`: horizon, record rule, start, time inputs, events, and the dynamic variants of a steady revision. Times are seconds, other values the SI unit of their target's kind. The rules between members (breakpoints strictly inside (t0, t_end) and increasing, the count of a trajectory's values, every named instance, target and state) are the binder's (`application/v2_dynamic.py`). A function, or an action's value that is not a number, names an output of one of the scenario's functional programs (`programs`, `functional-program.schema.json`) by the program's name there. Closed objects.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -147,6 +147,16 @@
         "$ref": "#/$defs/event"
       }
     },
+    "programs": {
+      "type": "object",
+      "description": "The conditions and values that events name: name -> functional program. Absent: none.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "https://github.com/frankp/process-runtime/schemas/functional-program.schema.json"
+      }
+    },
     "quasi_steady": {
       "type": "array",
       "items": {
@@ -255,7 +265,7 @@
       ],
       "properties": {
         "program": {
-          "$ref": "#/$defs/sha"
+          "$ref": "#/$defs/name"
         },
         "output": {
           "$ref": "#/$defs/name"

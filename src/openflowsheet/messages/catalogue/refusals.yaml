@@ -3557,11 +3557,11 @@ entries:
     args: [pointer]
     params: {pointer: {type: text, label: place in the document}}
     summary: "The functional program is not valid at {pointer!raw}."
-    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's."
-    action: "Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program."
+    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's."
+    action: "Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters."
     see_also: [expression_invalid]
     examples:
-      - params: {pointer: /outputs/0/expression}
+      - params: {pointer: /programs/limits/names/variables/P}
 
   # ADR 0066 D5, A-3b, A-4 (F7-WO5): `application/{v2_scenario,v2_dynamic}.py`.
   - code: scenario_revision_mismatch

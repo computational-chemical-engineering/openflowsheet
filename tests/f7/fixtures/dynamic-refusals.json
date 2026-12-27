@@ -416,7 +416,7 @@
       {
        "id": "e1",
        "function": {
-        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "program": "timer",
         "output": "watch"
        },
        "direction": "rising",
@@ -443,7 +443,7 @@
       {
        "id": "e1",
        "function": {
-        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "program": "timer",
         "output": "clock"
        },
        "direction": "rising",
@@ -474,7 +474,7 @@
       {
        "id": "e1",
        "function": {
-        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "program": "timer",
         "output": "clock"
        },
        "direction": "rising",
@@ -508,7 +508,7 @@
       {
        "id": "e1",
        "function": {
-        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "program": "timer",
         "output": "clock"
        },
        "direction": "rising",

@@ -33,6 +33,7 @@ from openflowsheet.application.v2_scenario import DynamicRefusedError  # noqa: E
 from openflowsheet.canonical import constants_sha256, document_sha256  # noqa: E402
 from openflowsheet.compile import casadi_backend  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
+from openflowsheet.dynamic.functional import FunctionalProblem  # noqa: E402
 from openflowsheet.dynamic.opening import OpeningRefusedError, open_run  # noqa: E402
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
@@ -49,6 +50,8 @@ from openflowsheet.units_v2.types import (  # noqa: E402
 
 HELD = ("drum@mixed#cv~N[H2O]", "drum#cv~U", "lic~r[i]")
 REFUSALS = loaded("dynamic-refusals.json")
+#: The program `timer`, one output `clock`, that the refusals' events name.
+PROGRAMS = {"timer": REFUSALS["program"]}
 IDENTITY = """
 import hashlib, json, sys
 sys.path.insert(0, "tests/f7")
@@ -109,11 +112,11 @@ def test_its_identities_are_the_same_in_two_processes() -> None:
 @pytest.mark.parametrize("case", REFUSALS["cases"], ids=lambda case: case["name"])
 def test_each_refusal_has_its_code_and_pointer(case: dict[str, Any]) -> None:
     revision = changed(REVISION, case["revision"])
-    scenario = changed(SCENARIO, case["scenario"])
+    scenario = changed({**SCENARIO, "programs": PROGRAMS}, case["scenario"])
     if case["code"] == "fill_undetermined":
         scenario = {**scenario, "initial_condition": _fill(_boiling(1.0e6), 1.0e6)}
     with pytest.raises(DynamicRefusedError) as refused:
-        bound(revision, scenario, programs=[REFUSALS["program"]])
+        bound(revision, scenario)
     (found,) = refused.value.refusals
     assert (found.coded.code, found.document, found.pointer) == (
         case["code"],
@@ -302,22 +305,23 @@ def test_the_twin_is_the_pinned_problem_and_compiles_once(monkeypatch: pytest.Mo
 
 EVENT = {
     "id": "trip",
-    "function": {"program": document_sha256(REFUSALS["program"]), "output": "clock"},
+    "function": {"program": "timer", "output": "clock"},
     "direction": "rising",
     "priority": 1,
     "actions": [{"set": {"specification": "q_drum"}, "value": 0.0}],
 }
 _OPENING = {"instance": "drum", "parameter": "vapor_opening"}
-WITH_EVENT = {**SCENARIO, "events": [EVENT]}
+WITH_EVENT = {**SCENARIO, "events": [EVENT], "programs": PROGRAMS}
 
 
 def test_an_event_is_bound_and_leaves_the_problem_alone() -> None:
     """E-F7-13, on the document."""
-    without, found = bound(), bound(scenario=WITH_EVENT, programs=[REFUSALS["program"]])
+    without, found = bound(), bound(scenario=WITH_EVENT)
     (event,) = found.spec.events
     assert (event.id, event.priority) == ("trip", 1)
     assert event.actions == (EventAction("set", "q_drum~p", 0.0),)
     assert [output.id for output in found.spec.functionals] == [event.function]
+    assert event.function == f"{document_sha256(REFUSALS['program'])}:clock"
     assert set(found.problem.timed) == {"n_feed~p", "q_drum~p"}
     before, after = (b.problem.backend.metadata for b in (without, found))
     assert after.model_version == before.model_version
@@ -334,9 +338,9 @@ def test_an_event_is_bound_and_leaves_the_problem_alone() -> None:
 )
 def test_one_event_sets_one_target_once(target: dict[str, str], name: str) -> None:
     actions = [{"set": target, "value": 0.0}, {"set": target, "value": 5.0}]
-    scenario = {**SCENARIO, "events": [{**EVENT, "actions": actions}]}
+    scenario = {**WITH_EVENT, "events": [{**EVENT, "actions": actions}]}
     with pytest.raises(DynamicRefusedError) as refused:
-        bound(scenario=scenario, programs=[REFUSALS["program"]])
+        bound(scenario=scenario)
     (found,) = refused.value.refusals
     assert (found.coded.code, dict(found.coded.params)) == (
         "event_target_duplicate",
@@ -354,9 +358,8 @@ def _gauge(kind: str, variable: str) -> dict[str, Any]:
     """The refusals' program with an output `gauge` of `kind` that reads `variable`."""
     program: dict[str, Any] = copy.deepcopy(REFUSALS["program"])
     program["names"]["variables"] = {"v": variable}
-    reading = document_sha256(_reading(kind))
     program["outputs"].append(
-        {"id": "gauge", "role": "event", "quantity_kind": kind, "expression": reading}
+        {"id": "gauge", "role": "event", "quantity_kind": kind, "expression": _reading(kind)}
     )
     return program
 
@@ -374,18 +377,16 @@ def test_an_events_value_is_of_its_targets_kind(
     kind: str, variable: str, target: dict[str, str], name: str | None
 ) -> None:
     program = _gauge(kind, variable)
-    own = {"program": document_sha256(program), "output": "clock"}
+    own = {"program": "own", "output": "clock"}
     value = {**own, "output": "gauge"}
     event = {**EVENT, "function": own, "actions": [{"set": target, "value": value}]}
-    scenario = {**SCENARIO, "events": [event]}
+    scenario = {**SCENARIO, "events": [event], "programs": {"own": program}}
     if name is None:
-        (made,) = bound(
-            scenario=scenario, programs=[program], expressions=[_reading(kind)]
-        ).spec.events
+        (made,) = bound(scenario=scenario).spec.events
         assert made.actions[0].value == f"{document_sha256(program)}:gauge"
         return
     with pytest.raises(DynamicRefusedError) as refused:
-        bound(scenario=scenario, programs=[program], expressions=[_reading(kind)])
+        bound(scenario=scenario)
     (found,) = refused.value.refusals
     assert (found.coded.code, dict(found.coded.params), found.document, found.pointer) == (
         "quantity_kind_mismatch",
@@ -410,17 +411,99 @@ def test_a_parameter_left_out_takes_the_one_its_default_names() -> None:
     assert found.coded.code == "parameter_missing" and found.coded.params["parameter"] == "tau_i"
 
 
+def limits(limit: Any, variable: str = "drum~x[p]") -> dict[str, Any]:
+    """Programs with the one output `over`, of `variable` less `limit` (TX-design 14.2)."""
+    body = {"op": "sub", "args": [{"v": "P"}, {"p": "high"}]}
+    kind = "pressure"
+    expression = {**_reading(kind), "body": body}
+    program = {
+        **REFUSALS["program"],
+        "names": {"variables": {"P": variable}, "parameters": {"high": limit}},
+        "outputs": [
+            {"id": "over", "role": "event", "quantity_kind": kind, "expression": expression}
+        ],
+    }
+    return {"limits": program}
+
+
+BAR_24_5 = {"kind": "pressure", "value": 24.5e5}
+WHERE = "/programs/limits"
+IN_BODY = "/outputs/0/expression/body"
+INVALID = "functional_program_invalid"
+FAULTS: dict[str, tuple[Any, str, str]] = {
+    "kind": (
+        {"kind": "temperature", "value": 1.0},
+        "expression_dimension_mismatch",
+        f"{IN_BODY}/args/1",
+    ),
+    "unknown kind": ({"kind": "presure", "value": 1.0}, INVALID, "/names/parameters/high"),
+    "unknown parameter": ("drum~p[limit]", INVALID, "/names/parameters/high"),
+    "no value": ({"kind": "pressure"}, INVALID, "/names/parameters/high"),
+    "not finite": (
+        {"kind": "pressure", "value": float("nan")},
+        INVALID,
+        "/names/parameters/high/value",
+    ),
+}
+
+
+def _faulty(programs: Any, code: str, pointer: str, events: Any = ()) -> None:
+    with pytest.raises(DynamicRefusedError) as refused:
+        bound(scenario={**SCENARIO, "programs": programs, "events": list(events)})
+    (found,) = refused.value.refusals
+    assert (found.coded.code, found.document) == (code, "scenario")
+    assert found.pointer == found.coded.params["pointer"] == WHERE + pointer
+
+
+@pytest.mark.parametrize("name", FAULTS)
+def test_a_limit_that_is_wrong_is_refused_where_it_stands(name: str) -> None:
+    """14.2: also in a program that no event names; an event that does adds no refusal."""
+    limit, code, pointer = FAULTS[name]
+    _faulty(limits(limit), code, pointer)
+    over = {**EVENT, "function": {"program": "limits", "output": "over"}}
+    _faulty(limits(limit), code, pointer, [over])
+
+
+def test_a_program_that_is_wrong_is_refused_where_it_is() -> None:
+    _faulty(limits(BAR_24_5, "drum~x[q]"), INVALID, "/names/variables/P")
+    good = limits(BAR_24_5)
+    _faulty(changed(good, [("/limits/outputs/0/python", "1")]), INVALID, "/outputs/0")
+    _faulty(changed(good, [("/limits/outputs/0/expression", "0" * 64)]), INVALID, IN_BODY[:-5])
+    source = [{"document_kind": "economics", "sha256": "0" * 64}]
+    later = {**SCENARIO, "programs": changed(good, [("/limits/parameters_from", source)])}
+    with pytest.raises(DynamicRefusedError) as refused:
+        bound(scenario=later)
+    (found,) = refused.value.refusals
+    assert (found.coded.code, found.pointer) == (
+        "construct_unavailable",
+        f"{WHERE}/parameters_from",
+    )
+    assert bound(scenario={**SCENARIO, "programs": good}).spec.functionals == ()
+
+
+def test_a_condition_of_the_scenario_is_linear() -> None:
+    """TX-design 2.6: P less a value reads one column, with the slope 1."""
+    over = {**EVENT, "function": {"program": "limits", "output": "over"}}
+    found = bound(scenario={**SCENARIO, "programs": limits(BAR_24_5), "events": [over]})
+    problem, name = found.problem, found.spec.events[0].function
+    x = np.ones(len(problem.variable_ids))
+    functional = FunctionalProblem(found.spec.problem, found.spec.functionals)
+    column = problem.variable_ids.index("drum~x[p]")
+    assert functional.slopes(x, 0.0, problem.parameters)[name] == {column: 1.0}
+    assert functional.values(x, 0.0, problem.parameters)[name] == 1.0 - 24.5e5
+
+
 def test_two_events_may_set_one_target() -> None:
     """They stay ordered by (priority, id)."""
     events = [EVENT, {**EVENT, "id": "again", "priority": 2}]
-    found = bound(scenario={**SCENARIO, "events": events}, programs=[REFUSALS["program"]])
+    found = bound(scenario={**WITH_EVENT, "events": events})
     assert [e.id for e in found.spec.events] == ["trip", "again"]
 
 
 def test_an_event_of_a_kind_without_a_floor() -> None:
     policy = replace(F7_DYNAMIC_V1, event_floors={})
     with pytest.raises(DynamicRefusedError) as refused:
-        bound(scenario=WITH_EVENT, programs=[REFUSALS["program"]], policy=policy)
+        bound(scenario=WITH_EVENT, policy=policy)
     (found,) = refused.value.refusals
     assert found.coded.code == "event_floor_unregistered"
     assert found.coded.params == {"quantity_kind": "time"}

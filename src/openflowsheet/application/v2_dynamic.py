@@ -1,12 +1,13 @@
 """The binder of a dynamic document (ADR 0066 D4, D5, Amendment 1; design note F7-refresh 3.7).
 
-`bind_dynamic` takes a v2 revision, a scenario and the functional programs it names, and gives the
-compiled problem and its `DynamicSpec`, or raises `DynamicRefusedError`. The compile is the steady
-route's (`v2_compiled_run`) on the revision `v2_scenario.effective` makes, with the dynamic
-instances bound in dynamic mode. Beside that it binds:
+`bind_dynamic` takes a v2 revision and a scenario, and gives the compiled problem and its
+`DynamicSpec`, or raises `DynamicRefusedError`. The compile is the steady route's
+(`v2_compiled_run`) on the revision `v2_scenario.effective` makes, with the dynamic instances
+bound in dynamic mode. Beside that it binds:
 
 - the time inputs and the events to parameters: a parameter bound twice, by a signal, a time input
   or an event's `set`, is `parameter_binding_conflict`;
+- the scenario's functional programs, also one that no event names;
 - the event functions, each of a kind that has a floor in the policy document, and the events'
   values: one from an output of another kind than its target's is `quantity_kind_mismatch`;
 - a `specified` start: every held variable has one value, of `values` or of a fill. A fill is the
@@ -37,6 +38,7 @@ from openflowsheet.application.v2_scenario import (
     DynamicRefusedError,
     Refusal,
     effective,
+    in_program,
     located,
     parsed_scenario,
     refused,
@@ -46,7 +48,6 @@ from openflowsheet.application.v2_scenario import (
 from openflowsheet.application.v2_separation import separations
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.application.validation import compiled_errors
-from openflowsheet.canonical import document_sha256
 from openflowsheet.compile.casadi_backend import TwinEvaluationError, compile_parametric_twin
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.events import Event
@@ -57,7 +58,6 @@ from openflowsheet.dynamic.functional import (
 )
 from openflowsheet.dynamic.spec import DynamicSpec, Fill, Horizon, InitialCondition
 from openflowsheet.dynamic.zero_passing import Passage, passages
-from openflowsheet.expressions.grammar import ExpressionRefusedError
 from openflowsheet.material.model import (
     OutputRequest,
     PhasePolicy,
@@ -249,13 +249,10 @@ def bind_dynamic(
     scenario: Any,
     store: StoreStack,
     *,
-    programs: Sequence[Any] = (),
-    expressions: Sequence[Any] = (),
     policy: DynamicPolicy = F7_DYNAMIC_V1,
     registry: Registry | None = None,
 ) -> DynamicBinding:
-    """Bind and compile (module docstring). `programs` and `expressions` are the documents the
-    scenario names by SHA-256."""
+    """Bind and compile (module docstring)."""
     units = registry or default_registry()
     authored = parse(revision) if isinstance(revision, Mapping) else revision
     given = parsed_scenario(scenario, authored)
@@ -279,7 +276,7 @@ def bind_dynamic(
     )
     problem.set_values({g.target: g.value(0, given["t0"]) for g in timed.inputs})
     binder = _Events(given, timed, {s.id: s.quantity_kind for s in states}, policy)
-    binder.scenario(programs, expressions, _parameter_kinds(run, units, problem), problem)
+    binder.scenario(_parameter_kinds(run, units, problem), problem)
     binder.units(contributed)
     if binder.refusals:
         raise DynamicRefusedError(binder.refusals)
@@ -459,21 +456,24 @@ def _parameter_kinds(run: Effective, registry: Registry, problem: TimedProblem) 
 # -- events ----------------------------------------------------------------------------------------
 
 
+type _Outputs = Mapping[tuple[str, str], FunctionalOutput]
+
+
 def _program_outputs(
-    programs: Sequence[Any],
-    expressions: Sequence[Any],
-    parameters: Mapping[str, str],
-    problem: TimedProblem,
-) -> dict[str, FunctionalOutput]:
-    """The outputs of the scenario's functional programs, by output id."""
-    by_sha = {document_sha256(e): e for e in expressions}
-    known: dict[str, FunctionalOutput] = {}
-    for program in programs:
+    programs: Mapping[str, Any], parameters: Mapping[str, str], problem: TimedProblem
+) -> _Outputs:
+    """The outputs of the scenario's functional programs, by the program's name and their own."""
+    known: dict[tuple[str, str], FunctionalOutput] = {}
+    refusals = []
+    for name, program in programs.items():
         try:
-            found = program_outputs(program, by_sha, problem.topology.kinds, parameters)
-        except (FunctionalRefusedError, ExpressionRefusedError) as error:
-            raise DynamicRefusedError([Refusal(error.coded, "scenario", "/events")]) from error
-        known.update((output.id, output) for output in found)
+            found = program_outputs(program, problem.topology.kinds, parameters)
+        except FunctionalRefusedError as error:
+            refusals.append(in_program(name, error.coded, error.pointer))
+            continue
+        known.update(((name, output.id.split(":")[1]), output) for output in found)
+    if refusals:
+        raise DynamicRefusedError(refusals)
     return known
 
 
@@ -495,14 +495,8 @@ class _Events:
         self.outputs: dict[str, FunctionalOutput] = {}
         self.refusals: list[Refusal] = []
 
-    def scenario(
-        self,
-        programs: Sequence[Any],
-        expressions: Sequence[Any],
-        parameters: Mapping[str, str],
-        problem: TimedProblem,
-    ) -> None:
-        known = _program_outputs(programs, expressions, parameters, problem)
+    def scenario(self, parameters: Mapping[str, str], problem: TimedProblem) -> None:
+        known = _program_outputs(self._scenario.get("programs", {}), parameters, problem)
         self._parameters = parameters
         seen: set[str] = set()
         for at, event in enumerate(self._scenario["events"]):
@@ -516,7 +510,7 @@ class _Events:
         self,
         at: int,
         event: Mapping[str, Any],
-        known: Mapping[str, FunctionalOutput],
+        known: _Outputs,
         pointer: str,
     ) -> None:
         """Event `at` of the scenario, at `pointer`."""
@@ -582,21 +576,19 @@ class _Events:
         except EventFloorError as error:
             self.refusals.append(Refusal(error.coded, "scenario", pointer))
 
-    def _output(
-        self, named: Mapping[str, str], known: Mapping[str, FunctionalOutput], pointer: str
-    ) -> str | None:
-        key = f"{named['program']}:{named['output']}"
-        if key not in known:
+    def _output(self, named: Mapping[str, str], known: _Outputs, pointer: str) -> str | None:
+        output = known.get((named["program"], named["output"]))
+        if output is None:
             self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
             return None
-        self.outputs[key] = known[key]
-        return key
+        self.outputs[output.id] = output
+        return output.id
 
     def _action(
         self,
         place: tuple[int, int],
         action: Mapping[str, Any],
-        known: Mapping[str, FunctionalOutput],
+        known: _Outputs,
         pointer: str,
     ) -> EventAction | None:
         if "empty" in action:

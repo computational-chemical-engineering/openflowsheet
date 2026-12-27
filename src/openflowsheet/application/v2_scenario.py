@@ -45,6 +45,7 @@ __all__ = [
     "Effective",
     "Refusal",
     "effective",
+    "in_program",
     "located",
     "parsed_scenario",
     "trajectories",
@@ -76,7 +77,21 @@ def refused(code: str, params: Mapping[str, str], document: Source, pointer: str
 
 
 def _schema(pointer: str) -> Refusal:
+    """What the scenario's schema refuses; in a functional program it is the program's code."""
+    if pointer.startswith("/programs/"):
+        name, *within = pointer.removeprefix("/programs/").split("/")
+        coded = Coded("functional_program_invalid", {})
+        return in_program(name, coded, "".join(f"/{member}" for member in within))
     return refused("schema_invalid", {"pointer": pointer}, "scenario", pointer)
+
+
+def in_program(name: str, coded: Coded, pointer: str) -> Refusal:
+    """The refusal of the scenario's program `name` at `pointer` in it."""
+    where = f"/programs/{name}{pointer}"
+    params = dict(coded.params)
+    if coded.code != "construct_unavailable":
+        params["pointer"] = where
+    return refused(coded.code, params, "scenario", where)
 
 
 # -- the scenario ----------------------------------------------------------------------------------

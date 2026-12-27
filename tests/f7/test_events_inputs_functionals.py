@@ -5,13 +5,13 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
-from openflowsheet.canonical import document_sha256
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import EquationSpec, ProblemSpec
 from openflowsheet.dynamic.events import Assigned, Event, EventConflictError, applied, group
@@ -27,7 +27,6 @@ from openflowsheet.dynamic.inputs import (
     input_values,
     segments_at,
 )
-from openflowsheet.expressions.grammar import ExpressionRefusedError
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.units_v2.types import DiscreteState, EventAction
 
@@ -48,7 +47,7 @@ PROGRAM: dict[str, Any] = {
             "id": "over",
             "role": "event",
             "quantity_kind": "dimensionless",
-            "expression": document_sha256(MARGIN),
+            "expression": MARGIN,
         },
         {
             "id": "clock",
@@ -62,8 +61,8 @@ PROGRAM: dict[str, Any] = {
 KINDS = ({PRESSURE: "pressure"}, {SETPOINT: "pressure"})
 
 
-def _outputs(program: Any, *expressions: Any) -> Any:
-    return program_outputs(program, {document_sha256(e): e for e in expressions}, *KINDS)
+def _outputs(program: Any) -> Any:
+    return program_outputs(program, *KINDS)
 
 
 def _problem() -> ProblemSpec:
@@ -195,7 +194,7 @@ def test_a_group_is_what_lies_within_its_width() -> None:
 
 
 def test_values_and_derivatives_come_from_one_graph() -> None:
-    functional = FunctionalProblem(_problem(), _outputs(PROGRAM, MARGIN))
+    functional = FunctionalProblem(_problem(), _outputs(PROGRAM))
     x = np.array([3.0e6])
     over, clock = functional.values(x, 12.5, {SETPOINT: 2.0e6}).values()
     assert (over, clock) == (0.5, 12.5)
@@ -212,7 +211,7 @@ def test_a_program_does_not_move_the_problem() -> None:
     """E-F7-13."""
     problem = _problem()
     before = compile_problem(problem).metadata
-    FunctionalProblem(problem, _outputs(PROGRAM, MARGIN))
+    FunctionalProblem(problem, _outputs(PROGRAM))
     after = compile_problem(problem).metadata
     assert after.model_version == before.model_version
     assert after.constants_sha256 == before.constants_sha256
@@ -220,7 +219,7 @@ def test_a_program_does_not_move_the_problem() -> None:
 
 def _changed(path: str, value: Any) -> dict[str, Any]:
     program = copy.deepcopy(PROGRAM)
-    *parents, last = [int(p) if p.isdigit() else p for p in path.strip("/").split("/")]
+    *parents, last = [int(p) if p.isdigit() else p for p in re.split("/(?![^[]*])", path)[1:]]
     held: Any = program
     for part in parents:
         held = held[part]
@@ -232,31 +231,53 @@ def _changed(path: str, value: Any) -> dict[str, Any]:
     ("path", "value", "pointer"),
     [
         ("/code", "import os", ""),
-        ("/outputs/0/expression", {"builtin": "eval"}, "/outputs/0/expression"),
+        ("/outputs/0/expression", {"builtin": "eval"}, "/outputs/0/expression/builtin"),
         ("/outputs/0/expression", {"python": "1"}, "/outputs/0/expression"),
         ("/outputs/0/expression", "0" * 64, "/outputs/0/expression"),
         ("/outputs/0/quantity_kind", "pressure", "/outputs/0/quantity_kind"),
         ("/outputs/1/quantity_kind", "pressure", "/outputs/1/quantity_kind"),
         ("/outputs/1/id", "over", "/outputs/1/id"),
         ("/names/variables/p", "V9~x[p]", "/names/variables/p"),
+        ("/names/variables/q[a/b]", "V9~x[p]", "/names/variables/q[a~1b]"),
+        ("/names/parameters/sp", {"kind": "presure", "value": 1.0}, "/names/parameters/sp"),
+        ("/names/parameters/sp", {"value": 1.0}, "/names/parameters/sp"),
     ],
 )
 def test_a_program_outside_the_schema_is_refused(path: str, value: Any, pointer: str) -> None:
     with pytest.raises(FunctionalRefusedError) as refused:
-        _outputs(_changed(path, value), MARGIN)
+        _outputs(_changed(path, value))
     assert refused.value.coded.code == "functional_program_invalid"
     assert refused.value.coded.params == {"pointer": pointer}
+    assert refused.value.pointer == pointer
 
 
 def test_what_a_program_does_not_read_is_refused() -> None:
     source = [{"document_kind": "economics", "sha256": "0" * 64}]
     with pytest.raises(FunctionalRefusedError) as refused:
-        _outputs(_changed("/parameters_from", source), MARGIN)
+        _outputs(_changed("/parameters_from", source))
     assert refused.value.coded.code == "construct_unavailable"
+    assert refused.value.pointer == "/parameters_from"
     point = {**MARGIN, "body": {"q": "vf", "at": "cv"}}
-    with pytest.raises(ExpressionRefusedError) as unread:
-        _outputs(_changed("/outputs/0/expression", document_sha256(point)), point)
+    with pytest.raises(FunctionalRefusedError) as unread:
+        _outputs(_changed("/outputs/0/expression", point))
     assert unread.value.coded.code == "expression_invalid"
+    assert unread.value.pointer == "/outputs/0/expression/body"
+
+
+def test_a_value_with_its_kind_is_a_constant_of_the_row() -> None:
+    """C-3: the same values as with a parameter of the problem, and no derivative by it."""
+    x, given = np.array([3.0e6]), {SETPOINT: 2.0e6}
+    held = _changed("/names/parameters/sp", {"kind": "pressure", "value": 2000000})
+    by_id, by_value = (FunctionalProblem(_problem(), _outputs(p)) for p in (PROGRAM, held))
+    assert [*by_id.values(x, 1.0, given).values()] == [*by_value.values(x, 1.0, given).values()]
+    assert [*by_value.values(x, 1.0, {SETPOINT: 1.0}).values()] == [0.5, 1.0]
+    found = by_value.gradients(x, 1.0, given)
+    assert found is not None and SETPOINT not in {found[1].col_ids[j] for j in found[1].indices}
+    # `p / sp - 1` is linear in p with the value, not with the parameter, which may change
+    assert [list(f.slopes(x, 1.0, given).values())[0] for f in (by_id, by_value)] == [
+        {0: None},
+        {0: 5e-7},
+    ]
 
 
 def test_the_two_schemas_are_registered() -> None:
