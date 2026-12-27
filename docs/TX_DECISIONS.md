@@ -698,3 +698,31 @@ Brief `LINE08-TX-FIX-B`; register R-1405, R-1406 (built); no new number. Commits
 - **MEASURED TX-FIX-B-10 (the battery at 6f7513e19).** Default kernel, `tests/f7` and `tests/tx`: 52 files, 1253 passed, no `xfail`. Of the runs of fced87ad7 490 are equal and 3 moved, those of B-1 and B-4; the one whose test is replaced is gone. So B3 and B-8 move none. Nehalem, `tests/tx`: 517 passed; against 39daa766a on Nehalem 263 equal, 5 moved: the same three, and the two runs of `test_a_quiet_remainder_beside_the_drum`, of which `[True]` ended `step_too_short` before and passes now.
   A first battery failed in two tests of `tests/f7` (`test_entering.py`, `test_opening.py`), which use `_condition(block)` of `index.py`; B3 had given it a second argument. It has its old form again, the tests are unedited.
 - **NOT VERIFIED.** That a held solve in a flowsheet of several vessels gets below 0.1 weights in 4 updates. A controller's limit in a gap of the model's. `codehealth diff`: the tool is not in the root checkout's `.venv/bin`.
+
+## TX-WO6A (the stored run and its certificate), 2026-12-27, branch wp/TX-WO6A, base 0b6358c98
+
+Brief `LINE08-TX-WO6A`; register R-1413, R-1414. No number of an accepted text changed. Scripts and logs: `~/.cache/line07/txwo6a/`.
+
+- **BUILT.** Item 1: `Recorder(append, policy, optional=SLOPED)` stores `s`, `slope_length` and the start step's row; without `optional` it is as it was. Item 2: `verify/trajectory.py`, `_checks.py`, `_state.py`, `_steps.py`. Item 3: `integrator.start` of `TX-dynamic-v1`. Item 4: `run_state.refusal_of`. The ledger entry has `closure_worst` and `floored` under `bdf.variable`; its schema has both as optional members.
+- **MEASURED TX-WO6A-1 (sound runs, rtol 1e-6 unless said).** All `VERIFIED` and clean: TX-4, TX-9B, both at 1e-8, the drum that floods, F7's drum (0.2 m3, 60 s), a trace of nitrogen in ammonia. Worst of item 4 (limit 1e-9 of the bracket):
+
+  | Run | steps | item 4, worst | algebraic rows, worst over tolerance | defects summed (mol; J) |
+  | --- | --- | --- | --- | --- |
+  | TX-4 1e-6 | 335 | 1.1e-14, N[B] | 0.014, `volume_state` | -1.9e-10, -2.0e-10; -3.3e-6 |
+  | TX-4 1e-8 | 609 | 1.1e-14, N[B] | 0.0055, `volume_state` | -9.5e-10, -9.8e-10; -7.8e-6 |
+  | TX-9B 1e-6 | 384 | 1.0e-14, N[B] | 0.53, `lic.saturated_high` | 1.0e-9, 1.1e-9; 9.4e-6 |
+  | TX-9B 1e-8 | 669 | 1.3e-14, N[A] | 0.060, `lic.pid` | -7.1e-11, -1.5e-10; -1.5e-6 |
+  | floods | 207 | 7.1e-15, U | 0.084, `volume_state` | -4.7e-9; 1.8e-4 |
+  | F7's drum | 95 | 9.7e-15, U | 0.0021, `h_liquid` | -3.4e-10; 1.3e-5 |
+  | trace | 11 | 5.5e-14, N[NH3] | 0.00087 | 3.5e-9; -2.1e-4 |
+
+  The closure of the ledger is at most 9.8e-14 of gross (limit 1e-10). The figures of the 1e-6 rows of TX-4 and TX-9B are of the first two versions of the opening (item 4 of the first, the rest of both); that the built one gives `VERIFIED` is from the tests, which keep no digits.
+- **MEASURED TX-WO6A-2 (faults).** One holdup 1e-6 off: item 4 alone, names the column. The last one: holdups and item 4. a and w 1 % too large (F7's drum, an `Integrator` of the test's): item 4 alone. s moved by 1 % of its step: item 4 alone. `V~h` of a start row 1e-3 off: algebraic rows, a row of the drum; `drum~x[p]` 1e-3 off: phase sets, the drum, since the vapour is not there at that pressure. A loss of 2e-10 s_q: the closure, names the column. The vapour's event taken out of the record: phase sets, `drum#contents`.
+- **FINDING TX-WO6A-3 (a slot at the kernel's edge).** The start step of TX-4 at 1e-6 ends with 9.3e-13 of the drum as vapour. The kernel removes a slot below 1e-12, and whether it does depends on the opening: followed through the nearest steps the set changes, from an opening a few steps off it stays and every row holds. The certificate tries five openings and takes the state as solved when it holds from one, with the row tolerance as it is. The same slot claimed at the state itself keeps the seed's 1e-9 and misses `flow_vapor` by 1.9e3 tolerances.
+  **For the design lane:** a start step whose slot is below 1e-12 rests on the kernel's path. Proposal: leave it; a longer delta would change every run with a start step.
+- **MEASURED TX-WO6A-4 (cost): the expectation of a third is not met by the whole certificate.** TX-4: 12.0 s of 37.9 s for the run, 32 %; TX-9B: 14.7 of 42.2 s, 35 %. Item 4 itself (a row evaluation and the point's opening moved on, per step) is 2.6 and 3.0 s, 7 %. The rest is 11 and 15 openings by the flash, 8.6 and 10.7 s. Measured before the five openings of -3.
+- **DECISION TX-WO6A-5 (`record: {interval_s}`).** The rows at s = 0 have their `slope_length`; no start row is stored, since the step after it is not. The status is `UNVERIFIED` (R-1413).
+- **DECISION TX-WO6A-6 (a start step that is not stored).** Where the first step ends at or before delta, or the steps are not stored, the row at s = 0 has `slope_length` 0.0: a reader could not make that slope again.
+- **ITEM 4 (F7-MRG-A, TX-MRG-A).** No unit of 0.8 holds amounts and has rates, so the first is run on TX-4 with the drum read as such a unit (one predicate replaced): `reaction_phase_ambiguous`, instance drum, at 357.858 s, in place of the exception. The second is planted: a refused point in `evaluate` ends the run with its own code; `kernel_set` answers `None`. **Not met by a flowsheet:** a steady reactor before a drum whose feed gets a second phase was not run, nor a point with an isotherm.
+- **ITEM 5 (R7-6).** A run made second on a binding has the rows of the first, and its certificate, read on that same binding, equals that of a run on a new one (F7's drum, whose feed steps at 5 s).
+- **For the join with TX-WO6.** `StoredRun.bind` is `lambda: run_problem(bind_dynamic(...))`; the writer and the recorder get `optional=SLOPED` (`dynamic/record.py`); call `Recorder.flush()` at the end; `StepSettings(start=policy.integrator.start)`; the notices `state_jump` and `event_in_band` go into `facts`. The code `not_rechecked` has no catalogue page yet.
