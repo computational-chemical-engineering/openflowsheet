@@ -197,7 +197,7 @@ ADR 0025 is the new ADR that *Changing this ADR* requires. For records made unde
 
 D2.4, D2.5, D3, D5 and D6 are unchanged.
 
-**D2.2 and D2.6, Proposed (2026-12-27):** the comparison of `inverse_one_norm_estimate` on a nearly singular matrix, with the policy's id kept, is ADR 0025, Amendment 1; it is not accepted by the user yet.
+**D2.2 and D2.6, Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED; proposed 2026-12-27): the comparison of `inverse_one_norm_estimate` on a nearly singular matrix, with the policy's id kept, is ADR 0025, Amendment 1.
 
 ## Amendment 2 (ADR 0069, X05) — the lock-file hash is a verified one
 

@@ -66,7 +66,7 @@ After the build of WO-7 and before WO-8 (specification §16). No decision is rev
 
 ## Amendment 2 (build lane from the design note `docs/design/X07b-environments.md`, 2026-12-26)
 
-**Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. It changes D1's route to Ipopt and D5's distribution. D2, D3, D4 and D6 stand.
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED; proposed 2026-12-26). It changes D1's route to Ipopt and D5's distribution. D2, D3, D4 and D6 stand.
 The evidence is in `docs/X07b_DECISIONS.md` (sections X07B-1 to X07B-6) and in the manifest `evidence/X07b/9fb46de5…/manifest.json`, whose status is `tested`.
 
 **(a) The adapter calls cyipopt directly; PyNumero is removed.** This departs from blueprint [A06], which names a PyNumero `ExternalGreyBoxModel`, and adopts the alternative this ADR

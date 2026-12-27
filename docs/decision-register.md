@@ -23086,6 +23086,8 @@ the floor of `rcond_1`, which is what is lost.
 
 **What would reopen it.** A committed certificate whose `rcond_1` is not that reciprocal (none in 305 objects); the estimator taking another path on another processor (ADR 0025 Q1).
 
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): this entry is no longer waiting for a signature.
+
 ## R-1394: at an optimum on a phase boundary the rank, the regime and the error bound may be decided by roundoff: a named limitation, no rule (2026-12-27)
 
 (2026-12-27; LINE08-X07B-R3; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 11.6. A sound record can replay to a mismatch where `escalation.sigma_min` over `escalation.tolerance` is between 0.1 and 10 (OPT-A3: 230), where a split's margin is at roundoff, or, for `solution_error_bound_scaled`, where the estimate exceeds
@@ -23106,6 +23108,8 @@ The comparator computes the limit from the data's floor of `rcond_1` over the re
 
 **What would reopen it.** The user's answer. If it is no, revert the commits of X07B-15.
 
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): the amendment's status is Accepted and its commits stay.
+
 ## R-1396: row X07a-L3 loses the estimate's path (2026-12-27; X07B-15)
 
 (2026-12-27; LINE08-X07B-15; build lane.) Under R-1395 `qualification.regularity.inverse_one_norm_estimate` of `b1_forward_phase_boundary.json` no longer differs beyond the policy on macOS (`rcond_1` 2.87e-7, below the limit), and P3c asks for the exact set of paths, so it leaves `tests/conftest.py`. The other four paths and the row's measured numbers stay.
@@ -23121,6 +23125,10 @@ file yet, and which clause would claim it is its author's). Evidence: `docs/deri
 (2026-12-27; LINE08-X07B-6; build lane.) The user pages, the message `nlp_solver_unavailable`, the support envelope (platforms, L-OPT-1) and the README now name the four platforms of `AUDITED_PLATFORMS`; the trust-region study stays Linux x86-64; replay of an
 optimisation record is claimed on one platform identity (ADR 0032 Amendment 2 and ADR 0025 Amendment 1 stay Proposed). CoolProp on Windows is stated as not tested in two sources, `docs-site/getting-started/install.md` and the platforms row of the envelope
 (card `ofs-08-coolprop-windows` open). Rejected: stating nothing for Windows (the extra installs there). Reversible by: the commit of X07B-6. Evidence: `docs/X07b_DECISIONS.md`, part X07B-6.
+
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): neither is Proposed now.
+
+**Dated line, 2026-12-27 (X07B-16; R-1411).** CoolProp's Windows wheel is in the lock and the licence record, and the pages say it is tested there.
 
 ## R-1403: the optimiser takes its options and its libraries from the audited environment only (2026-12-27; X07B-FIX-A)
 
@@ -23147,3 +23155,13 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 **Rejected.** One record per start in the report: a schema change, and no use for it is known. Comparing platforms alone: another lock on the same platform has the same fault.
 
 **What moved.** The `inputs_sha256` of a new `optimization` checkpoint; no release has written one, and no stored one is committed. **What would reopen it.** A need to resume elsewhere. Evidence: `tests/test_f7_optimize_resume_nlp.py`, which fails without it; `docs/X07b_DECISIONS.md`, part X07B-MRG.
+
+## R-1411: CoolProp's Windows wheel is admitted, with the Microsoft library it carries (2026-12-27; X07B-16)
+
+(2026-12-27; LINE08-X07B-16; build lane.) Authority: the user, Decision Desk `ofs-08-coolprop-windows`, choice A, signed 2026-12-27 07:09:59Z: "Accept Microsoft's C++ runtime library msvcp140 as bundled in CoolProp 8.0.0's Windows x86-64 wheel, for the optional coolprop extra; add that wheel to the lock and the licence record, and test it on Windows." The wheel's hash is in `requirements-coolprop.lock`; `docs/s07-coolprop-licences.json` names the library with its version, SHA-256 and the card. `scripts/t07_licence_inventory.py` admits it by name and bytes (`ADMITTED_BUNDLED`): any other file under `coolprop.libs`, or other bytes, fails the verdict. A licence file of an extra is hashed with its line ends made LF, since the Windows wheel's `LICENSE` has CRLF. That rule is not applied to the server record.
+
+**Rejected.** A second hash for the CRLF `LICENSE`: it would admit a second text without saying it is the same one. **What would reopen it.** Another CoolProp version, or another library in a wheel.
+
+## R-1412: ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are Accepted (2026-12-27; X07B-16)
+
+(2026-12-27; LINE08-X07B-16; the user.) Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED: "Accept ADR 0032 Amendment 2 and ADR 0025 Amendment 1 as written at wp/X07b 33c642c06, and merge wp/X07b into main when its CI is green." Only the status lines changed. The merge waits for green CI.

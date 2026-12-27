@@ -439,7 +439,7 @@ Recorded by the build lane (brief `docs/briefs/T08-close.md`, item 8) with T08's
 
 ## Amendment 1 (X07b, LINE08-X07B-R3): the inverse's norm on a nearly singular matrix
 
-**Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. Derivation, falsifiers and what is lost: `docs/derivations/X07b-ruling-1.md`, section 11. Register R-1393, R-1394.
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED; proposed 2026-12-27). Derivation, falsifiers and what is lost: `docs/derivations/X07b-ruling-1.md`, section 11. Register R-1393, R-1394.
 
 **Reason and measurement.** Roundoff in a matrix moves the reciprocal condition number by at most about n eps, and the norm of the inverse relatively by that over the reciprocal, without bound. The recorded numbers come from an estimate and follow this only while the estimator takes the same path. A sound record of an optimum on a phase boundary (`rcond_1` 6.19e-13) differs by 1.1e-7 relative between two processor kernels of one platform, where 1e-9 is allowed, and replays to `MISMATCH`. A second case: at `rcond_1` 2.87e-7 the estimate differs by 2.28e-9 between macOS arm64 and Linux (`docs/X07a_DECISIONS.md`, row X07a-L3).
 
