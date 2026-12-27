@@ -198,6 +198,10 @@ function, a registered digest and Frank's carry extended to name it):
 - c_28, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
   `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_28` =
   `a6fafa0c…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_27. It changes no description text.
+- c_29, R-1424 (ADR 0066 Amendment 3, C-1; TX-WO6B): `submit_run` takes the scenario of a run in
+  time as the document itself, taken out by `tests/tx_scenario_schema_support.py`'s
+  `without_scenario_document`; `D_29` = `40f0a6d2…` (`TX_SCENARIO_SERVED_SHA256` there), onto c_28.
+  It moves the tool's `inputSchema` only.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -629,6 +633,14 @@ def strip_f7_documents(tools: Tools) -> Tools:
     return restored
 
 
+def strip_tx_scenario(tools: Tools) -> Tools:
+    """s_29 (R-1424): `without_scenario_document` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_scenario_schema_support import without_scenario_document  # noqa: PLC0415
+
+    return without_scenario_document(copy.deepcopy(tools))
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -809,6 +821,12 @@ LINKS: Final = (
         strip_f7_documents,
         "a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17",
     ),
+    Link(
+        "c_29",
+        "R-1424",
+        strip_tx_scenario,
+        "40f0a6d239a9a8f9667ccbc493081343b9a113181ab041b006a4339ae821bad2",
+    ),
 )
 
 
@@ -903,7 +921,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
-    c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed)."""
+    c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed; TX's
+    c_29 changed none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415

@@ -202,6 +202,7 @@ from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text, without_opt
 from prisma_schema_support import PRISMA_KIND_NOTE, PRISMA_KINDS, without_prisma
 from st_schema_support import ST_OPERATIONS, without_st
+from tx_scenario_schema_support import without_scenario_document
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
@@ -370,6 +371,9 @@ F7_TEXT_SERVED_SHA256 = "7ec33439c9201875bded314aa7e21ee39a36fe696d3245e5dc2b92d
 #: F7-FIX-D (ADR 0066 Amendment 2, B-5): the served digest without `{sha256}` in a run's `documents`
 #: (`scripts/m07a_rc.py`'s `D_28`). With it, it is `F7_TEXT_SERVED_SHA256`.
 F7_DOCUMENTS_SERVED_SHA256 = "a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17"
+#: TX-WO6B (ADR 0066 Amendment 3, C-1): the served digest with the scenario as a document in
+#: `submit_run` (`scripts/m07a_rc.py`'s `D_29`). Without it, it is `F7_DOCUMENTS_SERVED_SHA256`.
+TX_SCENARIO_SERVED_SHA256 = "40f0a6d239a9a8f9667ccbc493081343b9a113181ab041b006a4339ae821bad2"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -405,9 +409,14 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_tx_scenario(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without the scenario as a document in `submit_run`, F7-FIX-D's list."""
+    return without_scenario_document(_tools(mcp))
+
+
 def _before_f7_documents(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list with `{sha256}` in a run's `documents` (`with_document_sha256`)."""
-    restored = with_document_sha256(_tools(mcp))
+    restored = with_document_sha256(_before_tx_scenario(mcp))
     assert isinstance(restored, list)
     return restored
 
@@ -1297,9 +1306,9 @@ def test_the_reviewed_submit_run_text_decomposes_onto_f7_checkpoint(mcp: ModuleT
 
 
 def test_the_documents_surface_move_decomposes_onto_f7_text(mcp: ModuleType) -> None:
-    """F7-FIX-D (ADR 0066 Amendment 2, B-5): the served list is `F7_DOCUMENTS_SERVED_SHA256`; with
+    """F7-FIX-D (ADR 0066 Amendment 2, B-5): its list is `F7_DOCUMENTS_SERVED_SHA256`; with
     `{sha256}` in a run's `documents` it is C-2's (c_28 onto c_27)."""
-    served, stripped = _tools(mcp), _before_f7_documents(mcp)
+    served, stripped = _before_tx_scenario(mcp), _before_f7_documents(mcp)  # C-1 postdates it
     assert _digest(served) == F7_DOCUMENTS_SERVED_SHA256
     assert _digest(stripped) == F7_TEXT_SERVED_SHA256
     assert {
@@ -1307,6 +1316,19 @@ def test_the_documents_surface_move_decomposes_onto_f7_text(mcp: ModuleType) -> 
         for tool, before in zip(served, stripped, strict=True)
         if tool != before
     } == F7_CHECKPOINT_MOVED_TOOLS
+
+
+def test_the_scenario_surface_move_decomposes_onto_f7_documents(mcp: ModuleType) -> None:
+    """TX-WO6B (ADR 0066 Amendment 3, C-1): the served list is `TX_SCENARIO_SERVED_SHA256`; without
+    the scenario as a document it is B-5's (c_29 onto c_28). One tool moves, in its input only."""
+    served, stripped = _tools(mcp), _before_tx_scenario(mcp)
+    assert _digest(served) == TX_SCENARIO_SERVED_SHA256
+    assert _digest(stripped) == F7_DOCUMENTS_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == {"submit_run": {"inputSchema"}}
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
