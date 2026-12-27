@@ -47,13 +47,6 @@ class TimedRun:
     control: ErrorControl
     settings: StepSettings
 
-    @property
-    def signature(self) -> list[tuple[str, str, str]]:
-        """The rendered signature where the run begins."""
-        opening = self.opening
-        found = opening["signature"] if isinstance(opening, Mapping) else opening.record.signature
-        return [(coordinate, subject, value) for coordinate, subject, value in found]
-
     def run(
         self,
         on_row: Callable[[RunState], None] | None = None,

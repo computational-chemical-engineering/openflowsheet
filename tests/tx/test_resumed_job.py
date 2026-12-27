@@ -51,6 +51,13 @@ def _is_the_rest(app: LocalApplication, whole: Any, rest: Any, ids: Any) -> None
         assert one[name] == other[name], name
 
 
+def _is_certified(app: LocalApplication, whole: Any, rest: Any) -> None:
+    """D-4: the certificate of the whole run, and one statement more."""
+    one, other = (support.result_of(app, job)["certificate"] for job in (whole, rest))
+    assert "went on from a checkpoint" in other["statements"].pop()
+    assert (other["status"], other) == ("VERIFIED", one)
+
+
 # in the worker ------------------------------------------------------------------------------------
 
 
@@ -71,15 +78,7 @@ def test_a_registered_case_goes_on_in_a_worker(
         rest = support.submitted(app, asked)
         ids = bound(case_id).problem.variable_ids
         _is_the_rest(app, whole, rest, ids)
-        certificate = support.result_of(app, rest)["certificate"]
-        assert certificate["status"] == "UNVERIFIED"
-        assert certificate["limitations"] == [
-            {
-                "code": "not_rechecked",
-                "params": {"subject": "rows_before_checkpoint", "reason": "resumed"},
-            }
-        ]
-        assert {item["outcome"] for item in certificate["items"]} == {"pass"}
+        _is_certified(app, whole, rest)
 
 
 # in the test's process ----------------------------------------------------------------------------
@@ -97,8 +96,7 @@ FIVE = {"checkpoint_every": 5}
 def test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The chunk after the last checkpoint is the cancelled job's and is not read again. Up to the
-    first event the run has one restart, so the whole of it is checked."""
+    """The chunk after the last checkpoint is the cancelled job's and is not read again."""
     given = support.case(app, "TX-4", t_end=SHORT / 2, inputs=[])
     whole = support.submitted(app, support.request(given, "whole", options=FIVE))
     follow, seen = transient._Follow.__call__, []
@@ -121,8 +119,7 @@ def test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from(
         app, support.request(given, "rest", options=FIVE, resume_from=reference)
     )
     _is_the_rest(app, whole, rest, bound("TX-4").problem.variable_ids)
-    certificate = support.result_of(app, rest)["certificate"]
-    assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])
+    _is_certified(app, whole, rest)
 
 
 def test_either_form_of_the_scenario_goes_on(app: LocalApplication) -> None:
@@ -138,7 +135,7 @@ def test_either_form_of_the_scenario_goes_on(app: LocalApplication) -> None:
         asked = support.request(documents, key, options=FIVE, resume_from=reference)
         rest = support.submitted(app, asked)
         _is_the_rest(app, whole, rest, ids)
-        assert support.result_of(app, rest)["certificate"]["status"] == "VERIFIED"
+        _is_certified(app, whole, rest)
         results.append(rest.as_document()["request"]["body"])
     assert results[0] == results[1]
 

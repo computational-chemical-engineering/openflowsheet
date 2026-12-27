@@ -151,18 +151,19 @@ def _certificate(
     facts: Sequence[tuple[float, Coded]],
     rebound: Callable[[], Any],
 ) -> TrajectoryCertificate:
-    """Of the stored rows, as a reader has them, and of the problem bound anew."""
+    """Of the stored rows and the decision record of the whole run, as a reader has them, and of the
+    problem bound anew."""
+    signature, groups = files.decided()
     stored = StoredRun(
         bind=rebound,
         norm=flowsheet_norm(options, made.binding.problem, made.binding.revision.document),
         rows=files.rows(),
-        signature=made.signature,
-        groups=result.groups,
+        signature=signature,
+        groups=groups,
         ledger=result.ledger_document(),
         facts=facts,
         end=result.end,
-        begun=files.begun,
-        checkpoint=files.body,
+        resumed_at=files.resumed_at,
     )
     return certify_trajectory(stored)
 

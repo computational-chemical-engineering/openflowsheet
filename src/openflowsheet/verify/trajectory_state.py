@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.ledger import ConnectionTerm
-    from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.stepper import RunProblem
+    from openflowsheet.verify.trajectory_steps import Group
 
 __all__ = ["Evaluated", "StoredStates", "UnreadableStateError"]
 
@@ -74,16 +74,11 @@ class StoredStates:
 
     # -- the inputs and what events wrote ---------------------------------------------------------
 
-    def after(self, group: GroupRecord) -> None:
+    def after(self, group: Group) -> None:
         """The inputs' segments and the parameters after `group`."""
         if group.breakpoint:
             self._segments = segments_at(self.spec.time_inputs, group.t)
         self._write({k: v for _, writes in group.events for k, v in writes})
-
-    def resumed(self, segments: Mapping[str, int], parameters: Mapping[str, float]) -> None:
-        """Those of a checkpoint."""
-        self._segments = dict(segments)
-        self._write(parameters)
 
     def _write(self, assigned: Mapping[str, float]) -> None:
         written = {k: v for k, v in assigned.items() if k in self._real}

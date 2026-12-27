@@ -17,14 +17,15 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst, finite
 
 if TYPE_CHECKING:
-    from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.trajectory import TrajectoryRow
     from openflowsheet.dynamic.weights import WeightedNorm
+    from openflowsheet.verify.trajectory_steps import Group
 
 __all__ = [
     "CERTIFICATE_FORMAT",
     "NOT_RECHECKED",
+    "RESUMED",
     "STATEMENTS",
     "CertificateItem",
     "StoredRun",
@@ -65,6 +66,11 @@ STATEMENTS: Final = (
     "States between the accepted steps are interpolated and were not checked.",
 )
 NOT_RECHECKED: Final = "Whether the balances hold from step to step in time was not checked."
+RESUMED: Final = (
+    "The run went on from a checkpoint at t = {t:g} s. The rows before it were made in earlier "
+    "jobs with the same program and inputs; they were read from their files and checked like the "
+    "others."
+)
 
 
 @dataclass(frozen=True)
@@ -76,26 +82,24 @@ class StoredRun:
     policy the limits. `norm` is the run's options as the tolerances of every column
     (`options.flowsheet_norm`). `rows` are `TrajectoryReader.rows()`. `signature` is the rendered
     signature that the run opened with (`Opening.record.signature`), `groups` are
-    `RunResult.groups`, `ledger` is `RunResult.ledger_document()`. `facts` are the notices of the
-    run with their times, `state_jump`, `event_in_band` and `dae_index_near_singular` among them:
-    the certificate repeats them. `end` is the typed end, `None` at the horizon.
+    `RunResult.groups`, or both are read from the decision record; `ledger` is
+    `RunResult.ledger_document()`. `facts` are the notices of the run with their times,
+    `state_jump`, `event_in_band` and `dae_index_near_singular` among them: the certificate repeats
+    them. `end` is the typed end, `None` at the horizon.
 
-    Of a run that went on from a checkpoint, `begun` counts the `rows` up to that state, which
-    another job made, `checkpoint` is its body, and `signature` and `groups` are those from there
-    on. The events before it are not known here, so the certificate covers the rows from the last
-    restart before it, and says so (`not_rechecked(rows_before_checkpoint, resumed)`) where that is
-    not the start."""
+    A run that went on from a checkpoint is no other: its rows and groups are those of the whole
+    run, the earlier jobs' included, and they are judged alike, whoever wrote them. `resumed_at` is
+    the checkpoint's time, which the certificate names."""
 
     bind: Callable[[], RunProblem]
     norm: WeightedNorm
     rows: Sequence[TrajectoryRow]
     signature: Sequence[tuple[str, str, str]]
-    groups: Sequence[GroupRecord]
+    groups: Sequence[Group]
     ledger: Mapping[str, Any]
     facts: Sequence[tuple[float, Coded]] = ()
     end: Coded | None = None
-    begun: int = 0
-    checkpoint: Mapping[str, Any] | None = None
+    resumed_at: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,14 +170,7 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     stored = given.spec.horizon.interval is None
     ended = record.end is not None
     by_event = record.end is not None and record.end.code in _AT_AN_EVENT
-    first = _covered(record)
-    if record.checkpoint is not None:
-        checks.from_checkpoint(record.checkpoint)
-    if first:
-        checks.left_out.append(("rows_before_checkpoint", "resumed"))
-    checks.run(
-        record.rows[first:], record.groups, record.signature, stored, ended, by_event, first > 0
-    )
+    checks.run(record.rows, record.groups, record.signature, stored, ended, by_event)
     ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
     found = {**checks.found, **ledger}
     limitations = [Coded("not_rechecked", {"subject": s, "reason": r}) for s, r in checks.left_out]
@@ -189,21 +186,19 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
         )
     near = {coded.code: coded for _, coded in record.facts if coded.code == _NEAR_SINGULAR}
     statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
+    if not stored:
+        statements.append(NOT_RECHECKED)
+    if record.resumed_at is not None:
+        statements.append(RESUMED.format(t=record.resumed_at))
     return TrajectoryCertificate(
         _status(items, bool(limitations)),
         items,
         (*limitations, *near.values()),
-        tuple(statements if stored else [*statements, NOT_RECHECKED]),
+        tuple(statements),
         floored,
         checks.defects if stored else None,
         tuple(record.facts),
     )
-
-
-def _covered(record: StoredRun) -> int:
-    """The first row that is judged: the start, or the last restart at or before the checkpoint."""
-    before = range(record.begun - 1, 0, -1)
-    return next((k for k in before if not record.rows[k].order and not record.rows[k].s), 0)
 
 
 def _item(name: str, worst: Worst) -> CertificateItem:

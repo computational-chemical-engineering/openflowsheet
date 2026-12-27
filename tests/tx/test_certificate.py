@@ -21,6 +21,7 @@ from flow_cases import with_events  # type: ignore[import-not-found]
 import openflowsheet.verify as verify
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.canonical import canonical_json
+from openflowsheet.dynamic.decisions import DecisionLog, groups_in
 from openflowsheet.dynamic.formula import BDF_VARIABLE, StepFormula
 from openflowsheet.dynamic.spec import Horizon
 from openflowsheet.dynamic.weights import WeightedNorm
@@ -267,6 +268,22 @@ def test_a_phase_set_that_is_not_the_stable_one() -> None:
     assert made.stored.groups[0].changes
     found = failed(dataclasses.replace(made.stored, groups=groups))
     assert found["phase_sets"] == documents.POINT
+
+
+def test_a_value_that_an_event_wrote_is_another() -> None:
+    """The groups are read from a decision record: as written they are the run's, and with the duty
+    that the event set 1 % off the state after it does not hold."""
+    made = _ended_early()
+    log = DecisionLog()
+    for group in made.result.groups:
+        log.group(group)
+    entries = json.loads(canonical_json(log.entries))
+    read = dataclasses.replace(made.stored, groups=groups_in(entries))
+    assert certify_trajectory(read) == certify_trajectory(made.stored)
+    (event,) = [entry for entry in entries if entry["r0"].get("id") == "low_event"]
+    event["r0"]["to"]["q_drum~p"] *= 1.01
+    found = failed(dataclasses.replace(made.stored, groups=groups_in(entries)))
+    assert found["algebraic_rows"] == "q_drum#spec"
 
 
 def test_an_event_that_is_not_in_the_record() -> None:

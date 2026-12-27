@@ -476,16 +476,16 @@ The molar masses do not balance to within the rounding of the stored values: spe
 **Kind:** Notice: not a failure.
 
 - **Summary:** The check after the run did not cover &lt;subject&gt; (&lt;reason&gt;).
-- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The subject 'rows_before_checkpoint' means that the run went on from a checkpoint of another job: the stored rows before the last restart ahead of that checkpoint were not checked, because the events of that part are in the other job. The reason 'not_built' means that this version does not have the check. The result is then not verified.
-- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'resumed', run again from the start if the whole run has to be checked. For 'not_built', compare the result with an independent calculation.
+- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
 - **Parameters:** `subject` (code), `reason` (code)
 
 Example:
 
 ```text
 The check after the run did not cover balance_rows (steps_not_stored).
-  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The subject 'rows_before_checkpoint' means that the run went on from a checkpoint of another job: the stored rows before the last restart ahead of that checkpoint were not checked, because the events of that part are in the other job. The reason 'not_built' means that this version does not have the check. The result is then not verified.
-  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'resumed', run again from the start if the whole run has to be checked. For 'not_built', compare the result with an independent calculation.
+  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
   Kind:    Notice: not a failure.
   Code:    not_rechecked (openflowsheet explain not_rechecked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#not_rechecked

@@ -12,17 +12,24 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.trajectory import TrajectoryRow
 
-__all__ = ["Segment", "StepFormula", "past_rows", "polynomial", "segments", "step_formula"]
+__all__ = [
+    "Group",
+    "Segment",
+    "StepFormula",
+    "past_rows",
+    "polynomial",
+    "segments",
+    "step_formula",
+]
 
 type Array = npt.NDArray[np.float64]
 
@@ -60,19 +67,37 @@ def step_formula(order: int, nodes: Sequence[float], values: Array, at: float) -
     return StepFormula(a, slope - a * value)
 
 
+class Group(Protocol):
+    """What is read of a group of events: a `dynamic.regroup.GroupRecord` of the run itself, or the
+    `dynamic.decisions.RecordedGroup` of its decision record."""
+
+    @property
+    def t(self) -> float: ...
+    @property
+    def events(self) -> Sequence[tuple[str, tuple[tuple[str, float], ...]]]: ...
+    @property
+    def changes(self) -> Sequence[tuple[str, str, str, str]]: ...
+    @property
+    def breakpoint(self) -> bool: ...
+    @property
+    def located(self) -> bool: ...
+    @property
+    def recorded(self) -> bool: ...
+
+
 @dataclass
 class Segment:
     """What follows a restart: the group that made it (`None` at t0), later groups of the same
     history, the row at s = 0, the start step's row if one is stored, and the other rows."""
 
-    group: GroupRecord | None
+    group: Group | None
     first: TrajectoryRow
     start: TrajectoryRow | None = None
     rows: list[TrajectoryRow] = field(default_factory=list)
-    further: list[GroupRecord] = field(default_factory=list)
+    further: list[Group] = field(default_factory=list)
 
 
-def segments(rows: Sequence[TrajectoryRow], groups: Sequence[GroupRecord]) -> list[Segment] | None:
+def segments(rows: Sequence[TrajectoryRow], groups: Sequence[Group]) -> list[Segment] | None:
     """`None` where the rows and the groups are not of one run: another number of restarts, or a
     row out of place. A run that ended in a group may have it without its row, or its row without
     the group; the latter is a segment without a group that is not the first."""
@@ -92,7 +117,7 @@ def segments(rows: Sequence[TrajectoryRow], groups: Sequence[GroupRecord]) -> li
     for group in groups:
         if group.recorded:
             continue
-        if not (group.breakpoint or group.solves):  # another set at the same history
+        if not (group.breakpoint or group.located):  # another set at the same history
             found[at].further.append(group)
             continue
         at += 1

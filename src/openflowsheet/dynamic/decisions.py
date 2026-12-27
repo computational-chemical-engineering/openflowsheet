@@ -36,6 +36,7 @@ __all__ = [
     "DecisionParts",
     "RecordedGroup",
     "events_in",
+    "first_signature",
     "groups_in",
     "part_name",
     "read_entries",
@@ -190,6 +191,12 @@ class RecordedGroup:
     changes: list[tuple[str, str, str, str]] = field(default_factory=list)
 
 
+def first_signature(entries: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, str]]:
+    """The rendered signature in which the run opened."""
+    found = next(entry["r0"]["signature"] for entry in entries if entry["kind"] == "reinit")
+    return [(coordinate, subject, value) for coordinate, subject, value in found]
+
+
 def groups_in(entries: Sequence[Mapping[str, Any]]) -> list[RecordedGroup]:
     """The groups of a run in the order in which they happened."""
     found: list[RecordedGroup] = []
@@ -197,15 +204,16 @@ def groups_in(entries: Sequence[Mapping[str, Any]]) -> list[RecordedGroup]:
         r0 = entry["r0"]
         if entry["kind"] == "group":
             flags = (r0["breakpoint"], r0["located"], r0["recorded"])
-            found.append(RecordedGroup(entry["numeric"]["t"], *flags))
+            found.append(RecordedGroup(float(entry["numeric"]["t"]), *flags))
         elif entry["kind"] == "event":
-            new = tuple(r0["to"].items())
-            if any(isinstance(value, str) for _, value in new):
-                ((subject, value),) = new
+            new = r0["to"]
+            if any(isinstance(value, str) for value in new.values()):
+                ((subject, value),) = new.items()
                 coordinate = r0["id"].removesuffix(f":{subject}")
                 found[-1].changes.append((coordinate, subject, r0["from"][subject], value))
             else:
-                found[-1].events.append((r0["id"], new))
+                writes = tuple((target, float(value)) for target, value in new.items())
+                found[-1].events.append((r0["id"], writes))
     return found
 
 

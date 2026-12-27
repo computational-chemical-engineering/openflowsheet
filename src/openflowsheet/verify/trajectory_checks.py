@@ -8,12 +8,12 @@ step's.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import pairwise
 from math import isfinite
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -23,10 +23,10 @@ from openflowsheet.verify.trajectory_steps import Segment, past_rows, segments, 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.trajectory import TrajectoryRow
     from openflowsheet.verify.trajectory_state import Signature
+    from openflowsheet.verify.trajectory_steps import Group
 
 __all__ = ["Checks", "Outcome", "Worst"]
 
@@ -88,9 +88,7 @@ class _History:
         del self.nodes[8:], self.accepted[8:]
 
 
-def _cut(
-    part: Segment, parts: Sequence[Segment], groups: Sequence[GroupRecord], by_event: bool
-) -> bool:
+def _cut(part: Segment, parts: Sequence[Segment], groups: Sequence[Group], by_event: bool) -> bool:
     """Whether an event ended the one step of `part`: it was located, and the restart at the step's
     end is its group's. A breakpoint alone is known before the step, and the control keeps the start
     step short beside what is left. A run that ended there has no such restart, at most the
@@ -103,7 +101,7 @@ def _cut(
             return True
         last = groups[-1] if groups else None
         after = None if last is part.group or (last is not None and last.recorded) else last
-    return after is not None and bool(after.solves) and after.t == part.rows[0].t
+    return after is not None and after.located and after.t == part.rows[0].t
 
 
 class Checks:
@@ -125,11 +123,6 @@ class Checks:
         #: The rows before the present restart, and those of its segment.
         self._before: Sequence[TrajectoryRow] = ()
         self._after: Sequence[TrajectoryRow] = ()
-        self._joined = False
-
-    def from_checkpoint(self, body: Mapping[str, Any]) -> None:
-        """The inputs' segments and what events wrote, as a resumed run begins with them."""
-        self._states.resumed(body["inputs"], body["assigned"]["parameters"])
 
     @property
     def defects(self) -> dict[str, float | None]:
@@ -138,17 +131,14 @@ class Checks:
     def run(
         self,
         rows: Sequence[TrajectoryRow],
-        groups: Sequence[GroupRecord],
+        groups: Sequence[Group],
         signature: Sequence[tuple[str, str, str]],
         stored: bool,
         ended: bool,
         by_event: bool = False,
-        joined: bool = False,
     ) -> None:
         """`stored`: every accepted step has its row. `ended`: before the horizon, `by_event`: at
-        an event, which the record need not have as a group. `joined`: `rows` begin at a restart
-        whose group is not in the record."""
-        self._joined = joined
+        an event, which the record need not have as a group."""
         parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
         if parts is None:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
@@ -176,10 +166,7 @@ class Checks:
         if part.group is not None:
             states.after(part.group)
             held |= {(c, s): value for c, s, _, value in part.group.changes}
-        if self._joined and part.group is None:
-            rates = self._rates(held, first)
-        else:
-            rates = self._restarted(before, held, first)
+        rates = self._restarted(before, held, first)
         changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
         pending = list(part.further)
         while pending and pending[0].t <= first.t:
@@ -225,16 +212,6 @@ class Checks:
             tried.append((found, unstable))
         self._see(*tried[0], row.t)
         return None
-
-    def _rates(self, held: Signature, row: TrajectoryRow) -> Array | None:
-        """The balance rows' rates at the restart before a checkpoint, where its state holds in the
-        set of the checkpoint. It need not: the set before the restart is not known, and a start
-        step's row, which is judged, has the rates then."""
-        found, unstable = self._read(held, row, self._after)
-        if found is None or unstable is not None or found.worst > 1.0:
-            return None
-        self._see(found, None, row.t)
-        return found.rates
 
     def _read(
         self, held: Signature, row: TrajectoryRow, around: Sequence[TrajectoryRow]

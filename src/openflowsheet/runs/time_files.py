@@ -24,7 +24,10 @@ from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope
 from openflowsheet.dynamic.decisions import (
     DecisionLog,
     DecisionParts,
+    RecordedGroup,
     events_in,
+    first_signature,
+    groups_in,
     read_entries,
 )
 from openflowsheet.dynamic.record import Recorder
@@ -89,8 +92,8 @@ class TimeFiles:
         self._pins: dict[str, str | None] = {"trajectory": None, "decisions": None}
         #: References of this job's checkpoints, oldest first.
         self.written: list[dict[str, Any]] = []
-        #: The rows of the earlier jobs' chunks. The last one is the checkpoint's state.
-        self.begun = sum(entry["rows"] for entry in earlier)
+        #: The time of the checkpoint that the job resumes from: its state is the last row before.
+        self.resumed_at: float | None = earlier[-1]["t_last"] if earlier else None
         self._variable_ids = tuple(variable_ids)
         self._earlier: list[dict[str, Any]] = []
         #: What the run decides (`ErrorControl.log`), and the entries before the checkpoint.
@@ -133,7 +136,15 @@ class TimeFiles:
 
     def events(self) -> list[dict[str, Any]]:
         """The events of the whole run, as a result document lists them."""
-        return events_in([*self._earlier, *self.log.entries])
+        return events_in(self._entries())
+
+    def decided(self) -> tuple[list[tuple[str, str, str]], list[RecordedGroup]]:
+        """The signature that the whole run opened with, and its groups."""
+        entries = self._entries()
+        return first_signature(entries), groups_in(entries)
+
+    def _entries(self) -> list[dict[str, Any]]:
+        return [*self._earlier, *self.log.entries]
 
     def _decided(self, checkpoint: Mapping[str, Any], log: DecisionLog) -> list[dict[str, Any]]:
         """Reads the decision record up to `checkpoint`, after which `log` goes on; its parts. A run
