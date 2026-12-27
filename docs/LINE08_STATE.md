@@ -22,7 +22,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **Limits (hub, 12-24):** to Thu 12-31 13:00 CET at most 2 agents (3 for a short review round; **4 allowed from 12-25 21:34 until hub says otherwise; 6 cores, 8 overnight if quiet**, only where the work splits), about half of the weekly budget, all sessions
 together about 14 % per day; about 7 cores for this line.
 
-1. **Position (2026-12-27 07:11Z).** The newest state, log and ledger are in worktree d08f7c (wp/D08-F7-CHECK), not on main. Running: **TX-FIX-B** (`opus-engineer`, txwo4, wp/TX-WO5 from 39daa766a); seventh environments run 52097008164 at 812789610; X07B-MRG and X07B-16 PASS. The hook needs `.venv/bin` of the root checkout first on PATH.
+1. **Position (2026-12-27 07:11Z).** The newest state, log and ledger are in worktree d08f7c (wp/D08-F7-CHECK), not on main. Running: **TX-FIX-B** (`opus-engineer`, txwo4, wp/TX-WO5 from 39daa766a); eighth environments run 52100073685 at c5bd8b739 (all three legs must be green; then the manifest again, the CI run by a push without [skip ci], the merge); X07B-MRG and X07B-16 PASS. The hook needs `.venv/bin` of the root checkout first on PATH.
    No card waits for the user. `ofs-08-coolprop-windows` is signed A, VERIFIED (write `executed`, ifVersion 2, when Windows' `coolprop` step has run).
 2. **Running, with what to do when it ends:**
    - **X13 is in main** (278883e61, records ce3a975a7; F0 PASS; pushed 12-26 at efe12d4ff). Main's CI run 51986321662 is green on all jobs, `identity` and the ledger test included.
