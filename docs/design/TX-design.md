@@ -583,7 +583,7 @@ Exit for the package: the two acceptance flowsheets at rtol 1e-8 (1 + j/1000), j
 | 2, the document in the request (C-1, C-4) | new `application/run_documents.py`; `application/{job_service,validation_service,operations,local}.py` (the docstring of `local.submit_run` still names `{sha256}`); one line of the route for `default`; `docs/interfaces-frozen.md`; `tests/tx/test_submit_run*.py`, `tests/test_f7_submit_run.py`, `tests/test_t07_w5a_operations.py` | (1) TX-4 to 60 s with `{document}` and with the `{artifact_id}` it became: `result.json` byte-equal, on Python, CLI, HTTP and MCP. (2) The same key in both forms: one job. **Control:** one number of the document changed under that key: `idempotency_key_reused`. (3) A scenario of 500 kB (inputs with 25,000 values): `get_job` answers below 20 kB. **Control:** the answer with the document in the request is above 500 kB. (4) Nothing is stored (rows of kind `dynamic_scenario` counted before and after) by: a capability with `read`, a document that breaks its schema, a revision that is not there, a budget above the ceiling, a used key. (5) The same document twice under two keys, and from two threads at once: one row, two jobs. (6) The refusals of the table in 14.1, code and pointer. (7) A stored file that was changed on disk: `invalid_request`, today's text. (8) `policy_id` left out runs with `TX-dynamic-v1` | (1) to (8); `stored_scenario` in `tests/tx/transient_support.py` goes, the tests use the public door |
 | 3, the pin | `scripts/m07a_rc.py`, `tests/test_m07a_surface_chain.py`, `tests/test_t08_w2_surface_digest.py`, a support module for the decomposition | the link takes the new member out and gives the list before it exactly; with nothing taken out it fails | one tool moves, `submit_run`, in `inputSchema` only. **Not in this order:** its description (TX-WO9, after the card) |
 
-**TX-WO6C** (Sonnet, about 150k; Opus if WO7 changed `Checks._segment` in its structure): the moves of 14.3. Mechanical: no value, message, refusal or order of evaluation changes. The names that move keep their text. A trial of commits 1 to 4 is in `~/.cache/line07/d08tx8/tree2` (its last commit; to read, not to merge).
+**TX-WO6C** (Sonnet, about 150k; Opus if WO7 changed `Checks._segment` in its structure): the moves of 14.3. Mechanical: no value, message, refusal or order of evaluation changes. The names that move keep their text. A trial of commits 1 to 4 is `~/.cache/line07/d08tx8/moves.patch`, against 1eca90be6: to read, not to merge.
 
 | Commit | What | Names |
 | --- | --- | --- |
@@ -683,7 +683,7 @@ Not run: a start step at a resumed run, two units whose sets open at one instant
 ## 14. The rulings of LINE08-D08-TX-R8 (2026-12-27)
 
 Three questions that TX-WO6 left (`docs/TX_DECISIONS.md`, findings TX-WO6-A and -B, "MISS, code health"). 14.1 and 14.2 change ADR 0066 (its Proposed Amendment 3); 14.3 changes no text that is accepted.
-Work orders: TX-WO6B (14.1, 14.2) and TX-WO6C (14.3) in section 9. Registers R-1419 to R-1421. "The trial": a scratch copy of 1eca90be6 (`~/.cache/line07/d08tx8/tree`; not to be merged).
+Work orders: TX-WO6B (14.1, 14.2) and TX-WO6C (14.3) in section 9. Registers R-1419 to R-1421. "The trial": scratch copies of 1eca90be6, removed; the scripts, the logs and the patch of 14.3 (`moves.patch`) are in `~/.cache/line07/d08tx8` on TR09. The patch of 14.2 was not kept.
 
 ### 14.1 How a user gives a scenario (TX-WO6-A; R-1419)
 
@@ -804,7 +804,7 @@ Measured, `codehealth diff` of 1eca90be6 against 0b6358c98: 16 failures, 8 of th
 - *The four modules of the certificate in `dynamic`, or above both as entries of their own.* The first puts the judge into what it judges; the second leaves `verify` split by an exception for one number.
 - *A folder for the eight modules of a run in time.* It removes no edge and changes every importer; it comes with the engine's own layer.
 
-*The trial* (`tree2`, against a base that differs from 1eca90be6 by the contract alone): `codehealth diff` PASS, no failure. 8 edges against the layers are gone and 10 edges in cycles, the seven of TX-WO6 and three older ones; no new one. The debt stays 56.20: what is left is in single functions, 14.0 in `Checks._segment` and 8.0 in `segments`, which commit 5 of TX-WO6C splits.
+*The trial* (`moves.patch`, against a base that differs from 1eca90be6 by the contract alone): `codehealth diff` PASS, no failure. 8 edges against the layers are gone and 10 edges in cycles, the seven of TX-WO6 and three older ones; no new one. The debt stays 56.20: what is left is in single functions, 14.0 in `Checks._segment` and 8.0 in `segments`, which commit 5 of TX-WO6C splits.
 `mypy` on all of `src` is clean, and 136 tests pass (`tests/tx/test_submit_run.py` and `test_certificate.py`, `tests/f7/test_index.py`, `test_k04_regularity.py`, `tests/f6/test_binding.py`, `tests/f4/test_bnd_plumbing.py`). A first cut had `validation_context` in `revision_context.py` and made a new cycle through `v2_compiled_run`; the table has the second.
 
 ### 14.4 Not decided, and not verified
