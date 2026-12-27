@@ -1857,11 +1857,11 @@ workorders:
     source: 'docs/design/TX-design.md section 10, G5; hub 2026-12-27'
     closes: ['where the time of a run in time goes; a list of possible changes']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 241
     branch: null
     brief: 'docs/briefs/LINE08-TX-PROF.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:404'
     merge: null
     note: 'read only; the report goes to docs/reviews/'
   - id: 'SCALE-B-REVIEW'
