@@ -879,3 +879,61 @@ Not run: macOS, Windows, aarch64. Row X07a-L3 is shown on its recorded numbers; 
 **Not verified.** The pages' build commands on a platform other than Linux x86-64 (only CI's `--project none` runs there); `--project pypi` and a wheel; the macOS certificate note; the rendered documentation site.
 
 **X07B-6-HOOK.** The second commit uses `--no-verify`, as the pre-commit hook allows with a logged reason: all 34 problems it names are `merge without ledger row`, merges of other branches that this branch's `docs/LINE08_WORKORDERS.yaml` does not carry (the same as `wo_ledger` in the generator checks). The ledger is the orchestrator's and is not edited here.
+
+## X07B-FIX-A: the repairs of the independent review (2026-12-27; R-1403, R-1404)
+
+Findings: `docs/reviews/LINE08-X07b-review.md`. One commit per item on b7f234be4; the texts are three commits. Measured on SMM-TR09 (Linux x86-64) in environments built from this branch.
+
+| Item | Done | Evidence |
+| --- | --- | --- |
+| M1 | `option_file_name` is set to the empty name before the recorded options, in `IpoptProblem.solve` and in `TrspIpopt` | without it three tests fail (`SOLVER_FAILED`, `SOLVER_FAILED`, `TRF_SUBPROBLEM_FAILED`); with it NLP-1 beside the file ends `KKT_POINT_VERIFIED` in 21, 16 and 17 iterations |
+| S1 | `loaded_stack.solver_libraries_outside`, part of `environment_problems` | the `LD_PRELOAD` test fails without it; on the libraries of the three `probe.json` of run 52048769117 (146, 478 and 147) and of the four inventories it names none |
+| S2, N2 | `environments/conda_files.py`; `verify` and the end of `build` | below |
+| N3 | `test_the_output_rows_derivatives_are_the_rows_own` | the sign of the `-y` entries, a factor 2 on the `y_j` rows and a factor 1.000001 on G's Jacobian each fail it |
+| N4 | `PIP_*` stripped beside `PYTHON*` | test fails without it |
+| N5 | the server's number from `multiprocessing.parent_process()` | test fails without it |
+| M2, M3, S3, S4, S5 | texts; both amendments stay Proposed | |
+
+**MEASURED X07B-FIX-A-1 (the trust-region executable reads `ipopt.opt`, what the review left open).** A small problem through `openflowsheet_trsp_ipopt`: 9 iterations; beside a file with `max_iter 3` and `tol 1e-2`, 3 iterations and `Maximum Number of Iterations Exceeded`, and Ipopt's list of user-set options shows the file's two values. With `option_file_name=` on its command line: 9 again.
+
+**MEASURED X07B-FIX-A-2 (0.7.0 has the fault).** The tag's code in its own PyNumero environment, NLP-1: 21, 16 and 17 iterations; beside the same file three times status -1 after 3 iterations, `SOLVER_FAILED`, and the report's options say `max_iter` 500 and `tol` 1e-10.
+
+**Where else Ipopt is started** (searched `cyipopt`, `SolverFactory`, `ipopt` with `solve`, `subprocess` or `get_solver` in `src`, `scripts`, `benchmarks`, `tests`): `scripts/m03_ipopt_inventory.py` (a two-variable workload through `SolverFactory("ipopt")`), `benchmarks/m01/idaes_conformance.py` and `benchmarks/t08/v19/c1_idaes_loop.py` (IDAES's own Ipopt, reference runs). They are run from a checkout, which holds no such file, and are left as they are.
+
+**MEASURED X07B-FIX-A-3 (files, real builds).**
+
+| Case | Result |
+| --- | --- |
+| a sound environment | `verify` 0 in 0.7 s; 5,876 files, of which conda rewrote 228, and 1,189 links; one `.pyc` differs, as the review saw |
+| `libipopt.so.3.14.20` replaced, or changed in place | `verify` 1, naming it and its two links |
+| changed in place in the cache, then `build` | 1, `environment_cache_changed`, no prefix left |
+| the same for `libcrypto.so.3`, which conda rewrites | 1, the same |
+| `libz.so.1.3.2` cut to 1000 bytes in the cache | 1, the same |
+| `libmetis.so` missing in the cache | 0: micromamba put it back; `build`'s comparison passed |
+| cache restored | 0, `verify` 0 |
+
+**Which hash.** `sha256_in_prefix` in the environment, `sha256` of `info/paths.json` in the cache. A link whose target was not there yet when micromamba made it carries the hash of nothing (8 of 1,189): it must be a link that stays inside the prefix. Conda's two entry scripts have no hash and are only looked for.
+
+**MEASURED X07B-FIX-A-4 (the other platforms' packages, unpacked on Linux).** The three other conda locks installed here with `micromamba create --platform`: 27, 33 and 41 packages; no file differs in the environment or the cache. So no two packages of a lock write the same file. This is not a build on those systems: macOS signs a rewritten binary again, and Windows makes its own entry scripts.
+
+**DECISION X07B-FIX-A-1: `build` checks the cache as well as the prefix.** The brief asks for `verify`'s comparison; that alone cannot see a change in a file conda rewrites. Alternative: the prefix only. Reversible by: `changed_in_cache` and its call.
+
+**FINDING X07B-FIX-A-1 (not repaired).** pip's own configuration file (`pip.conf`) still reaches the installer: with `--project pypi` an `index-url` there decides where the wheel comes from, as `PIP_INDEX_URL` did. `PIP_CONFIG_FILE` set to the null device would close it, and would shut out a user who needs a mirror. Read, not run.
+
+**FINDING X07B-FIX-A-2 (repaired, in its own commit).** `test_t07_w5e_application_results.py` failed at b7f234be4 already: X07B-6 changed the message catalogue and did not take the two `message_entry` fixtures again. Only their `catalogue.sha256` moves (`15fe1cd2…` to `34ba69d5…`).
+
+**MEASURED X07B-FIX-A-5 (the final checks, at the head before the fixture commit and this text).**
+
+| Check | Result |
+| --- | --- |
+| an environment built from this head | `verify` 0, and 0 again after the tests had used it; NLP-1, run beside an `ipopt.opt`: `KKT_POINT_VERIFIED`, 21, 16 and 17 iterations |
+| `m03_nlp_check.sh` over the marked modules | 225 passed, 199 deselected, `recorded class`; the three inventories reproduced; exit 0. Without module names it stops at collection (`mpmath`, FINDING X07B-13-9) |
+| 138 test files: those that name what changed, the surface suites | 5224 passed, 32 skipped, 2 failed: FINDING X07B-FIX-A-2, which passes since, and `test_wo_ledger.py` on merges of other branches |
+| the 20 default and 4 `nlp` cases of the new tests on b7f234be4's code | all fail; N3's test passes there, as it must |
+| F0 | PASS, M1 to M9 (M9 42/42) |
+| `generator_checks.py --affected b7f234be4` | 34 of 36; `wo_ledger` (810a7315) and `t07_reference` (GC-19) as before |
+| ruff; mypy; code health | clean; 584 files, no issue; debt 22.70 to 22.70 |
+
+**What moved.** No recorded option, id, lock, record or digest, but the two fixtures' catalogue hash. The manifest `evidence/X07b/9fb46de5…` is not taken again.
+
+**Not shown.** macOS, Windows and aarch64: that a sound build there passes the new comparison (on macOS the hash of a file conda rewrote and signed again, on Windows conda's own entry scripts), that no `ipopt.opt` is read there, and N5 with a real server. The next `environments` dispatch shows the first; its nlp tests hold the second.
