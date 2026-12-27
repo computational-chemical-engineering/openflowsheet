@@ -138,7 +138,7 @@ def guide() -> str:
 
 def test_a40_every_reference_row_is_named_on_the_page(guide: str) -> None:
     rows = REFERENCE["rows"]
-    assert len(rows) == 30
+    assert len(rows) == 31  # 30 of ADR 0075, and `volumetric_reaction_rate` (ADR 0082 D5)
     for row in rows:
         assert f"| `{row['kind']}` | `{row['unit']}` |" in guide, row
 

@@ -1,11 +1,13 @@
-"""The vocabulary registry `vocab-v1` (ADR 0063 D1): the static `vocab` capability space.
+"""The vocabulary registry `vocab-v2` (ADR 0063 D1; X17 registration decision 2b): the static
+`vocab` capability space.
 
 An item names one thermodynamic quantity a property method can provide, with the quantity kind it
 has on each amount basis. Standard library only: `registry.tokens` imports `VOCABULARY` from here.
 
 ADR 0063 D1 names the fields and the eleven items and tabulates the kinds; where it is silent
 (`index` of `Psat` and `Tsat`, `phase_specific`, `derivatives`) the values below are the reading
-that changes no byte, logged as DECISION F4-WO1-1 in `docs/F4_DECISIONS.md`.
+that changes no byte, logged as DECISION F4-WO1-1 in `docs/F4_DECISIONS.md`. `vocab-v2` is
+`vocab-v1`'s eleven items unchanged plus the transport items `mu`, `lambda` and `D_ms` (X17).
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from typing import Final, Literal
 
 __all__ = ["ITEMS", "NAMES", "VERSION", "Item"]
 
-VERSION: Final = "vocab-v1"
+VERSION: Final = "vocab-v2"
 
 type Index = Literal["none", "component", "component_pair", "species", "phase"]
 type Basis = Literal["mol", "segment_mol", "kg"]
@@ -46,6 +48,9 @@ _VOLUME = _kinds("molar_volume", "segment_molar_volume", "specific_volume")
 _DIMENSIONLESS = _kinds("dimensionless", "dimensionless", "dimensionless")
 _PRESSURE = _kinds("pressure", "pressure", "pressure")
 _TEMPERATURE = _kinds("temperature", "temperature", "temperature")
+_VISCOSITY = _kinds("dynamic_viscosity", "dynamic_viscosity", "dynamic_viscosity")
+_CONDUCTIVITY = _kinds("thermal_conductivity", "thermal_conductivity", "thermal_conductivity")
+_DIFFUSIVITY = _kinds("diffusivity", "diffusivity", "diffusivity")
 
 
 def _d(t: int, p: int, n: int) -> MappingProxyType[str, int]:
@@ -155,6 +160,31 @@ ITEMS: Final[MappingProxyType[str, Item]] = MappingProxyType(
                 phase_specific=False,
                 reference_dependent=True,
                 derivatives=_d(1, 1, 1),
+            ),
+            # vocab-v2 (X17 registration decision 2b): output-only transport items, no derivatives.
+            _item(
+                "mu",
+                "none",
+                _VISCOSITY,
+                phase_specific=True,
+                reference_dependent=False,
+                derivatives=_d(0, 0, 0),
+            ),
+            _item(
+                "lambda",
+                "none",
+                _CONDUCTIVITY,
+                phase_specific=True,
+                reference_dependent=False,
+                derivatives=_d(0, 0, 0),
+            ),
+            _item(
+                "D_ms",
+                "component_pair",
+                _DIFFUSIVITY,
+                phase_specific=True,
+                reference_dependent=False,
+                derivatives=_d(0, 0, 0),
             ),
         )
     }

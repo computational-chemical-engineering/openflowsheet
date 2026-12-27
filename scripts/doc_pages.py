@@ -70,6 +70,10 @@ that is not listed here, or one placed on a basis it does not bind on, is refuse
 `model_unsupported(<id>)`. The same information is served at run time by `list_models` (Python,
 CLI, HTTP and MCP), which also gives each pin's accepted specification encodings.
 
+The `std.*` units of a version 2 document are not on this page: they bind to a property method, not
+to a basis, and are described on [Generic units](generic-units.md). `list_capabilities` and
+`check_admission` answer for them.
+
 Optional parameters a builder reads beyond its signature — for example the `thermal.*` units'
 `outlet_vapor_fraction` (the quality mode) and the column's feed stages and stage pressures — are
 described on the pages for those units ([property bases](property-bases.md),

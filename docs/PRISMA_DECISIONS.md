@@ -665,3 +665,32 @@ timings, logs, RSS and record paths: `certificate_sha256` (22), `certificate_can
 `bundle_certificate_sha256` (21), `structural_sha256` (20), one host `load` flag (F1 cold, base run). F4
 (legacy_eo) unmoved, de76bd51 in all three samples. Pins re-taken by the orchestrator in one commit; touched tests
 45 passed, 8 skipped; whole-tree ruff check and format clean.
+
+## PRISMA-WO4 (build lane, sonnet-implementer, 2026-12-22; base 8a6c03a7, brief `docs/briefs/LINE07-PRISMA-WO4.md`)
+
+The extract is `benchmarks/prisma/zenodo/`: 6 isotherm rows, 3 Zeo++ rows, 3 Cement UK TSA-dry KPI rows, each with its
+header, and `SOURCE.json`; 19027 bytes in all. `scripts/prisma_extract.py --check` passes with and without the archives.
+
+- **DECISION PRISMA-WO4-1** (sources entry). §1.4 keys the rights row by "the sources entry the extract's records
+  carry", and no records exist yet. The entry is fixed here as ADR 0061 D3's four fields: `version` `v2`, `citation` the
+  §1.4 attribution, `licence_stated` `CC-BY-4.0`, `url` `https://doi.org/10.5281/zenodo.11244258`. It is stored as
+  `SOURCE.json`'s `sources_entry`; `source_sha256` 538b9b4b…7cc5e9. 0.8's records must carry exactly this entry, else
+  the row does not match them. Reversible by editing the entry and the row together.
+- **DECISION PRISMA-WO4-2** (bytes and layout). The two `Material_Properties` files have CRLF line ends, which
+  `*.csv eol=lf` would rewrite; `.gitattributes` marks `benchmarks/prisma/zenodo/**/*.csv -text`, so every kept line is
+  the source's bytes. Files keep their member paths.
+- **Digests moved:** none. The register gains one row (15 -> 16), and `tests/test_f3_lock_rights.py`'s row count and
+  x17 slice move with it (cause: the row above).
+
+### PRISMA-WO4 Q3 (units cross-check, Cement UK TSA-dry)
+
+| material | spec_heat | spec_heat_tot | spec_heat x 1000 / 44.0095 | relative excess |
+|---|---|---|---|---|
+| CALF20 | 0.11294191874928498 | 2.566290206937659 | 2.5663077005938484 | 6.8167e-6 |
+| MgMOF74 | 0.05765661661122556 | 1.3100858584048451 | 1.3100947888802543 | 6.8167e-6 |
+| Zeolite_13X | 0.07167637052352645 | 1.62864567717932 | 1.6286567791846405 | 6.8167e-6 |
+
+The equality does not hold exactly with 44.0095. The ratio that holds at all three rows is
+`spec_heat_tot = spec_heat x 1000 / 44.0098` (1000 x spec_heat / spec_heat_tot = 44.0098): the deposit's molar mass of
+CO2 differs from the registered one in the fourth decimal. MJ/mol and GJ/t stay inferred, reported, not gated.
+`working_capacity` (mol/kg) has no cross-check in these columns.

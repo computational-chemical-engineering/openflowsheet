@@ -1,0 +1,117 @@
+{
+  "work_package": "F4",
+  "commit": "930d8c758af17aa609cd70592a3b2f5fa303a166",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0063 exit tests E-F4-1 to E-F4-8 at F4's close (with Amendment F4-REVIEW); start: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json; build decisions docs/F4_DECISIONS.md; review docs/reviews/F4-review.md",
+    "case_hash": "4d0064ec91fddf0e4a40b6baf67cabe8c13119d713207c883eb5a3c5e1fb4674",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "F4-FIX's wide run at ef8fa2c3: 236 files, 5428 passed, 37 skipped, 18 xfailed, 0 failed, F0 PASS",
+      "cwd": ".claude/worktrees/f4wo4b",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bash ~/.cache/line07/wide.sh f4wo6-wide tests/f4 tests/f5 tests/f6 tests/w3 tests/x08 tests/x11 tests/x17 tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_*.py tests/test_f2*.py tests/test_f8_*.py tests/test_msg_*.py tests/test_package_imports.py tests/test_f1_builtin_identity.py tests/test_perf2_reconstruct.py tests/test_evidence_manifests.py: 265 files, 7138 passed, 56 skipped, 25 xfailed, 1 deselected, 0 failed, F0 PASS",
+      "cwd": ".claude/worktrees/f4wo4b",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python -m pytest -q tests/f5/test_flash_c1.py (at 3e9e88bd): 20 passed",
+      "cwd": ".claude/worktrees/f4wo4b",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F4.E-F4-1",
+      "description": "composed methods reproduce the legacy providers bitwise; cubic.pr-v1 difference record",
+      "result": "pass",
+      "value": "evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json, check F4.E-F4-1 (tests/f4/test_m2_bitwise.py, tests/f4/test_compose.py); clause (iii): evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, check X08.E-F4-1"
+    },
+    {
+      "id": "F4.E-F4-2",
+      "description": "Q2: reference conventions, anchors and the boundary between methods",
+      "result": "pass",
+      "value": "met with limitations (docs/reviews/F4-review.md ruling 7): tests/f4/test_convention.py, tests/f4/test_material_model.py, tests/f4/test_bnd_boundary.py"
+    },
+    {
+      "id": "F4.E-F4-3",
+      "description": "A3-a: the shifted ideal gas equals the formation enthalpy; departure and cubic clauses",
+      "result": "pass",
+      "value": "evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json, check F4.E-F4-3 (tests/f4/test_convention.py); cubic clause: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, check X08.E-F4-1"
+    },
+    {
+      "id": "F4.E-F4-4",
+      "description": "Q1.A1, Q1.A2 (IAPWS-95 through the thermo face, O-1 reported), Q1.A6",
+      "result": "pass",
+      "value": "Q1.A1 by tests/f5/test_flash_c1.py::test_q1_a1_pure_fluid_degeneracy (added at 3e9e88bd, after the commit above; src unchanged between them): 1 mol/s water, 101325 Pa, beta 0.25, 0.5, 0.75, native and ELEMENTAL-ref-v1: |T - T_sat| 0.0 K (1e-9), beta error at most 5.6e-17 (1e-10). Q1.A2 and O-1 by tests/f4/test_material_model.py::test_q1_a2_off_degenerate_control and ::test_o1_achieved_ph_residual; Q1.A6 by tests/f4/test_bnd_boundary.py (::test_wo_b_2_q1_a6_run on M-1's native h_res, ::test_wo_b_2_mutation_control, ::test_q1_a6_registered_pairs: m01 jump 0.22948 K, s07 jump -2.75e-11 K)"
+    },
+    {
+      "id": "F4.E-F4-5",
+      "description": "a formation-enthalpy shift of 1e6 J/mol leaves scales, step bounds and verdict unchanged",
+      "result": "pass",
+      "value": "evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json, check F4.E-F4-5 (tests/f4/test_scales.py); verdict clause: evidence/F6/ab11af662b1da4a821b2edb804070a8f2fa23bcd/manifest.json, check F6.E-F4-5-verdict"
+    },
+    {
+      "id": "F4.E-F4-6",
+      "description": "typed refusals",
+      "result": "pass",
+      "value": "evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json, check F4.E-F4-6; species_basis_incompatible at module level only: tests/f4/test_boundary.py::test_species_basis_incompatible_at_the_boundary"
+    },
+    {
+      "id": "F4.E-F4-7",
+      "description": "batching, N = 300, including the callback half",
+      "result": "pass",
+      "value": "evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, check X08.E-F4-7"
+    },
+    {
+      "id": "F4.E-F4-8",
+      "description": "verifier recomposition equals the solver-side values, on a run",
+      "result": "pass",
+      "value": "tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing and ::test_mutation_2_a_recomposed_value_one_ulp_off_fails; point level: tests/f4/test_point_check.py"
+    },
+    {
+      "id": "F4.F0",
+      "description": "F0 identity check at the head",
+      "result": "pass",
+      "value": "F0 rc 0 in the wide run (commands)"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0063-F4-property-methods.md",
+      "sha256": "4d0064ec91fddf0e4a40b6baf67cabe8c13119d713207c883eb5a3c5e1fb4674",
+      "description": "ADR 0063 with its amendments"
+    },
+    {
+      "path": "docs/reviews/F4-review.md",
+      "sha256": "f15cd472d4c0e0de351204d47a4b556f801d0c069f6f5be1db521044c3de8de0",
+      "description": "independent review of F4 (data, not a sign-off)"
+    },
+    {
+      "path": "docs/reviews/F4-slice-review.md",
+      "sha256": "37a8ad608efdb0cb83637a3f794fe928f2d73bd5e1b2162e6233adbcbbf901ea",
+      "description": "independent review of the 0.7 slice"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of F4 (ADR 0063) by local runs at the merged head; no CI run has judged it and no human has signed it off.",
+    "Q1.A1's test was added at 3e9e88bd, after the wide run at the tested commit; no source file differs between the two, and tests/f5/test_flash_c1.py was run on its own (20 passed).",
+    "Q1.A6 has the registered pairs m01 and s07; its other cases rest on a test-only ideal-gas method.",
+    "m2 is not a gamma-phi method.",
+    "Q2.A5's reacting refusal is a function no route calls; the v2 route gives the notice reaction_heat_datum (ADR 0065 Amendment 9-6).",
+    "One method set per unit: no side and no object form in an override.",
+    "A wrong assignment of a method fails the certificate (method_not_assigned); a wrong reference state of a method is not detected by a run, the energy rows close by construction (ADR 0063 F4R-4, 0.8).",
+    "The boundary's temperature jump is computed on the solver's model for information; no certificate row judges it.",
+    "A run refuses no basis conversion because none can occur: species_basis_incompatible is evidenced at module level only.",
+    "F2's validate still refuses native method ids (FINDING F4-WO4c-8)."
+  ],
+  "review": {
+    "numerical": "pending human sign-off: design-lane review docs/reviews/F4-review.md ran, must-fixes M-1 to M-3 fixed in F4-FIX; not a sign-off",
+    "process_model": "pending"
+  }
+}

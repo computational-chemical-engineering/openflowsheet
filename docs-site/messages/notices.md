@@ -93,6 +93,28 @@ The capability conn:acme.slurry names something that is not registered, so it is
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#capability_unresolved
 ```
 
+<a id="confined_exclusion"></a>
+
+## `confined_exclusion`: A stability test left out the unconfined phase rich in a confined component
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The stability test did not consider an unconfined phase rich in &lt;component&gt;: the method represents that phase only by its confined model, so the stability claim is at most local.
+- **Why:** A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure &lt;component&gt;, and no unconfined phase whose largest mole fraction is &lt;component&gt; is a witness or opened. Stability against that representation is not tested, so a pass is local.
+- **Do:** Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove &lt;component&gt; from the method's confined_exclusive declaration.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+The stability test did not consider an unconfined phase rich in water: the method represents that phase only by its confined model, so the stability claim is at most local.
+  Why:     A method may declare a component confined-exclusive (for example free water beside a hydrocarbon fluid model). Its unconfined fluid model then has no trial near pure water, and no unconfined phase whose largest mole fraction is water is a witness or opened. Stability against that representation is not tested, so a pass is local.
+  Do:      Nothing is needed if the method's choice of representation is intended. To let the stability test compare both representations by Gibbs energy, remove water from the method's confined_exclusive declaration.
+  Kind:    Notice: not a failure.
+  Code:    confined_exclusion (openflowsheet explain confined_exclusion)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#confined_exclusion
+```
+
 <a id="controller_saturated"></a>
 
 ## `controller_saturated`: A controller ended at one of its limits
@@ -113,6 +135,29 @@ Controller TC-101 ended at a limit of its output (saturated_high), so its measur
   Kind:    Notice: not a failure.
   Code:    controller_saturated (openflowsheet explain controller_saturated)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#controller_saturated
+```
+
+<a id="dae_index_near_singular"></a>
+
+## `dae_index_near_singular`: At some moment the algebraic variables were hardly determined
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At a start or restart of the run in time, the equations hardly determined the variables other than the held amounts and energies (reciprocal condition number &lt;rcond&gt;, limit 1e-8).
+- **Why:** With the amounts and energies held given, the other variables follow from the remaining equations. Below the limit a very small error in those equations gives a large error in the variables. An example is a rigid vessel full of a liquid that hardly expands or compresses: its pressure is then very sensitive to the amount held. The run goes on, but such variables and their sensitivities are less accurate.
+- **Do:** Check the pressures and temperatures of vessels that are completely full of liquid. A small vapour space, or a property method with a realistic compressibility, removes the cause.
+- **Parameters:** `rcond` (text)
+- **See also:** [`dae_index_unsupported`](refusals.md#dae_index_unsupported)
+
+Example:
+
+```text
+At a start or restart of the run in time, the equations hardly determined the variables other than the held amounts and energies (reciprocal condition number 3e-09, limit 1e-8).
+  Why:     With the amounts and energies held given, the other variables follow from the remaining equations. Below the limit a very small error in those equations gives a large error in the variables. An example is a rigid vessel full of a liquid that hardly expands or compresses: its pressure is then very sensitive to the amount held. The run goes on, but such variables and their sensitivities are less accurate.
+  Do:      Check the pressures and temperatures of vessels that are completely full of liquid. A small vapour space, or a property method with a realistic compressibility, removes the cause.
+  Kind:    Notice: not a failure.
+  Code:    dae_index_near_singular (openflowsheet explain dae_index_near_singular)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#dae_index_near_singular
 ```
 
 <a id="display_out_of_range"></a>
@@ -269,6 +314,61 @@ At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
 ```
 
+<a id="method_boundary"></a>
+
+## `method_boundary`: A stream is produced under one property method and read under another
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; is produced under &lt;producer&gt; and read under &lt;consumer&gt;; at the stream's specific enthalpy the consumer's temperature minus the producer's is &lt;temperature_jump&gt; K.
+- **Why:** Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+- **Do:** Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `temperature_jump` (text)
+
+Example:
+
+```text
+Stream S2 is produced under cubic.pr-v1 and read under composed.wilson-ig-v2; at the stream's specific enthalpy the consumer's temperature minus the producer's is -12.5 K.
+  Why:     Both methods put enthalpy on the same convention, so the stream's enthalpy flow is the same number on both sides and the energy balances need no correction. The two methods map that enthalpy to different temperatures; the difference shows how far the two models disagree at this state. No verification verdict or identity changes.
+  Do:      Nothing is needed if the difference is acceptable for the purpose. If it is not, use one method on both sides of the stream.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary (openflowsheet explain method_boundary)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary
+```
+
+<a id="method_boundary_unevaluated"></a>
+
+## `method_boundary_unevaluated`: A method boundary's temperature difference could not be evaluated
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Stream &lt;connection&gt; crosses from &lt;producer&gt; to &lt;consumer&gt;; the temperature difference was not evaluated (&lt;reason&gt;).
+- **Why:** The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+- **Do:** Nothing is needed. A converged run with flow in the stream reports the difference.
+- **Parameters:** `connection` (text), `producer` (text), `consumer` (text), `reason` (text)
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.wilson-ig-v2; the temperature difference was not evaluated (zero_flow).
+  Why:     The difference is evaluated only at a converged, flowing state that both methods can evaluate. The energy balances do not depend on it.
+  Do:      Nothing is needed. A converged run with flow in the stream reports the difference.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
+```
+
+Example:
+
+```text
+Stream S2 crosses from cubic.pr-v1 to composed.pr-c1-v1; the temperature difference was not evaluated (refused).
+  Why:     One of the two methods has no state at the stream's amounts, enthalpy and pressure: the stream lies outside that method's range, or the two methods' reference states disagree. The energy balances do not show this, because both sides share one enthalpy flow.
+  Do:      Check which method is assigned to the unit on each side of the stream: assign one that covers the stream's composition, temperature and pressure, or use one method on both sides. If both cover it, check the methods' reference states.
+  Kind:    Notice: not a failure.
+  Code:    method_boundary_unevaluated (openflowsheet explain method_boundary_unevaluated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#method_boundary_unevaluated
+```
+
 <a id="molar_mass_inconsistent"></a>
 
 ## `molar_mass_inconsistent`: A reaction's molar masses do not balance
@@ -366,6 +466,72 @@ At valve#outlet the flash of one component was solved through its saturation poi
   Kind:    Notice: not a failure.
   Code:    pure_saturation (openflowsheet explain pure_saturation)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#pure_saturation
+```
+
+<a id="quasi_steady_unit"></a>
+
+## `quasi_steady_unit`: A unit holds nothing in the run in time
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Unit &lt;instance&gt; is computed as steady at every moment: it holds no material or energy.
+- **Why:** The scenario keeps this unit steady, or no dynamic variant of its model is registered. Its outlets then follow its inlets without delay. That is a good approximation when the unit is small, so that material passes through it much faster than the inlets change.
+- **Do:** Nothing is needed for a small unit such as a valve or a mixer. For a vessel whose contents matter, use a model with a dynamic variant.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+Unit V1 is computed as steady at every moment: it holds no material or energy.
+  Why:     The scenario keeps this unit steady, or no dynamic variant of its model is registered. Its outlets then follow its inlets without delay. That is a good approximation when the unit is small, so that material passes through it much faster than the inlets change.
+  Do:      Nothing is needed for a small unit such as a valve or a mixer. For a vessel whose contents matter, use a model with a dynamic variant.
+  Kind:    Notice: not a failure.
+  Code:    quasi_steady_unit (openflowsheet explain quasi_steady_unit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#quasi_steady_unit
+```
+
+<a id="rate_beyond_resolution"></a>
+
+## `rate_beyond_resolution`: A reaction is too fast for its rate equation to be resolved
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** In unit &lt;instance&gt; the reverse rate of reaction &lt;reaction&gt; times the volume (in std.pfr: the volume of one element) is so large that rounding alone can decide whether the rate equation is met.
+- **Why:** The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. Rounding of the enthalpy and of the equilibrium constant moves their difference by a fifth of its tolerance or more. The reactor, or that element of it, is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone.
+- **Do:** For std.cstr use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume. For std.pfr give more 'elements' first: the volume of one element falls, and the reaction may ignite closer to the outlet than the present elements can tell. Where the outlet is at equilibrium with more elements too, use std.equilibrium_reactor.
+- **Parameters:** `instance` (text), `reaction` (text)
+
+Example:
+
+```text
+In unit R-101 the reverse rate of reaction r1 times the volume (in std.pfr: the volume of one element) is so large that rounding alone can decide whether the rate equation is met.
+  Why:     The rate equation is a difference of the forward and the reverse rate, two large and nearly equal numbers. Rounding of the enthalpy and of the equilibrium constant moves their difference by a fifth of its tolerance or more. The reactor, or that element of it, is then at the equilibrium of the reaction for every practical purpose, and a run can fail or stay unverified for this reason alone.
+  Do:      For std.cstr use std.equilibrium_reactor, or give a smaller rate constant k_ref or a smaller volume. For std.pfr give more 'elements' first: the volume of one element falls, and the reaction may ignite closer to the outlet than the present elements can tell. Where the outlet is at equilibrium with more elements too, use std.equilibrium_reactor.
+  Kind:    Notice: not a failure.
+  Code:    rate_beyond_resolution (openflowsheet explain rate_beyond_resolution)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#rate_beyond_resolution
+```
+
+<a id="reaction_at_rest"></a>
+
+## `reaction_at_rest`: A reversible reaction does not run although it is not at equilibrium
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** In unit &lt;instance&gt; both the forward and the reverse rate of reaction &lt;reaction&gt; are exactly zero.
+- **Why:** The rate law multiplies powers of the amounts of components. Where a component with a positive order is absent on both sides, both rates are zero and the reaction never starts, however large the reactor. The rate law says so; it does not mean that the mixture is at equilibrium.
+- **Do:** If the reaction should run, feed a small amount of the missing component or use a rate law with other orders.
+- **Parameters:** `instance` (text), `reaction` (text)
+
+Example:
+
+```text
+In unit R-101 both the forward and the reverse rate of reaction r1 are exactly zero.
+  Why:     The rate law multiplies powers of the amounts of components. Where a component with a positive order is absent on both sides, both rates are zero and the reaction never starts, however large the reactor. The rate law says so; it does not mean that the mixture is at equilibrium.
+  Do:      If the reaction should run, feed a small amount of the missing component or use a rate law with other orders.
+  Kind:    Notice: not a failure.
+  Code:    reaction_at_rest (openflowsheet explain reaction_at_rest)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_at_rest
 ```
 
 <a id="reaction_element_unchecked"></a>
@@ -501,6 +667,84 @@ At decanter#heavy the stability test found phase FLUID.2 (trial near_pure[H], tm
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stable_within_tau_beta
 ```
 
+<a id="steady_state_not_found"></a>
+
+## `steady_state_not_found`: No steady state of a stirred reactor was found
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor &lt;instance&gt; (&lt;reason&gt;).
+- **Why:** A reactor that heats itself faster than its flow cools it runs far from its inlet state, where the usual start is. The second start therefore follows the start-up of the reactor in time, from the inlet state to a steady state.
+- **Do:** Give an 'initialization_hint' on the outlet of the reactor: a state close to the one expected, with the amounts, T and P.
+- **Parameters:** `instance` (text), `reason` (text)
+- **See also:** [`steady_state_not_unique_checked`](#steady_state_not_unique_checked)
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (exhausted).
+  Why:     During the start-up a component is used up while its rate law still gives a positive rate. On this path the rate law never balances the flow while every amount is positive, as with a rate that does not depend on that component.
+  Do:      Give the component a positive order in the rate law, feed more of it, or make the reactor smaller. If a steady state is known, give it as the 'initialization_hint' of the outlet.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (domain).
+  Why:     During the start-up the reactor leaves the range in which the property method has a state with one phase, for example because it becomes hotter than the method allows.
+  Do:      Check the feed temperature, the heat duty and the heat of reaction, or remove heat from the reactor. If a steady state inside the range is known, give it as the 'initialization_hint' of the outlet.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (steps).
+  Why:     The start-up did not settle within the number of steps allowed. The reactor can approach its steady state very slowly, or keep oscillating.
+  Do:      Give an 'initialization_hint' on the outlet of the reactor: a state close to the one expected, with the amounts, T and P.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+Example:
+
+```text
+The run did not converge from the usual start, nor from a second start at the end of the start-up of reactor R-101 (flowsheet).
+  Why:     The reactor by itself has a steady state for the feed it gets at the start, but the flowsheet did not converge from there. A recycle or another unit can change the feed of the reactor.
+  Do:      Improve the start of the other units, for example with an 'initialization_hint' on a recycle stream, or solve the reactor alone first.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_found (openflowsheet explain steady_state_not_found)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_found
+```
+
+<a id="steady_state_not_unique_checked"></a>
+
+## `steady_state_not_unique_checked`: Other steady states of the reactor were not searched for
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Unit &lt;instance&gt; has reaction rates; the result is one steady state, and it was not checked whether others exist.
+- **Why:** A reactor with a rate that rises strongly with temperature can have several steady states for the same feed and heat duty, for example one cold with little conversion and one hot with high conversion. Which one is found depends on the starting values. Whether the state is stable in time is not tested either.
+- **Do:** For an exothermic reaction, solve again from a start with high conversion and compare. An initial estimate for the unit selects the start.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+Unit R-101 has reaction rates; the result is one steady state, and it was not checked whether others exist.
+  Why:     A reactor with a rate that rises strongly with temperature can have several steady states for the same feed and heat duty, for example one cold with little conversion and one hot with high conversion. Which one is found depends on the starting values. Whether the state is stable in time is not tested either.
+  Do:      For an exothermic reaction, solve again from a start with high conversion and compare. An initial estimate for the unit selects the start.
+  Kind:    Notice: not a failure.
+  Code:    steady_state_not_unique_checked (openflowsheet explain steady_state_not_unique_checked)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#steady_state_not_unique_checked
+```
+
 <a id="store_object_repaired"></a>
 
 ## `store_object_repaired`: A damaged stored record file was repaired
@@ -544,6 +788,50 @@ The energy total of valve is not given: the enthalpy flow of S2 is missing.
   Kind:    Notice: not a failure.
   Code:    stream_enthalpy_absent (openflowsheet explain stream_enthalpy_absent)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stream_enthalpy_absent
+```
+
+<a id="trace_underflow"></a>
+
+## `trace_underflow`: An amount too small to represent is reported as zero
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** In unit &lt;instance&gt; the equilibrium amount of &lt;component&gt; is below the smallest normal number (about 2e-308 mol/s) and is reported as zero.
+- **Why:** At equilibrium every component that the reactions can form is present, some in amounts far below anything measurable. Below the smallest number that keeps full precision, the amount is set to zero.
+- **Do:** Nothing is needed. Read the amount as extremely small, not as an absence for chemical reasons.
+- **Parameters:** `instance` (text), `component` (text)
+
+Example:
+
+```text
+In unit R-101 the equilibrium amount of O2 is below the smallest normal number (about 2e-308 mol/s) and is reported as zero.
+  Why:     At equilibrium every component that the reactions can form is present, some in amounts far below anything measurable. Below the smallest number that keeps full precision, the amount is set to zero.
+  Do:      Nothing is needed. Read the amount as extremely small, not as an absence for chemical reasons.
+  Kind:    Notice: not a failure.
+  Code:    trace_underflow (openflowsheet explain trace_underflow)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#trace_underflow
+```
+
+<a id="variant_parameter_unused"></a>
+
+## `variant_parameter_unused`: The dynamic variant does not use a parameter of the steady unit
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The run in time does not use parameter &lt;parameter&gt; of &lt;instance&gt;.
+- **Why:** The dynamic variant of a unit can compute what the steady model is given. A pressure drop, for example, follows from the flow through a valve. The parameter stays in the flowsheet for steady runs and has no effect here.
+- **Do:** Nothing is needed if the variant's own parameters describe the same equipment. Check that they do.
+- **Parameters:** `instance` (text), `parameter` (text)
+
+Example:
+
+```text
+The run in time does not use parameter pressure_drop of drum.
+  Why:     The dynamic variant of a unit can compute what the steady model is given. A pressure drop, for example, follows from the flow through a valve. The parameter stays in the flowsheet for steady runs and has no effect here.
+  Do:      Nothing is needed if the variant's own parameters describe the same equipment. Check that they do.
+  Kind:    Notice: not a failure.
+  Code:    variant_parameter_unused (openflowsheet explain variant_parameter_unused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#variant_parameter_unused
 ```
 
 <a id="zero_flow"></a>

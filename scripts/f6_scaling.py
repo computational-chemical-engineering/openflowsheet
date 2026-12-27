@@ -17,9 +17,11 @@ process and in wall time:
 
 - `compile`: the run's begin to its start (`_start`): parse, `flatten`, admission, records,
   topology, `compile_units` and the backend. `flatten` is reported on its own too;
-- `newton`: every `solve_newton` of the run; per iteration it is the criterion's time. Within it
+- `newton`: every `solve_newton` of the run, a second start's included; per iteration (the
+  accepted iterations of all the run's solves) it is the criterion's time. Within it
   `residual` (the screened one: point solves, closure and rows), `jacobian` and `linear` (the
   structural-rank check, factorization and solve); `other` is what is left;
+- a second start's compile is in no part; `solves` lists each solve's outcome and counts;
 - `start` (upstream propagation), `solve` (the contract: `newton` and the phase work around it) and
   `certify` are outside the criterion.
 
@@ -309,6 +311,8 @@ def stack(library: Mapping[str, dict[str, Any]]) -> StoreStack:
 
 #: Accumulated (CPU s, wall s, calls) by part.
 Clock = dict[str, list[float]]
+#: A contract solve of a run: its problem, result and residual evaluations.
+Solve = tuple[Any, Any, int]
 #: What is timed: part, owner, name.
 TIMED: Final[tuple[tuple[str, Any, str], ...]] = (
     ("flatten", route, "flattened"),
@@ -345,13 +349,15 @@ def _uncertified(*_: Any) -> Any:
 
 
 @contextlib.contextmanager
-def _timing(clock: Clock, certify: bool, solved: dict[str, Any]) -> Iterator[None]:
-    """The run's functions timed into `clock`; the solved problem and its result into `solved`."""
+def _timing(clock: Clock, certify: bool, solves: list[Solve]) -> Iterator[None]:
+    """The run's functions timed into `clock`; each solve of the run into `solves`."""
     solve, solve_newton = vars(route)["solve"], newton.solve_newton
 
     def kept(problem: Any, *args: Any, **kwargs: Any) -> Any:
-        solved["problem"], solved["result"] = problem, solve(problem, *args, **kwargs)
-        return solved["result"]
+        before = clock.get("residual", [0.0, 0.0, 0])[2]
+        result = solve(problem, *args, **kwargs)
+        solves.append((problem, result, int(clock["residual"][2] - before)))
+        return result
 
     def parted(problem: newton.Problem, *args: Any, **kwargs: Any) -> Any:
         timed = dataclasses.replace(
@@ -392,15 +398,24 @@ def sample(stages: int, certify: bool = True) -> dict[str, Any]:
     document, library = column(stages)
     store = stack(library)
     clock: Clock = {}
-    solved: dict[str, Any] = {}
+    solves: list[Solve] = []
     load, status = os.getloadavg()[0], None
-    with _timing(clock, certify, solved):
+    with _timing(clock, certify, solves):
         begin = (time.process_time(), time.perf_counter())
         with contextlib.suppress(_UncertifiedError):
             run = route.run_v2_compiled(document, store, F6_COMPILED_V1)
             status = run.certificate.verification_status
-    problem, result = solved["problem"], solved["result"]
-    iterations = sum(a.iterations for a in result.attempts)
+    # the solve the run reports: a second one (D08-SCALE §5.1) only when it converged
+    problem, result, _ = solves[-1] if solves[-1][1].converged else solves[0]
+    each = [
+        {
+            "outcome": r.outcome,
+            "iterations": sum(a.iterations for a in r.attempts),
+            "evaluations": n,
+        }
+        for _, r, n in solves
+    ]
+    iterations = sum(s["iterations"] for s in each)
     return {
         "stages": stages,
         "variables": len(problem.variable_ids),
@@ -410,7 +425,8 @@ def sample(stages: int, certify: bool = True) -> dict[str, Any]:
         "message": result.message,
         "certificate": status,
         "x_sha256": hashlib.sha256(result.x.tobytes()).hexdigest(),
-        "attempts": len(result.attempts),
+        "attempts": sum(len(r.attempts) for _, r, _ in solves),
+        "solves": each,
         "iterations": iterations,
         "calls": {p: int(s[2]) for p, s in clock.items() if len(s) == 3},
         "load_1min": load,

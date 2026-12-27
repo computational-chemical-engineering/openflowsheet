@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from openflowsheet.graph.trace import Declaration
     from openflowsheet.models.revision_flowsheet import RevisionError
     from openflowsheet.records.stack import StoreStack
+    from openflowsheet.registry import Registry
     from openflowsheet.registry.tokens import Coded
     from openflowsheet.revision_v2 import RevisionV2, ValidationContext
     from openflowsheet.studies.nlp.closure import ReadinessCode
@@ -108,7 +109,13 @@ def validate(
     `records` is the project's record stack: with it, a v2 revision on D-S5's compiled branch
     also knows each component the v1 bases lack from its component record there (`v2_admission`;
     R-1084). Without it a record-defined component stays `component_unknown`.
+
+    The tasks of ADR 0066 D11 that no built run kind checks raise `unsupported`
+    (`runs.registry.check_task`).
     """
+    from openflowsheet.runs.registry import check_task  # noqa: PLC0415
+
+    check_task(task)  # ADR 0066 D11: an unbuilt task raises before any report
     if task == "optimization":
         return _validate_optimization(
             document, optimization, now, surrogates, solver_probe, records
@@ -531,9 +538,11 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     `units_v2.binding.validation_context`: F2's context plus the registry's v2 units); (2) the
     lowering: a revision that lowers is `lowered`, the v1 path, unchanged (with any F2 error,
     `refused` with F2's errors, as before); (3) else the compiler's admission
-    (`units_v2.binding.admit`): `compiled` when it admits and F2 has no error but its
+    (`units_v2.binding.admit`, and `plugin_identity.selection_refusals` for an installed plugin's
+    unit or method): `compiled` when it admits and F2 has no error but its
     `construct_unavailable(<construct>, F4)` previews, which the compiler now judges (DECISION
-    F8-SL18b-1); else `refused`, with F2's errors and the compiler's, unique and sorted. The
+    F8-SL18b-1); else `refused`, with F2's other errors and the compiler's, unique and sorted (a
+    preview beside a real refusal named constructs that are built; DECISION F6-PUB-2). The
     lowering's `construct_unavailable` list is dropped (the compiler's refusals are the
     authoritative ones), and with it F2 decision WO4-6's filter, which dropped F2's
     `component_unknown(c)` where the lowering reported `construct_unavailable(component:c, F4)`:
@@ -557,6 +566,8 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     A revision with template instances is flattened first, from the revisions of `records`
     (`v2_templates.flattened`, ADR 0065 D13); what does not flatten is `refused`. Every step reads
     the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12)."""
+    from openflowsheet.application.plugin_identity import selection_refusals
+    from openflowsheet.application.v2_controllers import loop_refusals
     from openflowsheet.application.v2_templates import flattened
     from openflowsheet.revision_v2 import validate as v2_validate
     from openflowsheet.units_v2.binding import admit, validation_context
@@ -571,10 +582,11 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     lowered = None if templates else _lowering(revision)
     if lowered is None:
         errors, notices = _compiled_findings(revision, context, records, (errors, notices))
-        compiler = admit(revision)
-        if not compiler and all(_f4_preview(coded) for coded in errors):
+        judged = tuple(coded for coded in errors if not _f4_preview(coded))
+        compiler = (*admit(revision), *selection_refusals(revision))
+        errors = (*judged, *compiler, *loop_refusals(revision.document))
+        if not errors:
             return V2Admission("compiled", None, (), notices)
-        errors = (*errors, *compiler)
     elif not errors:
         return V2Admission("lowered", lowered, (), notices)
     unique = {coded.sort_key(): coded for coded in errors}
@@ -586,6 +598,7 @@ def _compiled_findings(
     context: ValidationContext,
     records: StoreStack | None,
     found: tuple[tuple[Coded, ...], tuple[Coded, ...]],
+    registry: Registry | None = None,
 ) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
     """F2's `(errors, notices)` on the compiled branch (`v2_admission`): `found`, or F2's again
     against `context` widened from `records`, without the targets `admit` judges."""
@@ -600,8 +613,22 @@ def _compiled_findings(
         )
         if widened is not context:
             errors, notices = v2_validate(revision, widened)
-    judged = unit_field_targets(revision)
+    judged = unit_field_targets(revision, registry)
     return tuple(coded for coded in errors if not _judged_target(coded, judged)), notices
+
+
+def compiled_errors(
+    revision: RevisionV2, records: StoreStack, registry: Registry
+) -> tuple[Coded, ...]:
+    """F2's refusals of a flattened `revision` that the compiled route keeps, against the units of
+    `registry` (the binder of a dynamic document, `v2_dynamic`)."""
+    from openflowsheet.revision_v2 import validate as v2_validate
+    from openflowsheet.units_v2.binding import validation_context
+
+    context = validation_context(revision, registry)
+    found = v2_validate(revision, context)
+    errors, _ = _compiled_findings(revision, context, records, found, registry)
+    return tuple(coded for coded in errors if not _f4_preview(coded))
 
 
 def _lowering(revision: RevisionV2) -> Mapping[str, Any] | None:

@@ -19,6 +19,10 @@ its display unit in its text spelling (`T [°C]`, D7.7), each CSV column in its 
 (`T_degC`), and each converted value is its display value. A display value out
 of range prints as an absent value with its reason (`text`) or an empty cell (`csv`). Without a
 preference, or with `si`, every form is ST's.
+
+A table read with `transport` (ADR 0068 Amendment X17-A3) prints one SI row per transport item
+and phase family in `text`, after `phases` (a refusal as `-` with its footnote); `json` carries
+the objects whole; `csv` keeps ST's fixed columns and leaves them out (DECISION X17-WO4-5).
 """
 
 from __future__ import annotations
@@ -114,6 +118,8 @@ _TEXT_ROWS_AFTER_X: Final[tuple[tuple[str, str, bool], ...]] = (
 _ENERGY_HEADER: Final[tuple[str, ...]] = ("H_in", "H_out", "Q", "W", "closure")
 #: The energy kinds whose conversion puts a `[unit]` on every energy header (ADR 0075 D7.6).
 _ENERGY_KINDS: Final = frozenset({"enthalpy_flow", "heat_rate", "power"})
+#: X17-A3: the SI unit each transport row's label names.
+_TRANSPORT_UNITS: Final[Mapping[str, str]] = {"mu": "Pa s", "lambda": "W/(m K)", "D_ms": "m2/s"}
 
 
 # -- display (ADR 0075 D7.6) -----------------------------------------------------------------------
@@ -473,7 +479,39 @@ def _stream_block(
         "+".join(phase["id"]["family"] for phase in sub["phases"]) or "-" for sub in substreams
     ]
     lines.append(_row("phases", phases))
+    lines.extend(_transport_rows(substreams, notes))
     return lines
+
+
+def _transport_rows(substreams: Sequence[Mapping[str, Any]], notes: _Footnotes) -> list[str]:
+    """ADR 0068 Amendment X17-A3: one row per transport item (and pair) and phase family that a
+    listed phase carries, in SI (`mu[VAPOR] [Pa s]`, `D[A,B][VAPOR] [m2/s]`); a refused cell
+    prints as `-` with its footnote. None for a table read without `transport`."""
+    keyed: dict[str, list[Mapping[str, Any] | None]] = {}
+    for column, sub in enumerate(substreams):
+        for label, cell in _transport_cells(sub):
+            keyed.setdefault(label, [None] * len(substreams))[column] = cell
+    return [
+        _row(label, [_transport_cell(c, notes) for c in cells]) for label, cells in keyed.items()
+    ]
+
+
+def _transport_cells(substream: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """Each transport cell of a substream's phases with its row label."""
+    for phase in substream["phases"]:
+        family = phase["id"]["family"]
+        for item, found in phase.get("transport", {}).items():
+            for cell in found if isinstance(found, list) else [found]:
+                name = "D[" + ",".join(cell["pair"]) + "]" if "pair" in cell else item
+                yield f"{name}[{family}] [{_TRANSPORT_UNITS[item]}]", cell
+
+
+def _transport_cell(cell: Mapping[str, Any] | None, notes: _Footnotes) -> str:
+    if cell is None:
+        return "-"
+    if "refused" in cell:
+        return f"-{notes.mark({'code': cell['refused'], 'params': cell['params']})}"
+    return f"{cell['value']:.6g}"
 
 
 def _verifier(checks: Sequence[Mapping[str, Any]]) -> str:
@@ -493,6 +531,29 @@ def _energy_row(
         f"{_value(holder, site, member, notes, units):>{VALUE_WIDTH}}" for member in members
     )
     return f"{name:<{LABEL_WIDTH}}{model:<{LABEL_WIDTH}}{cells}  {_verifier(holder['checks'])}"
+
+
+def _connection_lines(document: Mapping[str, Any]) -> list[str]:
+    """A v2 run's energy connections and signals in SI, one line each; none for a v1 run."""
+
+    def end(at: Mapping[str, Any]) -> str:
+        if "instance" in at:
+            return f"{at['instance']}.{at['port']}"
+        ((kind, target),) = list(at.items())[:1]
+        return f"{kind} {target}" if isinstance(target, str) else str(kind)
+
+    blocks = (
+        ("energy connections [W]:", document["energy"].get("connections", ()), "definition"),
+        ("signals (SI):", document.get("signals", ()), "quantity_kind"),
+    )
+    lines: list[str] = []
+    for title, rows, kind in blocks:
+        if rows:
+            lines += ["", title]
+        for row in rows:
+            ends = f"{end(row['from'])} -> {end(row['to'])}"
+            lines.append(f"  {row['id']}  {row[kind]}  {row['value']:.6g}  {ends}")
+    return lines
 
 
 def to_text(document: Mapping[str, Any]) -> str:
@@ -545,6 +606,7 @@ def to_text(document: Mapping[str, Any]) -> str:
     overall = energy["overall"]
     members = ("H_feeds", "H_products", "Q", "W", "closure")
     lines.append(_energy_row("overall", "", overall, "overall", members, notes, units))
+    lines += _connection_lines(document)
     footnotes = notes.lines()
     if footnotes:
         lines.append("")

@@ -3,7 +3,7 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "0ef240aa3f28324c997f3d5e844bd7a43c2bf857af7cf1611634278d2be06971",
+      "descriptor_sha256": "70cd8656a3f9a356d913f41af23fc3ea75f530d582873d9bcdc0ba79838855a9",
       "distribution": "openflowsheet",
       "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
@@ -85,7 +85,7 @@
             "Psat",
             "Tsat"
           ],
-          "version": "vocab-v1"
+          "version": "vocab-v2"
         }
       },
       "pip_extra": "coolprop",
@@ -105,7 +105,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "7785a9ad6c61e77ed9da02d6906509ff5122a9201db9a517ecd5289912a96eab",
+      "self_sha256": "0e2cdf7fac8d99cd72ab8e6267b912f453310a45f05c293c757a9eddbe7647a8",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",
@@ -114,7 +114,7 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "386cd7b344cbef2b14c7de5f0f965575dfbc8ae7d18d36fb508ae61f810083e5",
+      "descriptor_sha256": "52d5a583d41a8ed9a687b01a1c73a58e7a4454b2afd3729ed68ea849ee480cf4",
       "distribution": "openflowsheet",
       "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
@@ -188,7 +188,7 @@
             "Psat",
             "Tsat"
           ],
-          "version": "vocab-v1"
+          "version": "vocab-v2"
         }
       },
       "pip_extra": null,
@@ -208,7 +208,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "0469a1d1a037688bbaee0051cb2090df85adc91c72fc91c19a7634402bc71225",
+      "self_sha256": "73ddf06106b34886d258a5bf6076035c2858bc8a13b649a11ad84dfb33f0d2db",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.iapws95-v1 (iapws95-v1)",
@@ -216,5 +216,5 @@
     }
   ],
   "next_cursor": "WyJwcm9wZXJ0eV9tZXRob2QiLCJjb21wb3NlZC5pYXB3czk1LXYxIiwiMS4wLjAiXQ",
-  "registry_sha256": "b3c3d6be54da0133ed5f801d9aefb9c4125ce83a7fb518b1d79f9e94c37364f3"
+  "registry_sha256": "7485945a41c5e4f4236b8be79e1225adc2af50baaead56bf49eb224930b804d4"
 }

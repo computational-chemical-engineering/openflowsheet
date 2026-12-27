@@ -53,5 +53,5 @@ def point(
     names = tuple(f"{point_id}_n{i}" for i in range(components))
     values = (f"{point_id}_{spec[0][0]}", f"{point_id}_{spec[1][0]}")
     model.state_point(
-        point_id, StateInputs(names, values), spec, SUBSTREAM, PhasePolicy((phase,)), outputs
+        point_id, StateInputs((names,), values), spec, SUBSTREAM, PhasePolicy((phase,)), outputs
     )

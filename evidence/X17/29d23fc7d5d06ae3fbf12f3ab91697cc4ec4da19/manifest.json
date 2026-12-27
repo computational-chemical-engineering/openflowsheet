@@ -1,0 +1,211 @@
+{
+  "work_package": "X17",
+  "commit": "29d23fc7d5d06ae3fbf12f3ab91697cc4ec4da19",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 X17 on wp/X17 (transport properties mu, lambda, D: S-KG and S-CP, routing, the stream-table exposure, the x17-transport-v1 record as package data; WO1 cf03034d..25570b47, WO2 c0816dfd..c63fc477, WO3 38d88f0d..62968c87, WO4 fa0e5803..df97b21e, WO5 0c347cb2 and 874acc1c; review 883ab7bb; fix round (docs/briefs/LINE07-X17-FIX.md part 1) bde22f3b..09e4ef56; part 2 (docs/briefs/LINE07-X17-FIX2.md, card ofs-line07-x17-routing A) 5f5272eb..93f58df0; docs/derivations/X17-registration.md section 8, close-out docs/briefs/LINE07-X17-WO5.md; case_hash = sha256 of the registration; merge of main 2d019182 into wp/X17 f220d795 (docs/briefs/LINE07-X17-mergemain.md, X17-MM-1..6), docs 9570ec58 and 29d23fc7 (code equal to f220d795))",
+    "case_hash": "03c1736bfaa8c41cdaeb229f8d7070dd9d2f33610dd4db0fb94e47851c7119ee",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x17: 123 passed (merged tree of f220d795)",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x17 tests/x09 tests/x11 tests/prisma tests/w3: 757 passed, 1 xfailed (merged tree of f220d795)",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f4 tests/f5 tests/f6: 1668 passed, 1 skipped, 14 xfailed (merged tree of f220d795)",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_*.py tests/test_t08_w2_*.py: 2507 passed, 28 skipped (merged tree of f220d795)",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6/test_structure_v2.py tests/test_f1_legacy_builtins.py tests/test_f3_lock_rights.py tests/test_f8_v2_route.py tests/test_m02_schemas.py tests/test_m04_study_job.py tests/test_m07a_harvest.py tests/test_m07a_surface_chain.py tests/test_perf2_reconstruct.py tests/test_x06_mcp_http.py tests/test_doc_pages.py tests/test_f1_builtin_identity.py tests/test_t08_w2_support_envelope.py tests/test_msg_*.py: 446 passed, 8 skipped, 3 xfailed (merged tree of f220d795; HARVEST_SIZE (145, 1437, 198))",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (merged tree of f220d795): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 99 descriptors in 8 tables; registry_sha256 7485945a41c5e4f4236b8be79e1225adc2af50baaead56bf49eb224930b804d4",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: up to date; python scripts/t08_support_matrix.py --check: 0 problem(s); docs/derivations/scripts/{x17,x10g,prisma,x11}_reference.py --check: PASS",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m benchmarks.perf.run --mode count --pilot at main 2d019182 (detached worktree) and on the merged tree of f220d795: 43 samples each, x_sha256, checks_sha256, outcome, verification status, solve path, refusal, Newton and boundary counters equal (559 key fields, 0 differ); only certificate, bundle and structural digests differ (85 leaves); --compare-counts: PASS count identity files=15 differing=-",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . : All checks passed; ruff format --check . : 1744 files already formatted; mypy (pyproject files list, as CI): no issues in 539 source files",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    },
+    {
+      "cmd": "/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main --head HEAD (at 29d23fc7): 18 touched files, debt 71.20 -> 71.30 (X17's own X17-WO4-6 rise; no file rises from the merge)",
+      "cwd": ".claude/worktrees/x17",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X17.A1",
+      "description": "S-KG mu, lambda of each one-component VAPOR phase, 20 states: worst 4.4e-16 relative (tolerance 1e-10; tests/x17, X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.A2",
+      "description": "S-KG mu_i, lambda_i, mu, lambda at MX1-MX4: worst 6.7e-16 relative (tolerance 1e-10; X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.A3",
+      "description": "Dij = Dji bitwise for 26 pairs at MX1-MX4; D(2P) = D(P)/2 to 1e-15 (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.A4",
+      "description": "Identities: y = e_1 bitwise, a zero-fraction extra component bitwise, N2 split 0.3/0.7 to 1e-15 (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.A5",
+      "description": "Ar at 300 and 600 K: lambda = 3.75 R mu / M to 1e-6 (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.A6",
+      "description": "S-CP mu, lambda at CP1-CP7: worst relative 0.0 (tolerance 1e-9); CP3/CP4 mu ratio 32.09 (X17-WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R1",
+      "description": "MX4 at 15 MPa: transport_out_of_domain(transport.kinetic-gas-v1, reduced_density, 0.18437870623, 0.05) for mu, lambda, D; no number (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R2",
+      "description": "MX1 as LIQUID at S-KG: transport_phase_unsupported; MX1 at S-CP: transport_mixture_unsupported (X17-WO2, X17-WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R3",
+      "description": "NH3 without the dipole moment, H2 without Q, CH4 without ideal_gas_cp: exact codes, the other items served bitwise (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R4",
+      "description": "Routing: source_conflict without assign; assign routes LIQUID to S-CP; a LIQUID phase with only S-KG listed is property_not_provided (X17-WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R5",
+      "description": "construct_unavailable(property_source:ID, X17) still fires for an unregistered source id (X17-WO3)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R6",
+      "description": "Review S1, ruling 1: NH3 with V_c scaled to Z_c = 0.30 at zero mole fraction in H2/N2: mu and lambda transport_out_of_domain(transport.kinetic-gas-v1, critical_compressibility, repr(Z_c), 0.292), D served bitwise equal to the unscaled source's; at 883ab7bb mu is NaN (tests/x17/test_x17_kinetic.py, X17-FIX-2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.R7",
+      "description": "Review M2, card ofs-line07-x17-routing A (ADR 0068 X17-A3): the table routes mu, lambda of a one-component phase to S-CP and of any other VAPOR or FLUID phase to S-KG, D to S-KG; a LIQUID mixture stays with S-CP (transport_mixture_unsupported, X17-FIX-6); a pure N2 vapour is S-CP's, an N2-O2 vapour S-KG's (mu, lambda, D), each valued cell names its source; a pure fluid CoolProp does not know is transport_component_unsupported with S-KG's parameters available (no fallback; tests/x17/test_x17_exposure.py)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.E1",
+      "description": "get_stream_table(transport=True): each phase cell equals its routed source's evaluation at the stored state bitwise: TH-C1 (S4 VAPOR and LIQUID, pure water, S-CP; X17-WO4) and a five-component m02 bundle declared in another order than the provider's (two vapours: mu, lambda and 20 valued D cells from S-KG, D column from KineticGas.pairs; the flash liquid, NH3 alone: mu, lambda from S-CP; review S2, X17-FIX-4, X17-FIX-6)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.E2",
+      "description": "transport=False: TH-C1's stream-table document c8a8bfac equals main's; every R4-G3 snapshot: the stream-table suites tests/test_st_core.py, test_st_cli.py, test_st_schema.py, test_x04_stream_table.py (no byte differs from main on wp/X17) and the application-result snapshots of tests/test_t07_w5e_application_results.py pass at this commit; the served MCP list moves only by the transport input property and the list_models kinds, D_18 e5c04710 -> 0b168aaa, without_x17 restores 46ab5311 (X17-WO4)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.E3",
+      "description": "Thermodynamics unchanged: bundle bytes, state and certificate equal with the sources added; F0 PASS 9/9; the moved pins are registered re-pins with equal discrete results (X17-WO1-6, X17-WO3-10, X17-WO5-3)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.E4",
+      "description": "Negative control: an S-KG build with Herning-Zipperer for lambda is graded failure of A2 at MX1-MX4 (X17-WO2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.B1",
+      "description": "Reported, not gated (registration section 9 outcome word: verified): S-KG against CoolProp reference correlations at 1e3 Pa; worst mu 7.388 %, lambda nonpolar 8.248 %, lambda polar 30.98 % (bands 8, 10, 35 %; X17-WO2)",
+      "result": "not_applicable"
+    },
+    {
+      "id": "X17.P1",
+      "description": "The x17-transport-v1 record is package data: sha256 f0b3987c... equal before and after; the packaged read equals the repository file; packaged files 17 -> 18 (tests/x17/test_x17_wo5.py, tests/test_t08_w4_package_data.py). It does not claim that an installed package serves the cells: no installed package was run (see X17.P2)",
+      "result": "pass"
+    },
+    {
+      "id": "X17.P2",
+      "description": "Review M1: with the checkout hidden (legacy._checkout_root -> None) a SYN-001 bundle's transport table and an s07 (CoolProp-HEOS) cell set give data_unavailable(sha) in every cell a source would serve, sha the committed index's record SHA, and a valid hashable document; at 883ab7bb the same test raises FileNotFoundError (tests/x17/test_x17_exposure.py, X17-FIX-1). A source-checkout run with the checkout hidden, not an installed wheel",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/X17_DECISIONS.md",
+      "sha256": "264767587a6244d02c44c6388b55602bce342f212172241286609d72b187ca4f",
+      "description": "X17-WO1-1 to X17-WO5-6, X17-FIX-1 to X17-FIX-7 and X17-MM-1 to X17-MM-6, measured numbers and gates"
+    },
+    {
+      "path": "docs/derivations/X17-registration.md",
+      "sha256": "03c1736bfaa8c41cdaeb229f8d7070dd9d2f33610dd4db0fb94e47851c7119ee",
+      "description": "the registration: scope, assertions, work orders"
+    },
+    {
+      "path": "benchmarks/x17/reference.json",
+      "sha256": "b15d54df8438d79b2af8e6834e5c7b744f74c8a35d7b48840fd6014f76a65ee6",
+      "description": "registered states and reference values"
+    },
+    {
+      "path": "benchmarks/x17/x17-transport-v1.json",
+      "sha256": "f0b3987c716028ee6a17359ad6226ae4c14915e6ec443bce1bba4c6c2122d7d0",
+      "description": "the parameter set, shipped as package data"
+    },
+    {
+      "path": "docs/reviews/X17-review.md",
+      "sha256": "56a7144e1e848266072383aed042815f0017c95eb199c1d3c43c28d4408c8331",
+      "description": "the reviewer pass the fix round answers"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed (re-taken at the merge of main 2d019182 into wp/X17, X17-MM): the reviewer pass ran (docs/reviews/X17-review.md at 883ab7bb: 2 must-fix, 4 should-fix); this fix round answers M1, S1, S2, S3 and N1 (part 1) and M2 and ruling 5 per the user's card ofs-line07-x17-routing A (part 2); review fields stay pending until the design lane accepts the round. No human numerical or process-modelling sign-off. The package maps to no requirement id (requirements is empty); its authority is docs/derivations/X17-registration.md and R-1100 to R-1104.",
+    "Q1 (registration section 10) is not established: the NSRDS-NBS 10 dipole-moment table was not read; the registered Debye values (NH3 1.47, H2O 1.85, C3H8 0.084) stand and match the record (X17-WO1). Bound (review ruling 4): NH3's mu_r = 0.0783 against the 0.075 branch threshold flips only if the dipole is at most 1.439 D (-2.1 %), and a flip moves mu_NH3 by +0.48 % (300 K) or -0.50 % (600 K); H2O (mu_r 0.0946, flip at -11 %) and C3H8 (1.2e-4) are far from any threshold, and nothing else reads the dipole. To be closed before 0.7.0 (review S4).",
+    "The rights rows of the x17-transport-v1 sources (four, ruling LINE07-X17-WO1-R2) were confirmed by the reviewer (ruling 4, no row edit); NOTICE gained the section for the record's sources at X17-WO5.",
+    "Routing per card ofs-line07-x17-routing A (ADR 0068 X17-A3's added sentence; X17-FIX-6): with no sources declared a gas mixture's mu and lambda are S-KG's, a one-component phase's S-CP's, D S-KG's. Not served: mu and lambda of a LIQUID mixture (S-CP's transport_mixture_unsupported; the sentence is silent on it, read as unchanged), D of a LIQUID, anything of a SOLID; no fallback, so a pure fluid CoolProp does not know is refused.",
+    "ADR 0019 Amendment 20's served-list sentence is replaced by ruling 5's text (the served MCP tool list moves: get_stream_table's transport property and the four list_models kinds, D_18 e5c04710 -> 0b168aaa; chain link c_18 without_x17). Registration decision 4's \"(one input schema)\" carries the same omission and is not edited (not in the card's action). The c_18 numbering against X11 is settled when main is merged into wp/X17 after X11 lands. At the merge of main 2d019182 (X17-MM-2) the link is renumbered c_20 onto PrISMa's c_19: D_20 = 724a4809; ADR 0019 Amendment 20 keeps its accepted text (c_18, 0b168aaa).",
+    "Registration section 12 stands: no transport value is validated against experiment (B1 compares to reference correlations at 1e3 Pa only; mixtures and diffusivity have no validation reference); no dense gas, liquid mixture or liquid diffusion (0.8); no quantum H2 correction beyond Lucas's Q; no Fick or thermodynamic-factor diffusion; no derivatives; S-CP serves what CoolProp returns outside its published ranges.",
+    "Code health: the touched-file debt rose 71.20 -> 71.30 against main 2d019182 (67.20 -> 67.30 before the merge; parameter counts of get_stream_table and stream_table.build, X17-WO4-6); paydown item: a facade-wide request object for projection reads, an interface change that needs an ADR.",
+    "Moved pins, all intended, re-taken in the WO commits under the pre-1.0 policy: registry_sha256 84ab0c02 -> eb13fafa (WO1) -> a3307b87 (WO2) -> 8fd8f647 (WO3) -> bda5e3a2 (WO5, resources.py in the four composed methods' implementation sets, X17-WO5-2); COMPILER_SHA256_PIN b85bace6 -> c088e230 (WO1) -> 17feda87 (WO3) -> 20810088 (WO5); PRIOR_REGISTRY_PIN 1b705c14 -> f77abad1 -> 4b11c9b9 -> a95574e5, WITH_STAB1 c3fd6c6f -> c62bbb66 -> 3fda2e5b -> f884e42b, P0 snapshot 384910f3 -> b5d832cf -> 83ac9871 -> 26db03eb; F1 certificate ad0e2180 -> a041a302 -> a98b7f8e -> 338db23f, F5D 5ee0b9cf -> 94a18b3a -> ec5be9aa -> b8c84579; served digest D_17 46ab5311 -> D_18 0b168aaa (WO4); the four capability fixtures and the message catalogue fixtures (WO1, WO2). WO commits: WO1 cf03034d to 25570b47 (acceptance 8eda6779), WO2 c0816dfd to c63fc477 (36658eab), WO3 38d88f0d to 62968c87 (cd4da279), WO4 fa0e5803 to df97b21e (62d63a0b), WO5 0c347cb2 and 874acc1c. Fix round (X17-FIX-2, X17-FIX-3): registry_sha256 bda5e3a2 -> 43a889ee (kinetic_gas.py in the S-KG descriptor); message catalogue sha 9e9fe651 -> 37ac818f (two message_entry fixtures); no compiler module touched, F0 PASS. Part 2 (X17-FIX-6) moves no pin: registry_sha256 43a889ee held, the routing changes cells of transport=True reads only, which no digest pins. Merge of main 2d019182 (X17-MM-4, X17-MM-6): registry_sha256 -> 7485945a, compiler_sha256 20810088 (X17) / 4884c0fb (main) -> 76f2c644, MERGE_X17_MOVED F1 ab7e9675, F5D b74a4bc7; x, checks and outcomes equal to main in the PERF count pilot."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

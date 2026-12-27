@@ -1,0 +1,4 @@
+MOF,Molecule,Density [g/cm^3],POAVF [-],Cp [J/g.K],Round
+CALF20,CO2,1.5802,0.3792,0.7211,Original
+MgMOF74,CO2,0.8786,0.6204,0.8129,Original
+Zeolite_13X,CO2,1.41294,0.42848,0.730683,Original

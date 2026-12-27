@@ -76,15 +76,15 @@ def test_d_s5_validate_reports_a_compiled_revision_ready() -> None:
 
 def test_d_s5_a_compiler_refusal_refuses_with_f2_and_the_compiler() -> None:
     """FB-04 under a default property method no registry holds does not lower and the compiler
-    refuses it (`construct_unavailable(property_methods, F6-WO5)`): `refused`, the refusals
-    F2's and the compiler's, unique and sorted."""
+    refuses it (`construct_unavailable(property_method:no-such-method, F4)`): `refused`, that one
+    refusal (REL070N D11), unique and sorted."""
     document = _fb04()
     document["property_methods"] = {"default": "no-such-method", "overrides": []}
     admission = v2_admission(parse(document))
     assert admission.outcome == "refused"
     assert admission.lowered is None
-    codes = {coded.code for coded in admission.refusals}
-    assert "construct_unavailable" in codes
+    expected = {"construct": "property_method:no-such-method", "foundation": "F4"}
+    assert [(c.code, c.params) for c in admission.refusals] == [("construct_unavailable", expected)]
     keys = [coded.sort_key() for coded in admission.refusals]
     assert keys == sorted(set(keys))
 
@@ -477,6 +477,9 @@ def _rows_before_f5wo2a(document: Any) -> Any:
 #: (ADR 0065 Amendment 8),
 #: so the run's `data_lock_sha256` (the structure's `data_lock` row) and the composed method's
 #: `descriptor_sha256` (its `extensions_used` entry) moved. Their values before that move.
+#: LINE07-X17-WO1 (ruling R3) moved the same two from the same values: `methods/vocabulary.py`'s
+#: `VERSION` `vocab-v2` is written into the `methods.json` descriptors' `vocabulary.version`
+#: (`docs/X17_DECISIONS.md` X17-WO1-6); restoring the values before X10G undoes both moves.
 FB04_DATA_LOCK_BEFORE_X10G: Final = (
     "aececa47518cca67fd17cc771c9b0698d2e818de11e5156f3ca04c00d0c33f5a"
 )
@@ -487,7 +490,8 @@ FB04_IAPWS_DESCRIPTOR_BEFORE_X10G: Final = (
 #: six names. `tokens.py` is in `composed.iapws95-v1`'s implementation set, so its `self_sha256`
 #: (the `extensions_used` entry's fifth member) moved 1b6c459e -> 0469a1d1; with only that file's
 #: self-hash read at a4c82ef6's bytes the module passes (W3-CI1 C in docs/W3_DECISIONS.md). Its
-#: value before that move.
+#: value before that move. X17-WO1's `vocabulary.py` in that set moved it from the same value
+#: (`docs/X17_DECISIONS.md` X17-WO1-6); restoring it undoes both moves (X17-MM).
 FB04_IAPWS_SELF_BEFORE_W3S3: Final = (
     "1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69"
 )

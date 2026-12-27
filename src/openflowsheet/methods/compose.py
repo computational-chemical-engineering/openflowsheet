@@ -32,12 +32,17 @@ onto the delegate's component vector by id.
 narrowed lock (`DataLock.narrowed`) and `d` the delegate's own `describe().data_sha256` where its
 data is not all in records (IAPWS-95's coefficients, CoolProp's fluid table), else `None`.
 
-**Source stack (D3).** Each vocabulary item a method set needs routes to one source: the method
-first, then the `property_source` descriptors in `sources`, in order. Two providing one item with
-no `assign` entry for it is refused `source_conflict(<item>, <a>, <b>)` (the `vocab` tokens carry
-no phase, so (item, phase) is read per item; DECISION F4-WO2-5). 0.6 ships the thermo method
-only: an item routed to an add-on source is refused `construct_unavailable(property_source:<id>,
-X17)`, never served by a placeholder.
+**Source stack (D3, Amendment X17-A2).** Each vocabulary item routes per (item, phase family) to
+one source: the method (at each of its phase families), then the `property_source` descriptors in
+`sources`, in order, each at the families its payload's `phases` declares (a descriptor without
+`phases` at every family). `assign` keys are `<item>@<FAMILY>` or `<item>`, the specific key
+first; a bare key applies at the families its source serves (DECISION X17-WO3-6). Two sources of
+one (item, family) with no applicable `assign` entry are refused
+`source_conflict(<item>@<FAMILY>, <a>, <b>)`; an (item, family) of a method family that no source
+serves routes to the cell `property_not_provided(<method>, <item>@<FAMILY>)` (DECISION
+X17-WO3-1). The two X17 sources (`BUILT_SOURCES`) are served; an item routed to any other add-on
+source is refused `construct_unavailable(property_source:<id>, X17)`, never served by a
+placeholder (registration R5).
 
 **Convention (D4, F4-WO3).** `convention` is the flowsheet's (`None`: the delegate's native one,
 DECISION F4-WO3-1). On `ELEMENTAL-ref-v1` the composition's constants come from
@@ -54,7 +59,8 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from importlib.resources import files
-from typing import TYPE_CHECKING, Any, Final, Literal
+from itertools import product
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from openflowsheet.canonical import document_sha256
 from openflowsheet.compiled import EvaluationContext
@@ -63,7 +69,7 @@ from openflowsheet.methods.convention import AnchorValue, ConventionRefusedError
 from openflowsheet.methods.description import MethodDescription, PhaseModel
 from openflowsheet.methods.legacy_adapters import DelegateAnchors
 from openflowsheet.methods.lock_view import DataLock
-from openflowsheet.methods.vocabulary import VERSION
+from openflowsheet.methods.vocabulary import ITEMS, VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo import (
@@ -80,10 +86,12 @@ if TYPE_CHECKING:
     from openflowsheet.registry.descriptor import Registered
 
 __all__ = [
+    "BUILT_SOURCES",
     "STATE_DEFINITION",
     "ComposedProvider",
     "CompositionRefusedError",
     "Delegate",
+    "as_coded",
     "compose",
     "route_items",
 ]
@@ -92,6 +100,12 @@ __all__ = [
 STATE_DEFINITION: Final = "evaluation-state-v1"
 #: The foundation that builds add-on property sources (ADR 0063 D3: X17, X15 are preview).
 SOURCE_FOUNDATION: Final = "X17"
+#: Amendment X17-A2: the add-on sources X17 builds (registration §1 decision 1). Named here, not
+#: imported, so the transport modules stay out of the composed methods' implementation sets.
+BUILT_SOURCES: Final = frozenset({"transport.coolprop-v1", "transport.kinetic-gas-v1"})
+#: The phase families, in the order routing visits them.
+FAMILIES: Final = ("VAPOR", "LIQUID", "FLUID", "SOLID")
+_ITEM_RANK: Final = {item: rank for rank, item in enumerate(ITEMS)}
 
 type Rule = Literal["file", "record", "identity"]
 
@@ -255,34 +269,109 @@ def _anchors(
     )
 
 
+class Typed(Protocol):
+    """A source's own typed refusal (`methods.transport.results.Refusal`)."""
+
+    @property
+    def code(self) -> str: ...
+    @property
+    def params(self) -> Mapping[str, str]: ...
+
+
+def as_coded(refusal: Typed) -> Coded:
+    """A source's refusal as the registry's `Coded` (DECISION X17-WO2-5: the sources sit below
+    `registry`)."""
+    return Coded(refusal.code, dict(refusal.params))
+
+
 def route_items(
     method: Registered, sources: Sequence[Registered], assign: Mapping[str, str]
-) -> dict[str, str]:
-    """D3: each `vocab` item the method or a source provides -> the id of the one source it
-    routes to. Raises `CompositionRefusedError` (`source_conflict`, `construct_unavailable` for
-    an item routed to an add-on source) and `ValueError` for an `assign` entry naming an item or
-    a source that does not provide it."""
-    stack: dict[str, list[str]] = {}
-    for descriptor in (method, *sources):
-        for item in _vocabulary(descriptor):
-            stack.setdefault(item, []).append(descriptor.id)
-    unknown = sorted(set(assign) - set(stack))
-    if unknown:
-        raise ValueError(f"assign names items no source provides: {unknown}")
-    routed: dict[str, str] = {}
-    for item, ids in sorted(stack.items()):
-        chosen = assign.get(item)
-        if chosen is None and len(ids) > 1:
-            raise CompositionRefusedError(
-                Coded("source_conflict", {"item": item, "a": ids[0], "b": ids[1]})
-            )
-        if chosen is not None and chosen not in ids:
-            raise ValueError(f"assign routes {item} to {chosen}, which does not provide it")
-        routed[item] = chosen if chosen is not None else ids[0]
+) -> dict[str, str | Coded]:
+    """D3 (Amendment X17-A2): each `<item>@<FAMILY>` of the method's phase families that the
+    method or a source provides -> the id of the one source it routes to, or the cell
+    `property_not_provided` (module docstring). Raises `CompositionRefusedError`
+    (`source_conflict`, `construct_unavailable` for an item routed to an add-on source X17 does
+    not build) and `ValueError` for an `assign` entry naming an item no source provides, a family
+    the method has no phase of, or a source that does not provide the item there."""
+    families = _families(method)
+    stack = _stack(method, sources, families)
+    _check_assign(assign, stack, families)
+    routed: dict[str, str | Coded] = {}
+    for (item, family), ids in sorted(stack.items(), key=_route_order):
+        key = f"{item}@{family}"
+        routed[key] = _route(method, key, ids, assign.get(key), assign.get(item))
     for source in routed.values():
-        if source != method.id:
+        if isinstance(source, str) and source != method.id and source not in BUILT_SOURCES:
             _refuse_construct(f"property_source:{source}", SOURCE_FOUNDATION)
     return routed
+
+
+def _stack(
+    method: Registered, sources: Sequence[Registered], families: tuple[str, ...]
+) -> dict[tuple[str, str], list[str]]:
+    """(item, family) -> the ids serving it, the method first, then `sources` in order."""
+    stack: dict[tuple[str, str], list[str]] = {}
+    for descriptor in (method, *sources):
+        covered = families if descriptor is method else _phases(descriptor, families)
+        for item, family in product(_vocabulary(descriptor), families):
+            served = stack.setdefault((item, family), [])
+            if family in covered:
+                served.append(descriptor.id)
+    return stack
+
+
+def _route(
+    method: Registered, key: str, ids: list[str], specific: str | None, bare: str | None
+) -> str | Coded:
+    """One (item, family)'s source: the specific `assign` entry, else the bare one where its
+    source serves here, else the one source serving it, else `property_not_provided`."""
+    if specific is not None:
+        return specific
+    if bare is not None and bare in ids:
+        return bare
+    if not ids:
+        return Coded("property_not_provided", {"provider": method.id, "property": key})
+    if len(ids) > 1:
+        raise CompositionRefusedError(
+            Coded("source_conflict", {"item": key, "a": ids[0], "b": ids[1]})
+        )
+    return ids[0]
+
+
+def _check_assign(
+    assign: Mapping[str, str], stack: Mapping[tuple[str, str], list[str]], families: tuple[str, ...]
+) -> None:
+    """`ValueError` for an `assign` key naming an item no source provides or a family the
+    method has no phase of, and for a key whose source serves the item at none of its
+    families (a specific key: at its family)."""
+    items = {item for item, _ in stack}
+    for key, chosen in sorted(assign.items()):
+        item, _, family = key.partition("@")
+        if item not in items:
+            raise ValueError(f"assign names an item no source provides: {key}")
+        if family and family not in families:
+            raise ValueError(f"assign names a family the method has no phase of: {key}")
+        if not any(chosen in stack[(item, f)] for f in ((family,) if family else families)):
+            raise ValueError(f"assign routes {key} to {chosen}, which does not provide it")
+
+
+def _route_order(entry: tuple[tuple[str, str], list[str]]) -> tuple[int, str, int]:
+    """The vocabulary's item order (an item outside it after them, by name), then `FAMILIES`."""
+    (item, family), _ = entry
+    rank = _ITEM_RANK.get(item, len(_ITEM_RANK))
+    return rank, item, FAMILIES.index(family)
+
+
+def _families(method: Registered) -> tuple[str, ...]:
+    """The method's phase families (its payload's `phase_models`), in `FAMILIES` order."""
+    phases = {model["phase"] for model in method.payload.get("phase_models", ())}
+    return tuple(family for family in FAMILIES if family in phases)
+
+
+def _phases(descriptor: Registered, families: tuple[str, ...]) -> tuple[str, ...]:
+    """The families a source serves: its payload's `phases`, else every family."""
+    declared = descriptor.payload.get("phases")
+    return families if declared is None else tuple(declared)
 
 
 def _vocabulary(descriptor: Registered) -> tuple[str, ...]:

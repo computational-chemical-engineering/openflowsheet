@@ -98,6 +98,7 @@ nav:
       - Refrigeration cycle (CoolProp): examples/refrigeration-cycle.ipynb
       - Methanol–water column (Wilson): examples/methanol-water-column.ipynb
       - What-if studies and refusals: examples/what-if-and-refusals.ipynb
+      - Heat recovery (generic units, template): examples/heat-recovery.ipynb
       - Cost and climate impact: examples/rankine-cost-and-gwp.ipynb
   - Coding Agents: agents.md
   - User guide:
@@ -106,6 +107,7 @@ nav:
       - Display units: guide/display-units.md
       - Property bases: guide/property-bases.md
       - Unit catalogue: guide/units.md
+      - Generic units (std.*): guide/generic-units.md
       - Distillation column: guide/column.md
       - Studies and optimisation: guide/studies.md
       - Optimising a revision: guide/optimisation.md

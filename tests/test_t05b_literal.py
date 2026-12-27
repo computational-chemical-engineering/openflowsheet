@@ -174,6 +174,12 @@ F5_EXEMPT_TESTS = (
         "F6-W4b2: the routed-drum probes' unregistered v3 policy `F6-W4b2-routing`, solved "
         "through `phase/contract.py`",
     ),
+    (
+        REPO_ROOT / "tests" / "f7" / "test_contract_opening.py",
+        1,
+        "F7-WO4: the held vessel's unregistered v3 policy `F7-WO4`, solved through "
+        "`phase/contract.py` at a prescribed opening",
+    ),
 )
 
 

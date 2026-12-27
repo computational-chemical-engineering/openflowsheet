@@ -1,0 +1,19 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/3/accumulation/state/dimension": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rule": "a state's dimension is its quantity kind's",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/3/accumulation/state/dimension"
+  }
+}

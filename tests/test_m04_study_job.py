@@ -26,6 +26,8 @@ import pytest
 from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import without_f2
 from f3_schema_support import F3_OPERATIONS
+from f7_schema_support import without_f7
+from f7_submit_schema_support import F7_SUBMIT_OPERATIONS
 from f8_route_schema_support import without_f8_route
 from f8_schema_support import without_f8
 from m04_schema_support import without_m04
@@ -38,6 +40,8 @@ from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x11_schema_support import X11_OPERATIONS
+from x13_schema_support import without_x13
+from x17_schema_support import without_x17
 
 from openflowsheet.adapters import variants
 from openflowsheet.application.errors import ApplicationError
@@ -304,6 +308,7 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
             | F3_OPERATIONS
             | X06_OPERATIONS
             | X11_OPERATIONS
+            | F7_SUBMIT_OPERATIONS  # `submit_run`, ADR 0019 Amendment 11
         ):
             continue
         # MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062
@@ -317,7 +322,13 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
                             without_x06(
                                 without_f8(
                                     without_f8_route(
-                                        without_prisma(r4.resolved_response(operation))
+                                        without_prisma(
+                                            without_x17(
+                                                without_f7(
+                                                    without_x13(r4.resolved_response(operation))
+                                                )
+                                            )
+                                        )
                                     )
                                 )
                             )

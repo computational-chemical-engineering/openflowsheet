@@ -1,0 +1,39 @@
+{
+ "assertion": "RP 6.11 (ADR 0081 D6) at C: every v2 certificate of the corpus and the two registered cases F5 and FB-04 is certified again with audit=True, no audit row fails, and at least the two registered cases are audited, each VERIFIED by default with one audit.rediscovery row passed; the rows are in the record (docs/briefs/REL070-line-0.7.md D-6)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel071-rc/rc/cpvenv/bin/python",
+    "scripts/vs1_audit_preflight.py",
+    "--rc",
+    "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc"
+   ],
+   "environment": "coolprop",
+   "exit_status": 0,
+   "id": "VS1-AUDIT",
+   "output": "step17/VS1-AUDIT.log",
+   "output_sha256": "518cff22c81c8ca56d670ccc3b4e686c06115404eeeea4900d0e69a61fa59aea",
+   "records": {
+    "step17/VS1-AUDIT/vs1-audit.json": "925bb47c86660936290b678dccb189566372fe710c9cf7a748475a6533d4e2ba"
+   },
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "VS1-AUDIT"
+}

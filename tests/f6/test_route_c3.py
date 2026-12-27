@@ -117,6 +117,8 @@ def revision(
         "components": [{"id": c, "record": RECORDS[c]} for c in COMPONENTS],
         "parameter_sets": [],
     }
+    # the method the sheet's materials are composed under (`sheet_method`, `routed_support`)
+    base["property_methods"] = {"default": "cubic.pr-v1", "overrides": []}
     base["materials"]["definitions"] = [
         {
             "id": "sheet",
@@ -233,8 +235,7 @@ class _SheetMaterial:
     def descriptor(self) -> Any:
         return type("Descriptor", (), {"id": METHOD_ID})()
 
-    @property
-    def method_set_sha256(self) -> str:
+    def method_set_sha256_of(self, instance: str) -> str:
         return "m" * 64
 
     def fresh(self) -> Any:
@@ -254,8 +255,8 @@ def sheet_route(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     units: dict[str, Any] = {}
     builder = route._builder
 
-    def build(registry: Any, model_id: str, version: str) -> Any:
-        return units.get(model_id) or builder(registry, model_id, version)
+    def build(registry: Any, model_id: str, version: str, mode: Any = "steady") -> Any:
+        return units.get(model_id) or builder(registry, model_id, version, mode)
 
     monkeypatch.setattr(route, "_material", lambda r, s, scales: _SheetMaterial(scales))
     monkeypatch.setattr(route, "_facts", lambda r, lock: FACTS)

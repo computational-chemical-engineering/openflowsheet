@@ -5279,6 +5279,23 @@ energy ports: two streams on `E-101.inlet` are `port_multiplicity_unsupported(S7
 2000-line health limit (2012), so what the route hands the verifier (`routed_enthalpy`, the fresh and the pinned compile's
 record, the connections as written) moved there, code unchanged. Part of M3: revert this commit with M3's.
 
+**F6-FIX-PIN.** `compiler_sha256` d9db315e -> 87851324: S5 edits `phase/trials.py` and `phase/stability.py`, the only two of
+`COMPILER_MODULES` this branch touches, so `model_version` moves in every v2 certificate. PERF certificate digests: F1
+e4099543 -> c6ccc90f, F5D 538ebf24 -> 1bc61e63, F4 unmoved, x_sha256 equal. Message catalogue 717f5be3 -> 77ee6fda (two codes
+of M3) in two `message_entry` fixtures. Proof: with S5's two files put back to 4b87cf7c's, the old compiler and PERF pins pass,
+and E-101, T-100, HD-a, PR-1, a drum in T mode, two trains and three `std.pid` runs give certificate documents equal to
+4b87cf7c's; with them, only `model_version` differs (E-101, 15553 bytes, canonical JSON sha256 d9d1c12e -> 2f781bb8), x equal
+bitwise. The parameter-sink run differs by `sink.C3` besides.
+
+**Gates.** Wide run `f6fix-wide` at 7d981b9e (the final `src/`), 325 files: 7889 passed, 5 failed, 39 skipped, 18 xfailed, 1
+deselected; F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). The five are this branch's own stale
+pins and pages, green at base: `test_structure_v2.py::test_the_compiler_digest_is_pinned`,
+`test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`,
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`, and two of `test_msg_docs.py`
+(`test_each_page_anchors_exactly_its_familys_codes_in_key_order`, `test_every_entrys_docs_url_resolves_to_its_section`).
+Re-taken after it; those files and every `test_msg_*`: 286 passed. The wide run was not repeated (no `src/` edit since).
+Code health 4b87cf7c to 7d981b9e: 13 touched files, debt 215.60 -> 209.50, no file's debt rose.
+
 ## F6-WO9a (build lane, `opus-engineer`: GAP-3, E-F6-1, E-F6-19, FR.1/FR.2/O-FR-2), 2026-12-22 (base 4b87cf7c)
 
 **GAP-3 is not closed: step 1 holds, step 2 does not.** `scripts/f6_equivalence.py --write` over the 9 frozen ids:
@@ -5356,6 +5373,451 @@ Rows 6 and 8 say `schema_invalid`; a manifest's schema refusal carries the regis
   admits it (ADR 0062 D5, `test_f2_definitions.py`). Registration now refuses it, in a package (quarantine) and in a
   built-in table (build error), with the ruling's form: `derived_quantity:candidates`. No registered descriptor has one.
 
+**F6-WO9a-PIN.** Cause: `registry/__init__.py` (F6-WO9a-5) is in `COMPILER_MODULES`. `compiler_sha256` d9db315e -> e6f21188;
+PERF-2 F1 cold and replay e4099543 -> a0312874, F5D 538ebf24 -> 49000127, F4 de76bd51 unmoved (`F6_WO9A_MOVED`). Proof:
+`tests/test_perf2_reconstruct.py` at the head with d9db315e forced in every process and the old pins: 32 passed, 8 skipped.
+Count samples at 4b87cf7c and at the head: equal on all four but for these digests, F1 cold's `structural_sha256` (it reads
+`model_version`), times and memory; x_sha256 and checks_sha256 equal. F0 PASS.
+
+**Wide run** (ab7760b0, before the re-pin): 6135 passed, 3 failed, 37 skipped, 18 xfailed; F0 PASS. Failing:
+`test_the_compiler_digest_is_pinned` and `test_the_canonical_certificate_digest_is_the_bundles_bytes` (the pins above, pass
+after the re-pin), and E-F6-20's parity test (F6-WO9a-S1, stays failing). All three pass at 4b87cf7c: none is inherited.
+
 **Sentence owed to ADR 0065 Amendment 10** (ruling 2.1): "The map also declares a tear where the legacy route tears: an
 `initialization_hint` on that connection, seeded by the legacy route's own tear-start rule (a dormant stream at the
 `(T, P)` of the torn unit's first computed inlet) from document data, never from the legacy run's solution."
+
+## F6-SATB (build lane, `opus-engineer`: ruling F6-SAT built, D17's triples, F6-SAT-F2), 2026-12-22 (base dffbc547)
+
+Brief `docs/briefs/LINE07-F6-SATB.md` (main checkout); specification `docs/derivations/F6-SAT-rulings.md`.
+
+**Ruling 1.** Items 1 to 4 in `phase/flash.py`, `material/model.py`, `phase/stability.py` and `phase/contract.py`; `decide` is
+not edited. `f6_sat_probe.py --check --no-patch` on the implementation: 0 claims failed. TH-R1's four legs: `VERIFIED`,
+iterations 2, 2, 1 each; FP0 and FP0e 2, 3, 0; FP1 2, 3, 1; FP2 and FP2e 3, 2, 0; FP3 2, 3, 0, all as the prototype's.
+SAT.A6: -1.58979e-12 against -1.59924e-12, ratio 0.99410. The controls beta = 1e-11 and 1e-6 are `FAILED` on `P.inlet` alone.
+
+- **DECISION F6-SATB-1** *r0 costs nothing.* The norm at an opening is taken from the residual Newton evaluates there
+  (`_Run.attempt_problem`), not from an extra call as in the prototype; the one added residual is at a recurrence, and it
+  is not in `Counters` (it belongs to no attempt). Reversible by: counting it in `_progressed`.
+- **DECISION F6-SATB-2** *Any refusal on the way keeps `ACTIVE_SET_CYCLING`*: `opening_check`'s, as the ruling says, and also
+  `_reopen`'s own (the ruling is silent; an ordinary restart ends `CHECKPOINT_INCOMPATIBLE` there) and a residual the point
+  refuses. The solve then ends as it did before the rule. Reversible by: returning `_restart_opening`'s decision.
+- **DECISION F6-SATB-3** *The forms are undone too.* `_restore` was written for openings that refuse before the forms are
+  applied; a refused recurrence comes after that, so `_recurrence` also applies the frozen signature's forms again.
+- **DECISION F6-SATB-4** *The new `cycle_rule` value under contract v1 or v2 is not refused.* The ruling says those contracts
+  keep the old rule, and no registered policy combines the two; a project policy that did would run under the old, stricter
+  rule while its document names the new one. Not built, since the ruling asks for no refusal: named for the card.
+
+**F6-SAT-F2, measured first** (the coverage matrix's 12 machine cases and the 9 compared corpus cases, |W| in W; every work
+row's tolerance is 1e-6 W):
+
+| unit | wilson-ig-v2 | iapws95-v1 | coolprop-heos-v1 | cubic.pr-v1 | corpus |
+| --- | --- | --- | --- | --- | --- |
+| `std.pump` | **0.0** (by the method) | 1.2334 | 26.723 | 17.353 | TH-C1 72.487, TH-R1 8.3671 |
+| `std.compressor` | 1672.8 | 2109.9 | 1345.1 | 3125.0 | GP-M1 878.17, TH-C2 4728.6 |
+| `std.turbine` | 1683.0 | 2017.9 | 1396.3 | 3372.1 | GP-M2 1306.5, TH-C1 15905 |
+
+Zero by the method: `std.pump` on `composed.wilson-ig-v2` only. The smallest non-zero work is 1.2334 W, and 1e-6 W is 8.1e-7 of it,
+under the brief's stop of 1e-6. The margin is small: a registered pump case below 1 W would trip that stop.
+
+- **DECISION F6-SATB-5** *Where the tolerance is read:* the evidence's `row_tolerance` of `<unit>.mch_work`, the number
+  `residual.<unit>.mch_work` is judged by; a unit without that row keeps 0. So a project policy that loosens the `heat_rate`
+  tolerance loosens the sign check with it, as it does the residual checks.
+
+**Ruling 2.** `thermal`: 16 triples, 10 `equivalent`, 1 `legacy_refused`, 5 `no_case`, and those five are its whole `blocking`;
+`syn001` 14 (2 `no_case`); `c1` 5 (all `no_case`), as the ruling counts them.
+
+**F6-SATB-PIN** (one re-pin on the integrated tree; causes F6-FIX, F6-WO9a, F6-SATB).
+- `compiler_sha256` e6f21188 -> a5192e85: F6-FIX's `phase/stability.py` and `phase/trials.py`, F6-WO9a's `registry/__init__.py`
+  (in e6f21188), ruling 1's `phase/flash.py`, `phase/stability.py`, `material/model.py`.
+- PERF-2 F1 cold and replay a0312874 -> bb2deaa6, F5D 49000127 -> e1982527, F4 de76bd51 unmoved. Proof: count samples of the
+  head with e6f21188 forced and F2's tolerance back at 0 give a0312874 and 49000127 exactly; between the two trees
+  x_sha256, checks_sha256 and every count are equal on all four samples (F1 cold's `structural_sha256` reads `model_version` and follows it).
+- `policy_sha256(F6-compiled-v1)` 21cc1f66 -> 1cbd22c1 (M3): with `cycle_rule` set back it is 21cc1f66 (test d4).
+- M2: exactly the ruling's eleven rows moved, T by at most 29 ulp. M1: E-F6-6 4 of 4, E-F6-5 8 + 1 of 9.
+- `heat-capacity.json` moves beyond M1's TH-R1 row: O2 of two E-F6-4 cases and S5 of two E-F6-6 legs, saturated liquids that the
+  script re-flashes, were two-phase by round-off and are one phase (M2's mechanism; no run moved). Runs 63 -> 64, points
+  148 -> 159, not one-phase 13 -> 11, none not `VERIFIED`; the median 1708.49 -> 1975.2 follows the added points.
+
+- **DECISION F6-SATB-6** *Code health.* `codehealth diff --base dffbc547`: 178.30 -> 177.00, PASS. Two files rise:
+  `phase/contract.py` 20.4 -> 23.6 (`_recurrence` and its norm; the attempt observations moved to `phase/observations.py`
+  to stay under the 1000-line limit) and `material/model.py` 30.0 -> 31.0 (the removal at a fixed set). `phase/flash.py`
+  falls 55.4 -> 50.4. The next addition to `contract.py` has to split it: a paydown item.
+
+**Gates at 3772ec81 (narrow; no wide run).** `tests/f5 tests/f6`: 1824 passed, 1 skipped, 14 xfailed, 0 failed (base dffbc547:
+`test_the_compiler_digest_is_pinned` and E-F6-20's parity test failed; both pass). `tests/w3 -k "not vcm"`: 314 passed, 1 xfailed.
+T03, T05, PERF-2, F8, MSG, F1 identity: 1271 passed, 8 skipped, 3 xfailed, 2 failed, both in `tests/test_msg_docs.py` and both
+failing at dffbc547 too (`test_each_page_anchors_exactly_its_familys_codes_in_key_order`,
+`test_every_entrys_docs_url_resolves_to_its_section`: `sink_rows_missing` and `sink_unread` have no section in the refusals
+page). F0 PASS, `coverage_matrix --check` clean (56 of 56 `VERIFIED`), `mypy` and whole-tree ruff clean.
+**What moved.** Every v3 solve and v2 certificate of those runs, base against head by test: attempts, iterations, causes, x
+bytes, final signature, status and failing rows. 1524 records in both, 1523 equal; the one that moved is TH-R1 step 1 (M1).
+That covers FB-04, HD-a, Q5.A11, w3 and the 56 coverage cases (SAT.A11); PERF-2's x digests and counts are equal (above).
+
+## F6-PUB (build lane, `opus-engineer`: the F6 constructs on the public route), 2026-12-22 (base 7d981b9e)
+
+**REL070N-F1.** `revision_v2/validate.py`: a port or parameter of the manifest kind `from_port`
+takes its connection's kind (`FROM_PORT`); a fixed kind is compared as before. `_pid_loop()` through
+`LocalApplication`: CONVERGED, VERIFIED, x bitwise the compiled entry's, replay MATCH
+(`tests/w3/test_w3_signals.py`, `tests/f6/test_public_constructs.py`).
+**DECISION F6-PUB-1 (what admission now says of a controller).** `v2_controllers.loop_refusals`,
+read beside `admit` by `v2_admission` and by the run (inside `admit` it broke the `repo-layers`
+rule): `out_min > out_max` and `law: p` (before only the run refused them, after a READY
+`validate`), an unconnected `pv` or `out` (`port_unconnected`), and kinds that differ within the
+loop: `sp` against pv's, `out_min` and `out_max` against out's (`parameter_quantity_invalid`;
+`signal_kind_mismatch` for a signal sunk into `sp`). Nothing compared these kinds before.
+**DECISION F6-PUB-2 (previews beside a refusal).** A refused document on the compiled branch no
+longer lists F2's `construct_unavailable(<construct>, F4)` previews: a controller with `law: p` was
+told that `derived:T` and its property method are unavailable, which they are not. The outcome is
+unchanged: the compiler judged them before too, and a document with previews alone was already
+admitted. An unregistered method is one refusal with its id (D11):
+`construct_unavailable(property_method:<id>, F4)`, said for every document, also one without a
+`std.*` unit (there only the preview said it: `tests/test_f2_amendment9.py`; two lists of
+`tests/f6/test_binding.py`). Five expected lists changed in `tests/f6/test_record_admission.py` and
+one in `tests/test_f8_v2_route.py`; each lost a preview or gained the id.
+**DECISION F6-PUB-3 (messages).** D5, D6, D7 as the audit's defaults; the stream table has its own
+code `stream_table_unavailable(<bundle_format>)`; the three template and four controller stubs are
+written; D12's docstring. `not_v2_compiled`, `routing_order_changed`, `specification_degenerate` and
+`vanishing_slot` stay stubs (budget).
+**FINDING F6-PUB-F1 (F6-WO7s-F1's shape, not changed: a start rule).** A signal sunk into a
+controller's `sp` whose value is far from the declared 515.15 K: at 510 K and 480 K the run ends
+CONVERGED with certificate FAILED (`residual.C1#xform` 6.5e6 and `signal.C1` -30.6 K at 480 K),
+443.15 K ends STAGNATION; 515.0 K is VERIFIED. The compiled entry gives the same. Never VERIFIED
+wrongly.
+**FINDING F6-PUB-F2.** A heat curve has no public operation (REL070N D4): `heat_curves` takes a
+`V2CompiledRun`. The public test covers the energy connection between two units that declare a
+curve, not the curve.
+**Pins.** The message catalogue's digest
+(`tests/fixtures/schemas/application_results/message_entry/`, two files) is re-taken once: seven
+stubs written, three texts changed, `stream_table_unavailable` added, and F6-FIX's two codes, which
+had left it stale; `docs-site/messages/` re-emitted for the same causes.
+**FINDING F6-PUB-F3 (already red at the base 7d981b9e, not re-pinned).**
+`tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`:
+certificate `c6ccc90f...` against the pin `e4099543...`, the same value at the base and here, so
+F6-PUB does not move it.
+**Left out (budget).** The refusal of an instance parameter the manifest does not declare (F7
+refresh review).
+
+## ST-V2: a stream table for `std.*` runs, design half (build lane, `opus-engineer`; brief `LINE07-ST-V2.md`), 2026-12-22 (base 7d981b9e)
+
+**Position: STOPPED after the design half, no code.** Bundle and certificate need nothing new. The frozen
+`schemas/stream-table.schema.json` (ADR 0068, `interfaces-frozen.md` ST row) does:
+
+1. `evaluator.phase_rule` is `const "st-phase-rule-v1"` (pinned in `tests/test_st_schema.py`). That rule is R0 to R3 over a
+   stored T: carried split, declared phase, TP flash. A v2 state stores no T; its phases come from the verifier's sources
+   (ADR 0081 D5: `point`, `routed`, `rediscovered`). The const would state a rule that was not applied.
+2. Energy connections (Q or W) and signals (value, kind) have no member. The root and `energy` are open, so undeclared members
+   would validate, but they would be new, undescribed fields of a frozen document.
+
+ADR 0068 D2 also says that the v2 table "is a later amendment".
+
+**What is recorded.** No T of a stream: the certificate holds `stream_point.<c>` rows (results, no T) and the phase report's
+sets; the state holds (n, h, P) and each state point's set; the evidence report uses the points' T and does not write it.
+So T is evaluated on read, once.
+
+**Measured** (scratch probe, one core; `~/.cache/line07/stv2/probe.py`). A fresh composition, every point opened by its
+unrestricted flash at the x read from the state document, the phase report read from the certificate document, `claimed=()`, then
+`certify`; T and phase set compared with the run's own `Certified.stream_points`:
+
+| case | streams with a derived state | largest dT, reopened | sets equal | point sets equal to the recorded | s |
+| --- | --- | --- | --- | --- | --- |
+| FB-04 | 2 | 0.0 | yes | yes | 0.09 |
+| `_pid_loop` | 2 | 0.0 | yes | yes | 0.18 |
+| template plant | 2 | 0.0 | yes | yes | 0.08 |
+| decanter, one liquid | 2 | 0.0 | yes | yes | 0.10 |
+| decanter, vapour dormant | 3 | 0.0 | yes | yes | 1.15 |
+| decanter, three phases | 4 | 0.0 | yes | yes | 1.75 |
+
+A plain re-flash of every stream at its (n, h, P) gives the same sets and at most 2.9e-13 K. FB-04's outlet is
+364.9079988854087 K, VAPOR+LIQUID. **Not shown:** the probe took the compile closures from the live run, not from a bundle on
+disk with its embedded records; no failed run; no compositions or fractions compared.
+
+**DECISION ST-V2-1 (proposed): the table's states are the verifier's.** The reader rebuilds the evidence from the bundle
+(`revision.json`, both policies, `data-lock.json`, the records through `replay_v2.served_stack`), without a solve, opens the points at x and runs check
+(6)'s own code. `v2_compiled_run.run_v2_compiled` splits into "compile and evidence" and "solve"; `verify/v2_certificate.py`
+exposes the sources' members beside `stream_points`. Alternative: re-flash each stream; simpler, but a second truth, and a
+saturated drum outlet may gain a trace phase. `substream.phase_source` (a free string) says `claimed_point`,
+`claimed_routed`, `flash` or `zero_flow`.
+**DECISION ST-V2-2 (proposed): refusals.** Integrity is checked first; a method, unit or record that is missing or has another
+hash than the bundle's is `unsupported`, before any number. A reopened set that differs from the recorded one gives no number:
+`flash_failed(<stream>, phase_set_differs)`. A run that is not VERIFIED keeps its `verification_status` at the root, and a
+stream without a verified source is flashed at its (n, h, P) with `phase_source: "flash"`.
+
+**Options (the orchestrator decides).** None moves a bundle, certificate, run digest, replay or existing v1 table.
+
+- **A (recommended): additive edit of `stream-table-v1` by an ADR 0068 amendment.** `phase_rule` becomes an enum with
+  `st-phase-rule-v2`; optional `energy.connections` and root `signals`. Cost: the schema file's bytes (its hash is found only
+  in past releases' archives), the pin in `test_st_schema.py`, the text of ADR 0068 D2 and the tests of the refusal. v1
+  documents stay byte-identical and valid. A client that validates with the old schema rejects a v2 run's table; today it gets a refusal.
+- **B: a new `stream-table-v2` schema.** Cost: one more schema and `schemas/registry.json` row (F0 to be checked), and a
+  branch in the CLI, CSV, web shell and `displayed`. Cleaner if v2 rows must later differ more.
+- **C: no schema change.** `phase_rule` keeps v1's name, energy connections and signals are left out. Rejected: false provenance.
+- **D: record T and phases in the certificate or the bundle.** Moves R0 and every v2 digest. Rejected: the probe shows no need.
+
+**Questions for the design lane, with defaults.**
+
+1. A `single` method's phases are `FLUID`, so ADR 0068 D5's vapour fraction (family VAPOR) would read 0 for a gas. Default: count the
+   phases of character `vapour_like`, as `stream_point.rediscovered` does.
+2. The three-phase decanter runs only with a material that the tests patch in (`test_std_decanter.decanter_route`). No bundle
+   of it can be read back, so acceptance 1 cannot be met "through `get_stream_table`" by that case. Default: test it on the
+   builder below the public route, and say so; or name a registered method that gives three phases.
+3. Where a method offers no s or v, the members are absent with `property_not_provided`. Default: as v1.
+
+**F4 (per-unit methods).** The place is the rebuilt evidence: each source is read at its producer's method, and
+`substream.convention` is per row already. `basis.provider_id` is one string: under F4 the amendment also needs a method per
+substream (optional member, same edit as A). A T jump at a method boundary then shows as two rows, not as an error.
+
+**Next action after a ruling for A:** amend the schema and ADR 0068, split `run_v2_compiled`, then a new module
+`application/stream_table_v2.py`, called where `from_bundle` and the service refuse today.
+
+### ST-V2b: built (option A; brief `LINE07-ST-V2b.md`), 2026-12-22
+
+ADR 0068 "Amendment (Proposed)" holds the rules. Code: `application/stream_table_v2.py` (document), `application/v2_reopen.py`
+(checks and rebuild), `application/stream_table_records.py` (records shared with v1), `application/v2_run_report.py` (moved
+out of `v2_compiled_run.py`, which would have passed the size limit). Tests: `tests/test_st_v2.py`, `tests/test_f8_v2_public.py`.
+
+- **DECISION ST-V2-3:** `run_v2_compiled` is `compile_v2` (no solve), the solve, `evidence_at` (the verifier's evidence at an
+  x). Alternative: a second builder of the evidence; rejected, two truths. The four certificate digests of
+  `test_perf2_reconstruct.py` are the same before and after the split.
+- **DECISION ST-V2-4:** `Certified` carries the verified sources, the claims and the units' energy terms as side numbers; the
+  certificate document has nothing new.
+- **DECISION ST-V2-5:** a stream's `H_flow` is m·h of the recorded state (the verifier's energy arithmetic), not the phases'
+  sum; it is given also when the phases are not. The two agree within the verifier's own tolerance.
+- **DECISION ST-V2-6:** one point of the producer with another phase set blocks every outlet of that producer. Alternative:
+  only the source point's stream; less strict.
+- **DECISION ST-V2-7:** environment differences alone do not refuse a table (v1 does not either); a used extension that
+  changed does, built-in ones included.
+
+**v1 unchanged:** documents, text and CSV of the ST corpus (53 documents, 9 refusals): one SHA-256 over all,
+`0a07f4baff17...`, at dd96168e and here.
+
+**Not shown.** No decanter, and no plant with an energy connection, was read from disk: their materials are patched in by the
+tests, so they are tested on `build`, below the public route (the energy connection as well as the decanter). A template plant
+needs a store that holds the template: from a bundle directory alone (`streams BUNDLE_DIR`) it is refused typed. No failed
+run was read. FB-04's UNVERIFIED case is an edited certificate, not a real unverified run.
+
+**Lines for the guide page and the example** (files held by wp/REL070-NOTES):
+`openflowsheet streams --project DIR --job JOB_ID` prints each stream's temperature, pressure, vapour fraction and phases,
+for `std.*` flowsheets too; `--format csv` gives one row per phase. In Python:
+`table = app.get_stream_table(job_id).value; print([(s["id"], s["T"]) for s in table["streams"]])`.
+For FB-04 this gives S1 623.15 K (VAPOR) and S2 364.908 K (VAPOR+LIQUID, vapour fraction 0.933).
+
+**Gates of ST-V2b.** F0 PASS (M1 to M9), no re-pin. `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`
+fails here and at dd96168e with the same digest (F1-cold-1 `c6ccc90f...`, pin `e4099543...`): the pin was stale before this work,
+its cause was not traced, and it is not re-pinned here. `test_st_core.py::test_g15` patches `CODES` in the module that now holds it.
+
+## SCALE-A (build lane, `opus-engineer`: the re-propagated start, D08-SCALE WO-A), 2026-12-23 (base dffbc547)
+
+**Verdict: E-F6-15 is MET** at c3f87cdc4 (interpreted kernel, one core, 3 repeats, CPU time; `benchmarks/f6/scaling/repropagated.json`):
+compile slope 0.564, iteration slope 1.261, limit 1.3. The margin is thin and rests on N = 100, whose median averages 32
+evaluations over 12 accepted iterations of two solves (F6-WO8b-2's definition). N = 263 was not run.
+
+| N | outcome | iterations | evaluations | compile, s | per iteration, s (before) |
+| --- | --- | --- | --- | --- | --- |
+| 10 | CONVERGED, VERIFIED | 4 | 5 | 0.688 | 2.69 (2.75) |
+| 20 | CONVERGED, VERIFIED | 5 | 6 | 0.859 | 5.21 (5.50) |
+| 40 | CONVERGED, VERIFIED | 5 | 6 | 1.202 | 11.81 (11.18) |
+| 70 | CONVERGED, VERIFIED | 6 | 7 | 1.817 | 18.34 (19.61) |
+| 100 | STAGNATION, then CONVERGED, VERIFIED | 6 + 6 | 23 + 9 | 2.562 | 63.73 (98.17) |
+
+N = 10 to 70: `x_sha256` as in `series.json`. **Identity** (base tree against head, every `run_v2_compiled` of the W3, x08
+and named f5/f6/f8 suites, 332 runs, and the coverage matrix's 56 cases): x, certificate and state documents, attempts,
+counters and messages equal, but for the two runs of SCALE-A-5. F0 passes, M1 to M9.
+
+**Runs that fail at the base and get the second start** (of those 388):
+
+| Run | Before | After |
+| --- | --- | --- |
+| `test_row5_pb.py::test_f3_n2...[minus-1e-3]`, `[minus-denormal]` (fault injected into the first solve) | BOUND_BLOCKED, FAILED | CONVERGED, VERIFIED, x bitwise PB-B's (`prop`) |
+| `test_w3_failed_run_typed.py::test_the_pre_step_1_start_fails_typed` | LINE_SEARCH_FAILED, FAILED | the same, every byte |
+| E-F6-15 at N = 100 | STAGNATION, FAILED | CONVERGED, VERIFIED |
+
+- **DECISION SCALE-A-1** *What "refused or failed in any way" catches.* `StatePointRefusedError`, `ValueError` (so
+  `DomainError`, `V2RunRefusedError`, `PolicyScalesError`) and `ArithmeticError` out of the second start or solve report the
+  first result. Any other exception is a defect and is raised. Alternative: `Exception`, which would hide defects.
+- **DECISION SCALE-A-2** *Where a run says which start it used.* `V2CompiledRun.start_source`, typed `StartSource`, read from the
+  attempts' `opening_source`. No bundle, certificate or state member carries a v2-compiled attempt record today, so a reader of
+  the bundle alone cannot tell. A notice would need a new catalogued code: left to the design lane.
+- **DECISION SCALE-A-3** *The script.* `solves` lists each solve's outcome, iterations and evaluations; iterations are summed over
+  all solves. A second start's compile (about 2 s at N = 100) is in no part.
+- **DECISION SCALE-A-4** *Code health.* `v2_compiled_run.py` debt 44.0 -> 45.0: it passes 2000 lines (2019, `huge_file`). The logic is
+  in `v2_repropagation.py`; the rest is the call and the start's argument. Paydown: ST-V2b's split of the file.
+- **DECISION SCALE-A-5** *F3-N2 tests one solve.* Its injection reaches the first call of the contract's `blocked` hook only, so the
+  second start converges. The test switches the second start off and keeps every assertion. Isolated in one commit; the
+  alternative, `BOUND_BLOCKED` out of `RETRY`, departs from D08-SCALE 5.1.
+
+**Red at the base too, unchanged:** `test_parity.py::test_e_f6_20_the_parity_table_is_current_and_closes_nothing`,
+`test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`,
+`test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today` (same digests on both trees).
+
+## F6-INTEG (build lane, `opus-engineer`: the F6 packages and F4 merged into one head), 2026-12-23 (base 221dc180b)
+
+Brief `docs/briefs/LINE07-F6-INTEG.md` (main checkout). **Position: part A is merged and committed; parts B, C and D are not
+started** (list at the end of this section).
+
+**Merges** (each `--no-ff`, in the brief's order): 56ffcc576 F6-FIX, 518d303ac F6-PUB, a93329979 ST-V2, 8e0e53bda X01-SEL,
+7186136fc SCALE-A, f85e0b3b5 REL070-NOTES, ce6e68d81 F4 (with main and F5).
+
+- **DECISION F6-INTEG-1** *`stream_table_unavailable` is gone.* ST-V2 serves every v2 bundle and refuses another format as
+  `bundle_format_unsupported(<value>)`, so F6-PUB's code had no emitter left: catalogue entry and page section removed; its one
+  test (`test_sl18f_3_...`) is ST-V2's two tests of the served table.
+- **DECISION F6-INTEG-2** *`transport=True` on a v2 bundle is refused*, `construct_unavailable(stream_table:transport,
+  unassigned)`. Main's X17-A3 reads v1 phases only, and before ST-V2 the whole table was refused for v2; ignoring the request would
+  be a silent success. Alternative: transport cells for v2 phases (new work). Reversible by: the `if transport` in
+  `stream_table_v2.from_bundle`.
+- **DECISION F6-INTEG-3** *An unregistered method of an override is refused by its id*, `construct_unavailable(property_method:<id>,
+  F4)`, as F6-PUB-2 does for the default. The two sides differed: F4 refused them as one `construct_unavailable(property_methods,
+  F6-WO5)`. `tests/f4/test_bnd_plumbing.py` (WO-A 1) expects the two ids now; nothing is admitted that was refused.
+- **DECISION F6-INTEG-4** *Documentation the merge made false is corrected in merge 6*: controllers on the public route, the
+  stream table of `std.*` runs, plugin units (X01-SEL's text kept). The strict xfail of REL070N-F1 is a plain test.
+
+**Moved on one side, changed on the other** (checked definition by definition against both parents, base = the merge base):
+
+| Merge | Definition | Where the change is now |
+| --- | --- | --- |
+| 3 | `run_v2_compiled`'s report helpers moved to `v2_run_report.py` (ST-V2) | not changed on the other side |
+| 5 | SCALE-A's `problem_on` and second start in `run_v2_compiled`, which ST-V2 split | `V2Compilation.again`, `_solved_from`, `run_v2_compiled`; `evidence_at` reads the compilation whose solve is reported |
+| 7 | X17's `transport` in `stream_table._phase`, whose record ST-V2 moved to `stream_table_records.phase_record` | `stream_table._phase`, after `phase_record` |
+| 7 | F4's `_boundaries`, `_notices`, `boundary_jumps` in `run_v2_compiled` | `compile_v2` (before the compile, same refusal order), `run_v2_compiled` after `certify` |
+| 7 | F4's `property_methods`, `connections`, `_stream_slots`, `_evidence_points` in the evidence | `evidence_at` |
+| 7 | F4's `producers` in `compile_units`' derived rows, which F6 moved to `_derived_rows` | `_derived_rows`, `_lowered_probes` |
+| 7 | F4's `_TearSeeding.register` with a side key; F6's `mixture` with an `output`, `_xp_flow`, `_probe_t` | `register(..., output)`, `mixture(pid, inputs)`; every caller passes the stream's producer key |
+
+**Semantic conflicts without a textual one** (merge 7; tests in `tests/f6/test_integration_methods.py`):
+- `MethodAssignment.read` took `from.instance` of every connection: a `KeyError` on each run with a signal. It reads material
+  connections only, and a derived signal probe's point `<c>#xp` is assigned its stream's producer's method (else such a run under
+  an override would fail `method_not_assigned`).
+- `_Verifier.pinned_residual` (F6) called `_point_rows` with F4's dropped argument.
+- `stream_table_v2` read the removed `V2Evidence.method_id` and evaluated every stream by the default method: each stream is
+  now evaluated by its producer's, and `property_method` and `convention` are that method's.
+- `plugin_identity.selection_refusals` (X01-SEL) read the default method only: it reads the overrides' too.
+
+**Measured at merge 6** (f85e0b3b5, exported tree): `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py`
+8 + 1 of 9 and step 2 4 of 4; `f6_parity.py --check` PASS; `f6_heat_capacity.py` 64 runs, none not verified. The files written
+equal the committed ones byte for byte, so no run changed status between 221dc180b and merge 6. **At merge 7** (ac8efe340):
+the same four results, and again every table byte for byte (56 VERIFIED, E-F6-5 8 + 1 of 9, E-F6-6 4 of 4). No status change.
+
+**Left:** `tests/f4`, `tests/f5`, `tests/f6`, `tests/w3` and `tests/x08` as a whole have not been run at merge 7 (eight files were:
+152 passed and the one test of F6-INTEG-3, corrected since), and FR.1 row 2 (per-instance `overrides` admitted) has no row in
+`tests/f6/test_preview_slots.py` yet;
+B; C1 to C4 (C3's two tests already pass since merge 2; C4 is unmeasured); D (`COMPILER_SHA256_PIN` holds F4's 30962450 and the
+PERF table's newest entry is F6-SATB's: both red); F0; the scaling run; the narrow tests; code health.
+
+## F6-INTEG2 (build lane, `opus-engineer`: the undeclared-parameter refusal and the small items), 2026-12-23 (base 1ead665f)
+
+Brief `docs/briefs/LINE07-F6-INTEG2.md` (main checkout). **Position: B and C1 to C5 are done; no pin moved.**
+
+**B.** `units_v2.binding.admit` refuses a parameter that the manifest of a v2 unit (`std.*` or plugin) does not declare. The public
+`validate` and the compiled entry both read `admit`, on the flattened revision, so an instance inside a template is held to it too.
+- **DECISION F6-INTEG2-1** *The code is `parameter_unsupported(<instance>, <parameter>)`*, not a new one: it is what a template
+  instance's unexposed parameter (F6-WO8) and a v1 unit's unknown parameter already have. Alternative: a new
+  `parameter_unknown`, a second code for one fault. Reversible by: `_undeclared_parameters`. Its catalogue entry stays the stub it was
+  (the refusal names the instance and the parameter); an explanation would move the catalogue digest.
+- A string under an undeclared name was `parameter_quantity_invalid` at the compiled route's topology and nothing at `validate`; both
+  now give the one code.
+- Tests: `tests/f6/test_undeclared_parameter.py` (each route, a quantity and a string), one case in `test_public_constructs.py`
+  (`std.pid`), one in `tests/test_x01_plugin_selection.py` (plugin unit). With the check switched off these six fail.
+- **Committed documents, no finding.** Every member with `instances` in the 2425 tracked JSON, YAML and notebook files of `benchmarks/`,
+  `examples/`, `docs-site/` and the fixtures: 193 distinct documents in `benchmarks/`, 11 with a v2 unit (`f5/fb04`, `w3`, `w3/panel/hr`,
+  `w3/panel/pb` (7 in one file), `x08`), none in `examples/` (its v2 flowsheet, `heat-recovery.ipynb`, is built by code and is run by
+  `test_doc_examples.py`); no undeclared parameter. Read without a record stack, only `f5/fb04` is admitted and the ten others are refused
+  `component_unknown`, with or without B; their own suites run them on their stacks. The last test of the new file keeps the JSON files to it.
+
+**C1.** `test_the_public_stream_table_of_the_plant`, by `get_stream_table`: COLD 330.00 K (1e-3), HOT 330.08 K (5e-3, the two decimals
+stated), `hot/hx` -2258.8 W and `cold/hx` +2258.8 W (0.05 W, the file's own tolerance).
+**C2.** `docs/briefs/REL070-notes-draft.md`: E-F6-15 is met, three places, and a bundle does not say which start was used.
+**C3.** `tests/test_msg_docs.py` passes; the sections of `sink_rows_missing` and `sink_unread` are on the page since merge 2. Nothing changed.
+**C4.** Debt of `v2_compiled_run.py`: 44.0 at 221dc180b, 41.0 at 1ead665f (ST-V2's split had already paid SCALE-A's rise), 33.0 now. At
+1ead665f it had the new smell `huge_file` (2080 lines of code, limit 2000).
+- **DECISION F6-INTEG2-2** *What moved*: the declared tears to a new `v2_tear_seeds.py` (`hint_seeds`, split in two for its
+  complexity), the parameter readers to `v2_instances.py` (`parameter_value`, `parameter_refusals`, formerly with an underscore).
+  `units_v2.binding` keeps importing them through `v2_compiled_run`, its one registered exception to the layers.
+**C5.** FR.1 row 2 in `tests/f6/test_preview_slots.py`: one and two overrides admitted; an instance twice, an unknown instance and an
+unregistered method refused.
+
+**FINDING F6-INTEG2-F1** (repaired, test support only, its own commit). Five tests of `tests/f6/test_q5_a11.py` were red at 1ead665f:
+`UNVERIFIED`, `controller_tolerance_missing(tic.saturated_high)`. Merge 7 kept both parents' call of `_label_scales` in
+`tests/f6/sheet_method.py`, and F4's, without F6-FIX's saturated rows, came last. The product route was right.
+**FINDING F6-INTEG2-F2** (red at 1ead665f with the same digests, no pin moved; for F6-INTEG3).
+`tests/f6/test_template_run.py::test_a_revision_without_a_template_keeps_its_identity`: model version `...8923bbc0` against the pin
+`...071a7d20`. It is not in the brief's list of expected reds; its cause was not looked into.
+
+**Measured.** The 136 test files that use `std.*` units, `admit` or the compiled route: 2935 passed, 8 failed, the same 8 as at
+1ead665f: the five of F1 (green since), F2, `COMPILER_SHA256_PIN` and the certificate digest of `test_perf2_reconstruct.py`.
+Bitwise, base tree against head: start, solution and r0 of the hinted loop (`test_cycle_start.digests`), the states of FB-04 and of
+the `std.pid` loop. `coverage_matrix.py --check` clean, 56 cases VERIFIED; `f6_equivalence.py` 8 (+ 1 `legacy_refused`) of 9 and
+4 of 4. Not run: F0, the scaling run, `tests/test_t07_*`, `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`.
+
+## F6-INTEG3 (build lane, `opus-engineer`: the served surface, one re-pin, the gate), 2026-12-23 (base 4a97dff1e)
+
+Brief `docs/briefs/LINE07-F6-INTEG3.md` (main checkout). No file under `src/` changed.
+
+**The surface.** Tool lists and all 40 resolved responses compared member by member, c31ebd9f against 4a97dff1e: three places
+moved, one cause, `cycle_rule`'s second value (68d087c8, F6-SATB 1; ADR 0064 Amendment 11). `register_solve_policy`'s input
+schema, `get_solve_policy`'s output schema and its resolved response. The stream table and the other packages move nothing served.
+- Link **c_21** onto X17's c_20: `without_f6_cycle` (`tests/f6_cycle_schema_support.py`), served 724a4809 -> 01991c15; removed, the
+  list is 724a4809 exactly. R4-G3: `get_solve_policy` alone, `SNAPSHOT_F6_CYCLE`; removed, it is F4's 3b6f1cec. Tests of the link, its control
+  and the snapshot in `test_t08_w2_surface_digest.py`, `test_m07a_surface_chain.py`, `test_t07_w5e_application_results.py`.
+- de241b22 (the v17-c3 harness's list, F8's 0.6 surface) is what the strip chain gives again; no record of the campaign was touched.
+- **DECISION F6-INTEG3-1** *The link's register label is `F5-A11`* (ADR 0064 Amendment 11, Proposed), as PrISMa's is `PRISMA-A2`: its
+  register entry is written with the amendment's card. Alternative: an R number now. Reversible by: the label in `scripts/m07a_rc.py`.
+
+**F6-INTEG3-PIN** (one re-pin; cause: merge 7, F4's head c31ebd9f with main, F5 and X17).
+
+| Pin | Old | New |
+| --- | --- | --- |
+| `COMPILER_SHA256_PIN` | a5192e85 (F6), 30962450 (F4) | 1d8b9be7 |
+| PERF-2 F1 cold and replay | bb2deaa6 | 72d5b2da |
+| PERF-2 F5D | e1982527 | f005da0e |
+| PERF-2 F4 | de76bd51 | unmoved |
+| FB-04 `BASE_MODEL_VERSION` (`test_template_run.py`) | 071a7d20 | 8923bbc0 |
+
+- Two identities move: the compiler's modules (13 differ between merge 6 and the head) and the method rows' `implementation_sha256`
+  (`composed.iapws95-v1` ba6fd3dd -> eac2a284, `cubic.pr-v1` 399a1f2f -> e9fd673b). The row enters `data_lock` and each unit's
+  declaration (`sides[0].method_set_sha256`). That second path is F6-INTEG2-F2's cause: its test puts back the compiler's digest only.
+- **Proof.** The head's code with merge 6's compiler digest and method rows forced gives bb2deaa6 (F1 cold), e1982527 and de76bd51, and all
+  nine structure sources of FB-04 equal merge 6's. Merge 6 against the head: F1's certificates differ in `model_version` alone; x_sha256, checks_sha256 and every
+  count are equal on the three cold samples (call-site line numbers and wall times apart). F1's replay was not forced (an exported tree inspects a
+  bundle and does not solve it); at the head it has the cold run's digest. FB-04 with `data_lock` and the three `unit` sources of merge 6 is 071a7d20.
+
+**Found besides the brief's list.** `test_t08_w2_recovery_edges.py::test_a33_the_bijection_holds` was red: `_recurrence`'s restart
+(F6-SATB) had no row in `docs/recovery-edges.yaml`. It is edge E4's; label, trigger and its test (SAT.A8) added.
+
+**Gates** (source as at 4a97dff1e, which no commit here changes). F0 PASS (M1 50/50 to M9 42/42). `coverage_matrix.py --check` clean, 56 cases
+VERIFIED; `f6_equivalence.py` 8 (+ 1 `legacy_refused`) of 9 and 4 of 4; `f6_parity.py --check` PASS; `f6_heat_capacity.py` 64 runs, none not
+verified. E-F6-15 (`f6_scaling.py`, one core through `jobrun`; the host had other jobs, load 7 to 12): compile **0.598**, iteration
+**1.254**, limit 1.3, MET, 5 of 5 sizes VERIFIED, N = 100 with 3826 variables; information only: solve 1.448, start 1.198, certify 0.993.
+Tests: `test_t07_*`, message pages, X06 HTTP and the surface chain 2451 passed, 28 skipped; `test_t08_w2_*`, F1 identity and PERF-2 187
+passed, 8 skipped, and the recovery-edge test, green since; M02 and M04 schemas, `test_structure_v2.py` and `test_template_run.py` pass. Whole-tree ruff and mypy clean.
+Code health at dc2f191e5: against 221dc180b PASS, debt 925.60 -> 886.60; against c31ebd9f **FAIL**, debt 823.50 -> 789.80 with 9 "new
+architecture violation" lines, all imports of `expressions` (6) and `units_v2.templates` (3). Main's `.codehealth/config.toml` has no layer
+entry for either module; the head's has both (F6-WO3, F6-WO8), and `codehealth arch` at the head lists none of the nine. So the diff appears to
+judge the head by the base's layers (inferred, the tool's code was not read). Expect the same FAIL line at the merge into main.
+
+## F6-WO9 (LINE07-F6-WO9): close-out (2026-12-23)
+
+- **Part 1.** ADR 0065 Amendment 12, ADR 0062 F6-A1, ADR 0068 A5 (Proposed), ADR 0064 Amendment 11's numbering note.
+  No Accepted text changed. Item 4 of Amendment 12 matches `application/v2_repropagation.py` (`RETRY` and the module
+  docstring); no clause corrected.
+- **Part 2b, L15** (DOCFIX's STOP). The text is generated from `benchmarks/t08/support_envelope.yaml`, so that row is
+  edited too and `limitations.yaml` re-synced. Platforms as `docs-site/guide/limitations.md` gives them. Catalogue
+  sha256 `dde87aec` (computed from the part-1 head's `src/`) -> `1a64d1ac`; the two `message_entry` fixtures change in
+  that field only. `docs/support-matrix.md` and `docs-site/messages/limitations.md` re-emitted.
+- **Part 2.** `evidence/F6/23fcbb3a1ac65c728d0d0dadfd7727ad30951fd7/manifest.json`: E-F6-1 to E-F6-22 pass, F6.F0 pass, 15
+  limitations, status `tested`. At the code head: the exit-bearing test files 1193 passed, 1 xfailed, 0 failed (43 min,
+  `jobrun`), then F0 PASS (M1 to M9). E-F6-15's slopes (0.598, 1.254) are F6-INTEG3's, not re-measured. `HARVEST_SIZE`
+  (149, 1476, 205) -> (150, 1491, 205). The F6 slice manifest `ab11af66` is unchanged.
+- **Part 3, preflight** (at 77b17bde3): registry, msg catalogue, doc pages, coverage matrix, `f6_parity.py --check`, F1
+  identity, support envelope, harvest, ruff, format and mypy clean. `f6_equivalence.py` and `f6_heat_capacity.py` have no
+  `--check` (the brief names it): run plain, 8 + 1 `legacy_refused` of 9 and 4 of 4; and with `--write`, no diff in
+  `heat-capacity.json` (64 runs, none not verified). The manifest's two commands are worded so.
+
+## F6-CI1 (orchestrator): CI 51264520546, one red test on macOS, 2026-12-23
+
+`test_sat_a7_each_item_is_needed[tie]` failed on macos-latest only (1 of 22677 tests): with the fix left out, TH-R1 start 2 ended `VERIFIED`, because the vapour
+amount at the landing is round-off and has the other sign there. No product code is involved: SAT.A1 (the rule in place) passes on that leg.
+- **DECISION F6-CI1-1** *The tie control runs at a planted state*, `probe.control(1e-13)`: without the rule `FAILED` with exactly `phase_admissibility.P.inlet`, as registered, at each of
+  beta = 5e-14, 9e-14, 1e-13, 1.1e-13, 2e-13, 5e-13; with it `VERIFIED` at each. Alternative: accept either end on macOS, which would control nothing. Reversible by: this commit.
+
+`default-install` (no `server` extra) failed on one test of 22300, `test_public_controller_through_mcp`: it lacked the `importorskip("mcp")` every other MCP test has. Added; run with the extra and with
+`mcp`, `anyio` and `fastapi` hidden. The preflight before a push had no such run: the hidden-extra run joins it (LINE07_DECISIONS LINE07-F6-CI1).

@@ -31,6 +31,11 @@ LAYERS = [
     # M02's external-model adapters and experiment records (blueprint §15): below `application`,
     # which runs them, and above `models`, whose boundary they evaluate.
     "adapters",
+    # F7's runs in time (ADR 0066): below `application`, which starts them, above `verify`, whose
+    # rank estimate they read.
+    "dynamic",
+    # X13's reaction equilibrium (ADR 0082): the kernel that the phase service calls.
+    "reaction",
     "application",
     # E01's assessment functionals (ADR 0052): post-solve functionals of a verified state,
     # compiled beside (never into) a `CompiledProblem`; below `studies`, which reads them.
@@ -70,6 +75,9 @@ LAYERS = [
     # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material`, `expressions` and the
     # standard library (E-F6-1).
     "std",
+    # F7's run-kind and solver-route lookups (ADR 0066 D10): above `application`, whose errors and
+    # capability lookup it uses; `application` imports it at its two validation call sites.
+    "runs",
 ]
 
 

@@ -1110,3 +1110,71 @@ beta in [0, 1], the empty phase kept at amount zero so that the edges beta = 0 a
 and certified by a saturation row; mixtures stay refused. Those two methods then provide flash:PBETA, and the
 component separator's two coverage rows on them move from limitation to built when their cases verify (0.7.0 counts
 56 / 5 / 17 / 52 / 26 of 156), with ADR 0062 D2's and ADR 0065's count sentences corrected in the same commit."
+
+## Amendment 10 (Accepted 2026-12-22, LINE07-F5-REVIEW): F5's close at 0.7
+
+**Accepted, 2026-12-22** (the user, Decision Desk `ofs-line07-f5-adr-am10`, choice A, signed 2026-12-22T13:46:50Z).
+Source: `docs/reviews/F5-review.md` (rulings 1, 3, 4, 7; must-fixes M-1 to M-3).
+
+- **10-1 (E-F5-2, Risk 1).** E-F5-2 is not met and stays recorded so: 75 of 82 two-candidate points agree. The seven
+  others are all the corpus's restarts after `phase_disappeared`, where the opening follows from the cause (T03 §4.6;
+  under v3, `vanishing_slot`) and not from the provider's TP flash. D3's dispatch stays: v1-path runs keep the T05b
+  controller. Decision equivalence of the generalised controller at disappearance restarts is not claimed.
+- **10-2 (E-F5-3, E-F5-5).** Not met in 0.7 and moved to 0.8: Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's
+  kinetic heater (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1). The 0.7 release notes name them.
+- **10-3 (D6).** The unconfined model is the fluid model that holds every component some fluid model of the method
+  holds (a sorbent does not count). `confined_exclusive` may name only a component that has a one-component confined
+  fluid model. Solver and verifier test every one-component confined model, declared or not. A feed or converged set
+  D6 leaves without an admissible slot is refused `construct_unavailable`. Before a registered method declares it, X21
+  decides (i) whether the exclusion covers `liquid_like` roots only: as written it also bars vapour led by the
+  component and passes its liquid above the boiling point; (ii) a trial start at the exclusion's edge.
+
+*Migration:* none; no registered method declares `confined_exclusive` and no released number moves. *Evidence:*
+`evidence/F5/` manifest at the fixed head.
+
+## Amendment 11 (Accepted, 2026-12-23, LINE07-F6-SATB): a unit inlet on a phase boundary
+
+*Numbered after Amendment 10 (LINE07-F5-REVIEW).*
+
+**Status: Accepted, 2026-12-23** (the user, Decision Desk `ofs-line07-f6-adr`, choice A, signed
+2026-12-23T08:32:32Z; text as written at 7e60dd712; proposed
+2026-12-22). Register R-1131. Design lane (`specifier`), ruling `docs/derivations/F6-SAT-rulings.md` (ruling 1,
+sections 1 to 7; finding F6-SAT-F2, section 9, ruled by the orchestrator as proposed there). Built on `wp/F6-INT`.
+
+**D1 at one component.** The removal rule (a slot below τ_β n_tot is dropped) holds at C = 1 on a method without a
+phase-model face, in discovery and at a fixed set, at PH and PS points; the βP point keeps its pair (Amendment 9). The
+solver's scalar test there takes a witness iff tm* < −τ_tm, as the verifier's does (Amendment 6, decision 3).
+
+**D3, the cycle rule of `F5-phase-contract-v3`.** ADR 0005 D4's `no_repeated_signature` is replaced under v3 by
+`no_repeated_signature_without_progress`: a restart into a signature this solve has attempted, differing from the frozen
+one in `phase_set` entries only, opens iff the scaled residual norm at its opening is at most 0.1 times the norm at that
+signature's last opening; otherwise the solve ends `ACTIVE_SET_CYCLING`. The attempt budget, the opening checks, the
+controllers' exhaustion and every closure test are unchanged. Contracts v1 and v2 keep `no_repeated_signature`.
+
+**Policy.** `SolvePolicy.cycle_rule` and `schemas/solve-policy.schema.json` gain that second value (`const` becomes
+`enum`); `F6-compiled-v1` carries it. The default is unchanged, so every other policy keeps its bytes. A v3 run under a
+policy with `no_repeated_signature` keeps the old rule.
+
+**D7, the sign of a machine's work (F6-SAT-F2).** `bounds_and_domain.<unit>.work` is judged at the tolerance of the unit's
+own work row (`residual.<unit>.mch_work`, 1e-6 W under `F6-compiled-v1`) instead of 0, because a sign below the accuracy
+of W carries no information; an excess inside it is flagged `near_threshold`. Measured: of the registered machine cases
+only `std.pump` on `composed.wilson-ig-v2` has W = 0 by the method (its liquid enthalpy does not depend on P); the
+smallest non-zero work is 1.2334 W (`std.pump` on `composed.iapws95-v1`), so the tolerance is 8.1e-7 of it.
+
+*Alternatives rejected* (the ruling's section 2): the removal rule without the cycle rule (all four TH-R1 legs cycle) and
+the reverse (one still fails); accepting a signature whose violation is below the certificate's tolerance; inheriting the
+outlet's phase set; a stated limit (no drum whose liquid is pumped would run in 0.7); a tolerance on `P.inlet` (the
+verifier would forgive a set the solver got wrong). *Affected:* E-F6-6, L07-6, ADR 0005 D4 under v3,
+`docs/interfaces-frozen.md` section 2.2 (`solve-policy`). *Migration:* no released policy carries the new value and no
+released digest moves (v0.6.0 has neither `F6-compiled-v1` nor contract v3); `policy_sha256(F6-compiled-v1)` moves.
+*Acceptance evidence:* SAT.A1 to A11 (`tests/f6/test_saturated_inlet.py`, `tests/f5/test_recurrence.py`).
+
+## Amendment 12 (Accepted, 2026-12-24, LINE08-X13): the conserved-basis slot is filled
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D8** (ADR 0082 D2). `FlashBasis` gains `reacting`; `None` is the service as before, bit for bit. With it set, `flash` and the opened-point route take TP and PH only and answer
+  by `docs/derivations/X13-spec.md` 2.2 to 2.6. This replaces "refuses R != ∅ until X13".
+- **D1** (ADR 0082 D2). For such a point the slot limits are E at TP and E + 1 otherwise, E the rank of the conserved basis over the species that can be present. They limit the
+  result, not the search. Signature, phase ids, screens and closure are unchanged.

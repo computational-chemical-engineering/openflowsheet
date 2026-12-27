@@ -444,6 +444,9 @@ RecycleMethod = Literal["auto", "newton_tear", "anderson", "eo"]
 #: ADR 0005 D1's rule-set literals: T03's contract, ADR 0012 D4's (T05b) second value and ADR
 #: 0064 D3's (F5) third (`orchestrator/contract_dispatch.py`).
 PhaseContract = Literal["T03-phase-contract-v1", "T05b-phase-contract-v2", "F5-phase-contract-v3"]
+#: ADR 0005 D4's cycle rule, and ADR 0064 Amendment 11's under `F5-phase-contract-v3` only: a
+#: signature attempted before opens again when its opening shows progress.
+CycleRule = Literal["no_repeated_signature", "no_repeated_signature_without_progress"]
 
 
 @dataclass(frozen=True)
@@ -693,8 +696,9 @@ class SolvePolicy:
 
     The defaults are the registered constants of §5.9 and nothing else; a caller that wants
     another value passes it and it appears in the trace. `merit`, `redundant_row_policy`,
-    `derivative_path` and `cycle_rule` are single-valued literals today so that a later second
-    policy is a *new value* a reader can see, never a silent change of meaning.
+    `derivative_path` and `cycle_rule` are literals so that a later second policy is a *new value*
+    a reader can see, never a silent change of meaning (`cycle_rule` has had one since ADR 0064
+    Amendment 11).
     """
 
     policy_id: str
@@ -716,7 +720,7 @@ class SolvePolicy:
     admissibility_epsilon: float = REGISTERED_ADMISSIBILITY_EPSILON
     redundant_row_policy: Literal["structural_alias_elimination"] = "structural_alias_elimination"
     derivative_path: Literal["assembled_schur", "finite_difference_oracle"] = "assembled_schur"
-    cycle_rule: Literal["no_repeated_signature"] = "no_repeated_signature"
+    cycle_rule: CycleRule = "no_repeated_signature"
     #: ADR 0005 D1 (T03): the phase-attempt rule set this solve ran under, named so that a replay
     #: under a policy that does not declare it is refused rather than run under other rules.
     #: ADR 0012 D4 (T05b) adds `T05b-phase-contract-v2` (a frozen-schema widening, approved by

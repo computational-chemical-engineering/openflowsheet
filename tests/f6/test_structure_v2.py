@@ -243,6 +243,13 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: on both sides, X09's saturation route and PrISMa's adsorbed phase taken together,
 #: `docs/PRISMA_DECISIONS.md` PRISMA-MM2-1; x, values, checks, reasons, outcomes and Newton
 #: counters equal to main's at 19626c66, `docs/PRISMA_DECISIONS.md` "PRISMA-MM2 identity").
+#: wp/X17's own history from b85bace6 (the base 1698d8b9's pin):
+#: -> c088e230 (wp/X17, WO1: `methods/vocabulary.py` (`vocab-v2`) and `units/__init__.py` (four
+#: kinds), ruling LINE07-X17-WO1-R3; `docs/X17_DECISIONS.md` X17-WO1-6).
+#: -> 17feda87 (wp/X17, WO3: `methods/compose.py`, per-(item, family) source routing;
+#: `docs/X17_DECISIONS.md` X17-WO3-10).
+#: -> 20810088 (wp/X17, WO5: `resources.py`'s `PACKAGED` gains the `x17-transport-v1` record;
+#: `docs/X17_DECISIONS.md` X17-WO5-2).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -306,7 +313,94 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/F6_DECISIONS.md` "F6-WO8-1").
 #: -> d9db315e (LINE07-F6-MM, wp/F6-WO8 merged into wp/F6-WO7: both causes above, no other edit;
 #: old cd38a253 and f530ce11; `docs/F6_DECISIONS.md` "F6-MM-PIN").
-COMPILER_SHA256_PIN = "d9db315e4d39332630083d7a8013de1e51f91ad28e8133c00ab8f32d47b01d15"
+#: -> e6f21188 (F6-WO9a: `registry/__init__.py` refuses a derived quantity's listed candidates at
+#: registration, L07-SPEC1 O-FR-2; old d9db315e; `docs/F6_DECISIONS.md` "F6-WO9a-PIN").
+#: -> a5192e85 (wp/F6-INT, one re-pin for F6-FIX, F6-WO9a and F6-SATB merged: F6-FIX's
+#: `phase/stability.py` and `phase/trials.py`, WO9a's above, F6-SAT ruling 1's `phase/flash.py`,
+#: `phase/stability.py` and `material/model.py`; old e6f21188; `docs/F6_DECISIONS.md`
+#: "F6-SATB-PIN").
+#: wp/X17's own history continues above (c088e230 -> 17feda87 -> 20810088, from b85bace6).
+#: Both -> 76f2c644 (merge of main 2d019182 into wp/X17, X17-MM: main's modules as at 4884c0fb
+#: with X17's `methods/compose.py`, `methods/vocabulary.py`, `resources.py`, `units/__init__.py`
+#: (both sides add kinds); old 20810088 (X17) and 4884c0fb (main); x, values, checks, reasons and
+#: outcomes equal to main's at 2d019182, `docs/X17_DECISIONS.md` "X17-MM identity").
+#: -> c4276c09 (wp/F5-W3, F5-W5 and F5-W5b: `phase/exclusion.py` added to `COMPILER_MODULES`,
+#: read by `phase/multiphase.py`, `phase/stability.py`, `phase/trials.py`; old 4884c0fb;
+#: `docs/F5_DECISIONS.md` "F5-W5b-6").
+#: -> 86e9df42 (wp/F5-W3, F5-FIX: `phase/exclusion.py` `unconfined` counts no sorbent, F5 review
+#: M-3; old c4276c09; `docs/F5_DECISIONS.md` "F5-FIX-3").
+#: Both -> c8dca8b1 (merge of main c7d43871 into wp/F5-W3, F5-MM: main's modules as at
+#: 76f2c644 with F5's `phase/` changes; old 86e9df42 (F5) and 76f2c644 (main);
+#: `docs/F5_DECISIONS.md` "F5-MM").
+#: -> ca840fff (F4-BND: model.py, compile.py; F4-WO4c's registered code-hash move, F4-BND design
+#: §5: composition keys `<substream>@<digest>` and per-unit dispatch; old 4884c0fb;
+#: `docs/F4_DECISIONS.md` "F4-WO4c-PIN").
+#: -> 32e29090 (F4-WO6a: `phase/stability.py` ends an unanswered scalar test as a refused job;
+#: old ca840fff; `docs/F4_DECISIONS.md` "F4-WO6a-PIN").
+#: -> a061bd49 (F4-FIX S-1 (a): `methods/convention.py` always computes the shifts on ELEMENTAL;
+#: old 32e29090; `docs/F4_DECISIONS.md` "F4-FIX-PIN").
+#: Both -> 30962450 (merge of F5's head c6ea558f, main c7d43871 included, into wp/F4-WO4b, F4-WO6:
+#: F4's `material/model.py`, `units_v2/compile.py`, `phase/stability.py` and `methods/convention.py`
+#: over F5's `phase/` changes and X17's modules; old a061bd49 (F4) and c8dca8b1 (F5/main);
+#: `docs/F4_DECISIONS.md` "F4-WO6").
+#: Both -> 1d8b9be7 (merge of F4's head c31ebd9f, main and F5 included, into wp/F6-INT, F6-INTEG3:
+#: F6's modules as at a5192e85 with F4's, F5's and X17's; old a5192e85 (F6) and 30962450 (F4);
+#: `docs/F6_DECISIONS.md` "F6-INTEG3-PIN").
+#: -> 2a5ffb57 (wp/F7 F7-WO1: `compiled.py` gains `state_rate` and the differential map,
+#: `units/__init__.py` four quantity kinds, `registry/__init__.py` and `registry/descriptor.py` the
+#: kind `holdup_kind`, `units_v2/manifest.py` a comment; no computed bit moves; old 1d8b9be7;
+#: `docs/F7_DECISIONS.md` "F7-WO1-PIN").
+#: -> e9f207f5 (F7-WO2a: `serialize.py` and the new `units_v2/holdups.py` join the set; the
+#: differential map in `compile/spec.py`, `compile/structure_v2.py`, `units_v2/{compile,types,
+#: manifest}.py`; no computed bit moves; old 2a5ffb57; `docs/F7_DECISIONS.md` "F7-WO2a-PIN").
+#: -> fdb84c4b (F7-WO4: the new `material/opening.py` joins the set; `material/model.py`,
+#: `compile/structure_v2.py` and `units_v2/compile.py`; no computed bit moves; old e9f207f5;
+#: `docs/F7_DECISIONS.md` "F7-WO4-PIN").
+#: -> fbd0293b (F7-WO2c: the new `phase/entering.py` joins the set; `phase/multiphase.py`,
+#: `material/model.py`, `methods/delegated_face.py`, `compile/structure_v2.py` and
+#: `units_v2/compile.py`; no computed bit moves; old fdb84c4b;
+#: `docs/F7_DECISIONS.md` "F7-WO2c-PIN").
+#: -> a77655f2 (X13-WO3b to WO3e: `reaction/*.py`, `phase/reactive.py`, `methods/wilson_k.py` and
+#: `units_v2/reacting.py` join the set at the merge of wp/F7; no computed bit moves without a
+#: conserved basis; old fbd0293b; `docs/X13_DECISIONS.md` "X13-WO3e-PIN").
+#: -> a8be83c1 (X13-UNITS: `phase/{reactive,flash}.py`, `material/model.py` (claims at a conserved
+#: basis), `units_v2/compile.py` (derived T there), docstrings of `reaction/`; the module set is
+#: the same and no computed bit moves without a conserved basis; old a77655f2;
+#: `docs/X13_DECISIONS.md` "X13-UNITS-PIN").
+#: -> 004d78b0 (X13-UNITS part 2: `units_v2/rates.py` joins the set; `units_v2/compile.py`,
+#: `material/{model,point_eval}.py`, `methods/native.py` and others for the units with rates; no
+#: computed bit moves without one; old a8be83c1; `docs/X13_DECISIONS.md` "X13-UNITS-PIN2").
+#: -> 0c438136 (X13-UNITS part 3: `units_v2/nodes.py` and `material/reacted.py` join the set;
+#: `material/{model,point_eval,vid}.py`, `units_v2/{compile,forms,manifest,types}.py` and others for
+#: the index `node`, and functions split without a computed bit; old 004d78b0;
+#: `docs/X13_DECISIONS.md` "X13-UNITS-PIN3").
+#: -> d44d603b (X13-WO9: `units_v2/{compile,forms}.py`, a row freed by a void label passes to the
+#: unit's next label also in its next form; no other unit's label row moves; old 0c438136;
+#: `docs/X13_DECISIONS.md` "X13-WO9-PIN").
+#: -> 0584013d (X13-WO10: `material/vid.py` refuses a node of `x` or `xi` that is not a decimal
+#: without leading zeros; no rendered id changes; old d44d603b; `docs/X13_DECISIONS.md`
+#: "X13-WO10-PIN").
+#: -> 3af63d52 (X13-CLOSE2: `units_v2/manifest.py` accepts a steady unit's `holdup_balance` row
+#: without a holdup column, as 0.7.1 did; old 0584013d; `docs/X13_DECISIONS.md` "X13-CLOSE2-PIN").
+#: The seven entries above are X13's from fbd0293b; F7's from fbd0293b, on wp/F7:
+#: -> 9c4954a2 (F7-WO5: `units_v2/{types,holdups}.py` and `material/model.py`; no computed bit
+#: moves; old fbd0293b; `docs/F7_DECISIONS.md` "F7-WO5-PIN").
+#: -> 1bde9fd1 (F7-WO7a: `registry/descriptor.py` gains the run-kind payload definitions; no
+#: compiler code is edited; old 9c4954a2; `docs/F7_DECISIONS.md` "F7-WO7a-PIN").
+#: -> 97cd71c4 (F7-WO6e: `units_v2/manifest.py` checks `default_from` and `separated_contents`,
+#: `units_v2/types.py` gives a discrete state its kind; no computed bit moves; old 1bde9fd1;
+#: `docs/F7_DECISIONS.md` "F7-WO6e-PIN").
+#: -> aaf8915b (F7-FIX-A: the checks of the differential map: the new `units_v2/manifest_holdups.py`
+#: joins the set; `units_v2/{manifest,holdups,compile,types}.py`, `serialize.py` and
+#: `compile/structure_v2.py`; A1 in `units_v2/manifest.py`, f67f37698, moved it to c4d88972 before;
+#: no computed bit moves; old 97cd71c4; `docs/F7_DECISIONS.md` "F7-FIX-A-PIN").
+#: -> e20fb280 (F7-FIX-B: `units_v2/holdups.py` compares the index of a holdup's row and column; no
+#: computed bit moves; old aaf8915b; `docs/F7_DECISIONS.md` "F7-FIX-B-PIN").
+#: Both -> ff700815 (merge of X13's head 55929000a into wp/F7, F7-MRG: the union of the two module
+#: sets, `units_v2/{manifest,compile,types}.py` and `material/model.py` with both sides'
+#: changes; no computed bit moves; old e20fb280 (F7) and 3af63d52 (X13); `docs/F7_DECISIONS.md`
+#: "F7-MRG-PIN").
+COMPILER_SHA256_PIN = "ff7008159798e326cb1d69884d9fcee1b421b8669a121ead9464cb511bca1584"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

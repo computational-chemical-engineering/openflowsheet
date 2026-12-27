@@ -1,0 +1,22 @@
+# LINE08-F7-FIX-A: the should-fix findings of the first F7 review, and the ramp to 0 of a small feed
+
+Build lane, `opus-engineer`. Worktree `.claude/worktrees/f7`, branch `wp/F7` (its head now is a cherry-pick of A1's repair from wp/X13; leave that alone). Another engineer works on wp/TX in `src/openflowsheet/dynamic/{search,regroup,reader,run_state,stepper,control}.py`: change those files only where item 6 needs it, and keep such a change small. Do not spawn sub-agents, do not push.
+**Budget: 200k tokens planned, 300k hard stop** (then commit what is complete, write where you stopped, end). Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`.
+
+**Task.** Repair the findings below, each in its own commit with a test that fails without it.
+**Read:** `.claude/worktrees/f7reva/docs/reviews/LINE08-F7-review-A.md` (whole: input, failure and smallest fix of each finding); ADR 0066 D3, D4, D7, D9 with the amendments; `docs/F7_DECISIONS.md` by `grep` (FINDING F7-WO6e-B, R-1289, R-1260).
+
+1. **A2**: `units_v2/manifest.py`, `_differential_columns`: the dimension rule, one row per (cv, kind, index) and per state symbol, `state_rate` only with `dynamic` in `modes`, and the rest of the twelve documents; correct the fixture `drum-contents-point`. All twelve documents become refused fixtures. **A steady manifest that 0.7.1 took stays accepted** (that was A1): every built-in manifest and every valid fixture is in the check.
+2. **A3**: `units_v2/holdups.py`, `_pair_problem`: the four wrong maps (a) to (d) are refused, by `OwnedVariable.role`.
+3. **A4**: `serialize.differential_map_problem`: reasons `holdup_kind` and `unpaired_row` (`state_rate` only).
+4. **A5**, DECISION LINE08-F7-A5: an exactly singular algebraic block (`rcond` is `None`) is refused `dae_index_unsupported` with the rows of the left null direction; the notice stays for a number below the limit. The steady start and its absent components must not become refused by it: say which cases you ran.
+5. **A7, A8**: the two missing assertions; show by a planted fault in a scratch copy that each now fails.
+6. **FINDING F7-WO6e-B**, DECISION LINE08-F7-ZERO: a feed's zero form is opened from the value of its input on the new segment (exactly 0), not from the solved state, since that keeps 1e-10 of the old value and hides the change when the feed is small. The run of the finding must end normally; a feed that ramps to 0 and one that is small but not 0 stay as they are.
+7. Of A6, note 1 only: `differential_map_invalid` gets `instance` and `row`, and its text no longer says that no input of the user can correct it. The names `enthalpy_flow` and `state_rate` are not changed here.
+
+**Stops.** A change of a number of an existing run in `tests/f7` other than item 6's; a steady `model_version`, metadata document or digest that moves, except pins that carry `compiler_sha256`, the registry digest or the served surface (re-taken in their own commit with the cause); a finding that you cannot reproduce (report it, do not repair it).
+
+**Checks.** `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH`, `PYTHONPATH=src:tests/f7:tests`, OPENBLAS, OMP and MKL threads 1; runs through `~/.cache/line07/light.sh`; at the end `ruff check .`, `ruff format --check .`, `mypy`, `/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base <your start> --head HEAD`, `python scripts/doc_pages.py --check`, then `tests/f7`, `tests/f6/test_manifest_v2.py`, `tests/f6/test_structure_v2.py`, `tests/test_msg_*.py` and the surface suites (`tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) once on the clean tree. **The orchestrator does the wide run, F0 and the prepush.** Known red: `t07_reference`, and `test_t08_w2_description_reviews` (waits for a review).
+Faults only in scratch copies (whole tree without `evidence`; own folder by `mktemp -d -p ~/.cache/line07`); no commits while tests run; stop only your own processes, by id; no waiting loop in a second shell. DECISION and FINDING lines in `docs/F7_DECISIONS.md` as F7-FIX-A-n. Register entries, if any, from R-1317; say how many you used.
+Commits prefixed `F7-FIX-A`, named paths, trailers `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`. No em dashes.
+**Report (200 to 300 words):** per finding repaired or not and the test that holds it; which pins moved and why; decisions; not verified.

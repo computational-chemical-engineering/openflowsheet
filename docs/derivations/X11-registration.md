@@ -112,7 +112,7 @@ nonsingular whenever the table has at least 5 distinct T). The stored double is:
 Because every step is exact and the final conversion is correctly rounded, **the same table gives the same bits on
 every IEEE-754 platform**, and so the same record SHA. A binary64 least-squares solver does not: LAPACK `gelsd`
 through numpy misses the exact answer by 98 to 42 400 ulps on the registered tables (section 4). The cost is small:
-4 ms for 57 points, 0.51 s for 10000 points of full-precision random data (measured, TR09).
+4 ms for 57 points, 0.51 s for 10000 points of full-precision random data (measured, TR09) (0.885 s on 2026-12-22, best of 3).
 
 **Residual statistics**, with r_i = c_p,i − R Σ_k b_k θ_i^k evaluated exactly with the **stored** doubles b_k:
 `max_abs = float(max_i |r_i|)` (J/(mol K)), `max_rel = float(max_i |r_i| / c_p,i)`, `rms = math.sqrt(float(Σ_i r_i² /
@@ -427,7 +427,7 @@ description (HTTP and MCP descriptions).
 
 | # | WO | Files | Assertions | Acceptance number | Lane |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **X11-WO1** fit core | `src/openflowsheet/records/fit.py` (table validation and normalisation, `table_sha256`, exact fit, rounding, statistics, transformation, the record build of 1.3); three refusal codes in `messages/catalogue/records.yaml`; `tests/x11/test_x11_fit.py` reading `benchmarks/x11/reference.json` and the tables | F1-F4, F6, F7 (library level), R1-R3, R5 | all bitwise; each registered fit ≤ 50 ms (measured 4 ms); R6's 10001-point refusal ≤ 1 s; a 10000-point fit ≤ 2 s (measured 0.51 s) | Opus, `reviewer` |
+| 1 | **X11-WO1** fit core | `src/openflowsheet/records/fit.py` (table validation and normalisation, `table_sha256`, exact fit, rounding, statistics, transformation, the record build of 1.3); three refusal codes in `messages/catalogue/records.yaml`; `tests/x11/test_x11_fit.py` reading `benchmarks/x11/reference.json` and the tables | F1-F4, F6, F7 (library level), R1-R3, R5 | all bitwise; each registered fit ≤ 50 ms (measured 4 ms); R6's 10001-point refusal ≤ 1 s; a 10000-point fit ≤ 2 s best of 3 on `ref-x86-64` only (measured 0.51 s at registration, 0.885 s on 2026-12-22; L07-SPEC1 §5), and t(10000)/t(1000) ≤ 30 on every class (measured 9.64) | Opus, `reviewer` |
 | 2 | **X11-WO2** `fit_record` on four transports | `application/{contract,records_service,operations,authz,local}.py`, `application/bindings/{http,mcp}.py` and descriptions, `application/cli.py` (`records fit --request`), operation catalogue YAML, `docs/interfaces-frozen.md`, ADR 0019 Amendment 19 pointer, surface-digest chain link `without_x11` (`tests/x11_schema_support.py`, after `tests/f3_schema_support.py`); `tests/x11/test_x11_fit_record_op.py` | F5, R4, R5 (operation level), E5, E6 | all pass; served digest move registered; surface suites green | Sonnet |
 | 3 | **X11-WO3** the estimated flag | `run/evidence.py` (`estimated_data_read`), `schemas/run-evidence.schema.json` (description), `application/records_service.py` and `schemas/record-results.schema.json` (`origins`), `messages/catalogue/*.yaml` (notice); tests extending `tests/f4/test_q9_route.py` (E1) and `tests/test_f8_run_evidence.py` (E2), `tests/x11/test_x11_origins.py` (E3) | E1-E4 | all pass; no `solution-state-v2` float or R0 projection moves (E1) | Sonnet |
 | 4 | **X11-WO4** (only if W3 merged first) | X11-FD1's change on this branch | the re-pinned W3 tests | `records_legacy_index.py --check` clean; W3 suites green | Sonnet |

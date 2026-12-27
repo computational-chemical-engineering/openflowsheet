@@ -27,11 +27,12 @@ a model that is not a v2 unit and the v1 adapter wraps (`design-lane`: a T <-> h
 F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refused
 `legacy_unit_not_adaptable(<model>)`, and one of a family at parity `legacy_family_closed(<family>,
 <std model>)`, ADR 0065 D17), and
-`property_methods` when the revision's default method set is not one registered
-`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). `admit` takes the
-flattened revision (`units_v2.templates`): a template instance left in it is
-`template_unavailable(<hash>)`. An instance of a
-model the registry does not hold is F2's to refuse
+`property_methods` when the instance's method set (its override's, F4-BND §4.1, else the
+revision's default) is not one registered `property_method` (ADR 0062 D11; F6-WO5), with the
+refusals of `revision_v2.validate.method_overrides` (a `side`, an object form, an unknown
+instance, an instance overridden twice). `admit` takes the flattened revision
+(`units_v2.templates`): a template instance left in it is `template_unavailable(<hash>)`. An
+instance of a model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
 
 Coordinates (F6WO6-S1 ruling 2.5, Proposed ADR 0065 Amendment 10 (5)): in a `T` document every v2
@@ -39,7 +40,7 @@ unit instance is refused `unit_coordinate_unsupported(<instance>, T)` (no `std.*
 `T`), and a definition whose coordinate is not the document's `thermal_coordinate_mismatch(
 <definition>)`, before compile.
 
-Per side (D5), the method is the revision's default and the definition the template of each
+Per side (D5), the method is the instance's (above) and the definition the template of each
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
 whose connections use two templates is admitted once per template.
 
@@ -90,13 +91,18 @@ names), a specification sink of another kind `signal_kind_mismatch(<c>)`. `admit
 refusals and refuses a sink into a v2 unit's parameter its manifest does not declare `manipulable`
 `parameter_not_manipulable(<instance>, <parameter>)`, or of another kind
 `signal_kind_mismatch(<c>)`, F2's codes.
+
+A parameter of a v2 unit instance that its manifest does not declare is
+`parameter_unsupported(<instance>, <parameter>)`, the code a template instance's unexposed one has
+(DECISION F6-INTEG2-1).
 """
 
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.material.layout import ComponentFacts
@@ -106,7 +112,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
-from openflowsheet.units_v2.controller import MODEL as CONTROLLER
+from openflowsheet.units_v2.controller import MODELS as CONTROLLERS
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
@@ -124,6 +130,7 @@ __all__ = [
     "admit",
     "record_component_facts",
     "energy_connections",
+    "owner_of",
     "signal_rows",
     "specification_rows",
     "v2_units",
@@ -176,7 +183,7 @@ def _facts(manifest: Mapping[str, Any]) -> ModelFacts:
     manipulable = {
         p["name"]: p["quantity_kind"] for p in manifest["parameters"] if p["manipulable"]
     }
-    return ModelFacts(ports, manipulable)
+    return ModelFacts(ports, manipulable, h_mass=True)
 
 
 def validation_context(revision: RevisionV2, registry: Registry | None = None) -> ValidationContext:
@@ -280,44 +287,59 @@ def _legacy_refusal(model: str) -> Coded:
 
 def _reacting(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
-) -> frozenset[str]:
-    """The instances of a v2 unit whose manifest declares `reactions` (Amendment 9-1)."""
-    found = set()
+) -> dict[str, bool]:
+    """The instances of a v2 unit whose manifest declares `reactions` (Amendment 9-1), and whether
+    it requires their kinetics (ADR 0082 D6)."""
+    found = {}
     for instance in document["instances"]:
         unit = units.get((instance["model"]["id"], instance["model"]["version"]))
         if unit is not None and "reactions" in unit.document["payload"]:
-            found.add(instance["id"])
-    return frozenset(found)
+            declared = unit.document["payload"]["reactions"]
+            found[instance["id"]] = declared.get("kinetics") == "required"
+    return found
 
 
-def _set_unbuilt(reaction_set: Mapping[str, Any], referenced: set[str]) -> Coded | None:
-    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; a set
-    with kinetics, or one no reacting unit references, the lowering's code (DECISION F8-FR1-1);
-    a kinetics-free set a reacting unit references is admitted (Amendment 9-1)."""
+def _set_unbuilt(
+    reaction_set: Mapping[str, Any], referenced: Mapping[str, set[bool]]
+) -> Coded | None:
+    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; the
+    lowering's code (DECISION F8-FR1-1) for a set no reacting unit references, for kinetics of an
+    unregistered kind or version, and for kinetics that a unit without rates references (never
+    silently ignored, ADR 0082 D6). `referenced` holds, per set, whether each unit that references
+    it requires kinetics; a set without them on such a unit is `references_refusals`'."""
+    from openflowsheet.revision_v2 import is_power_law
+
     kinetics = reaction_set.get("kinetics")
     if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
         return _unavailable(f"expression:{reaction_set['id']}", "F6-WO3")
-    if kinetics is not None or reaction_set["id"] not in referenced:
+    used = referenced.get(reaction_set["id"], set())
+    ignored = kinetics is not None and (False in used or not is_power_law(kinetics))
+    if not used or ignored:
         return _unavailable(f"reaction_set:{reaction_set['id']}", "F6")
     return None
 
 
-def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()) -> list[Coded]:
-    """The constructs the route does not build (module docstring); `reacting` holds the ids of
-    the instances whose manifest declares `reactions` (ADR 0065 Amendment 9-1): their
-    `references`, and a reaction set without `kinetics` that one of them references, are
-    admitted."""
-    referenced = {
-        name
-        for instance in document["instances"]
-        if instance["id"] in reacting
-        for name in instance.get("references", ())
-    }
-    found = [
+def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> list[Coded]:
+    """`_set_unbuilt` of every reaction set, with the instances of `reacting` that refer to it."""
+    referenced: dict[str, set[bool]] = {}
+    for instance in document["instances"]:
+        if instance["id"] in reacting:
+            for name in instance.get("references", ()):
+                referenced.setdefault(name, set()).add(reacting[instance["id"]])
+    return [
         refused
         for reaction_set in document.get("reaction_sets", [])
         if (refused := _set_unbuilt(reaction_set, referenced)) is not None
     ]
+
+
+def _unbuilt(
+    document: Mapping[str, Any], reacting: Mapping[str, bool] = MappingProxyType({})
+) -> list[Coded]:
+    """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
+    the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
+    refuse."""
+    found = _sets_unbuilt(document, reacting)
     for instance in document["instances"]:
         if "template" in instance:
             sha = instance["template"]["revision"]
@@ -487,9 +509,9 @@ def _models(document: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
-    """A signal connection with a port end on a unit other than `std.pid`."""
+    """A signal connection with a port end on a unit other than `std.pid` or its dynamic variant."""
     ends = (connection["from"], connection["to"])
-    return any("port" in e and models.get(e.get("instance")) != CONTROLLER for e in ends)
+    return any("port" in e and models.get(e.get("instance")) not in CONTROLLERS for e in ends)
 
 
 def _probe(
@@ -557,11 +579,16 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     return tuple(rows), tuple(refusals)
 
 
+#: The manifest kind of a port or parameter whose kind is its connection's (`std.pid.FROM_PORT`).
+_FROM_PORT: Final = "from_port"
+
+
 def _manipulable_refusals(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
 ) -> list[Coded]:
     """A signal sink into a v2 unit's parameter its manifest does not declare `manipulable`, or
-    declares of another kind than the signal's (F2's codes)."""
+    declares of another kind than the signal's (F2's codes); a `from_port` kind is the loop's,
+    `application.v2_controllers.loop_refusals`' check."""
     models = {i["id"]: (i["model"]["id"], i["model"]["version"]) for i in document["instances"]}
     found: list[Coded] = []
     for connection in document["connections"]:
@@ -576,9 +603,19 @@ def _manipulable_refusals(
         if sink["parameter"] not in kinds:
             params = {"instance": sink["instance"], "parameter": sink["parameter"]}
             found.append(Coded("parameter_not_manipulable", params))
-        elif kinds[sink["parameter"]] != connection["quantity_kind"]:
+        elif kinds[sink["parameter"]] not in (connection["quantity_kind"], _FROM_PORT):
             found.append(Coded("signal_kind_mismatch", {"connection": connection["id"]}))
     return found
+
+
+def _undeclared_parameters(
+    instance: Mapping[str, Any], manifest: Mapping[str, Any]
+) -> Iterator[Coded]:
+    """A parameter of `instance` its unit's manifest does not declare: nothing would read it."""
+    declared = {p["name"] for p in manifest.get("parameters") or ()}
+    for name in instance["parameters"]:
+        if name not in declared:
+            yield Coded("parameter_unsupported", {"instance": instance["id"], "parameter": name})
 
 
 def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow]) -> list[Coded]:
@@ -600,7 +637,7 @@ def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow
     return found
 
 
-def _owner(vid: str) -> str:
+def owner_of(vid: str) -> str:
     """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
     or `~` (`material.vid`'s grammar; none of the three is in an id)."""
     return vid.split("~", 1)[0].split("@", 1)[0].split("#", 1)[0]
@@ -614,7 +651,7 @@ def _owned_variables(
 ) -> frozenset[str] | None:
     """The variable ids `instance` owns on the compiled route, or `None` when the run does not
     build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
-    the instance's parameters as `_parameter` gives them, after `_parameter_refusals` and the
+    the instance's parameters as `parameter_value` gives them, after `parameter_refusals` and the
     instance-level `references_refusals`), bound on its material ports as the run binds them,
     and its energy ports (a connected one owns no variable, L07-SPEC1 S1-R6),
     with its reactions (Amendment 9-1; the stoichiometry in component-set order: the owned ids
@@ -623,9 +660,9 @@ def _owned_variables(
     definition SHA and no method set: the owned ids (D4) read neither."""
     from openflowsheet.application.v2_compiled_run import (
         _builder,
-        _parameter,
-        _parameter_refusals,
         bound_reactions,
+        parameter_refusals,
+        parameter_value,
         referenced_reactions,
         references_refusals,
     )
@@ -636,7 +673,7 @@ def _owned_variables(
     reactions = referenced_reactions(document, instance)
     if (
         isinstance(builder, Coded)
-        or _parameter_refusals(manifest, instance, reactions)
+        or parameter_refusals(manifest, instance, reactions)
         or references_refusals(document, instance, manifest, ())
     ):
         return None
@@ -649,7 +686,10 @@ def _owned_variables(
                 found = BoundConnection(connection["id"], None, ())
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
-        unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})
+        declared = {p["name"]: p["quantity_kind"] for p in manifest.get("parameters") or ()}
+        unit = builder(
+            {n: parameter_value(n, e, declared.get(n)) for n, e in instance["parameters"].items()}
+        )
         components = [entry["id"] for entry in document["component_set"]["components"]]
         binding = UnitBinding(
             instance["id"],
@@ -685,7 +725,7 @@ def unit_field_targets(
     judged: dict[str, Coded | None] = {}
     for spec in document["specifications"]:
         vid = spec["target"].get("variable")
-        instance = instances.get(_owner(vid)) if isinstance(vid, str) else None
+        instance = instances.get(owner_of(vid)) if isinstance(vid, str) else None
         if instance is None:
             continue
         if instance["id"] not in owned:
@@ -700,14 +740,27 @@ def unit_field_targets(
     return judged
 
 
-def _method(document: Mapping[str, Any], registry: Registry) -> Registered | None:
-    methods = document["property_methods"]
-    if methods["overrides"] or not isinstance(methods["default"], str):
+def _method(method: Any, registry: Registry) -> Registered | None:
+    """The registered `property_method` `method` names, `None` where it names none (the
+    MethodSet object form, an unknown id or a version the registry cannot read)."""
+    if not isinstance(method, str):
         return None
     try:
-        return registry.resolve("property_method", methods["default"])
-    except KeyError:
+        return registry.resolve("property_method", method)
+    except (KeyError, ValueError):
         return None
+
+
+def _method_refusals(methods: Iterable[Any], registry: Registry) -> list[Coded]:
+    """The refusals of the sets of `methods` (the default, the overrides') that `_method` names
+    no registered method for: an unregistered method by its id."""
+    return [
+        _unavailable(f"property_method:{method}", "F4")
+        if isinstance(method, str)
+        else _unavailable("property_methods", "F6-WO5")
+        for method in methods
+        if _method(method, registry) is None
+    ]
 
 
 def _side_templates(
@@ -754,10 +807,12 @@ def _sides(
 def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded, ...]:
     """The compiler's admission of `revision` (module docstring): its refusals, sorted and
     unique; `()` admits it."""
+    from openflowsheet.revision_v2 import body_refusals, method_overrides
+
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
-    refusals = _unbuilt(document, _reacting(document, units))
+    refusals = [*body_refusals(document), *_unbuilt(document, _reacting(document, units))]
     refusals.extend(_multiplicity_refusals(document, units))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
@@ -767,7 +822,10 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     refusals.extend(_manipulable_refusals(document, units))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
-    method = _method(document, found_registry)
+    overrides, refused_overrides = method_overrides(document)
+    refusals.extend(refused_overrides)
+    default = document["property_methods"]["default"]
+    refusals.extend(_method_refusals((default, *overrides.values()), found_registry))
     for instance in document["instances"]:
         model = instance["model"]
         unit = units.get((model["id"], model["version"]))
@@ -784,8 +842,10 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
         if role is not None:
             refusals.append(role)
+        refusals.extend(_undeclared_parameters(instance, manifest))
+        # F4-BND §4.1: the instance's own method set, the override's else the default's
+        method = _method(overrides.get(instance["id"], default), found_registry)
         if method is None:
-            refusals.append(_unavailable("property_methods", "F6-WO5"))
             continue
         side = _sides(
             unit, method, _side_templates(instance["id"], manifest, document), found_registry

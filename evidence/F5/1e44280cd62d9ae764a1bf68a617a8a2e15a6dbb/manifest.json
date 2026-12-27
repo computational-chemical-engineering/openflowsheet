@@ -1,0 +1,153 @@
+{
+  "work_package": "F5",
+  "commit": "1e44280cd62d9ae764a1bf68a617a8a2e15a6dbb",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0064 exit tests E-F5-1 to E-F5-13 (F5 as a whole): slice manifest bc6bbfc5; F5-W1 to W5b build decisions in docs/F5_DECISIONS.md; X08, W3, STAB1 and PrISMa manifests; work order docs/briefs/LINE07-F5-WO6.md",
+    "case_hash": "5c73e74f8bf422e0033afad522b8c0f9ee1c86a3cf8504536100c5f6f32af46d",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest (the engineer's wide run at 45577e68, only docs changed up to the tested commit; cited from docs/F5_DECISIONS.md F5-W5b Gates): tests/f5, x08, w3, f6, the surface suites, test_msg_*, test_package_imports, test_f1_builtin_identity, test_perf2_reconstruct, test_f8_v2_route: 4732 passed, 37 skipped, 25 xfailed, 0 failed; F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/f5w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 the orchestrator's run at 1e44280c, complete tests/f5 tests/f6 tests/w3 tests/x08, 136 files: 1902 passed, 1 skipped, 22 xfailed, 0 failed; F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/chk-f5w5b.log)",
+      "cwd": ".claude/worktrees/f5w3",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider over 43 files in 3 processes (tests/test_t08_w2_*.py, test_m07a_harvest.py, test_m07a_surface_chain.py and every tests/test_*.py naming evidence/), with this manifest and its harvest rows present: 2298 passed, 46 skipped, 0 failed; python scripts/doc_pages.py --check, ruff check ., ruff format --check . clean (log /home/eajfpeters/.cache/line07/f5wo6-suites.log)",
+      "cwd": ".claude/worktrees/f5w3",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F5.E-F5-1",
+      "description": "decision equivalence (dispatch path) over F0's corpus under F5-phase-contract-v3: identical attempt and event sequences, signatures and bitwise floats, only policy_sha256 differs (tests/f5/test_dispatch.py)",
+      "result": "pass",
+      "value": "slice manifest evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json, check F5.E-F5-1 (61 cases, 1159 events, 84 attempts, 0 differ; falsifier: 17 cases differ); still tested by tests/f5, green in the runs under commands"
+    },
+    {
+      "id": "F5.E-F5-2",
+      "description": "E-F5-1 with the generalised controller forced (test seam) on every two-candidate point, openings from the provider's TP flash (docs/F5_DECISIONS.md F5-W3; tests/f5/test_dispatch.py; benchmarks/f5/e-f5-2-differing.json)",
+      "result": "fail",
+      "value": "not met: 75 of 82 two-candidate points identical, 7 differ, all T03 section 4.6 restarts (phase_disappeared on a heater: T05b opens LIQUID where the provider's TP flash reports TWO_PHASE); each a strict xfail. 61 cases, 112 forced openings; 8 of 8 forced restart selections equal T05b's; the bundles differ in 0 cases (openings are checked, not substituted, DECISION F5-W3-3). ADR 0064 Risk 1's default holds: dispatch keeps E-F5-1"
+    },
+    {
+      "id": "F5.E-F5-3",
+      "description": "Q4.A1 to A11 and Q5.A1 to A10 (100 % at tau_tm = 1e-8, every registered feed outside [1e-9, 1e-7]); partial, recorded as fail because the schema has no partial result",
+      "result": "fail",
+      "value": "partial. Met: Q4.A1 to A11 (X08.E-F5-3 of evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json: X08.A2, A3, A6, A7; docs/F5_DECISIONS.md F5-W2a3, -W2a4, -W2a5; tests/f5) and Q5.A1 to A9 and A10's service half and (b) (F5-W1, F5-W4b; X08.A9; A8 by tests/f6/test_no_read*.py; W3.EXIT.E-F5-3 of evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json: stale text left by default, F5 suites 688 passed 1 skipped 13 xfailed). Not met: Q5.A10 (a)'s attempt-level record (strict xfail tests/f5/test_fluid_roots.py, finding F5-W2a4-1), moved to 0.8 (docs/reviews/X08-review.md section 6). Open: Q-F5-W1-1, a registered PR-LL300 vapour tm* value that the test as specified does not reproduce (registration wording)"
+    },
+    {
+      "id": "F5.E-F5-4",
+      "description": "registered LLE and VLLE systems against an independent 50-digit implementation; Q1.A3, A4, A7",
+      "result": "pass",
+      "value": "evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, X08.E-F5-4 = X08.A1 to A5, A8: met through those assertions"
+    },
+    {
+      "id": "F5.E-F5-5",
+      "description": "Q8.A3, A5, A7 (pure solid, salt, adsorbed)",
+      "result": "fail",
+      "value": "not met as recorded in evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json (X08.E-F5-5, X08.A14, A15): Q8.A3 and Q8.A7's isotherm met; Q8.A7's kinetic heater (finding F5-W2d2-F2) and Q8.A5's salt disappearance (finding F5-W2d-F1) are strict xfails, moved to 0.8 (docs/reviews/X08-review.md section 6)"
+    },
+    {
+      "id": "F5.E-F5-6",
+      "description": "the FB-04 isentropic reference as a test-only PS state-point probe on composed.iapws95-v1; the full FB-04 turbine VERIFIED is ADR-F6's exit",
+      "result": "pass",
+      "value": "slice manifest evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json, check F5.E-F5-6; still tested by tests/f5, green in the runs under commands"
+    },
+    {
+      "id": "F5.E-F5-7",
+      "description": "Q5.A9 (c): D5's tracked indicators at C > 1",
+      "result": "pass",
+      "value": "evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, X08.E-F5-7 and X08.A9: met (F5-W4b)"
+    },
+    {
+      "id": "F5.E-F5-8",
+      "description": "D6 both ways on Q4.A10's fixture (tests/f5/test_confined_exclusive.py, test_confined_exclusive_verifier.py; docs/F5_DECISIONS.md F5-W5 and F5-W5b)",
+      "result": "pass",
+      "value": "default: {FLUID(water)} at pure water, 380 K, 1e5 Pa fails with witness FLUID, tm* = -0.24934667125269883; declared confined_exclusive [water]: pass, claim local, limitation confined_exclusion(water); Q4.A10 at T_d -/+ 0.01 K unchanged; the verifier reads the declaration (F5-W5b); mutations bite"
+    },
+    {
+      "id": "F5.E-F5-9",
+      "description": "O-2: max |tm*| of active phases as trials at the registered converged states <= 1e-10; O-8: N = 50 timing logged (tests/f5/test_e_f5_9.py, docs/F5_DECISIONS.md F5-W5)",
+      "result": "pass",
+      "value": "O-2: max |tm*| 1.776e-15 over 8 states (E-F5-4, E-F5-5 Q8.A3, E-F5-8); E-F5-6's C = 1 states 5.659e-15 (test_fb04_probe). O-8: N = 50 stability test, median of 3: 1.510 s at 800 K, 1.721 s at 450 K (SMM-TR09, one thread)"
+    },
+    {
+      "id": "F5.E-F5-10",
+      "description": "TV, PBETA and TBETA against closed forms and the binary PH point at pi = C + 1",
+      "result": "pass",
+      "value": "evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, X08.E-F5-10 = X08.A10 to A13: met through those assertions"
+    },
+    {
+      "id": "F5.E-F5-11",
+      "description": "Amendment 4's early union (FL1.A0 to A18), FL1.A9, A10, A13 as amended by Amendment 7",
+      "result": "pass",
+      "value": "evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json, FL1.A0-A13, FL1.A14, FL1.A15-A18; the amended assertions are tests/f5/test_fl1_early_union.py, green in the runs under commands"
+    },
+    {
+      "id": "F5.E-F5-12",
+      "description": "Amendment 5's stability trial set (STAB1.A0 to A18)",
+      "result": "pass",
+      "value": "evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json, STAB1.A0 to A18; A12's 15 % band was missed (+17.6 %), stays recorded as missed (STAB1.A12 fail there) and A12 is judged by A12' (ADR 0064, Amendment 5 note)"
+    },
+    {
+      "id": "F5.E-F5-13",
+      "description": "Amendment 8 (PrISMa): PRISMA.A1 to A15, A18, A20",
+      "result": "pass",
+      "value": "evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json, PRISMA.A1-A15, A18, A20 all pass"
+    },
+    {
+      "id": "F5.F0",
+      "description": "F0 identity check at the tested head",
+      "result": "pass",
+      "value": "F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0064-F5-phase-equilibrium.md",
+      "sha256": "5c73e74f8bf422e0033afad522b8c0f9ee1c86a3cf8504536100c5f6f32af46d",
+      "description": "ADR 0064 with its amendments, at the tested commit"
+    },
+    {
+      "path": "docs/F5_DECISIONS.md",
+      "sha256": "7e3505bd6bebedbb235ed2d869a08a2afbece4f29a7f283444fbdf3276eea7a6",
+      "description": "F5 build decisions and results (F5-W3, -W5, -W5b)"
+    },
+    {
+      "path": "benchmarks/f5/e-f5-2-differing.json",
+      "sha256": "2801fa9ea5fa2c92ca6711ba19f0c0e07285a5075841759bc5386504db3e9f79",
+      "description": "E-F5-2's seven differing points and finding"
+    },
+    {
+      "path": "docs/reviews/F5-slice-review.md",
+      "sha256": "1ab48eaebdf01104a5e6bd5164de0b4652af06301eebbc5b299b15b8cb873f26",
+      "description": "independent slice review (SL-16): data, not a sign-off"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification by local runs at 1e44280c (wp/F5-W3; the wide run at 45577e68 differs from it in docs alone). No CI run has judged it. Not reviewed: the F5 package reviewer has not run.",
+    "requirements is empty: F5 is an ADR exit package (ADR 0064's E-F5-1 to -13) and maps to no D or A requirement.",
+    "E-F5-2 not met, for the reviewer: at 7 of 82 two-candidate points (heater restarts after phase_disappeared) T05b's opening is not the provider's TP flash, against ADR 0064 D4's opening rule; strict xfails, listed in benchmarks/f5/e-f5-2-differing.json. Dispatch keeps E-F5-1 (ADR 0064 Risk 1); no production phase logic changed.",
+    "E-F5-3 partial: Q5.A10 (a)'s attempt-level record (no root_switch recorded at an unchanged rendering, finding F5-W2a4-1) is not met and moved to 0.8; Q-F5-W1-1's registered PR-LL300 vapour value is not reproducible as specified.",
+    "E-F5-5 not met: Q8.A7's kinetic heater (no v2 unit carries a solid substream through a solve) and Q8.A5's salt disappearance (the contract declares no watched variable) are open and moved to 0.8 (X08.A14, A15).",
+    "No registered method declares confined_exclusive, so E-F5-8 rests on fixtures; the payload field and its schema wait for X21 (DECISION F5-W5-1).",
+    "Open (a) of F5-W5b: without a declaration the verifier's C > 1 search still tests no inactive confined fluid model for a local claim; no registered method has one.",
+    "Open (b) of F5-W5b: what a flash refused as confined_exclusive_slot should return instead, and what a water-led feed with no opening candidate opens, is X21's design question.",
+    "compiler_sha256 moved 4884c0fb -> c4276c09 on this branch (phase/exclusion.py added to COMPILER_MODULES, DECISION F5-W5b-6), with the digests that follow it re-pinned.",
+    "E-F5-1, E-F5-6, E-F5-4, E-F5-7, E-F5-10 to -13 rest on the cited earlier manifests (evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json, evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json, evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json, evidence/PrISMa/0d7017a83c081304a3fccdca6e3e08dbe798cbb7/manifest.json; W3's evidence/W3/20dd603f58ee51ae7ac57d3a3d54d42ec74c4edb/manifest.json), all on this branch; their own limitations stand.",
+    "The manifest's own commit adds this file, its harvest rows and the HARVEST_SIZE pin after the runs above; the evidence-manifest, harvest and support-envelope tests were run with it present (commands, last entry)."
+  ],
+  "review": {
+    "numerical": "pending: the F5 reviewer has not run (slice review docs/reviews/F5-slice-review.md is data, not a sign-off)",
+    "process_model": "pending"
+  }
+}

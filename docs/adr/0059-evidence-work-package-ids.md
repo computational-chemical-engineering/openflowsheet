@@ -182,3 +182,12 @@ Merge note (2026-12-21, at the merge of `main` into `wp/F6GAP`): this amendment 
 while Amendment 9 above (2026-12-20) stood on `wp/F6GAP`; it is renumbered 10, and in the merged pattern `|CH07`
 follows Amendment 9's `|F6GAP` (`...|F6WO6|F6GAP|CH07)$`, with `CH07_ALTERNATIVE` after `F6GAP_ALTERNATIVE`).
 Frozen evidence that cites "ADR 0059 Am9" for `CH07` means this amendment.
+
+## Amendment 11 (2026-12-25, by D3): `INFRA-1`
+
+The LINE08 package INFRA-1 (check commands and the pre-push command; branch `wp/INFRA-1`, merged 3ce6594f2) has its own
+evidence package (`evidence/INFRA-1/<commit>/`). Its manifest reached `main` (2cb26d5f4) before this amendment, and CI on
+`main` refused it (run 51726629331). The alternative `|INFRA-1` is appended to `properties.work_package.pattern` in
+`schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 10's `|CH07`, with `INFRA1_ALTERNATIVE` in
+`tests/test_evidence_manifests.py`. Additive: every id the previous pattern accepts is still accepted, and no other id is
+admitted (`INFRA`, `INFRA-2` and `INFRA-11` stay refused).

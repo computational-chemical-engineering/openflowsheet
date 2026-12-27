@@ -1,0 +1,32 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/state_points/0": {
+      "id": "contents",
+      "side": "main",
+      "amounts": {
+        "holdup": "vessel"
+      },
+      "spec": [
+        [
+          "h",
+          "specific"
+        ],
+        [
+          "P",
+          "specific"
+        ]
+      ],
+      "candidates": "method",
+      "outputs": [
+        "h"
+      ],
+      "formulation": "procedural"
+    }
+  },
+  "rule": "a point with amounts holdup declares inputs",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0"
+  }
+}

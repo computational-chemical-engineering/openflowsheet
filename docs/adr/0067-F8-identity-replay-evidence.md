@@ -342,7 +342,7 @@ in 0.5; WO4 and WO6 go with F4 and F6 to 0.7; WO7 stays in TX. The table's line 
 | --- | --- | --- |
 | 0.5 | F1 → F3 → F2 → **F8-WO1–WO3** (needs F2-WO4/WO6, F3's store and rights register, F1's snapshot) | v2 bundles mechanics; X07b's records; TX's later decision records |
 | 0.6 | F4 → F5 → **F6-WO1–WO3** (may start after F1-WO2, F2-WO3) → **F6-WO4** (needs F4-WO4, F5's contract) → F6-WO5–WO9; **F8-WO4** after F4-WO4; **F8-WO6** after F6-WO4 and a merge prerequisite of `wp/F6` (no v2-compiled run on `main` writes a v1-format bundle); **F8-WO5** with X07a | X08, X09, X10 gaps, X12, X13, X14 (with X17), X15 (CAPE-OPEN seam), X16, X19, X21, X22 |
-| 0.7 | **F7-WO1–WO7** (after F6-WO4) → TX (with **F8-WO7**) | TX → X25, X26; X24 (needs F7, F8, OPT, X06); X06 resume |
+| 0.8 (was 0.7; ADR 0066 Amendment 1) | **F7-WO1 to WO9** (`docs/design/F7-refresh.md` section 4) → TX (with **F8-WO7**) | TX → X25, X26; X24 (needs F7, F8, OPT, X06); X06 resume |
 
 The specifier round after P3 batches SQ-F6-1…4, SQ-F7-1…2, SQ-F8-1 with ADR 0063 risk 5 (entropy shift). Only SQ-F6-2
 gates a work order's exit (F6-WO5's `h_mass` forms; E-F6-6, E-F6-16); every other question proceeds on its default.

@@ -9,7 +9,7 @@ converged run comes with a certificate from an independent verifier that says wh
 and what it does not claim.
 
 - **Equation-oriented, with process-specific numerics.** Damped Newton on the whole flowsheet,
-  tearing and Anderson acceleration for recycles, homotopy and restart recovery; CasADi supplies
+  tearing for recycles, homotopy and restart recovery; CasADi supplies
   the exact derivatives.
 - **Evidence, not just numbers.** A run is `VERIFIED`, `RELAXED`, `UNVERIFIED` or `FAILED`, with
   every residual, balance and specification check listed. Numerical verification, empirical
@@ -23,7 +23,8 @@ and what it does not claim.
 
 | Area | What is available |
 | --- | --- |
-| Property bases | IAPWS-95 water; CoolProp Helmholtz equations of state for one pure fluid (optional extra); the Wilson activity model with an ideal-gas vapour for methanol–ethanol–water; Peng–Robinson for the ammonia-synthesis loop; the synthetic SYN-001 test system |
+| Property bases | IAPWS-95 water; CoolProp Helmholtz equations of state for one pure fluid (optional extra); the Wilson activity model with an ideal-gas vapour for methanol–ethanol–water; Peng–Robinson for the ammonia-synthesis loop, and for other mixtures with the generic units; the synthetic SYN-001 test system |
+| Generic units | Flowsheets with `std.*` units on a property method you choose, where the solver finds the phases, up to a vapour with two liquids; energy connections and reusable templates; see [Generic units](guide/generic-units.md) |
 | Units | Pumps, compressors, turbines, valves, heaters and coolers, mixers, splitters, flashes, heat exchangers, reactors, and countercurrent equilibrium-stage distillation columns — see the [unit catalogue](guide/units.md) |
 | Flowsheets | Acyclic and recycle flowsheets, solved equation-oriented or by tearing, with specifications on streams or units |
 | Studies | Parametric sensitivities, sweeps and estimation on registered flowsheets; an optional NLP bridge (Pyomo/Ipopt) |
@@ -36,9 +37,16 @@ anything not listed there as supported is unsupported.
 
 OpenFlowsheet is in early development. Released versions are on
 [PyPI](https://pypi.org/project/openflowsheet/), and the [changelog](changelog.md) says what each
-release contains and what it does not claim. Comparisons with IDAES, DWSIM and BioSTEAM on shared
-cases agree to tight tolerances; because those tools share the equations, this is verification,
-not validation. Human numerical and process-modelling review of the project is still pending.
+release contains and what it does not claim.
+
+Why trust a result, and how far? Every converged run is checked again by a separate verifier, and
+its certificate lists every check. Four distillation cases were also solved with other programs:
+BioSTEAM agrees on all four, IDAES on three and DWSIM on two, to about one part in a million; the
+other runs gave no result that could be compared. Those programs use the same equations, so this
+shows that the equations are solved correctly, not that they describe a real plant. What has been
+compared with measurements, and what has not, is in
+[Limitations and support](guide/limitations.md#verification-validation-optimality). The checks are
+automated, and AI agents wrote most of the code and the checks.
 
 ## Where to go next
 

@@ -52,12 +52,16 @@ MODULE = "openflowsheet_demo_plugin"
 
 
 def _install(
-    site: Path, *, name: str | None = None, entry_point: str | None = None
+    site: Path,
+    *,
+    name: str | None = None,
+    entry_point: str | None = None,
+    example: Path = EXAMPLE,
 ) -> dict[str, Any]:
-    """Install the example into `site` from its own `pyproject.toml`; `name` replaces the
+    """Install the `example` into `site` from its own `pyproject.toml`; `name` replaces the
     distribution name and `entry_point` the entry point's name (the negative cases). Returns the
     `[project]` table."""
-    project = tomllib.loads((EXAMPLE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    project = tomllib.loads((example / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     name = name or project["name"]
     points = project["entry-points"][discovery.GROUP]
     if entry_point is not None:
@@ -70,7 +74,7 @@ def _install(
     )
     lines = [f"[{discovery.GROUP}]", *(f"{key} = {value}" for key, value in points.items())]
     (info / "entry_points.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    for package in (EXAMPLE / "src").iterdir():
+    for package in (example / "src").iterdir():
         if package.is_dir() and not (site / package.name).exists():
             shutil.copytree(package, site / package.name)
     importlib.invalidate_caches()

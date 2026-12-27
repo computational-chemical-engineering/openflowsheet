@@ -498,6 +498,34 @@ class LocalApplication:
         the existing one with `replayed = true`."""
         return self._jobs.submit_job(request)
 
+    def submit_run(
+        self,
+        *,
+        run_kind: Mapping[str, Any],
+        documents: Mapping[str, Mapping[str, str]],
+        idempotency_key: str,
+        policy_id: str = "default",
+        options: Mapping[str, Any] | None = None,
+        resume_from: Mapping[str, Any] | None = None,
+    ) -> Job:
+        """ADR 0066 D11 (ADR 0019 Amendment 11): the job of the run kind `run_kind` (`{id,
+        version?}`) on `documents` (role -> `{revision_id}`, `{artifact_id}` or `{sha256}`), as
+        `submit_job` accepts it. `simulation` and `optimization` make exactly `submit_job`'s
+        `solve` and `optimize` jobs, with `options` the other members of those bodies; any other
+        kind makes a `run` job. A kind this build does not run is `unsupported`,
+        `run_kind_unavailable`. The key is shared with `submit_job`: a repeated request returns
+        the existing job. A refusal's pointer is one into this request."""
+        return self._jobs.submit_run(
+            {
+                "run_kind": run_kind,
+                "documents": documents,
+                "policy_id": policy_id,
+                "options": {} if options is None else options,
+                "resume_from": resume_from,
+                "idempotency_key": idempotency_key,
+            }
+        )
+
     def get_job(self, job_id: str) -> Job:
         """§4.2: any job of the project (`read` covers every principal's jobs)."""
         return self._jobs.get_job(job_id)
@@ -654,6 +682,7 @@ class LocalApplication:
         cursor: str | None = None,
         limit: int = DEFAULT_PAGE,
         display_units: str | None = None,
+        transport: bool = False,
     ) -> Projection:
         """ADR 0068 (ST note §6.1): an ended job's stream table and energy summary, the
         `stream-table-v1` document computed on read from its replay bundle's revision, solution
@@ -675,6 +704,10 @@ class LocalApplication:
             project's declared ambient pressure: each converted number gains a `display` item
             beside it and the root echoes the preference; the SI members are unchanged, and the
             `sha256` is the displayed document's.
+        transport
+            ADR 0068 Amendment X17-A3: each listed phase gains its `transport` object (`mu`,
+            `lambda`, `D_ms` cells, `application.stream_transport`), computed on read; `False`
+            gives the document without it, byte-identical to one read before X17.
 
         Returns
         -------
@@ -699,6 +732,7 @@ class LocalApplication:
                 cursor=cursor,
                 limit=limit,
                 display_units=display_units,
+                transport=transport,
             ),
         )
 

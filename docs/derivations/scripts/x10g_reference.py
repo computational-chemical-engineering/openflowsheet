@@ -45,6 +45,9 @@ NEEDS = {
     "supercritical": set(),
 }
 #: X10G section 5: W3's units as the registration declares them (projected until W3-WO2/WO3).
+#: Units registered after 0.7.0 (X13). They are not in the 0.7.0 set and not in the output; their
+#: committed rows are held to the same rule (`build`).
+LATER_UNITS = ("std.cstr", "std.equilibrium_reactor", "std.gibbs_reactor", "std.pfr")
 PROJECTED_UNITS = (
     {
         "id": "std.component_separator",
@@ -92,12 +95,15 @@ def _delegate(method: Any) -> Any:
 def _facts(registry: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
 
-    units = []
+    units, no_material = [], set()
     for unit in registry.descriptors(("unit_model",)):
         payload = unit.payload
         if payload.get("manifest_format") != MANIFEST_FORMAT:
             continue
         if payload.get("execution", {}).get("class") != "native":
+            continue
+        if all(port["kind"] != "material" for port in payload["ports"]):
+            no_material.add(unit.id)  # no material port, so no feed state to cover
             continue
         clauses = [*unit.requires, *(c for s in payload.get("sides", ()) for c in s["requires"])]
         units.append(
@@ -109,6 +115,7 @@ def _facts(registry: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "projected": False,
             }
         )
+    _claim(no_material == {"std.pid"}, f"units with no material port: {sorted(no_material)}")
     methods = []
     for method in registry.descriptors(("property_method",)):
         delegate = _delegate(method) if method.document.get("implementation") else None
@@ -183,7 +190,10 @@ def _imbalance(nu: dict[str, int], mass: dict[str, float]) -> dict[str, float]:
 
 def build() -> dict[str, Any]:
     registry = _registry()
-    units, methods = _facts(registry)
+    registered, methods = _facts(registry)
+    units = [u for u in registered if u["id"] not in LATER_UNITS]
+    later_units = [u for u in registered if u["id"] in LATER_UNITS]
+    _claim(len(later_units) == len(LATER_UNITS), f"units after 0.7.0: {later_units}")
     counterpart = {m["delegates_to"]: m["id"] for m in methods if m["delegates_to"]}
     projected_ids = {u["id"] for u in PROJECTED_UNITS}
     base_units = sorted((u for u in units if u["id"] not in projected_ids), key=lambda u: u["id"])
@@ -252,11 +262,28 @@ def build() -> dict[str, Any]:
     # X10G.C4 at the base: the rule agrees with the committed admission table on every row.
     table = json.loads(TABLE.read_text(encoding="utf-8"))["rows"]
     committed = {(r["unit"], r["method"], r["definition"]): r for r in table}
+    # `std.pid` has no material port (`_facts`): it is not in the projection, and its committed rows
+    # are one per method, with no case where the method is admitted.
+    portless = {("std.pid", m["id"], "mat-v1") for m in methods}
+    later = [
+        {"unit": u["id"], "method": m["id"], "definition": "mat-v1", **predict(u, m, counterpart)}
+        for u in later_units
+        for m in methods
+    ]
     _claim(
-        {(r["unit"], r["method"], r["definition"]) for r in rows} == set(committed),
-        "the committed triples are exactly the 156 of the 0.7.0 set",
+        set(committed)
+        == {(r["unit"], r["method"], r["definition"]) for r in [*rows, *later]} | portless,
+        "the committed triples are the 156 of the 0.7.0 set, and one per method for std.pid and "
+        "each unit after 0.7.0",
     )
-    for r in base:
+    for r in later:
+        got = committed[(r["unit"], r["method"], r["definition"])]
+        _claim(got["class"] == r["class"], f"class at {r['unit']}/{r['method']}")
+    for triple in sorted(portless):
+        got = committed[triple]
+        status = (got["case"] or {}).get("status")
+        _claim(status == ("no_material_case" if got["admitted"] else None), f"no case at {triple}")
+    for r in [*base, *later]:
         got = committed[(r["unit"], r["method"], r["definition"])]
         refusal = got["refusal"] or {}
         _claim(got["admitted"] == r["admitted"], f"admitted at {r['unit']}/{r['method']}")

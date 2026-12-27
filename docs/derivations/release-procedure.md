@@ -309,10 +309,14 @@ applies it and does not choose it. A verdict that writes "met with two reference
 
 ### 4.4 The V17 carry
 
-`v17-c2`'s evidence carries to C if and only if step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS`
-unchanged. "Unchanged" means that a `V17 carry` row stands at C (§8.3): its scope `extract:links +
-extract:served_digest` (§8.2 (E3), (E4)) reproduces at C, and it names the register entry of every link (M07 O3,
-R-457). Write `LINKS` at C, in its order, as c_1 … c_n. Link c_k has a register entry, a strip function s_k and a
+The **V17 record** of a line is the agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the
+lines 0.4 to 0.6, `v17-c3` for 0.7 (0.3 carried `v17-c2` too; its line file has no `gates`). Its **base** b is the index of the link whose registered digest D_b every judged run
+of the campaign recorded as its served tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The
+record's evidence carries to C if and only if (i) its verdict document says G17 is MET, (ii) step 8
+(`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest). Where the
+alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. "Unchanged" means that a `V17 carry` row stands at C (§8.3): its scope `extract:links +
+extract:served_digest` (§8.2 (E3), (E4)) reproduces at C, and it names the register entry of every link and the campaign it
+carries, with the links after b that no agent has seen (M07 O3, R-457). Write `LINKS` at C, in its order, as c_1 … c_n. Link c_k has a register entry, a strip function s_k and a
 registered digest D_k, and D_0 is R-133's. The served digest must equal the last link's registered digest, D_n. The
 chain's rows must be exactly these n + 2, in this order: `(1,c_n)`, then `(2,c_k)` for k = n, n−1, …, 1, then
 `(3,None)`. Each is judged as alpha spec §5.3 items 1–3 state, and each passes.
@@ -321,10 +325,11 @@ chain's rows must be exactly these n + 2, in this order: `(1,c_n)`, then `(2,c_k
   `[(1,c_3),(2,c_3),(2,c_2),(2,c_1),(3,None)]`.
 - At 0.4.0, n = 8: c_4 R-934, c_5 R-950, c_6 R-960, c_7 R-1000 and c_8 R-1010 follow c_3; D_8 = `6be1c002…ba57`; the
   rows are `[(1,c_8),(2,c_8),(2,c_7),(2,c_6),(2,c_5),(2,c_4),(2,c_3),(2,c_2),(2,c_1),(3,None)]`.
+- At 0.7.0, n = 21 and b = 13: `v17-c3` carries across c_14 to c_21.
 
 If the digest differs, the RC stops (§12). A new link then needs a register entry, a strip function, a registered
 digest, and Frank's `V17 carry` row replaced, or else a new V17 campaign. The release-time edit is not improvised.
-(Amendment A-12, §17.5.)
+(Amendment A-12, §17.5. Amendment A-15, §17.8.)
 
 ### 4.5 W25: the journey at J
 
@@ -394,6 +399,7 @@ is judged. The header's `**By:**` names the `verdict` agent, never `carry`.
   ledger (`docs/requirements.yaml`), the release manifest and `CHANGELOG.md`'s `## v<version>`.
 - C is merged into `main` with a merge commit, never squashed. From K3 until Frank's dispatch, `main` takes no D2.4
   change (RELEASING "Pre-releases" step 2).
+- A patch release of a line that `main` has left plays this section on its own branch: amendment A-16 (§17.9).
 - The line file and its inherited chain are byte-equal at C and at the candidate. The gate refuses with exit 2
   otherwise, and a change after C needs a new C (amendment A-3, §17.1). The check belongs to standing mode: the dated
   path is the legacy gate unchanged (REL.A03), and 0.3.0's C holds no line file.
@@ -755,7 +761,7 @@ The first D2.4 change after `v<version>` does three things:
 
 The next line's file is then written with `inherits` naming this line. A dev version implies the working envelope, and
 a version in `RELEASED` must have that release's D2.4 tree (`tests/test_v02_main_version.py`). `release.yml` refuses a
-`.devN` version.
+`.devN` version. After a patch release from its own branch, `main` is there already: amendment A-16 (§17.9).
 
 ### 7.5 Post-releases (R-922)
 
@@ -1427,3 +1433,69 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   `test_s02_the_table_follows_the_line_s_release`, `test_s02_and_s05_hold_for_the_committed_lines[0.5]` and
   `test_s02_controls_for_a_patch_release` (a `covers` missing 0.5.1's b/rc forms, and one admitting its alpha, each
   fail); the Z = 0 table misclassifies the committed 0.5 line's `0.5.1`, as the verdict measured.
+
+### 17.8 Amendment A-15 (REL070, 2026-12-23; R-1134)
+
+- **A-15 (§4.4; the V17 record of a line; R-1134; `docs/briefs/REL070-line-0.7.md` section 4).** §4.4's first
+  sentence is replaced by: "The **V17 record** of a line is the agent campaign whose run directory
+  `gates.V17.documents` names: `v17-c2` for the lines 0.4 to 0.6, `v17-c3` for 0.7 (0.3 carried `v17-c2` too; its line file has no
+  `gates`). Its **base** b is the index of the
+  link whose registered digest D_b every judged run of the campaign recorded as its served tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The record's evidence carries to C if and only if (i) its verdict
+  document says G17 is MET, (ii) step 8 (`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest)." In the sentence on the `V17 carry` row, "it names the register entry of every link"
+  is kept, and gains "and the campaign it carries, with the links after b that no agent has seen". Where the alpha spec
+  §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. An instance is added: "At 0.7.0, n = 21 and
+  b = 13: `v17-c3` carries across c_14 to c_21." Unchanged: the chain and its rows down to `(3,None)`, RP.S14, §8.2's
+  extractors, T08.B50's surface comparison (which runs over c_1 to c_n), and the threshold of G17.
+
+  Why: the user, 2026-11-29 (`docs/LINE07_RULES.md`): 0.7.0 never carries `v17-c2` again. Read literally, §4.4 would
+  have the verdict judge exactly that. It is stricter than the old text: (i) and (iii) were not written. Affected: V13,
+  V17, the `V17 carry` row; no assertion number changes. Migration: none for 0.3 to 0.6 (same record, b = 0). Evidence:
+  `tests/test_rel_v17_record.py`. If c_14 on had been judged to change what an agent does, the alternative is a campaign
+  `v17-c4` at C (billed; the user's).
+
+### 17.9 Amendment A-16 (REL071, 2026-12-25; R-1200)
+
+- **A-16 (§5.1, §7.4, §9.2 step 8; a patch release after `main` has moved on; R-1200).** It applies when a patch release
+  `M.m.Z` (Z ≥ 1) is cut while `main` declares a version of a later line. §5.1 puts K3 on `main`, merges C into `main`
+  before the dispatch, and lets `main` take no D2.4 change from K3 on. None of the three can hold then: `main`'s D2.4
+  tree is already the next line's. For such a release:
+  - **(a) The branch.** The release branch `wp/<pkg>` starts at the commit tagged `v<M.m.(Z-1)>`, the line's last
+    release, and plays `main`'s part in §5.1: K3, J and C are on it, and from K3 until the dispatch it takes no D2.4
+    change but §5.1's two kinds. Between the start and K3 it takes the changes the release is approved for and what the
+    procedure needs, nothing else.
+  - **(b) The dry run** is dispatched from the release branch, at the gated commit: H3 (§9.2 step 7), or a later commit
+    of the branch that changes no D2.4 path.
+  - **(c) The tag and the release.** The annotated tag `v<version>` is set on that same commit and pushed, and
+    `release.yml` is dispatched **from the tag**, with `rc` = C and `dry_run` off. The GitHub environment `pypi` admits
+    the branch `main` and the tags `v*` only, so the `pypi` job of a run dispatched from the release branch is refused.
+    The jobs `gate` and `tag` accept a tag that is already on their commit and refuse one on another commit. The tag,
+    the dispatch and the approval of the upload stay the user's (§9.2 step 8).
+  - **(d) After the release** the branch is merged into `main` with a merge commit, never squashed, and is not deleted
+    before that. The merge follows without delay, because the README on PyPI links to `main`'s changelog. `main` keeps
+    its own version, its working envelope (`envelope_id`, `release`, `ENVELOPE_ID`) and its own copy of every record
+    that §7.1 re-takes, the five G10 records first. §7.4's version step and re-takes are not repeated: `main` did them
+    after the line's last release. `main` takes the changes of the release, the notes, the README status (it names the
+    newest release, `tests/test_readme_current.py`), the line file, the harvest rows and `HARVEST_EXCLUDED`
+    (`evidence/<pkg>/`), the pin pairs of §7.2, the evidence and the RC records, and `RELEASED` gains the version with
+    its tag's commit.
+
+  *Controls.* (i) At K3, `git merge-base --is-ancestor v<M.m.(Z-1)> K3` holds, and `git diff v<M.m.(Z-1)> K3 -- src`
+  shows the approved changes and the version only. (ii) The commit of the dry run (output `commit` of its `gate`
+  job) equals `v<version>^{commit}`. (iii) The push run of `ci.yml` at the gated commit is green before the dispatch;
+  `main`'s own push run cannot judge this tree. A pushed tag starts no run, so the branch is pushed first. (iv) After the
+  merge, F0, `tests/test_v02_main_version.py` and `tests/test_readme_current.py` pass on `main`.
+
+  *Unchanged.* Everything else: K3, J and C and what may lie between them; the preconditions of §5.3; the RC job; the
+  verdicts, the acceptances and their dates; the harvest rule; the order after C up to H3; the gate and its scripts;
+  `release.yml`. A patch release cut while `main` still stands at the line's last release follows §5.1 as written, as
+  0.5.1 did.
+
+  Why: 0.7.1 is the first patch release after `main` had moved (`0.8.0.dev0`, 2026-12-25). Rejected: a release from `main`
+  (it would ship unreleased work); setting `main` back to the line's tree for the cut (it stops all other work, and the
+  history would say that `main` was 0.7.1); admitting `wp/*` or `rel/*` in the environment `pypi` (a wider door to the
+  upload, for no gain). Affected: REL071; `docs/RELEASING.md` "Patch releases after `main` has moved on". One check
+  read `main` as if it were the release's branch: `scripts/wo_ledger.py` judged the 0.7 line's ledger against every merge
+  into `main`, the next line's included. It now ends at `v0.7.0`, as on `main` already. The gate reads commits, and the
+  only job bound to `main` is the documentation site's. Evidence: the environment's two rules, read through the GitHub API on 2026-12-25 (`main`,
+  branch; `v*`, tag); `tests/test_release_workflows.py` `test_the_version_step` (a tag on the commit passes, a tag on
+  another commit is refused).

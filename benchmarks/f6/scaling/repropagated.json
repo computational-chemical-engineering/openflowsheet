@@ -1,0 +1,965 @@
+{
+ "criterion": "E-F6-15",
+ "provenance": {
+  "commit": "c3f87cdc43aa9ab35dce80844f9d3c2e617a156a",
+  "machine": "x86_64",
+  "cores": 16,
+  "platform": "Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "versions": {
+   "numpy": "2.2.4",
+   "scipy": "1.15.3",
+   "casadi": "3.8.0"
+  },
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  }
+ },
+ "samples": [
+  {
+   "repeat": 0,
+   "stages": 10,
+   "variables": 406,
+   "equations": 406,
+   "nonzeros": 3940,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": "VERIFIED",
+   "x_sha256": "cd03f1cdefd000288a537f1876d181fbf8cb37c3f210957859f6b99def6d23d5",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 4,
+     "evaluations": 5
+    }
+   ],
+   "iterations": 4,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 5,
+    "jacobian": 4,
+    "linear": 4,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 12.8349609375,
+   "cpu_s": {
+    "compile": 0.7758260070000027,
+    "iteration": 3.0593167480000005,
+    "residual": 3.0373046335,
+    "jacobian": 0.010730692500001027,
+    "linear": 0.003500224249998851,
+    "other": 0.007781197750000857,
+    "flatten": 0.013400501999999648,
+    "start": 21.895885467,
+    "solve": 29.947168709999993,
+    "certify": 22.948991322000012,
+    "newton": 12.237266992000002
+   },
+   "wall_s": {
+    "compile": 0.8108651600778103,
+    "iteration": 3.4911002088338137,
+    "residual": 3.469028301537037,
+    "jacobian": 0.010764493606984615,
+    "linear": 0.0035184230655431747,
+    "other": 0.0077889906242489815,
+    "flatten": 0.013400308787822723,
+    "start": 23.92586011812091,
+    "solve": 32.18524648249149,
+    "certify": 25.873025190085173,
+    "newton": 13.964400835335255
+   }
+  },
+  {
+   "repeat": 0,
+   "stages": 20,
+   "variables": 786,
+   "equations": 786,
+   "nonzeros": 7830,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": "VERIFIED",
+   "x_sha256": "171a681773d5526e1246633816097e92dbe6e07fcf6284ea2b8dcd16b807b6a9",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 18.16455078125,
+   "cpu_s": {
+    "compile": 0.983488728999987,
+    "iteration": 5.943196354399999,
+    "residual": 5.900993048999998,
+    "jacobian": 0.02163350420000256,
+    "linear": 0.006150921999994808,
+    "other": 0.014418879200002621,
+    "flatten": 0.02570413699999108,
+    "start": 44.033261201000016,
+    "solve": 64.12376632800002,
+    "certify": 44.09966339100001,
+    "newton": 29.715981771999992
+   },
+   "wall_s": {
+    "compile": 1.2257423177361488,
+    "iteration": 7.239166358858347,
+    "residual": 7.19454599916935,
+    "jacobian": 0.02243601381778717,
+    "linear": 0.0069599650800228115,
+    "other": 0.015224380791186931,
+    "flatten": 0.02572309598326683,
+    "start": 54.22846059128642,
+    "solve": 72.86143897473812,
+    "certify": 46.62673608958721,
+    "newton": 36.195831794291735
+   }
+  },
+  {
+   "repeat": 0,
+   "stages": 40,
+   "variables": 1546,
+   "equations": 1546,
+   "nonzeros": 15610,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": "VERIFIED",
+   "x_sha256": "d58ddb8cd6690f1a9b231c4902b88a7c853f6565fb4be28652cd1d94b23f654e",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 21.10107421875,
+   "cpu_s": {
+    "compile": 1.3077942950000079,
+    "iteration": 12.257260539000004,
+    "residual": 12.149735241200016,
+    "jacobian": 0.0653026281999928,
+    "linear": 0.012101769999992485,
+    "other": 0.030120899600003526,
+    "flatten": 0.047656515999989324,
+    "start": 84.03552456999998,
+    "solve": 131.55821666500003,
+    "certify": 87.85731171200007,
+    "newton": 61.28630269500002
+   },
+   "wall_s": {
+    "compile": 1.3380745612084866,
+    "iteration": 14.254228314757347,
+    "residual": 14.1156737588346,
+    "jacobian": 0.08267459198832512,
+    "linear": 0.017185869812965392,
+    "other": 0.03869409412145686,
+    "flatten": 0.04774574562907219,
+    "start": 87.68269088491797,
+    "solve": 142.06396120786667,
+    "certify": 89.71760139614344,
+    "newton": 71.27114157378674
+   }
+  },
+  {
+   "repeat": 0,
+   "stages": 70,
+   "variables": 2686,
+   "equations": 2686,
+   "nonzeros": 27280,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": "VERIFIED",
+   "x_sha256": "41b28e70e2a12efebc4f851990d0e21888061ec556fb9dd06858793fc57e96b7",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 7
+    }
+   ],
+   "iterations": 6,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 7,
+    "jacobian": 6,
+    "linear": 6,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 19.58544921875,
+   "cpu_s": {
+    "compile": 2.637980639000034,
+    "iteration": 20.816419973333343,
+    "residual": 20.636491510833327,
+    "jacobian": 0.08884954116668571,
+    "linear": 0.021464563333324804,
+    "other": 0.06961435800000615,
+    "flatten": 0.0841596650000156,
+    "start": 158.70334023399994,
+    "solve": 244.92339482800003,
+    "certify": 152.397332086,
+    "newton": 124.89851984000006
+   },
+   "wall_s": {
+    "compile": 2.761998537927866,
+    "iteration": 21.2346279596289,
+    "residual": 21.05233531817794,
+    "jacobian": 0.08931442846854527,
+    "linear": 0.021522064382831257,
+    "other": 0.07145614859958371,
+    "flatten": 0.08827809616923332,
+    "start": 167.529216773808,
+    "solve": 247.67101778835058,
+    "certify": 155.67034109309316,
+    "newton": 127.4077677577734
+   }
+  },
+  {
+   "repeat": 0,
+   "stages": 100,
+   "variables": 3826,
+   "equations": 3826,
+   "nonzeros": 38950,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": "VERIFIED",
+   "x_sha256": "455c25f3fe296cb62032587f62469ce4f175638c6ef0ba7ab7e1636c4771df3f",
+   "attempts": 2,
+   "solves": [
+    {
+     "outcome": "STAGNATION",
+     "iterations": 6,
+     "evaluations": 23
+    },
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 9
+    }
+   ],
+   "iterations": 12,
+   "calls": {
+    "flatten": 1,
+    "start": 2,
+    "residual": 32,
+    "jacobian": 12,
+    "linear": 12,
+    "newton": 2,
+    "solve": 2,
+    "certify": 1
+   },
+   "load_1min": 17.7333984375,
+   "cpu_s": {
+    "compile": 2.5615424400000393,
+    "iteration": 71.72171466241667,
+    "residual": 71.42134917549994,
+    "jacobian": 0.14174047808334458,
+    "linear": 0.04803202650000079,
+    "other": 0.11059298233338666,
+    "flatten": 0.12923354800000197,
+    "start": 400.37516836699956,
+    "solve": 1217.6671399420006,
+    "certify": 202.41707383100038,
+    "newton": 860.6605759490001
+   },
+   "wall_s": {
+    "compile": 2.5730060897767544,
+    "iteration": 72.01690465801705,
+    "residual": 71.71498118403058,
+    "jacobian": 0.1418857133636872,
+    "linear": 0.048232981003820896,
+    "other": 0.11180477961896429,
+    "flatten": 0.12985282391309738,
+    "start": 407.3144995495677,
+    "solve": 1221.5629565268755,
+    "certify": 202.49240570887923,
+    "newton": 864.2028558962047
+   }
+  },
+  {
+   "repeat": 1,
+   "stages": 10,
+   "variables": 406,
+   "equations": 406,
+   "nonzeros": 3940,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "cd03f1cdefd000288a537f1876d181fbf8cb37c3f210957859f6b99def6d23d5",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 4,
+     "evaluations": 5
+    }
+   ],
+   "iterations": 4,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 5,
+    "jacobian": 4,
+    "linear": 4,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 6.6162109375,
+   "cpu_s": {
+    "compile": 0.6883383090003008,
+    "iteration": 2.6876099739999972,
+    "residual": 2.6677880167500234,
+    "jacobian": 0.009635788749960739,
+    "linear": 0.0031524247500556157,
+    "other": 0.007033743749957466,
+    "flatten": 0.01222835299995495,
+    "start": 19.389901046999967,
+    "solve": 26.493504124999617,
+    "certify": 5.119999968883349e-06,
+    "newton": 10.750439895999989
+   },
+   "wall_s": {
+    "compile": 0.688402559608221,
+    "iteration": 2.6883679516613483,
+    "residual": 2.6685434095561504,
+    "jacobian": 0.009640868753194809,
+    "linear": 0.0031528258696198463,
+    "other": 0.007030847482383251,
+    "flatten": 0.012228168547153473,
+    "start": 19.393547046929598,
+    "solve": 26.500536892563105,
+    "certify": 5.833804607391357e-06,
+    "newton": 10.753471806645393
+   }
+  },
+  {
+   "repeat": 1,
+   "stages": 20,
+   "variables": 786,
+   "equations": 786,
+   "nonzeros": 7830,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "171a681773d5526e1246633816097e92dbe6e07fcf6284ea2b8dcd16b807b6a9",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 6.08544921875,
+   "cpu_s": {
+    "compile": 0.8586888800000452,
+    "iteration": 5.205386225999973,
+    "residual": 5.168540672800009,
+    "jacobian": 0.018556625800192704,
+    "linear": 0.005511133600066387,
+    "other": 0.012777793799705783,
+    "flatten": 0.024320821999936015,
+    "start": 37.809617549999984,
+    "solve": 56.636286105999716,
+    "certify": 5.299999884300632e-06,
+    "newton": 26.026931129999866
+   },
+   "wall_s": {
+    "compile": 0.85903400182724,
+    "iteration": 5.206661478430033,
+    "residual": 5.169807256758213,
+    "jacobian": 0.018562764674425126,
+    "linear": 0.005511513352394104,
+    "other": 0.012779943645000458,
+    "flatten": 0.024331506341695786,
+    "start": 37.82172326743603,
+    "solve": 56.6506469771266,
+    "certify": 5.0514936447143555e-06,
+    "newton": 26.033307392150164
+   }
+  },
+  {
+   "repeat": 1,
+   "stages": 40,
+   "variables": 1546,
+   "equations": 1546,
+   "nonzeros": 15610,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "d58ddb8cd6690f1a9b231c4902b88a7c853f6565fb4be28652cd1d94b23f654e",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 4.06298828125,
+   "cpu_s": {
+    "compile": 1.201710931999969,
+    "iteration": 10.633217496999986,
+    "residual": 10.556313038000008,
+    "jacobian": 0.03935517620002429,
+    "linear": 0.010833832400112441,
+    "other": 0.026715450399841245,
+    "flatten": 0.04329784199990172,
+    "start": 76.25010357200017,
+    "solve": 115.4938152020004,
+    "certify": 4.6680002014909405e-06,
+    "newton": 53.166087484999935
+   },
+   "wall_s": {
+    "compile": 1.2019899003207684,
+    "iteration": 10.637830652296543,
+    "residual": 10.560904356837273,
+    "jacobian": 0.039372483640909194,
+    "linear": 0.010840138792991639,
+    "other": 0.026713673025369644,
+    "flatten": 0.04333827272057533,
+    "start": 76.28270483762026,
+    "solve": 115.54592093080282,
+    "certify": 4.276633262634277e-06,
+    "newton": 53.189153261482716
+   }
+  },
+  {
+   "repeat": 1,
+   "stages": 70,
+   "variables": 2686,
+   "equations": 2686,
+   "nonzeros": 27280,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "41b28e70e2a12efebc4f851990d0e21888061ec556fb9dd06858793fc57e96b7",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 7
+    }
+   ],
+   "iterations": 6,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 7,
+    "jacobian": 6,
+    "linear": 6,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 5.74658203125,
+   "cpu_s": {
+    "compile": 1.8171123429997351,
+    "iteration": 18.3446034561667,
+    "residual": 18.18799634266664,
+    "jacobian": 0.07711244216648083,
+    "linear": 0.018037086833373905,
+    "other": 0.061457584500203666,
+    "flatten": 0.07611910600007832,
+    "start": 145.9226655980001,
+    "solve": 217.93441833299994,
+    "certify": 5.66100015930715e-06,
+    "newton": 110.0676207370002
+   },
+   "wall_s": {
+    "compile": 1.8174518197774887,
+    "iteration": 18.346908576165635,
+    "residual": 18.190276682997744,
+    "jacobian": 0.0771323995043834,
+    "linear": 0.018042769903937977,
+    "other": 0.06145672375956934,
+    "flatten": 0.07612055912613869,
+    "start": 145.9618702530861,
+    "solve": 217.96272384747863,
+    "certify": 4.656612873077393e-06,
+    "newton": 110.08145145699382
+   }
+  },
+  {
+   "repeat": 1,
+   "stages": 100,
+   "variables": 3826,
+   "equations": 3826,
+   "nonzeros": 38950,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "455c25f3fe296cb62032587f62469ce4f175638c6ef0ba7ab7e1636c4771df3f",
+   "attempts": 2,
+   "solves": [
+    {
+     "outcome": "STAGNATION",
+     "iterations": 6,
+     "evaluations": 23
+    },
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 9
+    }
+   ],
+   "iterations": 12,
+   "calls": {
+    "flatten": 1,
+    "start": 2,
+    "residual": 32,
+    "jacobian": 12,
+    "linear": 12,
+    "newton": 2,
+    "solve": 2,
+    "certify": 1
+   },
+   "load_1min": 3.37451171875,
+   "cpu_s": {
+    "compile": 3.556355643000188,
+    "iteration": 63.63138811933326,
+    "residual": 63.38034176549991,
+    "jacobian": 0.12450792008322271,
+    "linear": 0.0253948520000525,
+    "other": 0.10114358175007965,
+    "flatten": 0.10390188199971817,
+    "start": 360.8395111439995,
+    "solve": 1092.2563555999996,
+    "certify": 5.1500001063686796e-06,
+    "newton": 763.5766574319991
+   },
+   "wall_s": {
+    "compile": 3.5569613613188267,
+    "iteration": 63.664789776317775,
+    "residual": 63.41355282968531,
+    "jacobian": 0.12461384385824203,
+    "linear": 0.025408313299218815,
+    "other": 0.10121478947500862,
+    "flatten": 0.10393097251653671,
+    "start": 360.956987362355,
+    "solve": 1092.8262339122593,
+    "certify": 4.410743713378906e-06,
+    "newton": 763.9774773158133
+   }
+  },
+  {
+   "repeat": 2,
+   "stages": 10,
+   "variables": 406,
+   "equations": 406,
+   "nonzeros": 3940,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "cd03f1cdefd000288a537f1876d181fbf8cb37c3f210957859f6b99def6d23d5",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 4,
+     "evaluations": 5
+    }
+   ],
+   "iterations": 4,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 5,
+    "jacobian": 4,
+    "linear": 4,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 2.1015625,
+   "cpu_s": {
+    "compile": 0.6763066339999568,
+    "iteration": 2.609323519499867,
+    "residual": 2.585493072250074,
+    "jacobian": 0.009151332500096032,
+    "linear": 0.003096384750051584,
+    "other": 0.01158272999964538,
+    "flatten": 0.011849383000480884,
+    "start": 18.757193387999905,
+    "solve": 25.524098957000206,
+    "certify": 4.096999873581808e-06,
+    "newton": 10.437294077999468
+   },
+   "wall_s": {
+    "compile": 0.6766578257083893,
+    "iteration": 2.610528060235083,
+    "residual": 2.58668443094939,
+    "jacobian": 0.009151928126811981,
+    "linear": 0.0031015565618872643,
+    "other": 0.011590144596993923,
+    "flatten": 0.011850159615278244,
+    "start": 18.767905484884977,
+    "solve": 25.537698809057474,
+    "certify": 3.4086406230926514e-06,
+    "newton": 10.442112240940332
+   }
+  },
+  {
+   "repeat": 2,
+   "stages": 20,
+   "variables": 786,
+   "equations": 786,
+   "nonzeros": 7830,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "171a681773d5526e1246633816097e92dbe6e07fcf6284ea2b8dcd16b807b6a9",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 1.74560546875,
+   "cpu_s": {
+    "compile": 0.8355460160000803,
+    "iteration": 5.1730125606,
+    "residual": 5.135506867399999,
+    "jacobian": 0.018847577199994702,
+    "linear": 0.005747098199753964,
+    "other": 0.012911017800251834,
+    "flatten": 0.02225563900083216,
+    "start": 37.17848918799973,
+    "solve": 56.07903218699994,
+    "certify": 1.2262999916856643e-05,
+    "newton": 25.865062803
+   },
+   "wall_s": {
+    "compile": 0.8359668478369713,
+    "iteration": 5.175596209615469,
+    "residual": 5.138083632290363,
+    "jacobian": 0.018849100917577744,
+    "linear": 0.005750206857919693,
+    "other": 0.012913269549607698,
+    "flatten": 0.022256232798099518,
+    "start": 37.198619302362204,
+    "solve": 56.10837097838521,
+    "certify": 1.1622905731201172e-05,
+    "newton": 25.877981048077345
+   }
+  },
+  {
+   "repeat": 2,
+   "stages": 40,
+   "variables": 1546,
+   "equations": 1546,
+   "nonzeros": 15610,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "d58ddb8cd6690f1a9b231c4902b88a7c853f6565fb4be28652cd1d94b23f654e",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 5,
+     "evaluations": 6
+    }
+   ],
+   "iterations": 5,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 6,
+    "jacobian": 5,
+    "linear": 5,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 1.26904296875,
+   "cpu_s": {
+    "compile": 1.1917647820000639,
+    "iteration": 11.811723827199966,
+    "residual": 11.736375103800128,
+    "jacobian": 0.038975880599718946,
+    "linear": 0.010479839999607065,
+    "other": 0.025893002800511766,
+    "flatten": 0.04194104799989873,
+    "start": 74.0663188389999,
+    "solve": 119.22077101399918,
+    "certify": 1.2914000762975775e-05,
+    "newton": 59.058619135999834
+   },
+   "wall_s": {
+    "compile": 1.1921968944370747,
+    "iteration": 11.818255445361137,
+    "residual": 11.74288293942809,
+    "jacobian": 0.03899103850126266,
+    "linear": 0.010486049205064773,
+    "other": 0.025895418226719258,
+    "flatten": 0.041941992938518524,
+    "start": 74.1058757044375,
+    "solve": 119.28460935503244,
+    "certify": 1.1719763278961182e-05,
+    "newton": 59.09127722680569
+   }
+  },
+  {
+   "repeat": 2,
+   "stages": 70,
+   "variables": 2686,
+   "equations": 2686,
+   "nonzeros": 27280,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "41b28e70e2a12efebc4f851990d0e21888061ec556fb9dd06858793fc57e96b7",
+   "attempts": 1,
+   "solves": [
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 7
+    }
+   ],
+   "iterations": 6,
+   "calls": {
+    "flatten": 1,
+    "start": 1,
+    "residual": 7,
+    "jacobian": 6,
+    "linear": 6,
+    "newton": 1,
+    "solve": 1,
+    "certify": 1
+   },
+   "load_1min": 1.31201171875,
+   "cpu_s": {
+    "compile": 1.7188922029999958,
+    "iteration": 18.212161173666573,
+    "residual": 18.027418215666483,
+    "jacobian": 0.10566735433318779,
+    "linear": 0.01810635883324115,
+    "other": 0.06096924483366095,
+    "flatten": 0.07323093899958621,
+    "start": 135.84730144499918,
+    "solve": 216.4782140819998,
+    "certify": 5.059000613982789e-06,
+    "newton": 109.27296704199944
+   },
+   "wall_s": {
+    "compile": 1.7201051600277424,
+    "iteration": 18.221841911474865,
+    "residual": 18.03697430466612,
+    "jacobian": 0.10576238296926022,
+    "linear": 0.018113281577825546,
+    "other": 0.060991942261658494,
+    "flatten": 0.07326332107186317,
+    "start": 135.918786264956,
+    "solve": 216.59443274140358,
+    "certify": 4.235655069351196e-06,
+    "newton": 109.33105146884918
+   }
+  },
+  {
+   "repeat": 2,
+   "stages": 100,
+   "variables": 3826,
+   "equations": 3826,
+   "nonzeros": 38950,
+   "outcome": "CONVERGED",
+   "message": "",
+   "certificate": null,
+   "x_sha256": "455c25f3fe296cb62032587f62469ce4f175638c6ef0ba7ab7e1636c4771df3f",
+   "attempts": 2,
+   "solves": [
+    {
+     "outcome": "STAGNATION",
+     "iterations": 6,
+     "evaluations": 23
+    },
+    {
+     "outcome": "CONVERGED",
+     "iterations": 6,
+     "evaluations": 9
+    }
+   ],
+   "iterations": 12,
+   "calls": {
+    "flatten": 1,
+    "start": 2,
+    "residual": 32,
+    "jacobian": 12,
+    "linear": 12,
+    "newton": 2,
+    "solve": 2,
+    "certify": 1
+   },
+   "load_1min": 1.73828125,
+   "cpu_s": {
+    "compile": 2.378385129999515,
+    "iteration": 63.73376477524994,
+    "residual": 63.44807794549979,
+    "jacobian": 0.12556339583344803,
+    "linear": 0.05843890541670286,
+    "other": 0.10168452849999454,
+    "flatten": 0.10414341400064586,
+    "start": 361.43966983300106,
+    "solve": 1092.741340554,
+    "certify": 5.32000012753997e-06,
+    "newton": 764.8051773029993
+   },
+   "wall_s": {
+    "compile": 2.3794889599084854,
+    "iteration": 63.76712027347336,
+    "residual": 63.48125097497056,
+    "jacobian": 0.12568993090341488,
+    "linear": 0.05846122528115908,
+    "other": 0.10171814231822651,
+    "flatten": 0.10417833551764488,
+    "start": 361.63821072503924,
+    "solve": 1093.3151280097663,
+    "certify": 4.697591066360474e-06,
+    "newton": 765.2054432816803
+   }
+  }
+ ],
+ "median_cpu_s": {
+  "10": {
+   "compile": 0.6883383090003008,
+   "iteration": 2.6876099739999972,
+   "flatten": 0.01222835299995495,
+   "residual": 2.6677880167500234,
+   "jacobian": 0.009635788749960739,
+   "linear": 0.0031524247500556157,
+   "other": 0.007781197750000857,
+   "start": 19.389901046999967,
+   "solve": 26.493504124999617,
+   "certify": 22.948991322000012
+  },
+  "20": {
+   "compile": 0.8586888800000452,
+   "iteration": 5.205386225999973,
+   "flatten": 0.024320821999936015,
+   "residual": 5.168540672800009,
+   "jacobian": 0.018847577199994702,
+   "linear": 0.005747098199753964,
+   "other": 0.012911017800251834,
+   "start": 37.809617549999984,
+   "solve": 56.636286105999716,
+   "certify": 44.09966339100001
+  },
+  "40": {
+   "compile": 1.201710931999969,
+   "iteration": 11.811723827199966,
+   "flatten": 0.04329784199990172,
+   "residual": 11.736375103800128,
+   "jacobian": 0.03935517620002429,
+   "linear": 0.010833832400112441,
+   "other": 0.026715450399841245,
+   "start": 76.25010357200017,
+   "solve": 119.22077101399918,
+   "certify": 87.85731171200007
+  },
+  "70": {
+   "compile": 1.8171123429997351,
+   "iteration": 18.3446034561667,
+   "flatten": 0.07611910600007832,
+   "residual": 18.18799634266664,
+   "jacobian": 0.08884954116668571,
+   "linear": 0.01810635883324115,
+   "other": 0.061457584500203666,
+   "start": 145.9226655980001,
+   "solve": 217.93441833299994,
+   "certify": 152.397332086
+  },
+  "100": {
+   "compile": 2.5615424400000393,
+   "iteration": 63.73376477524994,
+   "flatten": 0.10414341400064586,
+   "residual": 63.44807794549979,
+   "jacobian": 0.12556339583344803,
+   "linear": 0.04803202650000079,
+   "other": 0.10168452849999454,
+   "start": 361.43966983300106,
+   "solve": 1092.741340554,
+   "certify": 202.41707383100038
+  }
+ },
+ "slopes": {
+  "compile": 0.5639544602269165,
+  "iteration": 1.2607578470217429,
+  "flatten": 0.9259390061989531,
+  "residual": 1.2613812916854932,
+  "jacobian": 1.1370555330798002,
+  "linear": 1.0967240281443023,
+  "other": 1.1286816309936185,
+  "start": 1.203181009656604,
+  "solve": 1.4466375035857915,
+  "certify": 0.9573728880275149
+ }
+}

@@ -1,0 +1,25 @@
+# LINE08-X13-REVIEW: independent review of the reactor units (package X13)
+
+Design lane, `reviewer`. Read-only on code and texts: findings go into one new file, `docs/reviews/LINE08-X13-review.md`, committed on `wp/X13` in the worktree `.claude/worktrees/x13` (named path, no push). Do not spawn sub-agents. Rules: `docs/LINE08_RULES.md`.
+**Budget: 200k tokens, hard stop 250k.** Write each finding into the file when you have it; at the stop, end with what is there and say which questions are open. Questions are in order of weight.
+
+**What was built.** Four version 2 units, `std.gibbs_reactor`, `std.equilibrium_reactor`, `std.cstr`, `std.pfr`, with an equilibrium kernel, rate laws, second starts, and verifier checks V1 to V7. Branch head 9a934cc8a, last code commit e150de867.
+**The originals.** Specification `docs/derivations/X13-spec.md` (sections 2, 3, 4, 7); rulings `docs/derivations/X13-rulings.md`; `docs/adr/0082-X13-reactors.md` with Amendment 1 (Proposed); ADR 0065's notes 14-1 and 14-2 (`docs/adr/0065-F6-unit-model-framework.md`, about line 1237); decisions `docs/X13_DECISIONS.md`; checkpoint `docs/X13_UNITS_CHECKPOINT.md`.
+**The code.** `src/openflowsheet/reaction/`, `phase/reactive.py`, `material/{opening,reacted,point_eval}.py`, `std/{pfr,cstr,equilibrium_units,rate_law,reactor_rows}.py`, `units_v2/{nodes,rates,reacting,forms}.py`, `verify/{reaction_check,rate_check,plug_flow_check,claimed_phase}.py`, `application/v2_{plug_flow_start,reactor_start,start_march,kinetics,repropagation}.py`; tests `tests/x13/`. The commits named `F7-...` (holdups, `dynamic/`, `phase/entering.py`) belong to another package and are not yours. Do not read `registry/builtin/*.json` or fixtures.
+
+**Known, with numbers; do not measure again.** Closing run at e150de867: 306 test files, 7508 passed, 0 failed; F0 PASS; 17 of 17 version 2 cases and 14 of 14 older units unchanged; `prepush.py` red for `t07_reference` alone, as on main. The orchestrator's own solutions (ideal gas from the records' coefficients, `scipy`) agree on six cases of the four units (4e-11 to 8e-7 mol/s) and on 15 adiabatic tanks. A18: at V = 1e6 m3 the run converges and is UNVERIFIED by ruling 2, the row being below rounding.
+
+**Questions, each answered with evidence (a run or a `file:line`).**
+1. *A wrong state that is VERIFIED.* The verifier must not depend on the solver. Can V1 to V7 pass a state that is not a solution, or not the claimed one: wrong root of a phase, a local minimum of G, a species wrongly absent, a wrong element of `std.pfr`? Try at least four faults of your own in a scratch clone, on solver code, and say which check catches each.
+2. *The start rule* (X13-spec 3.2 and 3.3, rulings 7, 11 and 12; `v2_start_march.py`, `v2_reactor_start.py`). Is the march sound where it is claimed: does it stop at the first root for one reaction; what may it claim for several reactions or an exothermic reversible one; are the exits `exhausted`, `domain`, `steps`, `flowsheet` each true when given? The third start with empty tears: can it change a run that converged before?
+3. *Notes 14-1 and 14-2 and DECISION LINE08-X13-FREED-ROW* (a row freed by a void label passes to the unit's next label, also across forms). Is the rule right in general, or only for `std.pfr`? Is the registered exception of 14-2 admitted by its own three conditions?
+4. *Texts for the user's acceptance.* ADR 0082 Amendment 1 (1-1 to 1-8) and notes 14-1, 14-2: is each statement what the code does and what the rulings say?
+   A statement about a source must be what that source says, not an abstract or a summary of it. "Not found" is not "absent": say what you searched. Say how many statements you checked, of about how many, and which you could not decide.
+5. *X13-RATE-ROW-SCREEN* (ruling 7's option, off by default): leave it off?
+6. *The three parts the engineers doubted:* X13-SHRINK, the width of X13-SLACK, and the two controls (`grep -n 'SHRINK\|SLACK\|CONTROL\|FIXED\|UNOPENED\|LAYER\|UNFORMED' docs/X13_DECISIONS.md`). Accept or give the change.
+7. *Do the tests test?* Pick five assertions of section 7 and break the code under each in the clone.
+8. *Architecture and size:* reaction code that a dynamic reactor (TX) or X22 could not use; duplicated logic between solver and verifier that is meant to be apart, or the reverse; growth of `material/model.py` and `v2_compiled_run.py`.
+
+Mark each finding must-fix, should-fix or note, with the concrete input that goes wrong and the smallest fix.
+**Environment.** `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH, `PYTHONPATH=src` (tests: `src:tests/x13:tests`), `OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=MKL_NUM_THREADS=1`; every run through `~/.cache/line07/light.sh`, one at a time; no wide run. Faults only in a clone in your own folder (`mktemp -d -p ~/.cache/line07`). Stop a process only by its own id. No commit in the worktree but your file.
+**Report (250 words):** the must-fixes, the count of the others, the answer to questions 1 to 3 in one line each, and the verdict: may the package merge after its must-fixes.

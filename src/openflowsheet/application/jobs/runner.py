@@ -19,6 +19,7 @@ records), `record` (the outputs). `surrogate_study`: `resolve` (the variant), `s
 (`studies.surrogate.study.run_study`: the plan, the budget, the experiments one by one, the
 evidence), `record` (the manifest and the evidence). `optimize` (OPT design §4.10): `resolve`,
 `starts` (one progress event per start, `starts:<k>`), `optimize` (`optimize:<k>`), `record`.
+`run` (ADR 0066 D11): `resolve` (the run kind's route), `run` (the route, its progress in time).
 
 **Optimisations (ADR 0071, OPT design §4.10).** An `optimize` job calls
 `studies.nlp.revision.optimize_revision` — the library entry, so the job's record is that
@@ -74,13 +75,12 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import Any, Final, Self
+from typing import Any, Final
 
 from openflowsheet.adapters import variants
 from openflowsheet.adapters.experiments.runner import ExperimentRunner
@@ -102,12 +102,13 @@ from openflowsheet.application.coupled_run import (
     job_coupling_start,
     unit_variant,
 )
-from openflowsheet.application.errors import ApiError, ApiErrorCode
-from openflowsheet.application.job_records import ArtifactRef, Job, JobEnding, Progress
+from openflowsheet.application.errors import ApiError, ApiErrorCode, ApplicationError
+from openflowsheet.application.job_records import ArtifactRef, Job, Progress
 from openflowsheet.application.job_requests import (
     ExperimentBody,
     OptimizeBody,
     ReproduceBody,
+    RunBody,
     SolveBody,
     SurrogateStudyBody,
     WarmStartDeclaration,
@@ -117,8 +118,12 @@ from openflowsheet.application.jobs.interrupt import CancelReason, JobInterrupte
 from openflowsheet.application.jobs.model import (
     ARTIFACT_FILE_NAMES,
     EndingReason,
-    Interruption,
-    TerminalStatus,
+)
+from openflowsheet.application.jobs.run_host import RESUME_ERRORS, JobRunHost, resume_refusal
+from openflowsheet.application.jobs.start_checkpoints import start_checkpoints
+from openflowsheet.application.jobs.worker_result import (
+    WorkerResult,
+    interrupted_result,
 )
 from openflowsheet.application.model_builders import SurrogateResolver
 from openflowsheet.application.revision_binding import RevisionBinding
@@ -150,8 +155,10 @@ from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.orchestrator.warm_start import EXPLICIT, WARM_START_SOURCE, WarmStartCandidate
 from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
 from openflowsheet.records.store import RecordStore
+from openflowsheet.registry import FactoryRefusedError
 from openflowsheet.run.bundle import MANIFEST_NAME, BundleError, read_artifact
 from openflowsheet.run.manifest import RunManifest, policy_sha256
+from openflowsheet.runs.route import load_route
 from openflowsheet.studies.nlp.replay import is_optimization_record, replay_optimization
 from openflowsheet.studies.surrogate.iterations import predecessors as iteration_predecessors
 from openflowsheet.studies.surrogate.plan import REGISTERED_PLANS, PlanRefusedError
@@ -166,9 +173,9 @@ __all__ = [
     "REPRODUCE_STAGES",
     "SOLVE_STAGES",
     "OPTIMIZE_STAGES",
+    "RUN_STAGES",
     "SURROGATE_STUDY_STAGES",
     "RunContext",
-    "WorkerResult",
     "bundle_rows",
     "execute",
 ]
@@ -185,6 +192,8 @@ EXPERIMENT_STAGES: Final[tuple[str, ...]] = ("resolve", "evaluate", "record")
 SURROGATE_STUDY_STAGES: Final[tuple[str, ...]] = ("resolve", "study", "record")
 #: OPT design §4.10; `starts` and `optimize` are emitted once per start, as `<stage>:<k>`.
 OPTIMIZE_STAGES: Final[tuple[str, ...]] = ("resolve", "starts", "optimize", "record")
+#: ADR 0066 D11: a `run` job's; `run` is emitted again at each progress in time of its route.
+RUN_STAGES: Final[tuple[str, ...]] = ("resolve", "run")
 #: An `optimize` job's record directory under the job's, and its artifact id prefix.
 OPTIMIZATION_DIR: Final[str] = "optimization"
 PARTIAL_TRACE: Final[str] = ARTIFACT_FILE_NAMES["partial_solve_trace"] or ""
@@ -244,66 +253,6 @@ class RunContext:
         if self.records is not None:
             return self.records
         return record_stack(self.store.directory, self.store)
-
-
-@dataclass(frozen=True)
-class WorkerResult:
-    """§6.2's `worker_result`: how the body intends the job to end, and — for a solve — the
-    resolution and run facts `RunResult` is read from (`run`, `None` before `resolve` ended)."""
-
-    status: TerminalStatus
-    reason: EndingReason
-    interruption: Interruption | None
-    error: ApiError | None
-    run: Mapping[str, Any] | None = None
-    #: A `surrogate_study` job's answer (M04 spec §10.3), written only when the study ended; the
-    #: member is absent from the document otherwise, so the other operations' are unchanged.
-    study: Mapping[str, Any] | None = None
-
-    @property
-    def ending(self) -> JobEnding:
-        return JobEnding(status=self.status, reason=self.reason, interruption=self.interruption)
-
-    def as_document(self) -> dict[str, Any]:
-        document = {
-            "status": self.status,
-            "reason": self.reason,
-            "interruption": self.interruption,
-            "error": self.error.as_document() if self.error is not None else None,
-            "run": dict(self.run) if self.run is not None else None,
-        }
-        if self.study is not None:
-            document["study"] = dict(self.study)
-        return document
-
-    @classmethod
-    def from_document(cls, document: Mapping[str, Any]) -> Self:
-        error = document["error"]
-        return cls(
-            status=document["status"],
-            reason=document["reason"],
-            interruption=document["interruption"],
-            error=ApiError._build(error) if error is not None else None,
-            run=document["run"],
-            study=document.get("study"),
-        )
-
-
-def defect_result(error: Exception) -> WorkerResult:
-    """An exception that escaped the operation body: `failed`, with no text of it in the error
-    (D9 (4): the traceback goes to the log)."""
-    store = isinstance(error, sqlite3.Error)
-    return WorkerResult(
-        status="failed",
-        reason="store_error" if store else "operation_error",
-        interruption=None,
-        error=ApiError(
-            code="internal_error",
-            message=f"the job runner raised {type(error).__name__}; see the log",
-            retryable=store,
-            detail={"exception": type(error).__name__},
-        ),
-    )
 
 
 def warm_start_candidate(
@@ -488,16 +437,6 @@ def _weakening_refused(check_policy: CheckPolicy) -> ApiError | None:
     )
 
 
-def _interrupted(interrupted: JobInterrupted, run: Mapping[str, Any] | None) -> WorkerResult:
-    """§8.1: a cooperative stop is `timed_out` for the deadline, `cancelled` otherwise."""
-    status: TerminalStatus = (
-        "timed_out" if interrupted.reason == "wall_time_exhausted" else "cancelled"
-    )
-    return WorkerResult(
-        status=status, reason=interrupted.reason, interruption="cooperative", error=None, run=run
-    )
-
-
 #: The errors `_typed_end` ends a job on, each with its registered typed failure.
 _TYPED_ENDS = (
     RunUnsupportedError,
@@ -604,8 +543,7 @@ class _Body:
             size_bytes=path.stat().st_size,
             relpath=path.relative_to(self.context.root).as_posix(),
         )
-        self._register([row])
-        self._emit(output=row.as_ref())
+        self._emit_row(row)
         return row
 
     def _bundle(self, directory: Path, bundle_id: str) -> tuple[ArtifactRow, list[ArtifactRow]]:
@@ -717,7 +655,7 @@ class _Body:
             except _FenceLost:
                 return _failed(_error("internal_error", "fence_lost"), state.run, "owner_lost")
             self.partial_trace(trace)
-            return _interrupted(interrupted, state.run)
+            return interrupted_result(interrupted, state.run)
         except KeyboardInterrupt:
             self.partial_trace(trace)
             raise
@@ -938,7 +876,7 @@ class _Body:
             )
             self._file_output(REPLAY_REPORT, reproduction.report.as_document())
         except JobInterrupted as interrupted:
-            return _interrupted(interrupted, None)
+            return interrupted_result(interrupted, None)
         except _TYPED_ENDS as error:
             return _typed_end(error, None)
         except BundleError as error:
@@ -988,7 +926,7 @@ class _Body:
                 self._register(rows)
             self._file_output(REPLAY_REPORT, report.as_document())
         except JobInterrupted as interrupted:
-            return _interrupted(interrupted, None)
+            return interrupted_result(interrupted, None)
         except _TYPED_ENDS as error:
             return _typed_end(error, None)
         except BundleError as error:
@@ -1061,7 +999,7 @@ class _Body:
                 emit_records()  # the attempts written before the interruption (§3.3)
             except _FenceLost:
                 return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
-            return _interrupted(interrupted, None)
+            return interrupted_result(interrupted, None)
         except _FenceLost:
             return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
         return WorkerResult(
@@ -1121,7 +1059,7 @@ class _Body:
         except PlanRefusedError as refused:  # admission checked the plan: a defect if reached
             return _failed(_error("internal_error", f"plan_refused({refused.code})"), None)
         except JobInterrupted as interrupted:
-            return _interrupted(interrupted, None)
+            return interrupted_result(interrupted, None)
         except _FenceLost:
             return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
         answer = {
@@ -1214,6 +1152,7 @@ class _Body:
                 progress=self._optimize_progress,
                 surrogates=surrogate_resolver(store, self.context.root),
                 wall_time_remaining=remaining,
+                checkpoints=start_checkpoints(self.context, self.directory, body, self._emit_row),
             )
             for row in self._optimization_record(record_dir):
                 self._emit(output=row.as_ref())
@@ -1223,7 +1162,9 @@ class _Body:
                 self._optimization_record(record_dir, finished=False)
             except _FenceLost:
                 return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
-            return _interrupted(interrupted, None)
+            return interrupted_result(interrupted, None)
+        except RESUME_ERRORS as error:
+            return _failed(resume_refusal(error), None)
         except _TYPED_ENDS as error:
             return _typed_end(error, None)
         except _FenceLost:
@@ -1243,12 +1184,15 @@ class _Body:
         elif stage == "record":
             self.at("record")
 
-    def _step(self, completed: int, stage: str) -> None:
-        """A per-start progress event (§4.10), honouring an interruption first as `at` does."""
+    def _step(self, completed: int, stage: str, **times: Any) -> None:
+        """A per-start progress event (§4.10), or a run's progress in time (ADR 0066 D12),
+        honouring an interruption first as `at` does."""
         if self.on_stage is not None:
             self.on_stage(stage)
         self._honour_interruption()
-        self._emit(progress=Progress(completed=completed, total=len(self.stages), stage=stage))
+        self._emit(
+            progress=Progress(completed=completed, total=len(self.stages), stage=stage, **times)
+        )
 
     def _optimization_record(self, record_dir: Path, *, finished: bool = True) -> list[ArtifactRow]:
         """Register every file of the record as an artifact of the job: each complete bundle
@@ -1290,6 +1234,53 @@ class _Body:
             return []
         return [by_path[name] for name in (REPORT_FILE, OPT_MANIFEST_FILE) if name in by_path]
 
+    # -- run ----------------------------------------------------------------------------------
+
+    def run(self) -> WorkerResult:
+        """ADR 0066 D11: the run kind's route (its descriptor's factory) on this job; its outputs
+        and its progress in time are the job's events as they happen."""
+        body = self.job.request.body
+        assert isinstance(body, RunBody) and body.version is not None  # admission's
+        self.stages = RUN_STAGES
+        host = JobRunHost(
+            self.context.store,
+            self.context.root,
+            self.directory,
+            body,
+            self._honour_interruption,
+            partial(self._step, 1, "run"),
+            self._emit_row,
+        )
+        try:
+            self.at("resolve")
+            route = load_route(body.kind, body.version)
+            self.at("run")
+            answer = host.answer(route(host))
+        except JobInterrupted as interrupted:
+            return interrupted_result(interrupted, None)
+        except ApplicationError as refused:
+            return _failed(refused.error, None)
+        except RESUME_ERRORS as error:
+            return _failed(resume_refusal(error), None)
+        except FactoryRefusedError as refused:
+            detail = {"code": refused.reason.code, **refused.reason.params}
+            return _failed(ApiError("unsupported", refused.reason.code, False, detail), None)
+        except _TYPED_ENDS as error:
+            return _typed_end(error, None)
+        except _FenceLost:
+            return _failed(_error("internal_error", "fence_lost"), None, "owner_lost")
+        return WorkerResult(
+            status="completed",
+            reason="operation_completed",
+            interruption=None,
+            error=None,
+            answer=answer,
+        )
+
+    def _emit_row(self, row: ArtifactRow) -> None:
+        self._register([row])
+        self._emit(output=row.as_ref())
+
 
 def execute(
     context: RunContext,
@@ -1317,4 +1308,6 @@ def execute(
         return body.surrogate_study()
     if job.operation == "optimize":
         return body.optimize()
+    if job.operation == "run":
+        return body.run()
     return body.reproduce()

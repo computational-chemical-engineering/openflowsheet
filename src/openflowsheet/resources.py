@@ -81,6 +81,9 @@ PACKAGED: Final[tuple[str, ...]] = (
     # entry each like S05's; the double entries, the RC-06 files and the reports stay out (§9.1).
     "benchmarks/s10/records.yaml",
     "benchmarks/s10/vle/kurihara1993_binaries.csv",
+    # X17 (registration §13 row 5): the `x17-transport-v1` parameter set, so an installed package
+    # serves S-KG's cells; one file entry like Wilson's, with the sources' notices in NOTICE.
+    "benchmarks/x17/x17-transport-v1.json",
     "web",
     # X05 (ADR 0069 D1): the lock `environment()` verifies the runtime closure against and hashes;
     # the same bytes in a checkout (a link to the root file) and in a wheel.

@@ -150,6 +150,8 @@ from openflowsheet.methods.phase_model import (
     PhaseModelEvaluator,
     held_root,
 )
+from openflowsheet.phase import exclusion
+from openflowsheet.phase.entering import EnteringSlots, entering_columns
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.lockstep import prefetched
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
@@ -285,6 +287,9 @@ class FaceRows:
     #: (C, C + 2): dW/dθ of the incipient slot's composition (`FaceFlash.incipient.n`), rows
     #: outside its support +0.0; None without one (DECISION F5-W2c2-2).
     incipient: Array | None = None
+    #: With `entering`: the components at zero amount whose column is not the derivative
+    #: (`phase.entering`); empty without it. At a conserved basis always (`phase.reactive`).
+    no_derivative: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1309,6 +1314,7 @@ def implicit_rows(
     *,
     phase: str | None = None,
     incipient: Slot | None = None,
+    entering: bool = False,
 ) -> FaceRows:
     """D1's derivatives at a converged set of `slots` (ADR 0063 D7: on the converged augmented
     Jacobian). The rows are `solve_set`'s unscaled: ln f_{p,i} − ln f_{1,i} (p ≥ 2), Σ_p n_{p,i} −
@@ -1325,7 +1331,9 @@ def implicit_rows(
     n_{p,i} du_{p,i}. Over per-slot supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for
     the components it holds and each equality row pairs (p, i) with the first slot holding i
     (`_newton`'s layout, F5-W2a5-2); with every support full this is the old arithmetic
-    operation for operation."""
+    operation for operation. `entering` gives the column of a component at zero amount its
+    one-sided derivative (`phase.entering`; F7) and fills `FaceRows.no_derivative`; without it
+    that column has the target's partial only."""
     if form not in _ADSORBED_FORMS and any(adsorbed(s.model) is not None for s in slots):
         raise FlashRefusedError(
             Coded(
@@ -1345,8 +1353,17 @@ def implicit_rows(
     row = _implicit_equilibrium(ctx, fields, local, j_u, j_theta)
     row = _implicit_balance(ctx, j_u, j_theta, row)
     residual = _implicit_spec(ctx, fields, j_u, j_theta, row)
-    du = -np.linalg.solve(j_u, j_theta)
-    return _implicit_out(ctx, du, residual)
+    if not entering:
+        return _implicit_out(ctx, -np.linalg.solve(j_u, j_theta), residual)
+    models = [s.model for s in slots]
+    held = np.array([carries(face, model) for model in models])
+    at = EnteringSlots(models, held, ctx.amounts, fields)
+    shares, missed = entering_columns(form, at, z, ctx.layout.pairs, j_theta)
+    du = -np.linalg.solve(j_u, j_theta) + 0.0  # no -0.0 in a column of zeros
+    rows = _implicit_out(ctx, du, residual)
+    for c in np.flatnonzero(~ctx.on):  # n_{p,c} is no unknown: its own column is s_p
+        rows.amounts[:, c, c] = shares[:, c]
+    return replace(rows, no_derivative=missed)
 
 
 # -- the unrestricted flash ---------------------------------------------------------------------
@@ -1384,7 +1401,9 @@ def _merge(
 def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     """D1: the candidate single phase (model and root) of least Gibbs energy at the feed, among
     the models that hold the whole feed (Q4.R8). An adsorbed model is no candidate, and the
-    feed's sorbents are left to its slot (Q8.R7)."""
+    feed's sorbents are left to its slot (Q8.R7). Under D6's `confined_exclusive` an unconfined
+    model whose feed's largest mole fraction is a declared component is no candidate
+    (`phase.exclusion`); with no candidate left the flash is refused (DECISION F5-W5-3)."""
     held = _adsorbed(face)
     if held:
         confined = np.logical_or.reduce(list(held.values()))
@@ -1393,9 +1412,13 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     for model in face.phase_models:
         if model in held or not bool(carries(face, model)[z > 0.0].all()):
             continue
+        if exclusion.excluded(face, model, z):
+            continue
         root, gibbs, _ = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
+    if best is None and exclusion.declared(face).any():
+        raise exclusion.refusal("opening")
     assert best is not None
     return best[1]
 
@@ -1590,6 +1613,19 @@ class _TPCall:
     limit: int
 
 
+def _admitted_warm(
+    face: PhaseModelEvaluator, warm: Sequence[Slot] | None, z: Array
+) -> Sequence[Slot] | None:
+    """The warm slots D6's `confined_exclusive` lets open (all without a declaration); `None`,
+    the cold start, where the dropped ones leave none or a fed component no slot carries
+    (DECISION F5-W5b-4)."""
+    kept = [s for s in warm or () if not exclusion.excluded(face, s.model, s.n)]
+    if not warm or len(kept) == len(warm):
+        return warm
+    held = [carries(face, s.model) for s in kept]
+    return kept if held and bool(np.logical_or.reduce(held)[z > 0.0].all()) else None
+
+
 def _tp_start(call: _TPCall, warm: Sequence[Slot] | None) -> list[Slot]:
     """The stage-wise loop's first slots: the warm slots rescaled, else the opening and the
     active adsorbed models' starts."""
@@ -1777,6 +1813,8 @@ def flash_face(
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
+    exclusion.declared(face)  # D6: a declared name outside the components is refused
+    warm = _admitted_warm(face, warm, feed)
     if form not in _ADSORBED_FORMS and _active_adsorbed(face, feed):
         raise FlashRefusedError(
             Coded(
@@ -2652,7 +2690,11 @@ def _closure(
     face: PhaseModelEvaluator, slots: list[Slot], t: float, p: float, report: TangentPlaneReport,
     records: list[str], residual: float, iterations: int, closing: _Closing,
 ) -> FaceFlash:  # fmt: skip
-    """Q4.R3's labels, Q4.R4's relabel record, the characters."""
+    """Q4.R3's labels, Q4.R4's relabel record, the characters. A converged set that holds a slot
+    D6's `confined_exclusive` forbids is no result: refused (DECISION F5-W5b-5). A claimed state
+    (`_UNTESTED`) is opened as it is: the verifier fails it."""
+    if report is not _UNTESTED:
+        exclusion.refuse_slots(face, slots)
     masses = np.asarray(closing.molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []

@@ -77,6 +77,34 @@ methods:
       std.conversion_reactor:
         reaction: {N2: [-1, 1], H2: [-3, 1], NH3: [2, 1]}
         parameters: {key: N2}
+      std.cstr:
+        reaction: {N2: [-1, 1], H2: [-3, 1], NH3: [2, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 300.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {N2: 1}
+              reversible: false
+      std.pfr:
+        reaction: {N2: [-1, 1], H2: [-3, 1], NH3: [2, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 300.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {N2: 1}
+              reversible: false
   composed.wilson-ig-v2:
     convention: WILSON-IG-ref-v1
     components:
@@ -103,6 +131,34 @@ methods:
       std.conversion_reactor:
         reaction: {CH3OH: [-2, 1], C2H5OH: [1, 1], H2O: [1, 1]}
         parameters: {key: CH3OH}
+      std.cstr:
+        reaction: {CH3OH: [-2, 1], C2H5OH: [1, 1], H2O: [1, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 400.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {CH3OH: 1}
+              reversible: false
+      std.pfr:
+        reaction: {CH3OH: [-2, 1], C2H5OH: [1, 1], H2O: [1, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 400.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {CH3OH: 1}
+              reversible: false
   cubic.pr-v1:
     convention: ELEMENTAL-ref-v1
     components:
@@ -136,3 +192,67 @@ methods:
           vapour: {T: 500.0, P: 100000.0, z: [0.2, 0.2, 0.2, 0.2, 0.2], phase_set: [FLUID]}
         reaction: {C2H4: [-1, 1], Cl2: [-1, 1], EDC: [1, 1]}
         parameters: {key: C2H4}
+      # ADR 0082 (X13): the water-gas shift on the records with a standard entropy; k_ij = 0
+      std.gibbs_reactor:
+        components:
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+      std.equilibrium_reactor:
+        components:
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+        reaction: {CO: [-1, 1], H2O: [-1, 1], CO2: [1, 1], H2: [1, 1]}
+      std.cstr:
+        components:
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+        reaction: {CO: [-1, 1], H2O: [-1, 1], CO2: [1, 1], H2: [1, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 700.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {CO: 1}
+              reversible: false
+      std.pfr:
+        components:
+          - {id: CO, record: a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0, source: benchmarks/x13/components.yaml}
+          - {id: H2O, record: 5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce, source: benchmarks/x13/components.yaml}
+          - {id: CO2, record: 51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8, source: benchmarks/x13/components.yaml}
+          - {id: H2, record: 8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485, source: benchmarks/x13/components.yaml}
+        parameter_sets: []
+        states:
+          vapour: {T: 700.0, P: 100000.0, z: [0.25, 0.25, 0.25, 0.25], phase_set: [FLUID]}
+        reaction: {CO: [-1, 1], H2O: [-1, 1], CO2: [1, 1], H2: [1, 1]}
+        # ADR 0082 (X13): irreversible and slow, so that the adiabatic case has a cold state
+        kinetics:
+          kind: power_law
+          version: 1.0.0
+          driving: partial_pressure
+          rates:
+            r:
+              k_ref: {kind: volumetric_reaction_rate, unit: mol/(m3 s), value: 0.005, dimension: [-3, 0, -1, 0, 1, 0, 0], meaning: rate constant, role: fixed}
+              T_ref: {kind: temperature, unit: K, value: 700.0, dimension: [0, 0, 0, 1, 0, 0, 0], meaning: reference temperature, role: fixed}
+              E_a: {kind: molar_enthalpy, unit: J/mol, value: 50000.0, dimension: [2, 1, -2, 0, -1, 0, 0], meaning: activation energy, role: fixed}
+              orders: {CO: 1}
+              reversible: false

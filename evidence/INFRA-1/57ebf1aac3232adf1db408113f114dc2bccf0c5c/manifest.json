@@ -1,0 +1,82 @@
+{
+  "work_package": "INFRA-1",
+  "commit": "57ebf1aac3232adf1db408113f114dc2bccf0c5c",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE08 INFRA-1, INFRA-2 and INFRA-3: the list and runner of all generator checks and the pre-push command, per docs/briefs/LINE08-INFRA-1.md, -2.md, -3.md; judgments in docs/LINE08_DECISIONS.md",
+    "case_hash": "e07d3f22cc111d39e04db75b640b98a0abebb17547c19d9b514f729650cd3b8c",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "CI ci.yml run 51690375448 on wp/INFRA-1 at 57ebf1aa: check on ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest; default-install, codehealth, identity: success",
+      "cwd": "GitHub Actions",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python scripts/prepush.py --base origin/main (at 57ebf1aa, 2676 s): 14 of 15 steps PASS; the generator step FAIL on t07_reference alone",
+      "cwd": ".claude/worktrees/infra1",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PYTHONPATH=src python scripts/generator_checks.py --all --workers 7 (at 8c7496e4, 1595 s): 106 PASS, 1 FAIL t07_reference, 8 UNMET",
+      "cwd": ".claude/worktrees/infra1",
+      "exit_code": 1
+    }
+  ],
+  "checks": [
+    {
+      "id": "INFRA-1.TIME",
+      "description": "the full generator check takes less than 30 minutes with the coverage of the old sweep",
+      "result": "pass",
+      "value": "1595 s with 7 workers at 8c7496e42 (limit 1800 s)"
+    },
+    {
+      "id": "INFRA-1.DEMO",
+      "description": "one commit with three faults the package did not use is refused and each fault named",
+      "result": "pass",
+      "value": "exit 1: clean-tree, collect-tests, coverage_matrix and x10g_reference"
+    },
+    {
+      "id": "INFRA-1.CI",
+      "description": "CI on four legs at the head",
+      "result": "pass",
+      "value": "51690375448 success"
+    },
+    {
+      "id": "INFRA-1.FULL",
+      "description": "every row of the check list passes or is UNMET",
+      "result": "fail",
+      "value": "one of 115 rows fails: t07_reference (D08-T07-GC19), known at main"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/reviews/LINE08-INFRA-review.md",
+      "sha256": "383b74301bf320745d70f29cee81691b5e19bfe2e7530dc0d8049f0f8dba565b",
+      "description": "the reviewer's report"
+    },
+    {
+      "path": "scripts/generator_checks.yaml",
+      "sha256": "1a1e7cdd0a31f12e7eb8fccb8b6b5cb3485803639b1a2fe4ea9ba18946c29491",
+      "description": "the list of checks"
+    },
+    {
+      "path": "scripts/prepush.py",
+      "sha256": "b088b903f0e56ce8ffb1d46a5af446186199c9d1a36faf4642e0221df084f712",
+      "description": "the pre-push command"
+    }
+  ],
+  "limitations": [
+    "Status tested: CI run 51690375448, success on four legs at 57ebf1aac, and the pre-push command at the same head; F0 runs on main at the merge.",
+    "One of 115 rows of scripts/generator_checks.yaml fails, t07_reference: known at main before this package, open as D08-T07-GC19 in docs/LINE08_WORKORDERS.yaml. Until it is closed the pre-push command cannot give exit 0 on a change that touches it.",
+    "Eight rows are UNMET on this machine because their named environments are absent; they are reported as not checked, never as passed.",
+    "The pre-push command selects tests by the files changed; it does not run the full suite, which CI runs.",
+    "One reviewer pass (docs/reviews/LINE08-INFRA-review.md), three must-fixes repaired in INFRA-3 without a second review; no human sign-off."
+  ],
+  "review": {
+    "numerical": "not applicable: no numerics; reviewer pass docs/reviews/LINE08-INFRA-review.md (2026-12-24)",
+    "process_model": "not applicable"
+  }
+}

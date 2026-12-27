@@ -17,7 +17,7 @@ import pytest
 import st_support as support
 from jsonschema import Draft202012Validator
 
-from openflowsheet.application import stream_table
+from openflowsheet.application import stream_table, stream_table_v2
 from openflowsheet.models import flow_id, pressure_id, temperature_id
 
 ROOT = support.ROOT
@@ -51,9 +51,8 @@ def test_the_schema_is_a_draft_2020_12_schema() -> None:
     Draft202012Validator.check_schema(schema)
     assert schema["$id"].endswith("/stream-table.schema.json")
     assert schema["properties"]["schema_version"] == {"const": stream_table.SCHEMA_VERSION}
-    assert schema["properties"]["evaluator"]["properties"]["phase_rule"] == {
-        "const": stream_table.PHASE_RULE
-    }
+    phase_rule = schema["properties"]["evaluator"]["properties"]["phase_rule"]
+    assert phase_rule == {"enum": [stream_table.PHASE_RULE, stream_table_v2.PHASE_RULE]}
 
 
 def test_q4_a13_e_no_schema_member_is_called_quality() -> None:

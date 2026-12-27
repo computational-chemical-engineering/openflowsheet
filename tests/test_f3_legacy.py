@@ -60,6 +60,8 @@ D12_FILES = {
     "x08": ("benchmarks/x08/components.yaml", 3, 1),
     # W3-WO5: W3's `pr` file (C2H4, Cl2, EDC, VC, HCl; no `pr_kij` set).
     "w3": ("benchmarks/w3/components.yaml", 5, 0),
+    # X13-WO1: the reactors' nine records with absolute entropy (no parameter set).
+    "x13": ("benchmarks/x13/components.yaml", 9, 0),
 }
 #: D12's fit inputs (ruling 1), by the field they classify.
 FIT_INPUTS = {
@@ -189,7 +191,7 @@ def test_e_f3_2_molar_masses_and_positions_equal_the_files() -> None:
             value = old["molecular_weight"]["value"]
             assert struct.pack("<d", new["molar_mass"]["value"]) == struct.pack("<d", value)
             compared += 1
-    assert compared == 155  # F4-WO5c: X08's 3; W3-WO5: W3's 5
+    assert compared == 164  # F4-WO5c: X08's 3; W3-WO5: W3's 5; X13-WO1: 9
 
 
 def test_e_f3_2_molar_masses_equal_the_selectable_bases() -> None:
@@ -217,7 +219,7 @@ def test_e_f3_6_import_reproduces_the_committed_index() -> None:
         path for path, _, _ in D12_FILES.values()
     )
     shas = [r["sha256"] for entry in document["files"] for r in entry["records"]]
-    assert len(shas) == len(set(shas)) == 158
+    assert len(shas) == len(set(shas)) == 167
     for entry in document["files"]:
         data = (REPO_ROOT / entry["path"]).read_bytes()
         assert entry["file_sha256"] == hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
@@ -298,7 +300,7 @@ def test_e_f3_6_the_check_is_clean_on_the_checkout() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert done.stdout.strip() == "records_legacy_index --check: clean, 158 records in 9 files"
+    assert done.stdout.strip() == "records_legacy_index --check: clean, 167 records in 10 files"
 
 
 def test_the_fit_input_constants_are_the_files_hashes() -> None:
@@ -360,7 +362,8 @@ def test_e_f3_13_legacy_anchors_and_pinned_findings() -> None:
     with `anchor_defaulted(<id>)`, for the 127 records of syn001, s05 and s07; `ig` from the
     `ig` entry (D6 step 3, no formation) for x08's 3 and w3's 5; none null. The 17 molar masses
     of m01, l01 and s10 are `fit_inputs_unhashed(/molar_mass)`; w3's `generated` acentric factor
-    and `fitted` c_p (entries 0 and 3) are `fit_inputs_unhashed` (DECISION W3-WO5-1)."""
+    and `fitted` c_p (entries 0 and 3) are `fit_inputs_unhashed` (DECISION W3-WO5-1); x13's
+    molar masses and formation h and s have no pinned input file either (X13-WO1)."""
     document = json.loads(INDEX.read_text(encoding="utf-8"))
     findings = {
         (entry["profile"], r["id"]): r["findings"]
@@ -390,6 +393,11 @@ def test_e_f3_13_legacy_anchors_and_pinned_findings() -> None:
                 assert [record["entries"][n]["property"] for n in (0, 3)] == [
                     "acentric_factor",
                     "ideal_gas_cp",
+                ]
+            elif profile == "x13":
+                assert found == [
+                    {"code": "fit_inputs_unhashed", "params": {"entry": entry}}
+                    for entry in ("/formation/0/h", "/formation/0/s", "/molar_mass")
                 ]
             else:
                 assert found == []
@@ -463,7 +471,7 @@ def test_d12_mapping_of_an_m01_record() -> None:
 def test_wo4_0_one_citation_and_one_source_sha_per_legacy_source() -> None:
     """F3 decision WO4-0: each file's records carry its profile's citation, the parameter set's
     as its components' (WO3-5 as ruled in F3 ruling round 1), so the import gives one
-    `source_sha256` per legacy source over components and sets together, eight in all; a file
+    `source_sha256` per legacy source over components and sets together, ten in all; a file
     whose components cite one text cites it verbatim, and every component's own `rights.source`
     ends its molar mass's `note`."""
     shas: dict[str, set[str]] = {}
@@ -480,7 +488,7 @@ def test_wo4_0_one_citation_and_one_source_sha_per_legacy_source() -> None:
             note = outcome.record["molar_mass"]["note"]
             assert note.split("\n")[-1] == component["rights"]["source"]
     assert {key: len(found) for key, found in shas.items()} == dict.fromkeys(shas, 1)
-    assert len(shas) == 9
+    assert len(shas) == 10
 
 
 #: F3 ruling round 1 (B2): each templated profile citation's placeholder phrase, which stands for
@@ -491,6 +499,7 @@ PLACEHOLDERS = {
     "s07": "the equation of state of each fluid is named in its molar mass note",
     "s10": "the equation of state of each fluid is named in its molar mass note",
     "w3": "the equation of state of each fluid is named in its molar mass note",
+    "x13": "the reference EOS of each fluid (named in its molar mass note)",
 }
 
 
@@ -510,13 +519,15 @@ def _departures(citations: Mapping[str, str]) -> dict[str, set[str]]:
 
 
 def test_b2_templated_citations_equal_the_files_but_for_each_fluids_eos() -> None:
-    """F3 ruling round 1 (B2, WO4-0): in the five templated profiles (w3's, W3-WO5, the fifth)
+    """F3 ruling round 1 (B2, WO4-0): in the six templated profiles (w3's, W3-WO5, the fifth;
+    x13's, X13-WO1, the sixth)
     every component's own `rights.source` is the citation with the placeholder replaced by its
-    own EOS text, except l01's O2 ("formation enthalpy: zero by definition"); a file whose
+    own EOS text, except l01's O2 ("formation enthalpy: zero by definition") and x13's CO, whose
+    identifiers and molar mass are not chemicals'; a file whose
     components cite one text is no templated profile. One word changed outside the placeholder
     makes every component of that profile depart."""
     citations = {profile: legacy.profile_named(profile).citation for profile in D12_FILES}
-    assert _departures(citations) == {"l01": {"O2"}}
+    assert _departures(citations) == {"l01": {"O2"}, "x13": {"CO"}}
     for profile in D12_FILES:
         texts = {c["rights"]["source"] for c in _yaml(profile)["components"]}
         assert (len(texts) > 1) == (profile in PLACEHOLDERS), profile

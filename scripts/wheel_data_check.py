@@ -70,15 +70,49 @@ lowering reads), which neither a v1 solve nor a replay reaches. No floating poin
 - `f2.refusal` (WV-5): on each side, `check_admission(revision=N)` raises `revision_unsupported`
   with `detail.unbound` exactly `F2_REFUSAL`, and the base's v2 document is admitted.
 
-    python scripts/wheel_data_check.py --commit C [--out DIR] [--f1-f3 | --f2]
+With `--x17`, RC item `WHEEL-X17` (line 0.7's design note `docs/briefs/REL070-line-0.7.md` D-4):
+`get_stream_table(transport=True)` on the installed wheel. Its data was once read without being
+declared, and the wheel raised `FileNotFoundError` where the checkout answered (X17 review M1). No
+number is compared with a tolerance.
+
+- `wheel.built` (WX-1): as above.
+- `x17.inputs`: the script writes, in the checkout at C, the two documents both probes read as
+  data. State `a`: `X17_PACKAGED` with its components declared in `X17_COMPONENTS`' order, every
+  pressure 1.0e6 Pa and the temperature of S2 and S3 240 K; its records are package data. State
+  `b`: `X17_UNPACKAGED`, unchanged; its record file `X17_RECORDS` is not package data, so an
+  installed package refuses there by design (DECISION X17-FIX-1). `a` differs from its registered
+  document only in those members.
+- `x17.probes` (WX-2): as WV-2, with CoolProp made unimportable on both sides before the first
+  `openflowsheet` import; each probe records what `import CoolProp` then raised.
+- The *part* of a state on a side is the list `[stream id, phase id, transport]` over every listed
+  phase, in document order, of a whole, `VERIFIED` table. A side that raised has no part, and each
+  check below that reads it fails.
+- `x17.packaged_equal` (WX-3): the two parts of `a` have the same canonical JSON.
+- `x17.packaged_numbers` (WX-4): on each side, `mu`, `lambda` and the 10 `D_ms` cells of S1's and
+  of S2's one VAPOR phase are numbers, finite and above zero.
+- `x17.packaged_refusals` (WX-5): on each side, in S3's one LIQUID phase `mu` and `lambda` are
+  refused `dependency_missing` (CoolProp) and the 10 `D_ms` cells `property_not_provided`.
+- `x17.unpackaged_refused` (WX-6): the canonical JSON of the wheel's part of `b` equals that of
+  the checkout's part in which each cell ADR 0068 X17-A3 routes to a source is
+  `data_unavailable(<sha>)`: `mu` and `lambda` of the 2 VAPOR and 6 LIQUID phases and `D_ms` of
+  the VAPOR ones. `<sha>` is component `A`'s of `X17_RECORDS` in the legacy index at C, read by
+  `git show`. The 18 `D_ms` cells of the LIQUID phases stay `property_not_provided`.
+- `x17.control.*`: four controls, each of which must fail exactly the checks named in
+  `X17_CONTROLS`: `x17-transport-v1.json` deleted from the venv and probed again (the file is put
+  back afterwards); one number of the wheel's part one unit in the last place higher; every number
+  null on both sides; the wheel's answer for `b` a raised `FileNotFoundError`.
+
+    python scripts/wheel_data_check.py --commit C [--out DIR] [--f1-f3 | --f2 | --x17]
     <venv>/bin/python -I scripts/wheel_data_check.py probe --out J [--in-checkout] [--f1-f3]
     <venv>/bin/python -I scripts/wheel_data_check.py probe --f2 --inputs I --out J [--in-checkout]
+    <venv>/bin/python -I scripts/wheel_data_check.py probe --x17 --inputs I --out J [--in-checkout]
 
 The work directory is `--out`, or a temporary directory removed afterwards. The checks are
 printed one per line, then the document of findings as one JSON line, then
 `wheel data check: PASS|FAIL` (with `--f1-f3`, `wheel data check (F1, F3): PASS|FAIL`; with
-`--f2`, `wheel data check (F2): PASS|FAIL`); with `--out`, the document is also
-`<out>/wheel-data-check.json` (`<out>/wheel-f1f3-check.json`, `<out>/wheel-f2-check.json`).
+`--f2`, `wheel data check (F2): PASS|FAIL`; with `--x17`, `wheel data check (X17): PASS|FAIL`);
+with `--out`, the document is also `<out>/wheel-data-check.json` (`<out>/wheel-f1f3-check.json`,
+`<out>/wheel-f2-check.json`, `<out>/wheel-x17-check.json`).
 Exit 0 iff every check passes, 1 otherwise, 2 when the checkout is not at C.
 
 The probe imports only the standard library and the installed `openflowsheet`, so this module
@@ -92,13 +126,14 @@ import dataclasses
 import enum
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import zipfile
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -140,6 +175,40 @@ THERMAL_COORDINATE = "/materials/thermal_coordinate"
 F2_REFUSAL = "unsupported(construct_unavailable(specification_target:legacy, design-lane))"
 F2_THREADS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 F0_REGISTRY = Path("benchmarks/f0/corpus.json")
+#: WHEEL-X17: the registered cases (`<set>`, `<name>`) of states `a` and `b`; `a`'s declared
+#: component order, pressure (Pa) and flash temperature (K); `b`'s record file and the component
+#: whose record `data_unavailable` names (the first in provider order); the package data file
+#: control 1 deletes; each side's phases of `a` (WX-4, WX-5) and `b`'s phase counts (WX-6).
+X17_PACKAGED = ("m02", "C1-FLASH-F1-M02-v1")
+X17_UNPACKAGED = ("g8", "SYN-001-T06-NET02")
+X17_COMPONENTS = ("CH4", "NH3", "H2", "Ar", "N2")
+X17_PRESSURE = 1.0e6
+X17_FLASH_TEMPERATURE = 240.0
+X17_RECORDS = "benchmarks/syn001/components.yaml"
+X17_FIRST_COMPONENT = "A"
+X17_DATA = Path("_data/benchmarks/x17/x17-transport-v1.json")
+X17_VAPOUR_STREAMS = ("S1", "S2")
+X17_LIQUID_STREAM = "S3"
+X17_PHASE_COUNTS = {"LIQUID": 6, "VAPOR": 2}
+#: WX-5's and WX-6's refusals.
+X17_NO_COOLPROP = {
+    "refused": "dependency_missing",
+    "params": {"id": "transport.coolprop-v1", "extra": "coolprop"},
+}
+X17_NO_LIQUID_D = {
+    state: {
+        "refused": "property_not_provided",
+        "params": {"provider": provider, "property": "D_ms@LIQUID"},
+    }
+    for state, provider in (("a", "pr-c1-v1"), ("b", "syn001"))
+}
+#: The four controls and the findings each must fail, no other (D-4).
+X17_CONTROLS: dict[str, tuple[str, ...]] = {
+    "data_deleted": ("packaged_equal", "packaged_numbers"),
+    "one_ulp": ("packaged_equal",),
+    "numbers_null": ("packaged_numbers",),
+    "file_not_found": ("unpackaged_refused",),
+}
 
 
 def sha256(data: bytes) -> str:
@@ -304,16 +373,17 @@ def _raised(error: BaseException) -> dict[str, str]:
     return {"type": type(error).__name__, "message": str(error)}
 
 
-def probe_f1f3(checkout: bool) -> dict[str, Any]:
-    """WF-2 to WF-4's probe through the Python binding of a fresh in-memory project: the entry
-    points of `EXTENSIONS_GROUP`, the capability page's `registry_sha256`, and every record
-    `search_records` lists. A call that raises is recorded by its type and message, so that the
-    check it feeds fails by name; so is a cursor that has not ended after `PROBE_MAX_PAGES`."""
+def _installation(checkout: bool, flag: str) -> dict[str, Any]:
+    """What a probe says of the package it runs: `module_file`, `version` and the entry points of
+    `EXTENSIONS_GROUP`. A `checkout` probe that does not import this checkout's `src/` is refused
+    (`flag` names the mode)."""
     import importlib.metadata  # noqa: PLC0415
 
     import openflowsheet  # noqa: PLC0415
 
-    found: dict[str, Any] = {
+    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
+        raise SystemExit(f"probe --in-checkout {flag}: openflowsheet is not imported from {ROOT}")
+    return {
         "module_file": openflowsheet.__file__,
         "version": openflowsheet.__version__,
         "entry_points": sorted(
@@ -321,8 +391,14 @@ def probe_f1f3(checkout: bool) -> dict[str, Any]:
             for point in importlib.metadata.entry_points(group=EXTENSIONS_GROUP)
         ),
     }
-    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
-        raise SystemExit(f"probe --in-checkout --f1-f3: openflowsheet is not imported from {ROOT}")
+
+
+def probe_f1f3(checkout: bool) -> dict[str, Any]:
+    """WF-2 to WF-4's probe through the Python binding of a fresh in-memory project: the entry
+    points of `EXTENSIONS_GROUP`, the capability page's `registry_sha256`, and every record
+    `search_records` lists. A call that raises is recorded by its type and message, so that the
+    check it feeds fails by name; so is a cursor that has not ended after `PROBE_MAX_PAGES`."""
+    found = _installation(checkout, "--f1-f3")
     from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
 
     found["composed"] = probe_composed()
@@ -628,21 +704,8 @@ def _admission(document: Mapping[str, Any]) -> dict[str, Any]:
 def probe_f2(checkout: bool, inputs_path: Path) -> dict[str, Any]:
     """WV-2 to WV-5's probe: the entry points of `EXTENSIONS_GROUP`, the thread variables, each
     input document's committed run (WV-3) and the admission of N and of the base's v2 (WV-5)."""
-    import importlib.metadata  # noqa: PLC0415
-
-    import openflowsheet  # noqa: PLC0415
-
-    found: dict[str, Any] = {
-        "module_file": openflowsheet.__file__,
-        "version": openflowsheet.__version__,
-        "entry_points": sorted(
-            f"{point.name} = {point.value}"
-            for point in importlib.metadata.entry_points(group=EXTENSIONS_GROUP)
-        ),
-        "threads": {name: os.environ.get(name) for name in F2_THREADS},
-    }
-    if checkout and not Path(openflowsheet.__file__).resolve().is_relative_to(ROOT / "src"):
-        raise SystemExit(f"probe --in-checkout --f2: openflowsheet is not imported from {ROOT}")
+    found = _installation(checkout, "--f2")
+    found["threads"] = {name: os.environ.get(name) for name in F2_THREADS}
     inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
     found["runs"] = {
         key: {version: _committed_run(pair[version]) for version in ("v1", "v2")}
@@ -715,6 +778,296 @@ def f2_findings(
     }
 
 
+# -- WHEEL-X17 -----------------------------------------------------------------------------------
+
+
+def x17_inputs() -> dict[str, Any]:
+    """The probes' inputs, built in the checkout: state `a`'s changed document and state `b`'s
+    registered one (D-4). Host side only."""
+    import corpus_identity  # noqa: PLC0415
+
+    packaged = corpus_identity.revision_document(*X17_PACKAGED)
+    packaged["component_set"]["components"] = list(X17_COMPONENTS)
+    for specification in packaged["specifications"]:
+        if specification["kind"] == "pressure":
+            specification["value"] = X17_PRESSURE
+        elif specification["kind"] == "temperature" and specification["target"]["object_id"] in (
+            "S2",
+            "S3",
+        ):
+            specification["value"] = X17_FLASH_TEMPERATURE
+    return {"a": packaged, "b": corpus_identity.revision_document(*X17_UNPACKAGED)}
+
+
+def x17_inputs_findings(inputs: Mapping[str, Any], registered: Mapping[str, Any]) -> dict[str, Any]:
+    """`x17.inputs`: the documents' canonical SHA-256, the pointers at which `a` differs from its
+    `registered` document, and whether those are only the component order and specification
+    values, the (stream, kind) values of `a` are D-4's, and `b` reads `X17_RECORDS`."""
+    a, b = inputs["a"], inputs["b"]
+    differ = differences(registered, a)
+    values = {
+        (row["target"]["object_id"], row["kind"]): row["value"]
+        for row in a["specifications"]
+        if row["kind"] in ("temperature", "pressure")
+    }
+    temperatures = {"S1": 673.15, "S2": X17_FLASH_TEMPERATURE, "S3": X17_FLASH_TEMPERATURE}
+    expected = {(stream, "temperature"): value for stream, value in temperatures.items()} | {
+        (stream, "pressure"): X17_PRESSURE for stream in temperatures
+    }
+    allowed = re.compile("/component_set/components/[0-9]+|/specifications/[0-9]+/value")
+    ok = (
+        bool(differ)
+        and all(allowed.fullmatch(pointer) for pointer in differ)
+        and a["component_set"]["components"] == list(X17_COMPONENTS)
+        and sorted(registered["component_set"]["components"]) == sorted(X17_COMPONENTS)
+        and values == expected
+        and b["component_set"]["record_source"] == X17_RECORDS
+    )
+    return {
+        "documents": {state: sha256(canonical(inputs[state])) for state in ("a", "b")},
+        "differences": differ,
+        "ok": ok,
+    }
+
+
+def x17_record_sha(index_text: str) -> str | None:
+    """WX-6's `<sha>`: `X17_FIRST_COMPONENT`'s SHA-256 of `X17_RECORDS` in the legacy index
+    `index_text`, or None unless it holds exactly one."""
+    found = [
+        record["sha256"]
+        for entry in json.loads(index_text).get("files", [])
+        if entry["path"] == X17_RECORDS
+        for record in entry["records"]
+        if record["id"] == X17_FIRST_COMPONENT
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def _transport_table(document: Mapping[str, Any]) -> dict[str, Any]:
+    """One state's answer in a fresh in-memory project: the document committed, solved with
+    `default`, and of `get_stream_table(transport=True)` what makes the table whole and
+    `VERIFIED` with `[stream id, phase id, transport]` of each listed phase. What raises is
+    recorded by its type and message."""
+    from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
+    from openflowsheet.application.transaction_types import Change, Edit  # noqa: PLC0415
+
+    body = {k: v for k, v in document.items() if k not in ("revision_id", "parent_revision")}
+    try:
+        with LocalApplication.in_memory() as application:
+            change = Change(edits=tuple(Edit("set", (key,), value) for key, value in body.items()))
+            committed = application.commit_change(change, None, "wheel-x17")
+            if committed.revision_id is None:
+                return {"error": {"type": "NotCommitted", "message": str(committed)[:2000]}}
+            solved = application.solve(committed.revision_id, "default")
+            served = application.get_stream_table(solved.job_id, transport=True)
+            return {
+                "outcome": exact(solved.outcome),
+                "truncated": served.truncated,
+                "next_cursor": served.next_cursor,
+                "verification_status": served.value["verification_status"],
+                "part": [
+                    [stream["id"], phase["id"], phase["transport"]]
+                    for stream in served.value["streams"]
+                    for substream in stream["substreams"]
+                    for phase in substream["phases"]
+                ],
+            }
+    except Exception as error:  # noqa: BLE001 - WX-3 to WX-6 record what was raised
+        return {"error": _raised(error) | _failing_checks(error)}
+
+
+def _without_coolprop() -> dict[str, str] | None:
+    """WX-2: make CoolProp unimportable in this process, which must not have imported
+    `openflowsheet` yet; what `import CoolProp` now raises, None if it does not."""
+    import importlib  # noqa: PLC0415
+
+    if "openflowsheet" in sys.modules or "CoolProp" in sys.modules:
+        raise SystemExit("probe --x17: openflowsheet or CoolProp is already imported")
+    sys.modules["CoolProp"] = None  # type: ignore[assignment]
+    try:
+        importlib.import_module("CoolProp")
+    except ImportError as error:
+        return _raised(error)
+    return None
+
+
+def probe_x17(checkout: bool, inputs_path: Path) -> dict[str, Any]:
+    """WX-2 to WX-6's probe: CoolProp made unimportable first, then the package's identity, the
+    thread variables and each state's answer."""
+    coolprop = _without_coolprop()
+    found = _installation(checkout, "--x17")
+    found["coolprop"] = coolprop
+    found["threads"] = {name: os.environ.get(name) for name in F2_THREADS}
+    inputs = json.loads(inputs_path.read_text(encoding="utf-8"))
+    found["states"] = {state: _transport_table(inputs[state]) for state in ("a", "b")}
+    return found
+
+
+def x17_part(side: Mapping[str, Any], state: str) -> list[Any] | None:
+    """D-4's *part* of `state` on a side, None unless its table is whole and `VERIFIED`."""
+    table = side.get("states", {}).get(state, {})
+    whole = table.get("truncated") is False and table.get("next_cursor", "") is None
+    if "error" in table or not whole or table.get("verification_status") != "VERIFIED":
+        return None
+    return table.get("part") or None
+
+
+def _stream_transport(part: Sequence[Any], stream: str, family: str) -> dict[str, Any]:
+    """The transport object of `stream`'s only phase, `{}` unless it has one, of `family`."""
+    phases = [(phase, cells) for ident, phase, cells in part if ident == stream]
+    return phases[0][1] if [phase["family"] for phase, _ in phases] == [family] else {}
+
+
+def _all_pairs(cells: Mapping[str, Any]) -> bool:
+    """`D_ms` has one cell for each pair of `X17_COMPONENTS`."""
+    pairs = [frozenset(cell.get("pair", ())) for cell in cells.get("D_ms", [])]
+    count = len(X17_COMPONENTS)
+    return (
+        len(pairs) == len(set(pairs)) == count * (count - 1) // 2
+        and all(len(pair) == 2 for pair in pairs)
+        and frozenset().union(*pairs) == set(X17_COMPONENTS)
+    )
+
+
+def _positive(cell: Mapping[str, Any]) -> bool:
+    value = cell.get("value")
+    return isinstance(value, float) and math.isfinite(value) and value > 0.0
+
+
+def _vapours_are_numbers(part: Sequence[Any] | None) -> bool:
+    """WX-4 on one side."""
+    vapours = [_stream_transport(part or [], stream, "VAPOR") for stream in X17_VAPOUR_STREAMS]
+    return all(
+        _all_pairs(cells)
+        and all(_positive(cell) for cell in (cells["mu"], cells["lambda"], *cells["D_ms"]))
+        for cells in vapours
+    )
+
+
+def _liquid_is_refused(part: Sequence[Any] | None) -> bool:
+    """WX-5 on one side."""
+    cells = _stream_transport(part or [], X17_LIQUID_STREAM, "LIQUID")
+    return (
+        _all_pairs(cells)
+        and cells["mu"] == cells["lambda"] == X17_NO_COOLPROP
+        and all(cell == {"pair": cell["pair"], **X17_NO_LIQUID_D["a"]} for cell in cells["D_ms"])
+    )
+
+
+def x17_unpackaged(part: Sequence[Any] | None, sha: str | None) -> list[Any] | None:
+    """WX-6's expected part: the checkout's `part` of `b` with each cell X17-A3 routes to a source
+    refused `data_unavailable(<sha>)`; None unless it has `X17_PHASE_COUNTS`, three `D_ms` cells
+    a phase, those of the LIQUID phases `property_not_provided`, and `sha` is a SHA-256."""
+    if part is None or sha is None or HEX64.fullmatch(sha) is None:
+        return None
+    families = [phase["family"] for _, phase, _ in part]
+    counts = {family: families.count(family) for family in sorted(set(families))}
+    if counts != X17_PHASE_COUNTS:
+        return None
+    refused = {"refused": "data_unavailable", "params": {"sha": sha}}
+    expected = []
+    for stream, phase, cells in part:
+        diffusivities = cells["D_ms"]
+        if phase["family"] == "VAPOR":
+            diffusivities = [{"pair": cell["pair"], **refused} for cell in diffusivities]
+        elif any(c != {"pair": c["pair"], **X17_NO_LIQUID_D["b"]} for c in diffusivities):
+            return None
+        if len(diffusivities) != 3:
+            return None
+        expected.append(
+            [stream, phase, {**cells, "mu": refused, "lambda": refused, "D_ms": diffusivities}]
+        )
+    return expected
+
+
+def x17_findings(
+    installed: Mapping[str, Any], checkout: Mapping[str, Any], sha: str | None
+) -> dict[str, bool]:
+    """WX-2's probe clauses and WX-3 to WX-6 from the two probe documents and the legacy index's
+    SHA-256 (`x17_record_sha`)."""
+    sides = (installed, checkout)
+    packaged = [x17_part(side, "a") for side in sides]
+    answered = x17_part(installed, "b")
+    expected = x17_unpackaged(x17_part(checkout, "b"), sha)
+    return {
+        "site_packages": "site-packages" in str(installed.get("module_file", "")),
+        "no_extensions": all(side.get("entry_points") == [] for side in sides),
+        "threads": all(side.get("threads") == dict.fromkeys(F2_THREADS, "1") for side in sides),
+        "no_coolprop": all(
+            (side.get("coolprop") or {}).get("type") in ("ImportError", "ModuleNotFoundError")
+            for side in sides
+        ),
+        "packaged_equal": None not in packaged and canonical(packaged[0]) == canonical(packaged[1]),
+        "packaged_numbers": all(_vapours_are_numbers(part) for part in packaged),
+        "packaged_refusals": all(_liquid_is_refused(part) for part in packaged),
+        "unpackaged_refused": answered is not None
+        and expected is not None
+        and canonical(answered) == canonical(expected),
+    }
+
+
+def _null_numbers(value: Any) -> Any:
+    """`value` with every JSON number null."""
+    if isinstance(value, Mapping):
+        return {key: _null_numbers(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_null_numbers(item) for item in value]
+    return None if isinstance(value, int | float) and not isinstance(value, bool) else value
+
+
+def _one_ulp(installed: dict[str, Any], _checkout: dict[str, Any]) -> None:
+    """Control 2: `mu` of the first phase of the wheel's part of `a`, one unit in the last place
+    higher."""
+    cell = installed["states"]["a"]["part"][0][2]["mu"]
+    cell["value"] = math.nextafter(cell["value"], math.inf)
+
+
+def _numbers_null(installed: dict[str, Any], checkout: dict[str, Any]) -> None:
+    """Control 3: every number of both sides' transport objects null."""
+    for side in (installed, checkout):
+        for table in side["states"].values():
+            table["part"] = [[s, phase, _null_numbers(cells)] for s, phase, cells in table["part"]]
+
+
+def _file_not_found(installed: dict[str, Any], _checkout: dict[str, Any]) -> None:
+    """Control 4: the wheel's answer for `b` as X17's M1 gave it."""
+    error = FileNotFoundError(2, "No such file or directory", X17_RECORDS)
+    installed["states"]["b"] = {"error": _raised(error)}
+
+
+X17_EDITS: dict[str, Callable[[dict[str, Any], dict[str, Any]], None]] = {
+    "one_ulp": _one_ulp,
+    "numbers_null": _numbers_null,
+    "file_not_found": _file_not_found,
+}
+
+
+def x17_controls(
+    installed: Mapping[str, Any],
+    checkout: Mapping[str, Any],
+    deleted: Mapping[str, Any],
+    sha: str | None,
+) -> dict[str, list[str] | None]:
+    """The findings each control of `X17_CONTROLS` fails, sorted: `deleted` (control 1) is the
+    wheel's probe without `X17_DATA`, the others are edits of copies of the two documents. None
+    where a document has nothing to edit."""
+    import copy  # noqa: PLC0415
+
+    def failing(one: Mapping[str, Any], other: Mapping[str, Any]) -> list[str]:
+        return sorted(name for name, ok in x17_findings(one, other, sha).items() if not ok)
+
+    found: dict[str, list[str] | None] = {"data_deleted": failing(deleted, checkout)}
+    for name, edit in X17_EDITS.items():
+        one, other = copy.deepcopy(dict(installed)), copy.deepcopy(dict(checkout))
+        try:
+            edit(one, other)
+        except (KeyError, IndexError, TypeError):
+            found[name] = None
+        else:
+            found[name] = failing(one, other)
+    return found
+
+
 # -- the item --------------------------------------------------------------------------------------
 
 
@@ -734,6 +1087,18 @@ def _run(argv: Sequence[str], log: Path, cwd: Path = ROOT, **env: str) -> int:
 
 def _json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _committed_text(commit: str, path: Path) -> str:
+    """The JSON file `path` at `commit`, by `git show`; `{}` where the commit has none."""
+    shown = subprocess.run(
+        ["git", "show", f"{commit}:{path.as_posix()}", "--"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return shown.stdout if shown.returncode == 0 else "{}"
 
 
 def _built(commit: str, work: Path, logs: Path, checks: list[dict[str, Any]]) -> Path:
@@ -987,14 +1352,7 @@ def run_f2_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict[s
         **threads,
     )
     sides = {"installed": _json(installed_path), "checkout": _json(checkout_path)}
-    shown = subprocess.run(
-        ["git", "show", f"{commit}:{F0_REGISTRY.as_posix()}", "--"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    registered = registered_r0(shown.stdout if shown.returncode == 0 else "{}")
+    registered = registered_r0(_committed_text(commit, F0_REGISTRY))
     found = f2_findings(sides["installed"], sides["checkout"], registered)
     _check(
         checks,
@@ -1062,6 +1420,130 @@ def run_f2_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict[s
     return checks, findings
 
 
+def _probe_without_data(venv: Path, probe: Callable[[], int]) -> int | None:
+    """Control 1: `probe`'s exit code with `X17_DATA` deleted from the package installed in
+    `venv`, None where the venv does not hold the file once. The file is put back, so that a
+    second run into the same work directory finds the wheel as installed."""
+    paths = list(venv.glob(f"lib/python*/site-packages/openflowsheet/{X17_DATA.as_posix()}"))
+    if len(paths) != 1:
+        return None
+    data = paths[0].read_bytes()
+    paths[0].unlink()
+    try:
+        return probe()
+    finally:
+        paths[0].write_bytes(data)
+
+
+def run_x17_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """WHEEL-X17: build the wheel at `commit` into `work`, write the inputs in the checkout,
+    install the wheel into a fresh venv, run the X17 probe there and in the checkout, judge, then
+    run the controls; the checks and the findings."""
+    import corpus_identity  # noqa: PLC0415
+
+    logs = work / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    checks: list[dict[str, Any]] = []
+    wheel, _ = wheel_members(_built(commit, work, logs, checks))
+    inputs_path = work / "x17-inputs.json"
+    try:
+        inputs = x17_inputs()
+        said = x17_inputs_findings(inputs, corpus_identity.revision_document(*X17_PACKAGED))
+    except Exception as error:  # noqa: BLE001 - x17.inputs fails by name; the probes find no file
+        said = {"ok": False, "error": _raised(error)}
+    else:
+        inputs_path.write_bytes(canonical(inputs))
+    _check(checks, "x17.inputs", said["ok"], **said)
+    outs = {name: work / f"x17-{name}.json" for name in ("installed", "checkout", "deleted")}
+    for path in outs.values():
+        path.unlink(missing_ok=True)
+    probe_cwd = work / "probe-cwd"
+    probe_cwd.mkdir(exist_ok=True)
+    me = str(Path(__file__).resolve())
+    threads = dict.fromkeys(F2_THREADS, "1")
+    flags = ["probe", "--x17", "--inputs", str(inputs_path)]
+    exits: dict[str, int | None] = dict.fromkeys(("venv", "lock", "wheel", "probe", "checkout"))
+    python = _fresh_venv(work, wheel, logs, exits)
+
+    def probe_wheel(name: str) -> int:
+        return _run(
+            [str(python), "-I", me, *flags, "--out", str(outs[name])],
+            logs / f"x17-{name}.log",
+            cwd=probe_cwd,
+            **threads,
+        )
+
+    exits["checkout"] = _run(
+        [sys.executable, me, *flags, "--in-checkout", "--out", str(outs["checkout"])],
+        logs / "x17-checkout.log",
+        PYTHONPATH=str(ROOT / "src"),
+        **threads,
+    )
+    deleted_exit = None
+    if exits["wheel"] == 0:
+        exits["probe"] = probe_wheel("installed")
+        deleted_exit = _probe_without_data(work / "wheelvenv", lambda: probe_wheel("deleted"))
+    documents = {name: _json(path) for name, path in outs.items()}
+    installed, checkout = documents["installed"], documents["checkout"]
+    sides = {"installed": installed, "checkout": checkout}
+    sha = x17_record_sha(_committed_text(commit, LEGACY_INDEX))
+    found = x17_findings(installed, checkout, sha)
+    _check(
+        checks,
+        "x17.probes",
+        all(code == 0 for code in exits.values())
+        and all(found[k] for k in ("site_packages", "no_extensions", "threads", "no_coolprop")),
+        exits=exits,
+        **{
+            key: {side: document.get(key) for side, document in sides.items()}
+            for key in ("module_file", "entry_points", "threads", "coolprop")
+        },
+        probe_sha256={
+            name: sha256(path.read_bytes()) if path.exists() else None
+            for name, path in outs.items()
+        },
+    )
+    parts = {
+        state: {
+            side: sha256(canonical(part)) if (part := x17_part(document, state)) else None
+            for side, document in sides.items()
+        }
+        for state in ("a", "b")
+    }
+    errors = {
+        state: {
+            side: document.get("states", {}).get(state, {}).get("error")
+            for side, document in sides.items()
+        }
+        for state in ("a", "b")
+    }
+    for name, state in (
+        ("packaged_equal", "a"),
+        ("packaged_numbers", "a"),
+        ("packaged_refusals", "a"),
+        ("unpackaged_refused", "b"),
+    ):
+        _check(checks, f"x17.{name}", found[name], part_sha256=parts[state], error=errors[state])
+    failed = x17_controls(installed, checkout, documents["deleted"], sha)
+    for name, expected in X17_CONTROLS.items():
+        ran = name != "data_deleted" or deleted_exit == 0
+        _check(
+            checks,
+            f"x17.control.{name}",
+            ran and failed[name] == sorted(expected),
+            fails=failed[name],
+            expected=sorted(expected),
+        )
+    findings = {
+        "documents": said.get("documents", {}),
+        "part_sha256": parts,
+        "record_sha256": sha,
+        "controls": failed,
+        "wheel_sha256": sha256(wheel.read_bytes()) if wheel is not None else None,
+    }
+    return checks, findings
+
+
 def _head() -> str:
     return subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
@@ -1081,7 +1563,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--f1-f3", action="store_true", help="RC item WHEEL-F1-F3 (or its probe) instead"
     )
     item.add_argument("--f2", action="store_true", help="RC item WHEEL-F2 (or its probe) instead")
-    parser.add_argument("--inputs", type=Path, help="probe --f2: the inputs the item wrote")
+    item.add_argument("--x17", action="store_true", help="RC item WHEEL-X17 (or its probe) instead")
+    parser.add_argument(
+        "--inputs", type=Path, help="probe --f2 or --x17: the inputs the item wrote"
+    )
     arguments = parser.parse_args(argv)
     if arguments.mode == "probe":
         if arguments.out is None:
@@ -1090,6 +1575,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if arguments.inputs is None:
                 parser.error("probe --f2 needs --inputs")
             found = probe_f2(arguments.in_checkout, arguments.inputs)
+        elif arguments.x17:
+            if arguments.inputs is None:
+                parser.error("probe --x17 needs --inputs")
+            found = probe_x17(arguments.in_checkout, arguments.inputs)
         elif arguments.f1_f3:
             found = probe_f1f3(arguments.in_checkout)
         else:
@@ -1114,6 +1603,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "checks": checks,
             }
             name, title = "wheel-f2-check.json", "wheel data check (F2)"
+        elif arguments.x17:
+            checks, findings = run_x17_checks(head, work)
+            document = {
+                "format": "wheel-x17-check-v1",
+                "commit": head,
+                "findings": findings,
+                "checks": checks,
+            }
+            name, title = "wheel-x17-check.json", "wheel data check (X17)"
         elif arguments.f1_f3:
             checks, findings = run_f1f3_checks(head, work)
             document = {

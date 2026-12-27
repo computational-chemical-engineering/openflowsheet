@@ -45,6 +45,7 @@ class StreamTableQuery:
     cursor: str | None
     limit: int
     display_units: str | None
+    transport: bool = False
 
 
 class ArtifactService:
@@ -152,6 +153,8 @@ class ArtifactService:
             document = stream_table.from_bundle(
                 self._core.files_root / row.relpath,
                 source={"job_id": job_id, "bundle_id": row.artifact_id},
+                store=self._core.records,
+                transport=query.transport,
             )
         except stream_table.StreamTableError as error:
             if error.code == "not_found":

@@ -152,7 +152,7 @@ def _isen_t(sheet: Sheet, problem: Any, result: Any) -> float:
     count = len(COMPONENTS)
     model.state_point(
         "ts",
-        StateInputs(tuple(f"ts.n{k}" for k in range(count)), ("ts.a", "ts.b")),
+        StateInputs((tuple(f"ts.n{k}" for k in range(count)),), ("ts.a", "ts.b")),
         spec,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

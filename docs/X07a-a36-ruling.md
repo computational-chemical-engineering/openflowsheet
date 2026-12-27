@@ -156,7 +156,7 @@ the defective document is amended, not worked around). The macOS first-attempt f
    reachable from a request only through the test-only registry patch (`test_m04_wo9_synthetic_loop`,
    `test_m04_iterations`)".
 
-Audit (grep of every test naming the stand-in): A16 (`test_m04_study_job.py:102-141`) asserts no verdict. Both A28
+Audit (grep of every test naming the stand-in): A16 (`test_m04_study_job.py:103-142`) asserts no verdict. Both A28
 tests (`test_m04_wo8_replacement.py:177-185`, `test_m04_wo9_synthetic_loop.py:464-474`) echo the recorded verdict
 without asserting a value. They comply, and nothing else changes.
 

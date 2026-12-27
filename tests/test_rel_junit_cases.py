@@ -228,10 +228,12 @@ def test_main_exits_2_off_c_and_on_malformed_arguments(mocked: Path) -> None:
     assert release_rc.main(bad) == 2
 
 
+@pytest.mark.parametrize("name", ["0.6", "0.7"])
 def test_f3_the_line_file_item_argv_parses_with_the_count_form(
-    monkeypatch: pytest.MonkeyPatch,
+    name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    line = json.loads((REPO_ROOT / "release" / "lines" / "0.6.json").read_text(encoding="utf-8"))
+    path = REPO_ROOT / "release" / "lines" / f"{name}.json"
+    line = json.loads(path.read_text(encoding="utf-8"))
     item = next(i for i in line["rc_items"] if i["id"] == "F2-THREE-OS")
     argv = item["command"][item["command"].index("junit-cases") :]
     argv = ["C0" if a == "$C" else "/rc" if a == "$RC_OUT" else a for a in argv]

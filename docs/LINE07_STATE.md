@@ -1,5 +1,7 @@
 # LINE07 state: the 0.7 line (v17-c3, F4, F5, F6, F8 WO4/WO6, X items, then the 0.7.0 release)
 
+**CLOSED 2026-12-24: 0.7.0 is on PyPI and GitHub. Everything below is history; the current line is `docs/LINE08_STATE.md`.**
+
 Rewritten in place. History: `docs/LINE07_DECISIONS.md` (append-only, grep it). Rules: `docs/LINE07_RULES.md`.
 Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orchestrator session OpenFlowsheet-TR09.
 
@@ -10,29 +12,20 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-22, 00:35Z; clock `date -u`)
+## Position (2026-12-24, early morning; clock `date -u`)
 
 Ledger (`python3 scripts/wo_ledger.py --check`; the SessionStart hook prints it and flags this line when stale):
-`WO-LEDGER 0.7: wo 194 (merged 168, judged-pass 11, running 0, briefed 0, open 11, moved 4, dropped 0, judged-miss 0); exits 47 (met 29, partly 10, open 8, moved 0); line items 8 (met 6, open 2); problems 0`
+`WO-LEDGER 0.7: wo 248 (merged 230, judged-pass 5, running 0, briefed 0, open 0, moved 5, dropped 0, judged-miss 8); exits 47 (met 44, partly 3, open 0, moved 0); line items 8 (met 8, open 0); problems 0`
 
-- **The ledger is the work list.** `docs/LINE07_WORKORDERS.yaml` holds every WO, exit and line item; `--next` gives
-  the open WOs in order. This file only adds what the ledger cannot hold. Every WO event updates its row in the same
-  commit (skill "Ledger discipline"); the pre-commit hook (`scripts/githooks/pre-commit`, wrapper in .git/hooks)
-  refuses a bookkeeping commit while `--check` reports problems.
-- 0.6.0 released. main local ahead of origin/main (1655ebea) by docs/tooling commits only. Register next free:
-  **R-1129** (X17 proposes R-1100..R-1104; R-1124, R-1125 F6WO6).
-- **Scope: card `ofs-line07-scope-2` B** (VERIFIED, `executed` v3): the nine never-built WOs and every line item before
-  REL070. **Card `ofs-line07-rel070-presign` A** signed 2026-12-21 22:35:58Z: not yet verified by me (the user stopped
-  my read); verify with option A's exact text (`docs/briefs/REL070-presign-card.md`) when REL070 reaches its first
-  user step; REL070 starts only on `wo_ledger.py --ready` = YES.
-- **wp/X17** 78cf4525 (X17-CI1 regenerated routes.js and x04_reference.json). **CI2 50930552008** running since
-  ~00:05Z. Ledger row X17 is judged-pass (unmerged).
-- **Model:** the user will switch the session to Opus 5.6 at a natural break on 12-22 (`/clear`, `/model`, resume
-  prompt; not automated: a failed `/model` would trap the self-reset's typed prompt). Agents pin the alias `opus`,
-  which this client (2.1.354) maps to claude-opus-5-5; after the switch, check one agent's model and, if still 5.5,
-  change `model: opus` in the five design/build agent files (a logged decision).
-- Times in LINE07_DECISIONS 12-22 entries "~01:10Z" were CET; the ledger engineer ran 00:00Z-00:14Z.
-- Worktrees: x17, k0, k1p (0.8), codex-review-20261212.
+- **The ledger is the work list** (`docs/LINE07_WORKORDERS.yaml`; `--next`). This file adds only what it cannot hold.
+- **Pace:** the budget brake under Next action.
+- 0.6.0 released. main: the release merge 85a8b0cb2 plus its ledger rows, pushed 12-24. Register next free: **R-1137** (R-1136 is surface link c_19; on wp/REL070).
+- **F5: MERGED** (2d509343, pushed; CI 51084207181 green at the branch head, F0 PASS on main), with X11-T1 (X11.4 met) and PRISMA-WO4.
+  main's own CI run 51133378047 is **red by bookkeeping only** (ledger rows committed after the push); F4's push carries the fix. Look at its other legs once.
+- **F4: MERGED** (c0941e82; CI 51183400551 green at c31ebd9f, F0 PASS on main); E-F4-1 to -8 met.
+- **F6: MERGED** (52cd90cdc; CI 51290307404 green at 27f273dd9, F0 PASS on main); E-F6-1 to -22 met.
+- `compiler_sha256` differs on each branch: each merge re-pins once with both causes (F5-MM's section is the model).
+- Worktrees: rel070-after (`wp/REL070-after` 91c450c4e, judged PASS, not pushed), k0, k1p, scaleb, d08x13 (0.8), codex-review-20261212. TR09 browser: read hub's `shared/tr09-browser/README.md`, ask hub, lock.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -74,18 +67,39 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Budget rule:** reset at each milestone and by ~150k context; at most 2 agents, both on the critical path.
+**Limits (hub, 12-24, reported from the user's chat with pymrm-gallery):** Thu 12-24 13:00 to Thu 12-31 13:00 CET: up to 2
+agents, 3 for a short review round, about half of the weekly budget, spread evenly (all sessions together about 14 % per day).
+The 0.7.0 release first, then the next work in our own order. Until 12-24 13:00 CET: wait on CI only; about 7 cores; wide runs only through
+`~/.cache/line07/wide.sh <tag> <paths>` from the worktree, in the background.
 
-1. **X17:** CI2 50930552008. Green on four legs: merge wp/X17 into main (merge commit, standing approval), F0 on main,
-   push main, delete worktree x17, ledger row X17 -> merged. Red: read every leg, fix in the worktree.
-2. **The open WOs in ledger order** (`--next`): F6-WO3 and F4-WO4b first (two Opus slots), then F6-WO7, F5-W3,
-   F6-WO8, F5-W5, F6-WO9 (+GAP-3), F4-WO6, F5-WO6; L07-SPEC1 (specifier, batched) when a slot frees. Each: premise
-   check of its ADR WO section against main (recon table; ADR WO sections at 0063 :200, 0064 :141, 0065 :590), brief
-   `docs/briefs/LINE07-<id>.md`, ledger row `briefed` in the same commit, branch `wp/<id>` in its own worktree,
-   `running` at launch. One reviewer per package (F4, F5, F6) at its widening end.
-3. REL070 when `--ready` = YES (rel050 order; presign card A; PyPI the user's click).
+0. **REL070 is merged into main** (85a8b0cb2, 12-24; main holds the newest state again). C2 = 60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d, H1 7a77a69d6, step 18 YES, both cards of the dates and the carry executed.
+   **Tag v0.7.0 EXISTS** on 258705787 (12-24 12:24Z). main's CI 51550105295, Site 51550105210 and dry run 51583963910 `success`; presign card VERIFIED again, `executed` written; hub told.
+   **NEXT ACTION:** release run **51584300823**: gate, tag, build `success`; `pypi` **waits for the user's approval** (GitHub environment `pypi`; the user notified and hub told 12-24). After it: check `github-release` `success` and the PyPI page, log, tell hub. A background shell of this session polls the run every 300 s and gives one notice at its end.
+   3. **REL070-AFTER is judged PASS** (`wp/REL070-after` 91c450c4e: 0.8.0.dev0, freeze, G10 re-takes, manifest temp root). It goes to main with the first 0.8 package, one CI run for both.
+   4. The old release worktrees are removed; `rel070-cut2/` stays.
+   5. **0.8 is opened:** `docs/LINE08_STATE.md` and the `line08` skill hold everything that is not 0.7.0's tail, the two running checks included.
+      This file stays for that tail and as the source of the open 0.8 points below.
+   **Owed to hub:** one line when 0.7.0 is on PyPI.
+   At the cut: the notes show each new package's manifest visibly (RP §10).
+0a. **main's CI is green** at 4935f8ece (run 51342252994, all four legs, default-install, identity). The dispatch of 0.7.0 needs the push run after the release merge green too.
+0b. **F6 is merged** (52cd90cdc, F0 PASS on main, pushed); L07-6 and L07-7 met; `--ready` YES. `executed` on card `ofs-line07-f6-adr` is written. The 12 merged worktrees are removed (branches kept).
+   In this worktree put `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH (ledger, commit hook).
+   Harvest tests fail in the main checkout only (LINE07-HARVEST-LOCAL): run them in a clean worktree.
+0c. **Presign card** `ofs-line07-rel070-presign`: **A VERIFIED** 12-23 (log). Valid until **2026-12-28 23:35 CET**; all its conditions must hold, any miss is a stop and a card. Verify again before the merge to main and before the dispatch. PyPI stays the user's. Tell hub when the tag exists or the release stops.
+0d. **The brake lifted 12-24 13:00 CET; was parked:** D08-X13-CHECK2 (brief written; X13's WO2 and WO3 wait for it); a derivation check of `docs/derivations/F7-rulings.md`, then ADR 0066's card (`docs/briefs/F7-ADR-card.md`). SCALE-B is in 0.8 (wp/SCALE-B 5d01581e).
+0e. **Done:** the trust wording (card `ofs-line07-review-wording-2` A) is on main, 23d31d379, and goes out with F6's push. LINE07-DOCFIX 2e72e014a is in wp/F6-INT; c0b35104d is dropped, so remove the docfix worktree with the others.
+1. Judge each running agent on its brief: read the `src/` diff and the wide run's log; my own complete run at each package's
+   merged head. Log, ledger row, commit. Next: items 0, 0f.
+2. **Reset the context as soon as no agent runs** (it is far above 150k).
+3. F4, F5 and F6 are all merged.
+4. REL070 when `--ready` = YES (rel050 order; presign card A, verify with `docs/briefs/REL070-presign-card.md` A).
+Briefs: hard budgets were passed by every engineer today (138k-229k of 90k-130k); keep splitting. Name `tests/f6` and
+`test_perf2_reconstruct.py` in every code brief, and a temporary directory per work order.
 
-Owed at REL070: `msg_catalogue.py freeze` + `check` at the RC head; X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
+Owed at REL070: the notes name the F6 amendments' limits (card `ofs-line07-f6-adr`: second start not recorded, 1.254 against 1.3, F6-SATB-4 and -5, no transport in a `std.*` stream table, no legacy family closed); E-F5-2 not met (75 of 82) and three F5 items moved to 0.8 (Q5.A10 (a)'s attempt record,
+Q8.A7's kinetic heater, Q8.A5's salt disappearance; card `ofs-line07-f5-adr-am10` A), and that a run does not detect a property method whose own reference state is
+wrong (F4R-4, check in 0.8; card `ofs-line07-f4-adr-review` A); F6's limits (E-F6-15's thin margin;
+S2, Q-F6-WO7b-E, beta = 1 start, flattening not verified, replay needs the local template: `docs/reviews/F6-review.md` ruling 9); L12's agent numbers to `v17-c3`'s (audit D9); a trace-flow derived probe or T specification fails its check (F6-FIX M1); `msg_catalogue.py freeze` **after the release on main**, on v0.7.0's catalogue (DECISION H-A-F1: missed at K3); X17 Q1 (NSRDS-NBS 10); wilson-ig-v2 hash
 fff6d9ebaea2 -> 5d3b7b9d70d8 in the notes; ADR 0080 text for F6GAP A1 F4, A2 F7. At the close-outs: F8 manifest
 E-F8-7 limitation out of date; E-F4-8 run-level clause unnamed in any manifest. Backlog (not critical path): CH docs
 anchor sweep, LINE07-CH-BL-TWOPHASE, LINE07-CH-BL-SATBETA, CI1-4, CI1-5, F6GAP-6/-7, LINE07-TESTHEALTH-MPDPS, P6
@@ -96,7 +110,7 @@ Every code brief names the code-health rule and the pre-push lint rule (whole-tr
 **Decisions only via the Desk** (the user 12-22): never end a turn waiting on the user without a card filed through
 hub; an interruption stops that one action, not the independent work.
 
-Cards waiting for the user: PrISMa WO4's Zenodo approval; code_health's card cce-antigaming-markers (theirs).
+Card `ofs-line07-prisma-zenodo` A VERIFIED (applied; `executed` at F5's merge). Waiting for the user: code_health's card cce-antigaming-markers (theirs).
 Parked to 0.8: compiled PR, the new-z edge bracket, K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)

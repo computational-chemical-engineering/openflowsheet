@@ -1,0 +1,38 @@
+{
+ "assertion": "F2's v2 route answers from the installed wheel as from C: the raised twins of F0's g8/SYN-001-T06-NET02 and s11-gp/GP-C1 solve as their v1 runs (artifact index equal to the v1 run's, artifact_r0_sha256 F0's registered M3) and a non-expressible variant is refused unsupported(construct_unavailable(specification_target:legacy, design-lane)) (WV-1 to WV-6 of docs/briefs/REL060-line-0.6.md; WV-5 expects the refusal the v2 compiler gives since F8 DECISION CI1-3 and F6WO6-11, docs/briefs/REL070-line-0.7.md D-4)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel070-cut2/rc/rcvenv/bin/python",
+    "scripts/wheel_data_check.py",
+    "--commit",
+    "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+    "--f2"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-F2",
+   "output": "step17/WHEEL-F2.log",
+   "output_sha256": "6f29253f56793c0cd414f3da586782203c05b87992255c7423a0b4d2d8e89259",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-F2"
+}

@@ -230,7 +230,8 @@ export const ROUTES = freeze({
       "display_units",
       "job_id",
       "limit",
-      "pointer"
+      "pointer",
+      "transport"
     ],
     "path": "/v1/jobs/{job_id}/stream-table",
     "path_params": [
@@ -425,6 +426,20 @@ export const ROUTES = freeze({
       "operation"
     ],
     "path": "/v1/jobs",
+    "path_params": [],
+    "right": "execute",
+    "verb": "POST"
+  },
+  "submit_run": {
+    "members": [
+      "documents",
+      "idempotency_key",
+      "options",
+      "policy_id",
+      "resume_from",
+      "run_kind"
+    ],
+    "path": "/v1/runs",
     "path_params": [],
     "right": "execute",
     "verb": "POST"

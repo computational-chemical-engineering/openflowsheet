@@ -1,0 +1,173 @@
+{
+ "cases": [
+  "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56",
+  "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1"
+ ],
+ "checks": [
+  {
+   "id": "legs.push_run",
+   "result": "pass",
+   "run_id": 51469245905,
+   "status": "completed",
+   "step1_run_id": 51469245905
+  },
+  {
+   "absent": [],
+   "compared_with_step1": [
+    "x86_64",
+    "aarch64"
+   ],
+   "differs_from_step1": [],
+   "files": {
+    "Windows-X64": {
+     "node.xml": "f6c031f2cc1e5ebe1b588e633a6d57c8351d71c875c788f90df85c7e16aebaaf",
+     "pytest.xml": "4fb23de05831af942654766f666dcd6b6dfdf27cb03d6987cb91094d96d75042"
+    },
+    "aarch64": {
+     "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+     "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+    },
+    "macOS-ARM64": {
+     "node.xml": "f527a2dfde1c63343392a77bc9b2db9d439319b49fb7d6eccb616ede0e2f1140",
+     "pytest.xml": "b02116f56ad053964fa2aa4388afc072fa0d05a321b29609b6740c02d3d17e08"
+    },
+    "x86_64": {
+     "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+     "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+    }
+   },
+   "id": "legs.junit",
+   "result": "pass"
+  },
+  {
+   "count_mismatch": [],
+   "counts": {
+    "Windows-X64": {
+     "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": 56,
+     "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": 1
+    },
+    "aarch64": {
+     "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": 56,
+     "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": 1
+    },
+    "macOS-ARM64": {
+     "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": 56,
+     "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": 1
+    },
+    "x86_64": {
+     "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": 56,
+     "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": 1
+    }
+   },
+   "id": "legs.cases",
+   "result": "pass",
+   "unmatched": []
+  },
+  {
+   "failing": {},
+   "id": "legs.passed",
+   "result": "pass"
+  },
+  {
+   "id": "legs.same_set",
+   "names_sha256": {
+    "Windows-X64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+    "aarch64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+    "macOS-ARM64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+    "x86_64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807"
+   },
+   "result": "pass"
+  }
+ ],
+ "files_sha256": {
+  "Windows-X64": {
+   "node.xml": "f6c031f2cc1e5ebe1b588e633a6d57c8351d71c875c788f90df85c7e16aebaaf",
+   "pytest.xml": "4fb23de05831af942654766f666dcd6b6dfdf27cb03d6987cb91094d96d75042"
+  },
+  "aarch64": {
+   "node.xml": "13b3d382d09ba2ddd6bf427f9eb54c2195838911320c139b437b9f39f56741f8",
+   "pytest.xml": "fa5624826e97ef7bcbcd5792fb08ffc0159797dc0b3bd2e7e235e769d94daee2"
+  },
+  "macOS-ARM64": {
+   "node.xml": "f527a2dfde1c63343392a77bc9b2db9d439319b49fb7d6eccb616ede0e2f1140",
+   "pytest.xml": "b02116f56ad053964fa2aa4388afc072fa0d05a321b29609b6740c02d3d17e08"
+  },
+  "x86_64": {
+   "node.xml": "5367361afc4dcbb7b5e81fe2a58506ca203b0683eee71a87f012e84259c7aaad",
+   "pytest.xml": "80705ca71f77073783ee9e0f7d98f7986a27030cc3c184ee6133d63d8773af2f"
+  }
+ },
+ "format": "t08-rc-v1",
+ "id": "F2-THREE-OS",
+ "legs": [
+  "x86_64",
+  "aarch64",
+  "Windows-X64",
+  "macOS-ARM64"
+ ],
+ "matched": {
+  "Windows-X64": {
+   "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": {
+    "count": 56,
+    "names_sha256": "7484b94bef96ae888822ec4e0761fd7f7b1b394961fa7b55eb2159c19cfec464"
+   },
+   "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": {
+    "count": 1,
+    "names_sha256": "d069ed70fd706e122327cf78a173c0b8c346ce00e0c83c64b980175beddb00e1"
+   }
+  },
+  "aarch64": {
+   "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": {
+    "count": 56,
+    "names_sha256": "7484b94bef96ae888822ec4e0761fd7f7b1b394961fa7b55eb2159c19cfec464"
+   },
+   "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": {
+    "count": 1,
+    "names_sha256": "d069ed70fd706e122327cf78a173c0b8c346ce00e0c83c64b980175beddb00e1"
+   }
+  },
+  "macOS-ARM64": {
+   "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": {
+    "count": 56,
+    "names_sha256": "7484b94bef96ae888822ec4e0761fd7f7b1b394961fa7b55eb2159c19cfec464"
+   },
+   "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": {
+    "count": 1,
+    "names_sha256": "d069ed70fd706e122327cf78a173c0b8c346ce00e0c83c64b980175beddb00e1"
+   }
+  },
+  "x86_64": {
+   "tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56": {
+    "count": 56,
+    "names_sha256": "7484b94bef96ae888822ec4e0761fd7f7b1b394961fa7b55eb2159c19cfec464"
+   },
+   "tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1": {
+    "count": 1,
+    "names_sha256": "d069ed70fd706e122327cf78a173c0b8c346ce00e0c83c64b980175beddb00e1"
+   }
+  }
+ },
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "run_id": 51469245905,
+ "set_sha256": {
+  "Windows-X64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+  "aarch64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+  "macOS-ARM64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807",
+  "x86_64": "0afd81d3cb38ea0b5e05c8726ca3f5930765ee551d7db5c97879275419a69807"
+ },
+ "step": "junit cases (F2-THREE-OS)"
+}

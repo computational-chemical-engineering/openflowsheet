@@ -47,8 +47,13 @@ V1_ROUTES = ROUTES[:3]
 #: Moved by X08-R3 (ruling 4: `specific_enthalpy` row tolerance 1e-6 J/kg); before it was
 #: b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184. Moved by W3-R5 (W3 rulings §18:
 #: `dimensionless` nominal 1.0 and row tolerance 1e-9); before it was
-#: bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033.
-F6_COMPILED_V1_SHA256 = "21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18"
+#: bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033. Moved by F6-SAT ruling 1 (ADR
+#: 0064 Amendment 11: `cycle_rule`); before it was `F6_COMPILED_V1_BEFORE_SAT_SHA256`.
+F6_COMPILED_V1_SHA256 = "1cbd22c101e8ac035427bf82a626034e4afa257d6c3dc28bf21e6f49abe6bb3b"
+#: F6-SATB: the document with `cycle_rule` back at `no_repeated_signature` is W3-R5's.
+F6_COMPILED_V1_BEFORE_SAT_SHA256 = (
+    "21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18"
+)
 #: W3R5.A1: the document with exactly the two `dimensionless` entries removed is X08-R3's.
 F6_COMPILED_V1_BEFORE_W3R5_SHA256 = (
     "bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033"
@@ -136,8 +141,10 @@ def test_w3r5_a1_dimensionless_entries() -> None:
         "relative": 0.0,
         "scale": 1.0,
     }
+    before_sat = replace(F6_COMPILED_V1, cycle_rule="no_repeated_signature")
+    assert policy_sha256(before_sat) == F6_COMPILED_V1_BEFORE_SAT_SHA256
     stripped = replace(
-        F6_COMPILED_V1,
+        before_sat,
         scales={k: v for k, v in F6_COMPILED_V1.scales.items() if k != "dimensionless"},
         residual_tolerances={
             k: v for k, v in F6_COMPILED_V1.residual_tolerances.items() if k != "dimensionless"

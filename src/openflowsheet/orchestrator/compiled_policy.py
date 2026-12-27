@@ -46,8 +46,9 @@ _ROW_TOLERANCES: Final[Mapping[str, float]] = {
 #: The route's registered solve policy (LINE07 slice SL-18a; F6 decisions S18a-5 to S18a-7): a
 #: v2 root (T05b spec §6.6 as amended, R-560; `tests/test_t05b_literal.py` `V2_SOURCES`), the
 #: defaults with ADR 0064 D3's contract `F5-phase-contract-v3`, the nominals and row tolerances
-#: above, and ADR 0063 D6's registered `energy_check` (c_ref 2.0e3 J/(kg K), ΔT_ref 100 K). A
-#: v2 policy without `energy_check` is refused before the solve (ruling S3-4).
+#: above, ADR 0064 Amendment 11's cycle rule, and ADR 0063 D6's registered `energy_check` (c_ref
+#: 2.0e3 J/(kg K), ΔT_ref 100 K). A v2 policy without `energy_check` is refused before the solve
+#: (ruling S3-4).
 F6_COMPILED_V1: Final[SolvePolicy] = SolvePolicy(
     policy_id="F6-compiled-v1",
     residual_tolerances={
@@ -55,6 +56,7 @@ F6_COMPILED_V1: Final[SolvePolicy] = SolvePolicy(
         for kind, value in _ROW_TOLERANCES.items()
     },
     scales=dict(_NOMINALS),
+    cycle_rule="no_repeated_signature_without_progress",
     phase_contract=CONTRACT_V3,
     energy_check=EnergyCheckPolicy(capacity_ref=2.0e3, delta_T_ref=100.0),
 )

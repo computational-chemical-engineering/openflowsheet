@@ -1,0 +1,293 @@
+case              SYN-001-nominal
+outcome           CONVERGED
+verification      VERIFIED
+structural sha256 16ae2bd4ab03810597147f4daa3894fb123ead2bb0e36548ef75fd28b3ce773b
+bundle            /home/eajfpeters/.cache/line07/tmp/rel070-rc2-items/tmpfdh29mmm/bundle
+k05/SYN-001-nominal: 0 v2 certificates
+case              SYN-001-once-through
+outcome           CONVERGED
+verification      VERIFIED
+structural sha256 6dde3a8f004b94f73cecaa7eb5ec03ecbc91493de4e4bbe1740aa6d9caeb3001
+bundle            /home/eajfpeters/.cache/line07/tmp/rel070-rc2-items/tmpgxhkzb5i/bundle
+k05/SYN-001-once-through: 0 v2 certificates
+case              SYN-001-high-recycle
+outcome           CONVERGED
+verification      VERIFIED
+structural sha256 a41f2a35d46f5d2e6cb53084f6ccb1afa3b68cb43af03e23158b53737c7dd7f0
+bundle            /home/eajfpeters/.cache/line07/tmp/rel070-rc2-items/tmpp4ws60x6/bundle
+k05/SYN-001-high-recycle: 0 v2 certificates
+case              SYN-001-all-liquid-310K
+outcome           CONVERGED
+verification      VERIFIED
+structural sha256 d54e79eaeb90bc1cd77a9da126a34ae6d1da21185d0d385304afc9be725312db
+bundle            /home/eajfpeters/.cache/line07/tmp/rel070-rc2-items/tmpo93x4v1n/bundle
+k05/SYN-001-all-liquid-310K: 0 v2 certificates
+case              SYN-001-all-vapor-420K
+outcome           CONVERGED
+verification      VERIFIED
+structural sha256 d7be6e5921899672742febc9be4f7f8087de8ca6cddac7f1bbcc6b811e333ae4
+bundle            /home/eajfpeters/.cache/line07/tmp/rel070-rc2-items/tmp53osyi8x/bundle
+k05/SYN-001-all-vapor-420K: 0 v2 certificates
+g8/T05b:DZ-3: 0 v2 certificates
+g8/T05b:DZ-7: 0 v2 certificates
+g8/T05b:NP-1: 0 v2 certificates
+g8/T05b:SC-1: 0 v2 certificates
+g8/T05b:SC-2: 0 v2 certificates
+g8/T05b:SC-3: 0 v2 certificates
+g8/SYN-001-T06-NET02: 0 v2 certificates
+g8/SYN-001-T06-NET03: 0 v2 certificates
+g8/SYN-001-T06-NET06: 0 v2 certificates
+g8/SYN-001-T06-NET09: 0 v2 certificates
+g8/SYN-001-T06-NET10: 0 v2 certificates
+g8/SYN-001-T06-NET11: 0 v2 certificates
+g8/SYN-001-T06-PC2: 0 v2 certificates
+g8/SYN-001-T06-REF01: 0 v2 certificates
+g8/SYN-001-T06-REF02: 0 v2 certificates
+g8/SYN-001-T06-REF03: 0 v2 certificates
+g8/SYN-001-T06-REF04: 0 v2 certificates
+g8/SYN-001-T06-REF05: 0 v2 certificates
+g8/SYN-001-T06-REF06: 0 v2 certificates
+g8/SYN-001-T06-REF07: 0 v2 certificates
+g8/SYN-001-T06-STA02: 0 v2 certificates
+g8/SYN-001-T06-STA03-degC: 0 v2 certificates
+g8/SYN-001-T06-STA03-kgs: 0 v2 certificates
+g8/SYN-001-T06-STA04: 0 v2 certificates
+g8/SYN-001-T06-THM01: 0 v2 certificates
+g8/SYN-001-T06-THM02: 0 v2 certificates
+g8/SYN-001-T06-THM10: 0 v2 certificates
+g8/SYN-001-UL-C1: 0 v2 certificates
+g8/SYN-001-UL-C2: 0 v2 certificates
+g8/SYN-001-UL-C3: 0 v2 certificates
+g8/SYN-001-UL-C3X: 0 v2 certificates
+g8/SYN-001-A02-340-two-phase-guess: 0 v2 certificates
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 52.114475231324604 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1a793bf0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 52.1145, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 231.0572376156623 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1a793bf0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 231.057, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 52.11447523132466 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1a793bf0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 52.1145, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 219.87331496664123 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1a793bf0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 219.873, 100000]
+g8/SYN-001-A02-352-vapor-guess-410: 0 v2 certificates
+g8/SYN-001-A02-355-dew-guess-377: 0 v2 certificates
+g8/SYN-001-A02-355-dew-guess: 0 v2 certificates
+g8/SYN-001-A02-355-liquid-guess: 0 v2 certificates
+g8/SYN-001-A02-355: 0 v2 certificates
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_liquid: temperature 442.639559394732 K outside [280.0, 440.0] K
+Function H_S3_liquid (0x1a90ffc0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 442.64, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_liquid: temperature 442.639559394732 K outside [280.0, 440.0] K
+Function H_S3_liquid (0x1a90ffc0)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 442.64, 100000]
+g8/SYN-001-A02-360-liquid-guess: 0 v2 certificates
+g8/SYN-001-A02-360-no-guess: 0 v2 certificates
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 137.28042960885193 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1aae1e30)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 137.28, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 268.64021480442597 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1aae1e30)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 268.64, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 137.28042960885202 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1aae1e30)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 137.28, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S3_vapor: temperature 260.4302282297026 K outside [280.0, 440.0] K
+Function H_S3_vapor (0x1aae1e30)
+Input 0 (i0): [1.29778, 1.5464, 1.79502, 260.43, 100000]
+g8/SYN-001-A02-360-vapor-guess: 0 v2 certificates
+g8/SYN-001-A02-360: 0 v2 certificates
+g8/SYN-001-A02-365: 0 v2 certificates
+g8/SYN-001-all-liquid-310K: 0 v2 certificates
+g8/SYN-001-all-vapor-420K: 0 v2 certificates
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S2_liquid: temperature 576.9372132792677 K outside [280.0, 440.0] K
+Function H_S2_liquid (0x1a8da670)
+Input 0 (i0): [6.65776, 11.3815, 16.1053, 576.937, 100000]
+Traceback (most recent call last):
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/compile/casadi_backend.py", line 227, in eval
+    return [ca.DM(list(self.block.values(inputs)))]
+                       ~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 190, in values
+    result = self._request(state, ())
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 171, in _request
+    return _unwrap(
+        self._provider.evaluate_phase(
+    ...<8 lines>...
+        self._block_id,
+    )
+  File "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-070/src/openflowsheet/models/syn001/blocks.py", line 46, in _unwrap
+    raise DomainError(f"{block_id}: {result.message}")
+openflowsheet.compile.spec.DomainError: H_S2_liquid: temperature 448.71977397968135 K outside [280.0, 440.0] K
+Function H_S2_liquid (0x1a8da670)
+Input 0 (i0): [3.97032, 6.45031, 8.9303, 448.72, 100000]
+g8/SYN-001-high-recycle: 0 v2 certificates
+g8/SYN-001-nominal: 0 v2 certificates
+g8/SYN-001-once-through: 0 v2 certificates
+s11-gp/GP-C1: 0 v2 certificates
+s11-gp/GP-C2: 0 v2 certificates
+s11-gp/GP-C3: 0 v2 certificates
+s11-gp/GP-M1: 0 v2 certificates
+s11-gp/GP-M2: 0 v2 certificates
+s11-th/TH-C1: 0 v2 certificates
+s11-th/TH-R1: 0 v2 certificates
+s11-th/TH-V1: 0 v2 certificates
+m02/C1-FLASH-F1-M02-v1: 0 v2 certificates
+registered/F5: 1 v2 certificates
+registered/FB-04: 1 v2 certificates
+PASS: 2 v2 certificates audited, 20 audit rows; fail 0 []; saturation_ambiguous 0 []; other unsupported 0 []; status moved without an audit row []

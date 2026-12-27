@@ -833,7 +833,7 @@ Test files:
 - Prefix counts (module names): `t07:52, t05:46, t06:37, t08:35, s11:23, m02:23, m04:17, m05:21,
   s10:14, m03:12, k03:10, k04:10, t04:10, v03:8, s08:8, m01:7, m06:16, m07:15, e01:18, k02:6, k01:4,
   l01:5`, and others.
-- Test paths and run: `pyproject.toml:193` `[tool.pytest.ini_options]` `testpaths = ["tests"]`,
+- Test paths and run: `pyproject.toml:202` `[tool.pytest.ini_options]` `testpaths = ["tests"]`,
   `pythonpath = ["."]`. `scripts/check.sh` runs `ruff check`, `ruff format --check`, `mypy`, `pytest -q -rs`.
   `scripts/gate.sh` wraps the gate.
 

@@ -86,7 +86,7 @@ from openflowsheet.methods.isotherm import (
     has_isotherm,
     isotherm_parameters,
 )
-from openflowsheet.methods.phase_model import PhaseModelValues, held_root
+from openflowsheet.methods.phase_model import Field, PhaseModelValues, held_root
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
 from openflowsheet.registry.tokens import Coded
@@ -220,7 +220,7 @@ class NativeProvider:
         out: dict[str, float] = {}
         derivatives: dict[str, dict[str, float]] = {}
         for item in items:
-            field = getattr(values, item)
+            field = _property_field(values, item, components)
             out[item] = float(field.value[root, k])
             row = {"T": float(field.d_t[root, k]), "P": float(field.d_p[root, k])}
             row |= {f"n_{c}": float(field.d_n[root, k, j]) for j, c in enumerate(components)}
@@ -279,6 +279,16 @@ class NativeProvider:
             provider_id=self._capabilities.provider_id,
             message=message,
         )
+
+
+def _property_field(values: PhaseModelValues, item: str, components: Sequence[str]) -> Field:
+    """The scalar field of `item`: a property of `SERVED`, or `lnphi_<c>`, ln φ of a component."""
+    name = item.removeprefix("lnphi_")
+    if name == item:
+        found: Field = getattr(values, item)
+        return found
+    k, ln = components.index(name), values.ln_phi
+    return Field(ln.value[..., k], ln.d_t[..., k], ln.d_p[..., k], ln.d_n[..., k, :])
 
 
 def native_factory(method: Registered) -> NativeMethod | None:

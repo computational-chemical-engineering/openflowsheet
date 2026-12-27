@@ -162,6 +162,7 @@ _ROW_SPECS: Final[tuple[tuple[str, str, Fraction, _Offset, Direction], ...]] = (
     ("dimensionless", "%", Fraction(1, 100), Fraction(0), _IO),
     ("mole_fraction", "%", Fraction(1, 100), Fraction(0), _IO),
     ("mass_fraction", "%", Fraction(1, 100), Fraction(0), _OUT),
+    ("volumetric_reaction_rate", "kmol/(m3 h)", Fraction(5, 18), Fraction(0), _IO),
 )
 
 #: ADR 0075 D2.2 (`display-conversion-v1`), keyed by (kind, unit) — exact, case-sensitive — in

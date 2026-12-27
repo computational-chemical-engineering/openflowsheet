@@ -139,7 +139,7 @@ Recommendations as put to Frank (session, 2026-10-22); each answer below is now 
 ## L01 — component records (build lane, 2026-10-22)
 
 - **L01-Q4. May the new `pr-lib-v1` component records ship in the wheel?** T08.A32
-  (`tests/test_t08_w2_inventory.py:459`) allows only synthetic records or the vetted M01 records with a rights
+  (`tests/test_t08_w2_inventory.py:464`) allows only synthetic records or the vetted M01 records with a rights
   statement in the distribution. L01's nine records (values from chemicals/ATcT, Cantera `nasa_gas.yaml`, JANAF,
   CoolProp cross-checks) have no vetted rights row yet. A32 checks every non-synthetic record in the repository, not
   only packaged ones, so L01 also needs a design-lane amendment of T08.A32; until then `wp/L01` fails A32 and is not

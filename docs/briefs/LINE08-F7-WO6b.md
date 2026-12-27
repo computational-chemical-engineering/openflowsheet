@@ -1,0 +1,24 @@
+# LINE08-F7-WO6b: the separating drum and the level loop
+
+Build lane, `opus-engineer`. Rules: `docs/LINE08_RULES.md` sections on stops, git and runs only. Worktree `.claude/worktrees/f7`, branch `wp/F7`. Do not spawn sub-agents, do not push. **Budget:** 300k tokens planned, 350k hard stop; at most 60k for reading before the first code.
+
+**Read.** `docs/design/F7-refresh.md` 3.7 (459 to 637), the row of WO6b in section 4 (line 654), section 5, Q-4, Q-6, Q-8 (730 to 734); `docs/F7_DECISIONS.md` parts F7-WO5 (findings A and B), F7-WO6a and F7-WO6c; `docs/derivations/F7-rulings.md` 3.3 (the example solved by its own script, the numbers to meet); `docs/derivations/F7-absent.md` line 119 (AB8); `src/openflowsheet/dynamic/`, `application/v2_dynamic{,_run}.py`; `tests/f7/{drum_units,drum_runs,document_support}.py`: the test drum and controller exist.
+
+**Established.** The step loop, its events, ledger and re-initialisation are judged (WO6a, WO6c). `tests/f7/drum_runs.py` runs the level loop on IAPWS-95 from a steady state at 10 bar with saturation entered and left; there `_Regimes` stands in for what `Loops` lacks.
+
+**Task.**
+1. **`std.pid.dynamic` in the loops of the application** (finding F7-WO5-B): `Loops`, `loop_refusals`, `controller_refusals` and the loop report know it (`unclamped = out - row`, the regime coordinate); `_Regimes` goes. No steady document, manifest or report moves.
+2. **The drum's events.** On the cubic method, the drum of the note's 3.2 prototype: liquid appears and leaves, two events, no `event_chattering`, each event's function within its band at the event, ledger closure as in WO6a.
+3. **The example of 3.7 for 1800 s**, from its documents, against `F7-rulings.md` 3.3: start 9.971 bar with the liquid valve at 0.505; the level within 0.486 to 0.544; end 9.811 bar, valve 0.706; level back at 0.5 within 1e-3. The registered solution has no phase, regime or reversal event. The note's row 6b also asks for a saturation entered and left once each: show it on a second scenario of the same documents (a larger feed step), and say so.
+4. **An independent reference.** The same drum with an event, integrated by IDAS (`casadi.integrator`, section 5) in the test only, or, if the property kernel cannot be called from it, by `scipy` on the reduced balances with the flash as a function: event instants and end state of the loop fall to it at first order over three halvings of h, and at second order with the order-2 formula of the tests.
+5. **The slide guard** fires on a phase drained faster than it forms: the run ends `event_chattering`, trajectory kept.
+6. **AB8** (`F7-absent.md` line 119) with its control. The refusals of 3.7's table that belong to a run (P below a back pressure, the drum emptied) end typed.
+7. **Measurements, in the decisions file:** rcond1 of the scaled algebraic block at theta = 1, 100, 1e4 s (Q-4); calls of the full stability test per accepted step and their share of the time (Q-6); solves per event and the locator's numbers of Q-8; wall time per step and its split (property points, factorisation, rest).
+
+**Settled for this order.** The state point of the drum keeps the id `contents`: the note's `cv` clashes with the volume's id (finding F7-WO5-A); the note is corrected at the review. The two units stay test manifests; they are registered in WO7a or later, not here. Avoid ramps that reach or leave a flow of exactly 0 (finding F7-WO6c-A, with the design lane); jumps work. The solve limits are 12 per accepted step of a location and 12 + ceil(log2(h / tau_loc)) for yes/no functions, pending the ruling.
+
+**Rules of the task.** No steady result, document, manifest, pin or `F6_COMPILED_V1` moves; no edit of `compiled.py` or `registry/descriptor.py`; expected values from closed forms, the registered numbers or the reference, never from the loop. If a run shows a wrong result, repair it when the cause is in `dynamic/` and the note settles what is right; else write the finding with its numbers and go on.
+
+**Runs.** The machine is reserved for a release run until about 14:30 local time on 2026-12-25: until then one core (`light.sh`), no wide run. After it: `scripts/prepush.py --base 3aa2e6e24`, then once, on a clean tree after the last code commit, the wide run of WO6c's brief under the tag `f7wo6b`: 0 failures, F0 PASS. ruff check, ruff format, mypy. `codehealth diff --base 3aa2e6e24`: no rise, or the reason.
+Environment and habits as in WO6a's brief (threads at 1, own temporary folder, a background job's result file read by yourself). Stop a process only by its own id. Test time: keep the new default tests under 3 minutes together on one core; longer ones get the repository's slow marker.
+Register numbers R-1220 to R-1229. **Report (200 to 300 words):** per item the numbers, stops, findings, what WO7a, WO7b and TX need to know.

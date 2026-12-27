@@ -1,0 +1,64 @@
+{
+  "format": "f5-e-f5-2-differing-v1",
+  "adr": "docs/adr/0064-F5-phase-equilibrium.md E-F5-2, Risks item 1",
+  "test": "tests/f5/test_dispatch.py::test_e_f5_2_the_corpus_decides_identically_with_the_generalised_controller_forced",
+  "finding": "All seven are T03 section 4.6 restarts, phase_disappeared(<heater>, vapor, S3.vap.<i>): one component's vapour flow reached its bound, and T05b opens the heater LIQUID at the pinned last accepted iterate, where the provider's TP flash still reports TWO_PHASE (vapour total 6.08e-05 mol of 3.896 in SYN-001-nominal, 0.453, 1.149 and 2.252 mol of 4.639 in A02-340, A02-352-410 and A02-355-dew). The generalised controller opens a changed point by the flash at the restart state (ADR 0064 D4) and requires it to report the new set (ADR 0005 D6 active_set; W3 rulings R1-4 vanishing_slot). Risk 1's default holds: dispatch keeps E-F5-1. Every bundle is bitwise identical (the seam records the forced opening, the attempt runs T05b's); the 8 restart selections agree.",
+  "points": [
+    {
+      "case": "g8/SYN-001-T06-STA03-degC",
+      "point": "heater",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-T06-STA03-kgs",
+      "point": "heater",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-A02-340-two-phase-guess",
+      "point": "U-HEAT",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-A02-352-vapor-guess-410",
+      "point": "U-HEAT",
+      "attempt": 2,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-A02-355-dew-guess-377",
+      "point": "U-HEAT",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-A02-355-dew-guess",
+      "point": "U-HEAT",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    },
+    {
+      "case": "g8/SYN-001-nominal",
+      "point": "heater",
+      "attempt": 1,
+      "event": "attempt_opened",
+      "t05b": "LIQUID",
+      "forced": "TWO_PHASE"
+    }
+  ]
+}

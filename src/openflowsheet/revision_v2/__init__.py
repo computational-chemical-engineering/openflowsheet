@@ -19,6 +19,7 @@ from openflowsheet.revision_v2.canonical import (
     canonical_document,
     content_hash,
 )
+from openflowsheet.revision_v2.kinetics import body_refusals, is_power_law
 from openflowsheet.revision_v2.lower import (
     LegacyProvider,
     LegacyProviders,
@@ -30,12 +31,15 @@ from openflowsheet.revision_v2.validate import (
     ModelFacts,
     PortFacts,
     ValidationContext,
+    method_overrides,
     mixed_solid_candidates,
     state_refusals,
     validate,
 )
 
 __all__ = [
+    "body_refusals",
+    "is_power_law",
     "CONTENT_HASH_EXCLUDED",
     "LegacyProvider",
     "LegacyProviders",
@@ -49,6 +53,7 @@ __all__ = [
     "canonical_document",
     "content_hash",
     "lower",
+    "method_overrides",
     "mixed_solid_candidates",
     "parse",
     "state_refusals",

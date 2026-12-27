@@ -1,7 +1,8 @@
 """The operations table and the one dispatch every binding goes through (§4.3, §10.4, §11.6).
 
 `OPERATIONS` is the only routing source: one row per protocol method — `Application`'s four,
-`JobControl`'s seven, `Inspection`'s thirteen (`list_audit` is ADR 0019 Amendment 3's, `explain`
+`JobControl`'s eight (`submit_run` is ADR 0019 Amendment 11's), `Inspection`'s thirteen
+(`list_audit` is ADR 0019 Amendment 3's, `explain`
 ADR 0058 D7's, `get_stream_table` ADR 0068's, `list_capabilities` and `check_admission` ADR 0060
 D11's), `Records`' five (ADR 0061 D13, ADR 0019 Amendment 8), `Branches`' three (ADR 0078 D2,
 ADR 0019 Amendment 18), `SolvePolicies`' two (ADR 0078 D4), `Administration`'s four (ADR 0078
@@ -42,7 +43,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import cache
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Literal, Protocol, get_args
 
 from openflowsheet.application.contract import (
     Administration,
@@ -68,6 +69,7 @@ from openflowsheet.application.projection import (
     bound_text,
 )
 from openflowsheet.application.transaction_types import Branch, Change
+from openflowsheet.application.validation_report import Task
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.schema_check import SCHEMA_BASE, DocumentSchemaError
 
@@ -178,6 +180,21 @@ VIEW_MEMBERS: Final[Mapping[str, Any]] = {
     "cursor": CURSOR,
     "limit": _limit(MAX_PAGE),
 }
+
+
+def _run_member(name: str) -> dict[str, str]:
+    return _ref(f"job.schema.json#/$defs/run_body/properties/{name}")
+
+
+#: ADR 0066 D11: `submit_run`'s request, `run_body`'s members and the idempotency key.
+SUBMIT_RUN_REQUEST: Final = _object(
+    {
+        "run_kind": _run_member("run_kind"),
+        "documents": _run_member("documents"),
+        "idempotency_key": ID,
+    },
+    {name: _run_member(name) for name in ("policy_id", "options", "resume_from")},
+)
 
 
 def _change_set_member(name: str) -> dict[str, str]:
@@ -548,7 +565,7 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             "validate",
             "read",
             _object(
-                {"revision_id": ID, "task": {"enum": ["simulation", "optimization"]}},
+                {"revision_id": ID, "task": {"enum": list(get_args(Task))}},
                 {"optimization": _ref("optimization-request.schema.json")},
             ),
             _ref("validation-report.schema.json"),
@@ -595,6 +612,17 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             _result("submit_result"),
             ("POST", "/v1/jobs"),
             decode=_decode_submit,
+        ),
+        # ADR 0066 D11 (ADR 0019 Amendment 11): a run by its kind; the job is the response.
+        _row(
+            "submit_run",
+            "execute",
+            SUBMIT_RUN_REQUEST,
+            _ref("job.schema.json"),
+            ("POST", "/v1/runs"),
+            decode=_decode_keyed(
+                "submit_run", "run_kind", "documents", "policy_id", "options", "resume_from"
+            ),
         ),
         _row(
             "get_job",
@@ -736,13 +764,18 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
         ),
         # ADR 0068 (ST, ADR 0019 Amendment 13): an ended job's stream table, computed on read;
         # ADR 0075 D8 (ADR 0019 Amendment 17): an optional display preference, echoed.
+        # ADR 0068 Amendment X17-A3 (ADR 0019 Amendment 20): `transport`, each phase's transport
+        # object (registration X17 decision 4).
         _row(
             "get_stream_table",
             "read",
-            _object({"job_id": ID}, {**VIEW_MEMBERS, "display_units": DISPLAY_UNITS}),
+            _object(
+                {"job_id": ID},
+                {**VIEW_MEMBERS, "display_units": DISPLAY_UNITS, "transport": {"type": "boolean"}},
+            ),
             _result("projection"),
             ("GET", "/v1/jobs/{job_id}/stream-table"),
-            decode=_members("job_id", *_VIEW, "display_units"),
+            decode=_members("job_id", *_VIEW, "display_units", "transport"),
         ),
         # ADR 0019 Amendment 3 (A3.3): the audit, by `seq`. Python, CLI and HTTP; no MCP tool
         # (an MCP tool needs a reviewed description). `order` is a string, not a boolean: the

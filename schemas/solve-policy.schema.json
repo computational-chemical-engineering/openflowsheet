@@ -173,7 +173,10 @@
       }
     },
     "cycle_rule": {
-      "const": "no_repeated_signature"
+      "enum": [
+        "no_repeated_signature",
+        "no_repeated_signature_without_progress"
+      ]
     },
     "phase_contract": {
       "enum": [

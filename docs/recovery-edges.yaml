@@ -247,6 +247,11 @@ rows:
     trigger: >-
       the phase contract's decision `restart` (`PHASE_UPDATE_REQUIRED`) after an attempt's
       phase-rejected trial, pinned iterate or closure projection (phase_contract.py `decide`).
+      On the compiled route `decide`'s `ACTIVE_SET_CYCLING` becomes the same decision when the solve
+      returns to a signature it has opened with its scaled residual at most 0.1 times that opening's
+      (`phase/contract.py` `_recurrence`, `cycle_rule: no_repeated_signature_without_progress`,
+      ADR 0064 Amendment 11; `F6-compiled-v1`). It is `decision:restart`, written as a copy of the
+      ended decision, which the scan below lists as an `event:` label; no event is recorded.
     precondition: >-
       the new opening passes T03 §5.1's six opening checks (`check_opening`: identity, step,
       scale_segment, coverage, active_set, bounds), else `CHECKPOINT_INCOMPATIBLE`.
@@ -254,12 +259,14 @@ rows:
     enabled: default
     labels:
       - decision:restart
+      - event:restart@openflowsheet.phase.contract._recurrence
       - opening_source:phase_rejected_trial
       - opening_source:pinned_iterate
       - opening_source:closure_projection
     failure_tests:
       - tests/test_t03_phase.py::test_a06_a09_the_liquid_guess_cases_converge_through_an_adjacent_restart[SYN-001-A02-355-liquid-guess]
       - tests/test_t03_phase.py::test_a06_a09_the_liquid_guess_cases_converge_through_an_adjacent_restart[SYN-001-A02-360-liquid-guess]
+      - tests/f5/test_recurrence.py::test_sat_a8_a_return_with_progress_opens_the_attempt
     unchanged_physics:
       kind: guard
       tests:
