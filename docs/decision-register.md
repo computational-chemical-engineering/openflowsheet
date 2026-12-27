@@ -23326,3 +23326,35 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** The value as a new parameter of the problem: it would move the problem's identity (E-F7-13).
 
 **What would reopen it.** A limit that must change in time: it then has to be a parameter of the problem.
+
+## R-1428: in a held solve a witness below the closure's limit refuses a trial by itself, and the kernel is asked once in a line search (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.1; ADR 0064 Amendment 13, Proposed; closes FINDING F7-WO4-3.) An indicator is tm at a tracked stationary composition, so iota < -1e-8 is the closure's own witness: the kernel's flash can add only which set it is (but for the exceptions in 15.1, where it answers the frozen set and digits can move: `docs/reviews/LINE08-TX-CHECK7.md`), and the restart reads that of the first adjacent candidate. Between -1e-8 and 0 the kernel is asked each time, since it can name two phases where the closure accepts one (the flooding drum). TX-9B at rtol 1e-6: run 24.5 to 13.7 s, every bit equal.
+
+**Rejected.** A band of 1e-7 or 1e-5: digits move, the width follows from the stiffness of the liquid and not from the kernel, and it gains 2 s more. No question between -1e-8 and 0: the flooding drum's digits move. The closure alone: the same, and it is the rule that ADR 0005 gave up. A warm bracket for the flash: the flash is then no function of its inputs alone.
+
+**What would reopen it.** A held solve that ends in another set with the rule than without it; a wish to have it in steady solves, which needs their counts first.
+
+## R-1429: a resumed run is certified as a whole, from the files that its checkpoint pins (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.2; ADR 0066 Amendment 4, D-3 and D-4, and ADR 0067 Amendment 1, E-1, Proposed; replaces DECISION TX-WO7-2 and that part of R-1417.) The certificate is a function of stored rows, groups, ledger and documents, and judges each row anew; a false record of the earlier events can cost the status and cannot win it. The checkpoint pins the manifest and the index of the decision record; all files are read before the first step.
+
+**Rejected.** The groups in the checkpoint's body: their size grows with the square of their number. Two certificates that are joined. Going on without the earlier files: the result promises the whole trajectory.
+
+**What would reopen it.** A stored run whose rows are too many to be read at once.
+
+## R-1430: a checkpoint names its inputs by role, the program among them; a result names its checkpoints without the job (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.3; ADR 0066 Amendment 4, D-1 and D-2, Proposed.) `checkpoint_incompatible(<role>)`. `program` is new for the route `dae-bdf`, since `model_version` does not have the step control's sources. The names of the control's memory stay as built (R-1417). `checkpoints` in the result is `[{name, t, accepted_steps}]`: the same request gives the same bytes; the reference for `resume_from` is in the job's list of outputs.
+
+**Rejected.** The hash of the hashes beside the roles. The checkpoint's SHA-256 in the result: it has the job's id behind it.
+
+**What would reopen it.** Users who must resume over an update of the program.
+
+## R-1431: the replay bundle of a run in time comes after 0.8; a failed item without a finite value is `null`; the slot at 1e-12 stays (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.3; ADR 0067 Amendment 1, E-2, Proposed.) 0.8 has the decision records and `dynamic/forced_replay.py` on a bound run. Bundle, mode, Q9.R8 and E-F8-9 stay together in one later package. A certificate item that has no finite value is `value: null`, `outcome: fail`, `reason: not_finite`, so that the job ends with a `FAILED` certificate.
+
+**Rejected.** The bundle in 0.8: the mode serves another platform, and the exit needs one. A longer start step for a slot of 9.3e-13: it changes every run with a start step.
+
+**What would reopen it.** The user's choice B on the card `ofs-08-resumed-run`; a sound run that ends `FAILED` on such a slot.

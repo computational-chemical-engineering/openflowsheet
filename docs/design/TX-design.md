@@ -573,6 +573,27 @@ Other limitations: rcond_1 below tau_idx (`dae_index_near_singular`), section 6'
 *Besides, logged and judged by nothing:* a feed of three components, `std.splitter` and `std.mixer` behind a feed that stops, with and without `zeros_passed` (section 11). *Not in it:* the code of the notices (WO6).
 Exit for the package: the two acceptance flowsheets at rtol 1e-8 (1 + j/1000), j = -2 to 2, run to 4000 s and meet A1.
 
+**TX-WO10 and TX-WO11** (R9, section 15). *Order on the line:* WO10 at any time; TX-WO6B, then WO11, then WO6C, then WO8b: WO11 changes `runs/` and `verify/trajectory*.py`, which WO6C moves and splits, and takes code out of `Checks` that WO6C would otherwise split. TX-WO9 needs both and the card `ofs-08-resumed-run`.
+
+**TX-WO10** (Opus, about 100k): the screen of a held solve (15.1; ADR 0064, Amendment 13).
+
+| Files | Tests: what must fail without the rule | Pass |
+| --- | --- | --- |
+| `phase/contract.py` (`solve(..., kernel_once=False)`, `_Run`), `dynamic/regroup.py` (`_held_solve`, the first solve and the one from `_off_bounds`), new `tests/tx/test_held_screen.py`; the docstring of the contract names the rule | (1) TX-4 and TX-9B at 1e-6 with a counter on `MaterialModel.discover`: at most 4 questions from the screens in the solve at the last event of TX-9B (as built 22). (2) A hash over the rows (t, s, order, x), equal with the keyword on and off, for TX-4, TX-9B, the cubic drum, the flooding drum. (3) The scan of 15.1 at five values of d, both sides of the change of set: outcome, set and bits equal. **Controls:** the refusal without a question from 0 down in place of from -tau fails (2) or (3) on TX-9B, where the kernel answers S at -9.1e-9; no question between -tau and 0 fails (2) on the flooding drum; the candidate kept from one line search to the next fails (4); a point read twice in a trial fails (2). (4) A contract test with a stub kernel: its first answer is not adjacent, so the second trial asks; a second line search asks again. (5) A stub kernel that answers S at iota = -3e-8 after an adjacent candidate: the rule refuses without a question, as built the trial is accepted; this fixes the named exception of 15.1 | (1) to (5); the hash per run of `tests/f7` and `tests/tx` equal to the base; every steady suite of `phase/contract.py` unedited; F0; no pin moves (`phase/contract.py` is not among `COMPILER_MODULES`); the time of TX-9B logged, expected about half |
+
+*Beside:* TX-WO6B, TX-WO6C, TX-WO8a, TX-WO11.
+
+**TX-WO11** (Opus, about 220k): a resumed run is certified as a whole (15.2, 15.3; ADR 0066 Amendment 4, ADR 0067 Amendment 1).
+
+| Commit | Files | Tests: what must fail without the rule | Pass |
+| --- | --- | --- | --- |
+| 1, the envelope | `schemas/run-checkpoint.schema.json`, `dynamic/checkpoint.py`, `runs/transient.py` (`_envelope`, role `program`), the F7 route's envelope, the catalogue text of `checkpoint_incompatible`, `control.recall` | (1) For each role one changed input: the refusal names that role; as built all say `inputs_sha256`. (2) An unknown and a missing name in `ints` and in `floats`: `integrator`. **Control:** two roles changed: the first in the order | no other code or pointer moves |
+| 2, the record and the pins | `schemas/decision-record.schema.json`, `dynamic/decisions.py`, `runs/time_files.py` | (1) Entry `group` for a breakpoint without an event, a recorded event, a located one, a set changed at the same history: read back they give what `GroupRecord` has, on TX-4, TX-9B and the cubic drum. (2) Before any step: an earlier chunk, manifest, part or index removed, and one byte changed in each: `trajectory` or `decisions`. The missing index passes in silence as built. **Control:** the number of solves at the refusal is 0 | `forced_replay` keeps its bits; its divergence test stands |
+| 3, the certificate | `verify/{trajectory,trajectory_checks,trajectory_steps}.py`, `runs/transient.py`, the catalogue text of `not_rechecked`, `tests/tx/{test_resumed,test_resumed_job,test_certificate}.py` | (1) TX-4, TX-9B and the cubic drum, stopped after their last event and in the middle, resumed: `VERIFIED`, and the certificate's document equals that of the run with the same cadence that was not stopped, but for the one statement. (2) The same after two resumes. **Controls,** with every hash made again so that only the certificate can see it: a holdup of an earlier row 1e-6 off, an earlier `group` with its events taken out, a written value changed: `FAILED`, each naming its column, point or row | (1), (2); the code named in 15.2 is gone |
+| 4, the result | `schemas/transient-result.schema.json`, `runs/transient_result.py`, `verify/trajectory.py` | (1) The same request twice, with checkpoints: `result.json` byte-equal (as built it differs). (2) A stored row changed so that an item has no finite value: the job ends completed, `FAILED`, `value: null`, `reason: not_finite`; as built `internal_error` | surface pins only where a schema is served, in their own commit |
+
+Exit: commits 1 to 4; `codehealth diff` not worse than the base. *Beside:* TX-WO10, TX-WO8a. *Not beside:* TX-WO6B, TX-WO6C, TX-WO8b.
+
 **TX-WO6B and TX-WO6C** (R8, section 14; on `wp/TX`'s line after TX-WO7 has landed, since both touch files that WO7 changes). WO6B first or WO6C first, not beside each other: both change `application/v2_dynamic.py`. TX-WO9 needs both.
 
 **TX-WO6B** (Opus, about 150k): a scenario in the request, and its conditions in the scenario (14.1, 14.2; ADR 0066, Amendment 3).
@@ -817,3 +838,130 @@ Measured, `codehealth diff` of 1eca90be6 against 0b6358c98: 16 failures, 8 of th
 | `_Vessel.start` (`v2_time_start.py`), 5.0 of the debt in a file of 9.5 | nothing | leave it |
 
 **Not verified.** 14.1 was not built, not in the trial either: its steps and refusals are read from the code. That `document_sha256` is the SHA-256 of `canonical_json` was run. The trial of 14.3 ran the 136 tests named there, not the suites, not F0, not a hash per run, and it has no test or rule tried against a planted import. In the trial of 14.2 only the events were tried, not an action's value from a program. TX-WO7 changes `runs/transient.py`, `runs/time_files.py` and `verify/trajectory_checks.py` at this moment; the moves were tried without that.
+
+## 15. The rulings of LINE08-D08-TX-R9 (2026-12-27)
+
+*Authority and scope.* Design lane (`specifier`), for the 0.8 line, at 5cf7b2c4e. It rules the phase screen of a held solve (15.1), what a resumed run may claim (15.2) and five smaller points (15.3). Where 15 differs from section 7 or from an accepted ADR, the difference is **Proposed**: ADR 0064 Amendment 13, ADR 0066 Amendment 4, ADR 0067 Amendment 1; one card, `docs/briefs/TX-R9-card.md`.
+Work orders TX-WO10 and TX-WO11 in section 9. Registers R-1428 to R-1431. Scripts and raw numbers: `~/.cache/line07/d08tx9/` on TR09 (`variant.py` has the rules, `bat.py` the runs, `scan.py` and `scan2.py` the case made to break them).
+
+### 15.1 The screen of a held solve (R-1428)
+
+**What happens.** TX-9B at rtol = 1e-6, the vapour that leaves a drum full of liquid at 2417.896 s. The held solve opens in the set LIQUID on the boundary. The liquid must fill what the last vapour left, P falls by a little, and LIQUID's own root there has iota = -2.32e-6: it is not stable, and the right answer is the old set. As built the screen finds that out by asking.
+Every trial with iota < 0 asks the kernel, one cold PH flash of 0.4 to 0.7 s. On a line search from the boundary iota is linear in alpha, so the trial is refused until 2^-j abs(iota_1) is within the room that is left to -tau, tau = 1e-8:
+
+    first line search:   room 1.0e-8,            j = ceil(log2(2.324e-6 / 1.0e-8)) = 8:     9 questions (measured 9)
+    second, from -9.09e-9: room 9.1e-10,         j = ceil(log2(2.324e-6 / 9.1e-10)) = 12:  13 questions (measured 13)
+
+After two line searches at the wall (`phase_wall_patience`) the solve restarts in the kernel's set at the first refused trial. So it is **one** held solve with 22 questions and 12 s, not two solves, and the halvings cannot succeed: they measure tau.
+
+**Three facts.**
+1. *The question has two parts:* is the frozen set S the kernel's set there, and which set is. The closure refuses S where a stationary composition W of a tested model has tm(W) < -tau (`phase.trials.TAU_TM`). So does the kernel, with the exceptions named under "Why no digit moves".
+2. *Below -tau iota answers the first part.* It is tm at the tracked W, defined only where W has converged, is not trivial and is a minimum (ADR 0064 D5). So iota < -tau **is** a witness against S, the one the closure would name.
+   *Between -tau and 0 it answers nothing.* There the closure accepts S, and the kernel need not: on TX-9B it answers S at iota = -9.1e-9, on F7's flooding drum two phases at every value from -9.3e-9 to -1.9e-11, since a PH flash also weighs the enthalpy and keeps any slot above 1e-12. "The kernel's own 1e-8" (TX-PROF) is that of its stability test only.
+3. *The second part is read once.* The contract reads the reported sets only through `select_restart`: the first trial of the last line search whose signature is adjacent to S. Once a line search has such a trial, no later signature of it is read by the restart, the counts or the run in time. The trace's `trial` events and `ContractResult.flags` do differ, which matters before the keyword is ever offered to a steady solve.
+
+**Ruling.** `contract.solve` gets a keyword, off by default, that `Regroup._held_solve` sets. With it:
+- (a) when the present line search already has a refused trial whose signature is adjacent to S, a later trial of it whose least iota, or the witness of the search that stands in for an untracked slot, is **below -tau** is refused **without asking**, and reports that signature. A line search begins at each Jacobian and at the opening of an attempt;
+- (b) all else is as built. The flag is raised below 0; a trial between -tau and 0 asks, each time; the flags `amount` and `refused` ask; without an adjacent candidate each flagged trial asks. Every point is read once per trial, in order: the tracked W moves on with each read, so a second or a missing read changes digits. Closure, restart, opening check, patience and cycle rule are untouched.
+
+**Why no digit moves.** By facts 1 and 2 a trial is refused under (a) where the question would have refused it, and by fact 3 the restart is the same. So the accepted iterates, the restart state and the set are the same floating-point numbers. **Exceptions** (corrected after the check, `docs/reviews/LINE08-TX-CHECK7.md`): the kernel's flash answers S all the same where its search misses W; the new phase would hold less than tau_beta = 1e-12 of the matter (ADR 0064 D1, `within_tau_beta`), which needs a dissolved trace with K above about 1e4, or a heavy trace in a vapour with K below about 1e-4; its answer is a set of the same name at another T; or it is a delegating method, whose answer does not rest on tau.
+There a trial is halved that would have been accepted: the digits after it can move, and a solve can end otherwise than as built (with a stand-in kernel 6 of 1500 solves). No state is accepted that the closure refuses. "Bits equal" is therefore measured for the cases below and is no property of the rule; gases such as N2 or H2 dissolved in water near 1 bar are in the range of K.
+**What stays.** A converged state is judged by the closure, which is unchanged: it is a state of the recorded set by the kernel's own test. No phase is missed that is found today, since no trial is accepted that is refused today. R2's bands, the watch functions and the event's location do not read this screen.
+
+**Measured** (one thread; the tests' fluid with `pure_evaluate`; time of the run without its certificate, s):
+
+| Case, rtol | as built | ruling | E, both | Bits, instants, groups |
+| --- | --- | --- | --- | --- |
+| TX-4, 1e-4 | 20.3 | 8.9 | 6.66e-04, 6.7 rtol | equal |
+| TX-4, 1e-6 | 22.1 | 11.4 | 4.16e-06, 4.2 rtol | equal |
+| TX-4, 1e-8 | 28.2 | 16.4 | 4.94e-08, 4.9 rtol | equal |
+| TX-9B, 1e-4 | 25.0 | 10.0 | 1.22e-04, 1.2 rtol | equal |
+| TX-9B, 1e-6 | 24.5 | 13.7 | 2.26e-06, 2.3 rtol | equal |
+| TX-9B, 1e-8 | 30.1 | 18.5 | 3.20e-08, 3.2 rtol | equal |
+| cubic drum, 1e-4 | 15.9 | 15.8 | 1.41e-04, 1.4 rtol | equal |
+| cubic drum, 1e-6 | 22.4 | 22.2 | 6.52e-06, 6.5 rtol | equal |
+| flooding drum, 1e-6 | 12.2 | 12.3 | no reference | equal |
+| trace of N2 in liquid NH3, 1e-6 | 2.8 | 2.8 | no reference | equal |
+| F7's vessel, C = 5, fixed step | 20.2 | 20.1 | no reference | equal |
+| F7's vessel, C = 3, the bubble of F7-WO4-3, fixed step | 19.2 | 19.2 | no reference | equal |
+| F7's vessel, C = 1, fixed step | 3.6 | 3.6 | no reference | equal |
+| TX-1, -2, -3, -5, -6, -7B, 1e-6 | 0.3 to 1.1 | the same | 1.2, 3.5, 7.4, 3.8, 1.3, 2.3 rtol | equal: no phase point |
+
+The rules side by side, TX-9B at 1e-6: as built 24.5 s; **ruling 13.7 s, bits equal**; no question between -tau and 0 either 12.4 s, bits equal here; band 1e-7 17.9 s, bits move; band 1e-5 11.7 s, bits move; no screen at all, the closure alone 11.7 s, bits move. In all of them E = 2.265e-6 and no instant moves.
+
+**The case made to break it.** The held solve at the last event is repeated with its held energy moved by a part d of its size, so that its root goes from one set to the other and comes to lie just inside -tau.
+*TX-9B* (rtol = 1e-4), d = 0 and +-1e-7 to +-1e-3: 11 of 11 solves have the same outcome, set and bits, the last one in LIQUID and the others in two phases; at most 8 flashes in place of 34 to 43.
+*The flooding drum* (rtol = 1e-6), 54 values of d between -5e-6 and 5e-6, twelve of them between 2.5e-10 and 1e-9, where the set changes: outcome, set and bits equal in all; at d = 0 18 flashes in place of 23, since most of its trials lie between -tau and 0. Without the questions there the bits move at d = 2e-10 and below, with a band of 1e-5 at -5e-10 and below; and where the solve fails, both fail at another state.
+**FINDING TX-R9-1 (as built, under every rule).** For d from 3.5e-10 to 7e-10 this held solve ends `ATTEMPTS_EXHAUSTED` after 5 attempts: near the last bubble neither set closes. In a run it would be `reinitialisation_failed`. The located event is not in that window (d = 0 is 3e-10 away), and no run met it. Not repaired here.
+
+**Rejected.**
+- *No question between -tau and 0* (a band of tau, this ruling's first draft). It rests on the kernel's answer being S there, and the flooding drum refutes that: its bits move and it takes 208 steps for 207. For 1.2 s it would let a solve end in S where the kernel names two phases.
+- *A band.* The width would have to cover iota_1, and nothing in the kernel, in R2 or in the row tolerances gives that: iota_1 is about dP/P with dP = (volume fraction that left)/kappa, so it grows as the liquid gets stiffer. 1e-7 still halves; 1e-5 is 1000 times tau and fits this drum. Both let Newton go on to a root that the closure must refuse, restart from another state, and move digits, for 2 s of 24.5.
+- *Accept the iterate and let the closure judge.* Same objection, without a width. In a solve whose input jumps it is also the rule that ADR 0005 gave up: a one-phase attempt can converge outside the domain and cycle. No case here showed that.
+- *Ask once per solve.* The second line search starts elsewhere, and the restart needs the set at its own trial: `opening_check` ends the solve `CHECKPOINT_INCOMPATIBLE` where the set is not the kernel's.
+- *A warm bracket for the kernel's temperature.* The flash is a function of its inputs alone (F5-W2a3 R2), and certificates rest on it. After this ruling the screens of the solve above ask 4 times in place of 22; the gain that is left is in the certificate. If it is wanted, it is a ruling of its own.
+- *A memory of the flashes of one held solve.* 2 of 25 are repeats, 0.2 s: not worth a store.
+
+**Steady solves keep every bit:** the keyword is off, and nothing else in them changes. The argument holds for them too, but their counts of flagged trials and of property evaluations are in records and pins. *Open, needs a fact:* how many questions of F5's and F6's steady cases stand behind an adjacent candidate. Default: leave it.
+
+**FINDING F7-WO4-3 is closed by this:** its first option (the volume fraction) was built, its second (a band) is not needed.
+
+### 15.2 The certificate of a resumed run (R-1429)
+
+**Ruling: the resumed job reads the earlier jobs' rows and decisions, checks their hashes, and certifies the whole run. The status can be `VERIFIED`.** In place of DECISION TX-WO7-2.
+
+**Why that is true.** The certificate is a function of the documents, the stored rows, the groups, the ledger, the notices and the end. It never uses the memory of the run, and it does not ask who wrote a row: each is judged by a new evaluation, with a formula of its own (R-1413). A resumed run has every row, group, ledger entry and count of the uninterrupted one bit for bit (TX-A12, measured in TX-WO7). So the function gets the same arguments and gives the same items.
+The record of the earlier events is no source of trust. It says where the sets and the parameters change, and the rows are judged against that: an event left out, a wrong set or a wrong value makes `segments` refuse the rows, or fails the algebraic rows, the stability test or the balance rows. A false record can cost the status and cannot win it.
+One of the certificate's sentences is about how the run was made and not about its rows: "the local error of each step was controlled at rtol". It holds for the earlier rows because the checkpoint pins the program, the options and the policy (15.3 B).
+
+**What the checkpoint pins.** Its envelope gets `files`: `{"trajectory": <SHA-256>, "decisions": <SHA-256>}`, of the bytes of the manifest and of the index of the decision record that stand beside it; `null` for a kind without a trajectory. The chain is then closed: `resume_from` has the checkpoint's SHA-256, the checkpoint those two, the manifest every chunk's, the index every part's. Both files exist before the checkpoint is written (`TimeFiles._checkpoint`).
+TX-WO8b adds a third member for the exchange record.
+
+**What the decision record must say.** As built it lacks what a `GroupRecord` has beside its events: a breakpoint without an event has no entry, and a located event, one that is only recorded, and a set changed at the same history look alike. New entry kind **`group`**, one per group, directly before its `event` entries: `r0` = `{instant, breakpoint, located, recorded}`, the last three true or false (`located` = `GroupRecord.solves` is not empty), `numeric` = `{t}`.
+The certificate reads of a group only `t`, `events`, `changes`, `breakpoint`, `located`, `recorded`; `StoredRun.groups` takes that, from this job's memory and from the record alike. `signature` is that of the first `reinit` entry.
+
+**When something is missing.** All of it is read and hashed **before the first step**, not at the end of the run as today:
+
+| At the resume | Answer |
+| --- | --- |
+| The manifest or a chunk of an earlier job is gone, or its hash differs | refused, `checkpoint_incompatible(trajectory)` |
+| The index or a part of the decision record likewise. As built a missing index gives a result without the earlier events, in silence | refused, `checkpoint_incompatible(decisions)` |
+| Written by another version of the program | refused, `checkpoint_incompatible(program)` (15.3 B) |
+
+A run that goes on without its earlier files is not offered: its result promises the whole trajectory and all events, and could give neither.
+
+**What the certificate says.** Items, limitations and status as for a run that was never stopped. One statement more: "The run went on from a checkpoint at t = {t:g} s. The rows before it were made in earlier jobs with the same program and inputs; they were read from their files and checked like the others."
+`not_rechecked(rows_before_checkpoint, resumed)` goes, with its words in the catalogue, and with it `_covered`, `Checks.from_checkpoint`, `_joined` and `_rates`. `record: {interval_s}` stays `UNVERIFIED`, resumed or not.
+*Cost:* the certificate of the whole run, 7.7 s for the 384 steps of TX-9B.
+
+**Rejected.** *The groups in the checkpoint's body:* each checkpoint has all groups before it, and one is written after each group, so the size grows with the square of their number (10 000 events of 200 bytes: 10 GB). *A certificate of the first part, made at the interruption and joined later:* the job may have been killed, and two certificates do not say that the parts fit. *`VERIFIED` for the second part alone, with a limitation:* a user reads the word and not the limitation.
+
+### 15.3 The smaller rulings
+
+**A. The names of the control's memory (R-1430): accepted as built.** `ints`: `order`, `steps_at_this_order_and_h`, `starting`, `accepted`, `rejected`, `unsolved`, `steps_since_doubling` (absent: none yet), `balance_row_not_closed:<row>`. `floats`: `h_next`, `h_last`, `shortest_part`. They replace the list in section 7. A name that is missing, or that the control does not know, refuses `checkpoint_incompatible(integrator)`; as built an unknown one is dropped in silence. No signature: the body is the kind's own (D14).
+
+**B. Which input differs (R-1430): amend.** The envelope has `inputs`, `{<role>: <SHA-256>}`, in place of `inputs_sha256`. Compared in the order revision, dynamic_scenario, options, policy, data_lock, program, time_files, before `model_version`; the first that differs or is missing is named: `checkpoint_incompatible(options)`. No hash of the hashes beside it: it would say nothing more.
+**The role `program` is new for this route:** `program_sha256()`. `model_version` has the compiler's hash and not that of the step control, the integrator or the certificate's modules (`dynamic/` and `runs/` are not in `COMPILER_MODULES`); TX-A12's bit equality and the sentence on the local error need it. *What it costs a user:* after an update of the program a stopped run starts from the beginning. The platform is not pinned: a run resumed on another machine is a valid run, with other last digits.
+
+**TX-WO7-3, references in the result (R-1430): names in place of references.** `checkpoints: [{name, t, accepted_steps}]`, the name as in the job's outputs (`checkpoints/checkpoint-000003.json`). Then the same request gives the same bytes again (DECISION TX-WO6-3). Nothing is lost: the reference with id and hash is in the list of the job's outputs, and that is where a user must take it from in any case, since the job that one resumes was stopped and has no result.
+*Rejected:* the SHA-256 beside the name: the checkpoint pins the manifest, which has the job's id, so it differs from job to job. No signature: no accepted text names this member.
+
+**C. `forced_replay` (R-1431): the library function stays, the replay of a stored run does not come in 0.8.** Built and tested: the decision record, written with every run, and `dynamic/forced_replay.py`, which repeats a bound run from its record bit for bit on one platform.
+Not built: a replay bundle of a `run` job, the choice of the mode in `run/replay_v2.py`, Q9.R8's judgement near a threshold and E-F8-9. They go together: the mode exists for a bundle that is replayed on another platform, and no bundle has a run in time in it. They become one package after 0.8, with E-F8-9 and Q9.A9 as its exits, unchanged.
+*What 0.8 says plainly* (guide, support matrix, WO9): "A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of its decisions. To repeat it, submit the same request again: on the same machine with the same version the result is the same." The mode stays refused, `construct_unavailable(forced_replay, <package>)`, with the new package's id in place of `TX`, and the route's descriptor keeps `decision_records: true`, which is true.
+ADR 0067 D8 says "TX builds": the user must agree.
+
+**TX-WO6A-3, a slot of 9.3e-13 at the kernel's edge: leave it.** The state is a solved one by either reading, the certificate finds the opening from which it holds, and a wrong state misses by 1.9e3 tolerances from every opening. A longer delta changes every run with a start step. *Reopens if* a sound run ends `FAILED` on such a slot.
+
+**TX-WO7-E, an infinite value in a certificate item (R-1431): `value: null` with `outcome: fail`,** `subject` and `t` as they are, and `reason: not_finite`. A job whose certificate fails must end with a `FAILED` certificate and not with `internal_error`. The value that is an `np.float64` (TX-PROF, section 6) is another matter: `float()` where the item is made, in TX-WO6B as assigned.
+
+### 15.4 Open, and not established
+
+| Question | Needs | Default |
+| --- | --- | --- |
+| The same screen in steady solves | a fact: the count named in 15.1 | off |
+| Must an update of the program end every stopped run? | the user's preference, on the card | yes; the other way is a list of modules that count, which nobody would keep right |
+| The certificate's flashes: a store by exact key (TX-PROF row 5, 3.3 s of 15.5) | nothing: no text, no bit | in TX-WO11, if it is one dictionary |
+
+**Not established.** The ruling of 15.1 was tried by replacing functions at run time, not as a change of the source; of the controls named for TX-WO10 only the one on the flooding drum was run; starts far from the event's state were tried by the check (16 on TX-9B: 8 equal, 8 do not open under either rule); no case had two vessels at a wall in one line search, a solid, or a flash that misses the tracked W. The time of a run with a compiled kernel was not measured. 15.2 was not run: that the certificate of a resumed run is that of the whole follows from the equality of its inputs, which TX-WO7 measured on three cases.
+The synthetic fluid's cases show that rules agree with each other and with a reference solution; they validate no plant.
