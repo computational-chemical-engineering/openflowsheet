@@ -1291,6 +1291,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:344'
     merge: null
     note: 'needs wp/F7'
+  - id: 'TX-FIX-A'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md, the check of wp/TX 71cf067b6'
+    closes: ['which start steps have no solution once an absent component has no rounding; six tests']
+    lane: Opus
+    status: running
+    order: 236
+    branch: 'wp/TX-F7'
+    brief: 'docs/briefs/LINE08-TX-FIX-A.md'
+    judgment: null
+    merge: null
+    note: 'before the reviewer of TX'
   - id: 'TX-WO5'
     aliases: []
     package: 'TX'
