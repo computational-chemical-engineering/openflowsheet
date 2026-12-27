@@ -91,7 +91,7 @@ def surfaces(workers: None, tmp_path: Path) -> Iterator[tuple[Path, dict[str, An
     pytest.importorskip("httpx")
     project = tmp_path / "project"
     for app in support.project(project):
-        given = support.case(app, "TX-4", t_end=30.0, inputs=[])
+        given = support.case(app, "TX-4", t_end=60.0, inputs=[])
     capability, token = grant(
         project, principal_id="tx", rights=("draft", "execute", "read"), capability_id="tx-1"
     )
@@ -118,7 +118,7 @@ def _over(client: Any, asked: dict[str, Any]) -> tuple[bool, Any]:
     return refused, job
 
 
-def test_one_request_over_every_surface(
+def test_one_scenario_in_both_forms_over_every_surface(
     surfaces: tuple[Path, dict[str, Any], Any, str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -133,13 +133,17 @@ def test_one_request_over_every_surface(
         if name == "cli":
             client.out, client.err = sys.stdout, sys.stderr
         try:
-            refused, job = _over(client, support.request(given, name))
+            made = [_over(client, support.request(given, name))]
+            named = made[0][1]["request"]["body"]["documents"]
+            made.append(_over(client, support.request(named, f"{name}-2")))
         finally:
             client.close()
-        assert not refused and job["status"] == "completed", (name, job)
-        with LocalApplication.open(project) as app:
-            results[name] = app.artifact_bytes(f"{job['job_id']}:run/result.json")
-    assert set(results) == set(clients) and len(set(results.values())) == 1
+        assert named["dynamic_scenario"].keys() == {"artifact_id"}
+        for form, (refused, job) in zip(("document", "artifact_id"), made, strict=True):
+            assert not refused and job["status"] == "completed", (name, form, job)
+            with LocalApplication.open(project) as app:
+                results[name, form] = app.artifact_bytes(f"{job['job_id']}:run/result.json")
+    assert len(results) == 2 * len(clients) and len(set(results.values())) == 1
 
 
 def test_no_surface_offers_the_declared_kind(

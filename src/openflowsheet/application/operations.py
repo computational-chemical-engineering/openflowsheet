@@ -186,11 +186,29 @@ def _run_member(name: str) -> dict[str, str]:
     return _ref(f"job.schema.json#/$defs/run_body/properties/{name}")
 
 
+#: ADR 0066 Amendment 3 C-1: `run_body`'s documents, and the scenario also as the document itself.
+#: No `oneOf` for it: an error below one has the pointer and the text of the whole member. The
+#: document's own schema is judged at submission (`run_documents.given`).
+_RUN_DOCUMENTS: Final[Mapping[str, Any]] = {
+    "type": "object",
+    "properties": {
+        "dynamic_scenario": {
+            "type": "object",
+            "additionalProperties": False,
+            "minProperties": 1,
+            "maxProperties": 1,
+            "properties": {"artifact_id": ARTIFACT_ID, "document": {"type": "object"}},
+        }
+    },
+    "additionalProperties": _ref(
+        "job.schema.json#/$defs/run_body/properties/documents/additionalProperties"
+    ),
+}
 #: ADR 0066 D11: `submit_run`'s request, `run_body`'s members and the idempotency key.
 SUBMIT_RUN_REQUEST: Final = _object(
     {
         "run_kind": _run_member("run_kind"),
-        "documents": _run_member("documents"),
+        "documents": _RUN_DOCUMENTS,
         "idempotency_key": ID,
     },
     {name: _run_member(name) for name in ("policy_id", "options", "resume_from")},

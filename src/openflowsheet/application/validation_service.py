@@ -131,9 +131,11 @@ class ValidationService:
         caller: CapabilityReference,
         operation: str,
         request_sha256: str,
+        held: frozenset[str] = frozenset(),
     ) -> EffectiveBudgets:
         """§5.3's semantic admission; a refusal creates no job and no ledger row, and is
-        audited. The effective budgets the job will run under.
+        audited. The effective budgets the job will run under. `held` are the ids of the artifacts
+        that the caller has and will store once the job is admitted; they are not looked up.
 
         One admission per job family: `_solve_admission`, `_experiment_admission`,
         `_surrogate_study_admission`, `_optimize_admission`, `_run_admission` and
@@ -150,7 +152,7 @@ class ValidationService:
         elif isinstance(body, OptimizeBody):
             budgets = self._optimize_admission(body, request, caller, active)
         elif isinstance(body, RunBody):
-            budgets = self._run_admission(body, request, caller, active)
+            budgets = self._run_admission(body, request, caller, active, held)
         else:
             budgets = self._reproduce_admission(body, request, caller, active)
         if isinstance(budgets, ApiError):
@@ -241,13 +243,20 @@ class ValidationService:
         return EffectiveBudgets(wall_time_s=optimize, max_property_calls=body.max_property_calls)
 
     def _run_admission(
-        self, body: RunBody, request: JobRequest, caller: CapabilityReference, active: int
+        self,
+        body: RunBody,
+        request: JobRequest,
+        caller: CapabilityReference,
+        active: int,
+        held: frozenset[str],
     ) -> EffectiveBudgets | ApiError:
         """ADR 0066 D11: the run kind, its inputs and its route, then the documents as the project
         holds them, then the budgets every job has; or the refusal."""
         try:
             admit_run_body(body.as_document())
             for role, reference in body.documents.items():
+                if reference.get("artifact_id") in held:
+                    continue
                 self._check_document(f"/documents/{role}", reference)
             self._check_checkpoint(body.resume_from)
         except ApplicationError as refused:

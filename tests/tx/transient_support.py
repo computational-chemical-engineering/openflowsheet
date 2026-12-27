@@ -6,7 +6,6 @@ path."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from collections.abc import Iterator, Mapping
@@ -25,8 +24,6 @@ from synthetic_method import COMPONENTS, _record, registry  # type: ignore[impor
 import openflowsheet.registry
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
-from openflowsheet.application.store_records import ArtifactRow
-from openflowsheet.canonical import canonical_json
 from openflowsheet.revision_v2 import content_hash
 
 KIND: Final = "transient"
@@ -55,28 +52,6 @@ def project(root: Path, **members: Any) -> Iterator[LocalApplication]:
         yield app
 
 
-def stored_scenario(app: LocalApplication, scenario: Mapping[str, Any], name: str) -> str:
-    """The artifact id of `scenario`. No operation stores a document of this kind (FINDING
-    TX-WO6-A), so it goes in by the store."""
-    data = canonical_json(dict(scenario))
-    root = app._core.files_root
-    path = root / "scenarios" / f"{name}.json"
-    path.parent.mkdir(exist_ok=True)
-    path.write_bytes(data)
-    row = ArtifactRow(
-        artifact_id=f"scenario:{name}",
-        job_id=None,
-        kind="dynamic_scenario",
-        name=path.name,
-        sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
-        relpath=path.relative_to(root).as_posix(),
-    )
-    with app.store.writing() as connection:
-        app.store.register_artifacts(connection, [row])
-    return row.artifact_id
-
-
 def committed(app: LocalApplication, revision: Mapping[str, Any]) -> str:
     """The id of `revision`, committed as it is but for its id's parent."""
     from t07_jobs_support import commit  # noqa: PLC0415
@@ -87,7 +62,8 @@ def committed(app: LocalApplication, revision: Mapping[str, Any]) -> str:
 
 
 def case(app: LocalApplication, case_id: str, **scenario: Any) -> dict[str, Any]:
-    """The documents of TX-4 or TX-9B, stored; `scenario` changes members of the scenario."""
+    """The documents of TX-4 or TX-9B, the revision stored; `scenario` changes members of the
+    scenario."""
     records = {c: app._core.records.project.add(_record(c))[0] for c in COMPONENTS}
     return stored(app, documents.revision(case_id, records), documents.scenario, case_id, scenario)
 
@@ -101,10 +77,7 @@ def stored(
     assert found is not None
     held = found.as_document()
     made = {**scenario(case_id, held), "revision": content_hash(held), **members}
-    given = stored_scenario(
-        app, made, f"{name}-{len(app.store.artifacts_of_kind('dynamic_scenario'))}"
-    )
-    return {"revision": {"revision_id": name}, "dynamic_scenario": {"artifact_id": given}}
+    return {"revision": {"revision_id": name}, "dynamic_scenario": {"document": made}}
 
 
 def drum(app: LocalApplication, *edits: Any, **scenario: Any) -> dict[str, Any]:

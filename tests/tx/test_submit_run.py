@@ -72,6 +72,19 @@ def test_the_same_request_twice_has_the_same_bits(app: LocalApplication) -> None
     assert own == {"trajectory/manifest.json", *records}
 
 
+def test_the_default_policy_is_the_kinds_one(app: LocalApplication) -> None:
+    """ADR 0066 Amendment 3 C-4: left out, `submit_run` fills in `default`."""
+    given = support.case(app, "TX-4", t_end=5.0, inputs=[])
+    named = support.request(given, "named")
+    left_out = {k: v for k, v in support.request(given, "left-out").items() if k != "policy_id"}
+    results = []
+    for asked in (named, left_out, {**left_out, "policy_id": "default", "idempotency_key": "d"}):
+        job = support.submitted(app, asked)
+        assert (job.error, job.status) == (None, "completed")
+        results.append(support.files(app, job)["result.json"])
+    assert len(set(results)) == 1
+
+
 def test_a_chunk_closes_at_the_cadence(app: LocalApplication) -> None:
     given = support.case(app, "TX-4", t_end=SHORT, inputs=[])
     job = support.submitted(app, support.request(given, options={"checkpoint_every": 10}))

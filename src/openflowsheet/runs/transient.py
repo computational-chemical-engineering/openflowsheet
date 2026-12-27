@@ -36,6 +36,7 @@ from openflowsheet.dynamic.options import (
 )
 from openflowsheet.dynamic.record import SLOPED
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
+from openflowsheet.orchestrator.policies import DEFAULT_POLICY_ID
 from openflowsheet.runs.route import RunAnswer, RunHost
 from openflowsheet.runs.time_files import TimeFiles
 from openflowsheet.runs.transient_result import Jumps, notices_of, result_document, run_notices
@@ -192,9 +193,10 @@ class _Follow:
 
 
 def _options(request: Mapping[str, Any]) -> TransientOptions:
-    """The request's options with their defaults, its policy judged first."""
+    """The request's options with their defaults, its policy judged first. `default` is the kind's
+    one policy (ADR 0066 Amendment 3 C-4)."""
     policy = request.get("policy_id")
-    if policy not in (None, TX_DYNAMIC_V1.policy_id):
+    if policy not in (None, DEFAULT_POLICY_ID, TX_DYNAMIC_V1.policy_id):
         message = f"a run of kind transient has the policy {TX_DYNAMIC_V1.policy_id}"
         raise api_error("not_found", message, pointer="/policy_id")
     try:

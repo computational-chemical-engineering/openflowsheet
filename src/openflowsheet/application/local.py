@@ -502,19 +502,21 @@ class LocalApplication:
         self,
         *,
         run_kind: Mapping[str, Any],
-        documents: Mapping[str, Mapping[str, str]],
+        documents: Mapping[str, Mapping[str, Any]],
         idempotency_key: str,
         policy_id: str = "default",
         options: Mapping[str, Any] | None = None,
         resume_from: Mapping[str, Any] | None = None,
     ) -> Job:
         """ADR 0066 D11 (ADR 0019 Amendment 11): the job of the run kind `run_kind` (`{id,
-        version?}`) on `documents` (role -> `{revision_id}`, `{artifact_id}` or `{sha256}`), as
-        `submit_job` accepts it. `simulation` and `optimization` make exactly `submit_job`'s
-        `solve` and `optimize` jobs, with `options` the other members of those bodies; any other
-        kind makes a `run` job. A kind this build does not run is `unsupported`,
-        `run_kind_unavailable`. The key is shared with `submit_job`: a repeated request returns
-        the existing job. A refusal's pointer is one into this request."""
+        version?}`) on `documents` (role -> `{revision_id}` or `{artifact_id}`), as `submit_job`
+        accepts it. The scenario of a run in time may also be `{document}`, the scenario itself
+        (Amendment 3 C-1): it is stored with the job, whose request names it `{artifact_id}`, and
+        under one key both forms are one request. `simulation` and `optimization` make exactly
+        `submit_job`'s `solve` and `optimize` jobs, with `options` the other members of those
+        bodies; any other kind makes a `run` job. A kind this build does not run is
+        `unsupported`, `run_kind_unavailable`. The key is shared with `submit_job`: a repeated
+        request returns the existing job. A refusal's pointer is one into this request."""
         return self._jobs.submit_run(
             {
                 "run_kind": run_kind,

@@ -121,6 +121,24 @@ def test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from(
     assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])
 
 
+def test_either_form_of_the_scenario_goes_on(app: LocalApplication) -> None:
+    """The second request has the scenario as the first one had it, or as the job names it."""
+    given = support.case(app, "TX-4", t_end=SHORT / 2, inputs=[])
+    whole = support.submitted(app, support.request(given, "whole", options=FIVE))
+    reference, _ = _reference(app, whole, 1)
+    named = whole.as_document()["request"]["body"]["documents"]
+    assert given["dynamic_scenario"].keys() == {"document"}
+    assert named["dynamic_scenario"].keys() == {"artifact_id"}
+    ids, results = bound("TX-4").problem.variable_ids, []
+    for key, documents in (("document", given), ("artifact_id", named)):
+        asked = support.request(documents, key, options=FIVE, resume_from=reference)
+        rest = support.submitted(app, asked)
+        _is_the_rest(app, whole, rest, ids)
+        assert support.result_of(app, rest)["certificate"]["status"] == "VERIFIED"
+        results.append(rest.as_document()["request"]["body"])
+    assert results[0] == results[1]
+
+
 def test_a_checkpoint_of_another_run_is_refused_by_field(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -138,12 +156,8 @@ def test_a_checkpoint_of_another_run_is_refused_by_field(
         return error.detail["field"]
 
     other = support.case(app, "TX-9B", t_end=20.0, inputs=[])
-    scenario = json.loads(app.artifact_bytes(given["dynamic_scenario"]["artifact_id"]))
-    scenario["t_end"] = 21.0
-    longer = {
-        **given,
-        "dynamic_scenario": {"artifact_id": support.stored_scenario(app, scenario, "l")},
-    }
+    scenario = {**given["dynamic_scenario"]["document"], "t_end": 21.0}
+    longer = {**given, "dynamic_scenario": {"document": scenario}}
     assert refused("b", given, {**FIVE, "rtol": 1e-5}) == "inputs_sha256"
     assert refused("c", longer, FIVE) == "inputs_sha256"
     assert refused("d", other, FIVE) == "inputs_sha256"
