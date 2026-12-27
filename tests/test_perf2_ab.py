@@ -51,9 +51,11 @@ DRUM: Final = "decanter#drum"
 #: face once at W per staged witness, 4 on the drum, all exact-reuse hits: 644 / 415
 #: (DECISION W3-CI1-perf2-1). PERF-VCM-a (DECISION PERF-VCM-2): the P1-2 store is the provider's,
 #: so the drum flash reads the keys the run's earlier flashes on that provider stored: on 415 -> 333
-#: (off unchanged).
+#: (off unchanged). SCALE-B2 (`docs/PERF_DECISIONS.md` "SCALE-B2-PIN"): on, the trial jobs of a
+#: stability test advance together, one call for the points of a round: 333 -> 139 calls (off
+#: unchanged: without the store each job runs alone).
 PR_CALLS: Final = 644
-PR_DISTINCT: Final = 333
+PR_DISTINCT: Final = 139
 #: The machine class (`m04_schema_fixtures.machine_class()`, CPU architecture and OpenBLAS kernel)
 #: the counts were measured on: TR09 and CI's Haswell-kernel x86-64 runners. The OpenBLAS kernel
 #: is chosen at load time from the CPU; another kernel moves the drum flash's iterates and so its

@@ -1303,6 +1303,9 @@ Order `docs/briefs/LINE08-SCALE-B2.md`. Main merged into wp/SCALE-B (cf9680bcc),
   PERF-2: F1 cold and replay a98e386b -> ecb4569a, F5D d125a7c3 -> d341a041; F4 de76bd51 unmoved. x equal in all four samples (c57f3626,
   297dbed2, 89227638). Proof: with the parent's source hashes and module set forced into `selfhash`, at 7a93f8dff with the old pins,
   `test_perf2_reconstruct.py`, `test_structure_v2.py`, `test_f1_builtin_identity.py`, `test_f8_v2_route.py` pass (63) and
-  `registry_builtin.py --check` is clean.
+  `registry_builtin.py --check` is clean. PERF-2's count of model calls in F5's drum flash (`test_perf2_ab.py`): 333 -> 139 with the store, 644 without it as before.
 - Code health against 0066c7f9a: debt 265.10 -> 242.10 over 8 files, none rose.
 - Scripts and dumps: `~/.cache/line07/scaleb2/` (`full.sh`, `dump.py`, `cmp.py`, `forced.sh`); not committed, no release needs them.
+- Tests: the changed files and their neighbours 135, 959 and 53 passed in three runs, a few files in two of them (one red first, the count pin above, then re-taken); the changed test files in
+  the default install 85 passed; `mypy` and whole-tree ruff clean; `generator_checks.py --affected 0066c7f9a` 28 PASS of 28, F0 with it.
+  The wide run at the final head: `~/.cache/line07/scaleb2.log`, details in `~/.cache/line07/scaleb2/s*.log` and `f0.log`.
