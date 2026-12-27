@@ -854,8 +854,8 @@ F6_SATB_MOVED: Final = {
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
 #: Re-taken for SCALE-B2 (`docs/PERF_DECISIONS.md` "SCALE-B2-PIN"): `model_version` follows
-#: `compiler_sha256` (ff700815 -> 875b9656) and, in F5D, `cubic.pr-v1`'s `self_sha256`, nothing else:
-#: with the old source hashes and module set forced every sample keeps the pin below, x_sha256
+#: `compiler_sha256` (ff700815 -> 875b9656) and, in F5D, `cubic.pr-v1`'s `self_sha256`, nothing
+#: else: with the old source hashes and module set forced every sample keeps the pin below, x_sha256
 #: equal on all four. F4 unmoved.
 SCALE_B2_MOVED: Final = {
     "F1-cold-1": "ecb4569aa9e9bdf2aadcbffe8c521bb47fca3dc1f876066309b9dda1317a41e2",

@@ -22974,3 +22974,19 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** A tolerance on small flows. A second start or a limit on the halving: both hide the cause. The set without the bounds: wider than the accepted text.
 
 **What would reopen it.** A component that must leave its bound and has a step of 0 by this rule: its rows would then hold exactly without it.
+
+## R-1422: the trial jobs of a stability test run in lockstep where the method's class declares `batch_exact` (2026-12-27)
+
+(2026-12-27; build lane, LINE08-SCALE-B2.) Authority: `docs/design/D08-scale.md` sections 4 and 5.2; `docs/PERF_DECISIONS.md` SCALE-B-1 to -5 and SCALE-B2. One generator per job, two drivers; the solver's prefetches into the exact store, the verifier has its own. `CubicPR` is the one class that declares it. MEASURED against main 0066c7f9a: every x, trial report and certificate equal but for `model_version`; the N = 10 column 67.8 -> 17.6 s of CPU, 26 605 -> 4721 calls of the model.
+
+**Rejected.** An attribute of the instance as the declaration: a wrapper would inherit it. An exception kept per job: the jobs are driven again one by one, so today's order decides which is raised.
+
+**What would reopen it.** A second method that declares it, or a platform where a batch is not its single calls (R-1423).
+
+## R-1423: a platform where a batch differs from its single calls sets `batch_exact` false there (2026-12-27)
+
+(2026-12-27; build lane, LINE08-SCALE-B2.) Authority: `docs/design/D08-scale.md` section 6, B1's default; `docs/PERF_DECISIONS.md` SCALE-B2-1. The switch is `CubicPR.batch_exact` alone: both drivers read it, and without it each job runs to its end in the order of before, with the same results. `tests/f5/test_lockstep.py` compares 3080 points on every CI leg and names the field and the point. MEASURED: equal on x86_64/Haswell; the other legs not yet.
+
+**Rejected.** A tolerance in the comparison: the exact store would then hold bits that a single call does not return.
+
+**What would reopen it.** A CI leg that fails B1: STOP and report first.
