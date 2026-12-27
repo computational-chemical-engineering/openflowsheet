@@ -42,6 +42,8 @@ FLUID: Final = data("TX-4")
 COMPONENTS: Final = ("A", "B")
 LATENT: Final = np.array([FLUID.L_A, FLUID.L_B])
 BOILS: Final = np.array([FLUID.T_b_A, FLUID.T_b_B])
+LATENT.setflags(write=False)  # the premise of `pure_evaluate`
+BOILS.setflags(write=False)
 #: kg/mol. The cases are in moles; different masses show a mole taken for a kilogram.
 MASS: Final = (0.05, 0.08)
 #: K, of the records.
@@ -65,6 +67,10 @@ def _per_root(value: Any, d_t: Any, d_p: Any, d_n: Any, points: int) -> Field:
 class SyntheticDrumFluid:
     """The face (`methods.phase_model.PhaseModelEvaluator`)."""
 
+    #: `evaluate` reads its arguments and constants, writes nothing outside its locals; its one
+    #: product by BLAS is of two terms, whose bits do not depend on where the arrays lie. So a flash
+    #: may reuse its answers at exact keys (`phase.reuse`), as those of `cubic.pr-v1`.
+    pure_evaluate: Final = True
     composition_free_k = True
     components = COMPONENTS
     fluid_model: Literal["split"] = "split"
