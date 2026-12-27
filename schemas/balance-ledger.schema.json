@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/balance-ledger.schema.json",
   "title": "BalanceLedger",
-  "description": "ADR 0066 D15 and Amendment 1 (A-8): the balance ledger of a run in time (`dynamic/ledger.py`). One entry per conserved holdup column, SI units of the column. `net_inflow` is the signed sum of what the connections of the column's volume carried, `sources` the rest of its row, both booked by the step formula of the column; `closure` = (end - start) - (net_inflow + sources), an identity of that booking, 0 up to rounding whatever the balance is: it does not show that the balance is right; the `sources` of an amount in a unit without reactions or transfers are 0, and a run in which they are not ends `balance_source_unexplained`; `throughput` is the sum over the accepted steps of h times the size of every term. A run of an integrator with tolerances per column has two members more: `closure_worst`, the largest size of the closure at any accepted step over abs(start) + abs(column) + the throughput so far, that sum not taken below the usual size of the column, atol/rtol; and `floored`, whether it is below that size at the end. Closed objects.",
+  "description": "ADR 0066 D15 and Amendment 1 (A-8): the balance ledger of a run in time (`dynamic/ledger.py`). One entry per conserved holdup column, SI units of the column. `net_inflow` is the signed sum of what the connections of the column's volume carried, `sources` the rest of its row, both booked by the step formula of the column; `closure` = (end - start) - (net_inflow + sources), an identity of that booking, 0 up to rounding whatever the balance is: it does not show that the balance is right; the `sources` of an amount in a unit without reactions or transfers are 0, and a run in which they are not ends `balance_source_unexplained`; `throughput` is the sum over the accepted steps of h times the size of every term. A run of an integrator with tolerances per column has two members more: `closure_worst`, the largest size of the closure at any accepted step over abs(start) + abs(column) + the throughput so far, that sum not taken below the usual size of the column, atol/rtol; and `floored`, whether it is below that size at the end. A run with a co-simulated unit has `interfaces`, one entry for each flow that the unit gives, positive into the flowsheet: `given` is the sum over the exchanges of the mean flow that the unit reports times the length of the interval, `received` the flowsheet's own integral of the term that takes it, by the step formula; `closure` = received - given, 0 up to rounding in a run that ends at an exchange or at the horizon; in one that ends inside an interval `given` is ahead by the rest of it. It does not show that the reported mean is the unit's true one. Closed objects.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -77,6 +77,40 @@
           },
           "floored": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "flow",
+          "given",
+          "received",
+          "closure"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "flow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "given": {
+            "type": "number"
+          },
+          "received": {
+            "type": "number"
+          },
+          "closure": {
+            "type": "number"
           }
         }
       }

@@ -39,6 +39,7 @@ from openflowsheet.dynamic.control import (
     StepControl,
 )
 from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
+from openflowsheet.dynamic.exchange import Exchange, Exchanged, Exchanger
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
     HistoryRow,
@@ -46,7 +47,7 @@ from openflowsheet.dynamic.formula import (
     TrajectoryRow,
 )
 from openflowsheet.dynamic.held_state import refined
-from openflowsheet.dynamic.ledger import Balance, Ledger
+from openflowsheet.dynamic.ledger import Balance, Interface, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
@@ -86,6 +87,12 @@ class RunProblem:
     balances: tuple[Balance, ...] = ()
     #: The (unit, port) that each outlet amount leaves by.
     outlets: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    #: The exchange with a co-simulated unit; `exchange.joined` gives it.
+    exchange: Exchange | None = None
+
+    @property
+    def interfaces(self) -> tuple[Interface, ...]:
+        return () if self.exchange is None else self.exchange.interfaces
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +158,9 @@ class RunResult:
     notices: list[Coded] = field(default_factory=list)
     steps: int = 0
     solves: int = 0
+    #: The exchanges with a co-simulated unit. It is at the `until` of the last one, ahead of a run
+    #: that ended before that.
+    exchanges: list[Exchanged] = field(default_factory=list)
     #: Of a resumed run: its first row (`run_rows.first_row`), and the groups and the notices before
     #: the checkpoint.
     start: TrajectoryRow | None = None
@@ -203,7 +213,10 @@ def run(
     end. `on_row` sees the state at each accepted row, its `history[0]`. `control` chooses the
     steps; without one each has the length `settings.h` and the integrator's order. A
     checkpoint holds what an `ErrorControl` remembers, no other control's memory: with one,
-    `checkpoints` raises `CheckpointError("integrator")`."""
+    `checkpoints` raises `CheckpointError("integrator")`. Nor does it hold the state of a
+    co-simulated unit yet: `CheckpointError("exchange")`."""
+    if checkpoints is not None and given.exchange is not None:
+        raise CheckpointError("exchange")
     if checkpoints is not None and not isinstance(control, ErrorControl | None):
         raise CheckpointError("integrator")
     loop = _Loop(given, Beginning.at(given, opening), settings, control, on_row, checkpoints)
@@ -216,6 +229,8 @@ def run(
         if loop.state.x is not opening.x:  # `refined`: the opening's notice is not of this state
             loop.result.opened_near_singular = loop.regroup.judged()
         loop.regroup.at_start()
+        if loop.exchanger is not None:
+            loop.exchanger.start()
 
     return loop.run(begin)
 
@@ -232,6 +247,8 @@ def resume(
     the states after the checkpoint; `result.rows` begins with the checkpoint's. `control` is a new
     one with the settings of the run's; the start is not refined again (`held_state`). Raises
     `CheckpointError`."""
+    if given.exchange is not None:
+        raise CheckpointError("exchange")
     named, used = body["integrator"], settings.integrator
     own = (used.order, settings.h) if control is None else (named["order"], named["h_next"])
     if (named["id"], named["version"], named["order"], named["h_next"]) != (
@@ -280,7 +297,8 @@ class Beginning:
         """The start of a run at `opening`."""
         x, names = opening.x, given.problem.variable_ids
         own = x[[names.index(pair.column) for pair in given.spec.differential_map]]
-        first = HistoryRow(0.0, 0, x, own, np.zeros((2, len(given.balances))))
+        booked = len(given.balances) + len(given.interfaces)
+        first = HistoryRow(0.0, 0, x, own, np.zeros((2, booked)))
         return cls(first, opening.record.signature, given.spec.horizon.t0, solved=True)
 
 
@@ -309,7 +327,8 @@ class _Loop:
             reader.follow(problem.scaling.column)
         pairs, read = spec.differential_map, reader.reads_algebraic
         rows = [pair.row for pair in pairs]
-        ledger = Ledger(given.balances, problem.variable_ids, rows, settings.corrector.usual_sizes)
+        sizes = settings.corrector.usual_sizes
+        ledger = Ledger(given.balances, problem.variable_ids, rows, sizes, given.interfaces)
         corrector = corrector_for(problem, pairs, settings.corrector, read)
         self._columns = corrector.columns
         self.state = RunState(given, reader, first, beginning.entries, beginning.t_r)
@@ -317,6 +336,10 @@ class _Loop:
         self.regroup = Regroup(
             self.state, given.policy, self._restarted, self.result.groups, settings.corrector
         )
+        self.exchanger: Exchanger | None = None
+        if given.exchange is not None:
+            made = self.result.exchanges
+            self.exchanger = Exchanger(given.exchange, self.state, self.regroup, ledger, made)
         self.search = StepSearch(
             self.state, corrector, settings.integrator, given.policy.locator, self._control
         )
@@ -373,16 +396,7 @@ class _Loop:
         found = self._attempted()
         self.result.solves += found.solves
         if found.trial is None:
-            if self._log is not None:
-                why = getattr(self._control, "why", "")
-                reason = why if found.reopen is None else found.reopen.why
-                start = None if self.state.start is None else self.state.start.delta
-                self._log.rejected(self.state.t, self._proposed, reason, start)
-            if found.reopen is not None:  # the opening at t was not the step's: a further group
-                if isinstance(self._control, ImposedControl):
-                    self._control.reopened()
-                self.state.drop_slope()
-                self.regroup.reopened(found.reopen)
+            self._without_step(found)
             return
         if found.failed:
             self.result.unlocated += found.failed
@@ -391,15 +405,44 @@ class _Loop:
         self._decided()
         if found.turned is not None:
             raise self.state.reversal(found.turned)
-        at_break = self.state.at_break(found.trial.t)
+        state, t = self.state, found.trial.t
+        at_break, exchanger = state.at_break(t), self.exchanger if state.at_exchange(t) else None
         if found.hits or at_break:
             self.regroup.at(found.hits, at_break, found.near_threshold)
-        elif self._checkpoints is not None and self._may_stop():
+        elif self.exchanger is None:
+            self._stored()
+        if exchanger is not None:
+            self._decided()
+            self._stored()
+            exchanger.exchange()
+
+    def _without_step(self, found: Found) -> None:
+        """The attempt gave no step: the next one is another, or begins in another set."""
+        if self._log is not None:
+            why = getattr(self._control, "why", "")
+            reason = why if found.reopen is None else found.reopen.why
+            start = None if self.state.start is None else self.state.start.delta
+            self._log.rejected(self.state.t, self._proposed, reason, start)
+        if found.reopen is not None:  # the opening at t was not the step's: a further group
+            if isinstance(self._control, ImposedControl):
+                self._control.reopened()
+            self.state.drop_slope()
+            self.regroup.reopened(found.reopen)
+
+    def _stored(self) -> None:
+        """The place of a checkpoint: an accepted step that ends in no group. Of a run with a
+        co-simulated unit, whose state is known at an exchange only, it is the exchange, after the
+        other groups of the instant and before the child advances."""
+        if self._checkpoints is not None and self._may_stop():
             self._checkpoints.stepped(self.state, self._body)
 
     def _may_stop(self) -> bool:
-        unfinished = self.search.approaching or self.state.slides
-        return self.state.t < self._horizon.t_end and not unfinished
+        """Not at a state that waits for something a body does not hold; `opened`, what a group
+        leaves to the first step after it, is empty at an accepted step."""
+        state = self.state
+        opened = state.newborn or state.past or state.unproven
+        unfinished = self.search.approaching or state.slides or opened
+        return state.t < self._horizon.t_end and not unfinished
 
     def _count(self) -> None:
         self.result.jacobians = getattr(self.state.problem, "jacobians", 0) - self._evaluated

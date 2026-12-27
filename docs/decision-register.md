@@ -23358,3 +23358,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** The bundle in 0.8: the mode serves another platform, and the exit needs one. A longer start step for a slot of 9.3e-13: it changes every run with a start step.
 
 **What would reopen it.** The user's choice B on the card `ofs-08-resumed-run`; a sound run that ends `FAILED` on such a slot.
+
+## R-1426: the exchange with a co-simulated unit is the last group of its instant, and a breakpoint beside it is moved to it in the inputs themselves (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO8a; `docs/design/TX-design.md` section 6; R-923.) `dynamic/exchange.py`. `joined` gives a run problem its exchange and moves every breakpoint within 1e-9 H of an exchange to that exchange's time, in the specification's own inputs, so that the loop, the segments, the record and the certificate read one time. The loop makes the groups of the input and the events first, then the place of a checkpoint, then the child, then the group `exchange:<instance>`. The child is called there and nowhere else. Who made the child closes it.
+
+**Rejected.** A tolerance in the loop where it compares times: each reader of the inputs would need the same one. The child's values as an event of the scenario, applied with the others in (priority, id) order: the child would get values from before the group.
+
+**What would reopen it.** Two co-simulated units in one run; an event of the state that falls on an exchange to rounding (finding TX-WO8a-A), if the child must have it at once.
+
+## R-1427: what passes an interface is booked twice, by the child's word and by the owner's own quadrature beside the balances (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO8a; `docs/design/TX-design.md` section 6; TX-A14.) `dynamic/ledger.py`, member `interfaces` of `schemas/balance-ledger.schema.json`, absent without an exchange. `received` is integrated by the step formula in the rows' `q`, after the balances, so a history and a checkpoint carry it as they carry those. `given` is the sum of the reported means times the lengths of the intervals. The closure shows that the owner took what the child said, not that the child said what it lost.
+
+**Rejected.** The parameter's value times the time passed for `received`: it would be equal by construction and see no error of the owner's row.
+
+**What would reopen it.** A child that also reports the change of its own content: the second half of the balance could then be checked.

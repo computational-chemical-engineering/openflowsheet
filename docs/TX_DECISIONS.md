@@ -855,3 +855,59 @@ A scenario of 12,500 times and values (25,000 numbers): `get_job` answers below 
 **For TX-WO9.** The kind `transient` is still `declared` and the description of `submit_run` has not moved: only its input schema did. The smallest scenario of the served text is run by `test_submit_run_document.py`, from the file itself. The support of the tests has no `stored_scenario` any more. (b) of item 6 is open.
 
 **Closing results of TX-WO6B, at d08d68d07.** By exit code: every file of `tests/f7` and `tests/tx` 0; the job, run-kind, surface and operations suites 3333 passed, 28 skipped, exit 0; the changed files in the default environment 0 (skips: packages it has not). Hashes: 579 runs compared with TX-WO7's head, 579 equal; the runs of four tests have no partner, since their ids hold an address or changed. mypy, ruff, the registry and F0 pass. `codehealth diff`: debt 54 to 52, no failure. Generator checks: 30 of 31 pass; **MISS** `wo_ledger`, ten merges without a ledger row. This order made no merge.
+
+## TX-WO8a (co-simulation in the step loop), 2026-12-27, branch wp/TX-WO8a, base 5cf7b2c4e
+
+Brief `LINE08-TX-WO8a`; registers R-1426, R-1427. Scripts and logs: `~/.cache/line07/txwo8a/`.
+
+**Built.** `dynamic/exchange.py`: `Exchange`, `joined`, `times_of`, the protocol `Child`, `Exchanger`; `ledger.py`: `Interface`, the integrals after those of the balances in a row's `q`, the member `interfaces` (in the schema too); `Regroup.exchanged`; `RunState.at_exchange`; `RunProblem.exchange`, `RunResult.exchanges`. Tests: `tests/tx/jacket.py`, `tests/tx/test_exchange.py`.
+
+- **DECISION TX-WO8a-1 (a breakpoint beside an exchange).** `joined` moves it in the inputs of the specification (R-1426). Two breakpoints of one input at one exchange are refused, `ValueError`. Reversible: `exchange._aligned`.
+- **DECISION TX-WO8a-2 (the schema of the ledger).** The member `interfaces` stands in `schemas/balance-ledger.schema.json`, which the row does not name: the object is closed, so a result with it would not be valid. Optional.
+- **DECISION TX-WO8a-3 (a checkpoint).** The place is `_Loop._advanced`: at an exchange, after the other groups and the log of them, before the child; `_stored` is called there and, in such a run, nowhere else. `run` with `checkpoints` and `resume` refuse a problem with an exchange, `checkpoint_incompatible(exchange)`, until the body has the child: a checkpoint without it would be wrong without a word. A state that a group left with a phase set at its seed, or with an event just fired, gives none, as before.
+- **DECISION TX-WO8a-4 (who closes the child).** Who made it; the loop starts it and does not close it. The factory is WO8b's.
+- **DECISION TX-WO8a-5 (two segments).** Where a breakpoint or an event is at an exchange, the decision record has two `segment` entries of one instant, with or without checkpoints: the entries before a checkpoint must be in the chunk before it.
+- **`stepper.py`:** the part of `_advanced` for an attempt without a step is a method of its own, `_without_step`, moved without a change; debt 8 to 3.
+
+**MEASURED** (root environment, one thread). TX-8, splitting error (the largest distance from the monolithic solution on the grid):
+
+| | registered | rtol 1e-6 | rtol 1e-8 | rtol 1e-10 |
+| --- | --- | --- | --- | --- |
+| H | 1.396060e-3 | 1.395925e-3 | 1.395971e-3 | 1.396061e-3 |
+| H/2 | 6.916529e-4 | 6.916198e-4 | 6.916402e-4 | 6.916564e-4 |
+| H/4 | 3.442340e-4 | 3.442230e-4 | 3.442541e-4 | 3.442468e-4 |
+
+At 1e-10 all three have the registered four digits. At 1e-6 and 1e-8 the integrator's own error, inside C rtol, moves the last of them: H/2 rounds to 6.916e-4 at both and H/4 to 3.443e-4 at 1e-8. The test asks for C rtol = 1e-6 at rtol 1e-8, not for the digits: H/4 is 3e-9 from the next one even at 1e-10.
+
+| rtol | E/rtol (at most 100) | steps (at most 5 times IDAS's) | A14, child's own loss against `received` (at most 1e-12) |
+| --- | --- | --- | --- |
+| 1e-4 | 0.0044 | 1000 (IDAS 1100) | 9.1e-14 |
+| 1e-6 | 0.30 | 1167 (1362) | 8.5e-14 |
+| 1e-8 | 16.2 | 1893 (2105) | 4.6e-13 |
+
+The largest A14 at H/2 and H/4 is 4.8e-13 (H/4, rtol 1e-8): the step formula's rounding, not the sum of 100 terms, sets it.
+
+| control | result |
+| --- | --- |
+| flux of the start of the interval | E 2.418e-3 (registered 2.418e-3), A14 -1.2395e-2 (registered -1.239e-2) |
+| the owner takes 0.99 of the duty | closure -1.0e-2 of `given` |
+| an event at 246.3 s and 100 refused steps (first length H) | 100 calls; a child that a refused step calls has 177 |
+| set point steps at 500 s, an exchange | the child has the new value at 500 s; with the exchange first, the old one until 510 s |
+| breakpoint at 0.3 s, H = 0.1 s | exchange 3; a breakpoint 5e-11 s after it that is not moved is exchange 4 |
+| horizon 1 s, H = 0.1 s | 10 calls; with times by adding up 11 |
+| checkpoint at exchanges 37 and 50 (a breakpoint there), child restored by the test | every later row, exchange and sum bit for bit |
+
+- **FINDING TX-WO8a-A (an event of the state at an exchange comes after it).** A declared event fires once its function is past its band. A clock column that reaches 100, 250, 500 or 730 s exactly at an exchange gives its event 1e-7 s later, so the child holds the values from before the event for a whole H. Section 6 puts "an event at the same instant" before the exchange; the loop does so for what it finds at that instant (a breakpoint and the events it sets off, tested). QUESTION for the design lane: is that delay part of the zero-order hold? DEFAULT: yes, nothing built.
+- **FINDING TX-WO8a-B (the closure trusts the child).** With the wrong mean above the ledger's own closure is 3e-13. Only the child knows what it lost. The certificate should not call the interface verified on the closure alone.
+- **FINDING TX-WO8a-C (a run that ends inside an interval).** `given` has the whole last interval, so the closure is minus the rest of it (-1.5e5 of 7.2e6 J in the test). `RunResult.exchanges[-1].until` says to which time the child is; a judgement of the closure must take that into account.
+- **FINDING TX-WO8a-D (existing, not of this order).** A run whose evaluation is refused beyond a state, with no event there, does not always end typed soon after a restart. Met with a tank that refuses above 306.4 K. It shows without an exchange too (`probe4.py`): the edge is at 136.96 s, and with a breakpoint at 100, 120 or 126.9 s the run ends `time_step_refused(step_too_short)`; at 133 s it ends in `ZeroDivisionError` (`formula.extrapolation`), as it did with exchanges; at 135, 136, 136.5 or 136.9 s it had not ended after 20 s (once 5 min). Read, not measured: `refused_part` times the first length after a restart can be less than one ulp of s, so two rows have one s. Not repaired: it is the step control's rule.
+
+**For TX-WO8b.**
+1. Checkpoint: lift the two refusals (`stepper.run`, `resume`); at the place, `export_state()` = `None` gives the notice and no checkpoint. The body needs the child's SHA, `ledger.given`, and the mean flows held until then: they must be parameters again *before* `restored`, which reads the watch functions. `resume` then runs `exchanger.exchange` first. `test_a_checkpoint_at_an_exchange_is_before_the_child` does all of this by hand.
+2. Each exchange starts the integrator again, and `Checkpoints.stepped` writes after every restart: one checkpoint for each exchange, at about 0.35 s each (TX-WO7). For such a run it should count steps or exchanges.
+3. The binder makes the `Exchange` and calls `joined`; its `spec` is the one that the certificate must read. `ValueError` of `times_of` is `schema_invalid`. The second co-simulated unit is refused there.
+4. The exchange record: `RunResult.exchanges` has times and values both ways, without the SHAs. The decision record has each exchange as an `event` entry, whose `r0` holds the child's values: numbers that platforms do not share. It needs a kind of its own, with the values in `numeric`.
+5. A child's error, and mean flows that are missing, unknown or not finite (`ValueError` now), have no code yet.
+6. A material flow that a child takes to or from 0: `zero_crossing.with_the_inputs` looks at the time inputs only.
+
+**Closing runs** (at 2bd01e548; logs in `~/.cache/line07/txwo8a/`). `tests/f7` and `tests/tx` in one process: 1369 passed, 4 skipped. Every one of the 583 runs that TX-WO7's battery hashed at the base's source is found bit for bit (`cmpset.py`; one process shares cached runs between files, so runs are compared and not their places). Generator checks `--affected 5cf7b2c4e`: 30 of 31; `wo_ledger` fails on merges of other branches (`merge without ledger row`), as before. F0 passes. `codehealth diff`: debt over the touched files 8 to 3, no failure.

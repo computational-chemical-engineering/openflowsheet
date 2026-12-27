@@ -11,6 +11,7 @@ global time is formed from the two for each use, and serves inputs, stops, event
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Collection, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
@@ -91,7 +92,9 @@ class RunState:
         #: (`Ledger.closures`).
         self.opened = first.x
         self.closure: npt.NDArray[np.float64] = np.zeros(len(given.balances))
-        self.stops = breakpoints(spec.time_inputs)
+        self._breaks = frozenset(breakpoints(spec.time_inputs))
+        self._exchanges = frozenset(given.exchange.times[:-1] if given.exchange else ())
+        self.stops = sorted(self._breaks | self._exchanges)
         self.t_r = t_r
         self.stop = self._stop_after(self.t_r)
         states = spec.discrete_states
@@ -128,9 +131,9 @@ class RunState:
         self._touched: list[Key] = []
 
     def _stop_after(self, t: float) -> float:
-        """The first breakpoint after `t`, or the horizon."""
-        end = self.spec.horizon.t_end
-        return min(end, min((stop for stop in self.stops if stop > t), default=end))
+        """The first breakpoint or exchange after `t`, or the horizon."""
+        after = bisect_right(self.stops, t)
+        return min([self.spec.horizon.t_end, *self.stops[after : after + 1]])
 
     def rendered(self) -> list[tuple[str, str, str]]:
         """The held signature, as documents have it."""
@@ -188,7 +191,11 @@ class RunState:
     def at_break(self, t: float) -> bool:
         """Whether a step that ends at `t` ends at a breakpoint. After a restart there `t` may still
         round to the breakpoint that is past."""
-        return t == self.stop and t in self.stops
+        return t == self.stop and t in self._breaks
+
+    def at_exchange(self, t: float) -> bool:
+        """The same for an exchange with a co-simulated unit."""
+        return t == self.stop and t in self._exchanges
 
     @property
     def t(self) -> float:

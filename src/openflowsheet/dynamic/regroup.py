@@ -85,11 +85,12 @@ _DISTANCES: Final = (1.0, 10.0, 100.0, 1000.0)
 
 @dataclass(frozen=True, slots=True)
 class GroupRecord:
-    """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
-    (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
-    `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
-    `limitation`: `dae_index_near_singular` where the held solve's state has it.
+    """An R0 fact of the run. `events`: (event id, its writes) in the order applied; that of an
+    exchange has the child's values. `changes`: (coordinate, subject, from, to), rendered; a point
+    without material has no phase set (R-1260). `attempts`: of the held solve, 0 without one.
+    `solves`: of each location, by the event's or the coordinate's name. `recorded`: the events had
+    no action and nothing was re-initialised. `limitation`: `dae_index_near_singular` where the held
+    solve's state has it.
     `algebraic`: the condition of the algebraic block at the state after the group (Q5.R11), in the
     set in which that was solved; `None` where the rows do not evaluate there.
     `jump`: (point, weights) after a start step, of each point whose set changed at the instant: how
@@ -140,6 +141,27 @@ class Regroup:
     def at(self, hits: Sequence[Hit], at_break: bool, near: bool) -> None:
         """The group at the accepted state."""
         self._further(self._group(hits, at_break, near))
+
+    def exchanged(self, event: str, values: Mapping[str, float]) -> None:
+        """The group of the generated `event` of an exchange (`exchange`), after every other one of
+        the instant: the parameters `values` are written and the state is solved with them."""
+        state = self._state
+        state.write_inputs(state.t)
+        state.problem.set_values(values)
+        before = dict(state.held)
+        attempts = self._reinitialised((), False)
+        further = self._remembered(())
+        limitation = None if further else self._at_the_end()
+        found = GroupRecord(
+            state.t,
+            ((event, tuple(values.items())),),
+            self._changes(before),
+            attempts=attempts,
+            limitation=limitation,
+            algebraic=self._condition(),
+        )
+        self._records.append(found)
+        self._further(further)
 
     def recorded(self, hits: Sequence[Hit]) -> None:
         """Located events without an action."""

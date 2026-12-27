@@ -14,11 +14,16 @@ an amount (`Balance.closed`), and its sources are 0 up to rounding, `_CLOSED` of
 `Ledger.unexplained` names a column where they are not, and the run ends there.
 
 A rate state (a controller's integral) is not conserved and has no entry.
+
+**Interfaces.** A flow that a co-simulated unit gives (`exchange`) is booked twice: what the child
+says it gave, its mean flow times the length of each interval, and what the owner's own term
+received, integrated by the step formula beside the balances. The two agree to rounding when the
+owner applies the mean over the interval it is the mean of.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -29,7 +34,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.dynamic.formula import HistoryRow, StepFormula, TrajectoryRow
 
-__all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Ledger"]
+__all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Interface", "Ledger"]
 
 LEDGER_FORMAT: Final = "openflowsheet-balance-ledger-v1"
 #: The limit of a closure (design note F7-refresh, work order 6a), over the throughput.
@@ -62,10 +67,20 @@ class Balance:
     sources: Callable[[npt.NDArray[np.float64]], Sequence[float]] | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class Interface:
+    """The flow `flow` of the co-simulated `unit`, and the owner's `term` that receives it."""
+
+    unit: str
+    flow: str
+    term: ConnectionTerm
+
+
 class Ledger:
     """The balances of a run over the columns `variable_ids`; `rows` is the order the rates come in
     (the differential map's). `sizes`, one per variable: a closure is judged against no less than
-    the usual size of its column (`usual_sizes` of the corrector's settings)."""
+    the usual size of its column (`usual_sizes` of the corrector's settings). A row of a history
+    has in its `q` the integrals of the balances and, after them, those of the `interfaces`."""
 
     def __init__(
         self,
@@ -73,8 +88,9 @@ class Ledger:
         variable_ids: Sequence[str],
         rows: Sequence[str],
         sizes: npt.NDArray[np.float64] | None = None,
+        interfaces: Sequence[Interface] = (),
     ) -> None:
-        self.balances = tuple(balances)
+        self.balances, self.interfaces = tuple(balances), tuple(interfaces)
         self._at = {name: at for at, name in enumerate(variable_ids)}
         self._rates = [list(rows).index(balance.row) for balance in self.balances]
         #: The number of columns of a state, and the balances' own.
@@ -83,29 +99,39 @@ class Ledger:
         self._floor = np.zeros(len(self.balances)) if sizes is None else sizes[self.columns]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
+        #: The sum of what the child says it gave through each interface.
+        self.given = np.zeros(len(self.interfaces))
 
     def zero(self) -> npt.NDArray[np.float64]:
-        return np.zeros((2, len(self.balances)))
+        return np.zeros((2, len(self.balances) + len(self.interfaces)))
 
     def contents(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """The balances' columns at `x`."""
         return x[self.columns]
 
-    def _carried(self, x: npt.NDArray[np.float64]) -> list[list[float]]:
+    def _term(self, t: ConnectionTerm, x: npt.NDArray[np.float64]) -> float:
         at = self._at
+        total = sum(w * float(x[at[v]]) for w, v in zip(t.weights, t.amounts, strict=True))
+        return t.sign * total * (1.0 if t.factor is None else float(x[at[t.factor]]))
 
-        def term(t: ConnectionTerm) -> float:
-            total = sum(w * float(x[at[v]]) for w, v in zip(t.weights, t.amounts, strict=True))
-            return t.sign * total * (1.0 if t.factor is None else float(x[at[t.factor]]))
+    def _carried(self, x: npt.NDArray[np.float64]) -> list[list[float]]:
+        return [[self._term(t, x) for t in balance.terms] for balance in self.balances]
 
-        return [[term(t) for t in balance.terms] for balance in self.balances]
+    def gave(self, mean: Mapping[str, float], length: float) -> None:
+        """Adds an interval of `length` with the child's `mean` flows to `given`."""
+        self.given += [mean[interface.flow] * length for interface in self.interfaces]
 
     def rates(
         self, x: npt.NDArray[np.float64], rates: npt.NDArray[np.float64]
     ) -> npt.NDArray[np.float64]:
-        """The two parts of every balance row at `x`, where the rows are `rates`."""
+        """The two parts of every balance row at `x`, where the rows are `rates`, and after them
+        what passes each interface, which has no second part."""
         net = np.array([sum(terms) for terms in self._carried(x)], dtype=np.float64)
-        return np.array([net, rates[self._rates] - net], dtype=np.float64)
+        parts = np.array([net, rates[self._rates] - net], dtype=np.float64)
+        if not self.interfaces:
+            return parts
+        received = [self._term(interface.term, x) for interface in self.interfaces]
+        return np.hstack([parts, [received, np.zeros(len(received))]])
 
     def booked(
         self,
@@ -114,7 +140,8 @@ class Ledger:
         x: npt.NDArray[np.float64],
         rates: npt.NDArray[np.float64],
     ) -> npt.NDArray[np.float64]:
-        """The two integrals of every balance at the end `x` of a step over `history`."""
+        """The two integrals of every balance and interface at the end `x` of a step over
+        `history`."""
         parts = self.rates(x, rates)
         past = formula.past([row.q for row in history])
         return np.asarray((parts - past) / formula.a, dtype=np.float64)
@@ -139,7 +166,7 @@ class Ledger:
         nothing (`docs/design/TX-design.md` section 3, "Gross" and "Floor of gross")."""
         before, after = start[self.columns], end.x[self.columns]
         gross = np.maximum(np.abs(before) + np.abs(after) + self.throughput, self._floor)
-        missed = np.abs((after - before) - end.q.sum(axis=0))
+        missed = np.abs((after - before) - end.q[:, : len(self.balances)].sum(axis=0))
         return np.asarray(missed / np.where(gross > 0.0, gross, 1.0), dtype=np.float64)
 
     def document(
@@ -156,12 +183,29 @@ class Ledger:
                 gross = abs(entry["start"]) + abs(entry["end"]) + entry["throughput"]
                 entry["closure_worst"] = float(worst[k])
                 entry["floored"] = bool(gross < self._floor[k])
-        return {
+        document = {
             "ledger_format": LEDGER_FORMAT,
             "t0": start.t,
             "t_end": end.t,
             "balances": entries,
         }
+        if self.interfaces:
+            document["interfaces"] = self._interfaces(start, end)
+        return document
+
+    def _interfaces(self, start: TrajectoryRow, end: TrajectoryRow) -> list[dict[str, Any]]:
+        first = len(self.balances)
+        received = [float(value) for value in (end.q - start.q)[0, first:]]
+        return [
+            {
+                "unit": interface.unit,
+                "flow": interface.flow,
+                "given": float(gave),
+                "received": got,
+                "closure": got - float(gave),
+            }
+            for interface, gave, got in zip(self.interfaces, self.given, received, strict=True)
+        ]
 
     def _entry(self, k: int, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:
         balance = self.balances[k]
