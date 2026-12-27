@@ -3,7 +3,8 @@ F7-refresh 3.2; `docs/derivations/F7-rulings.md` R2, "Two events in one step").
 
 `StepSearch.step` solves the full step and reads the watch functions at its end. Each one that is
 past its band is located on its own; the step to the earliest is solved and checked like any step,
-and what is at most tau_ev later belongs to the same group. A refused step is one of:
+and what is at most tau_ev later belongs to the same group. An event without an instant (`location`)
+belongs to the step at whose end it is past, whatever ended that step. A refused step is one of:
 
 - an amount below zero: at order above 1 repeated at order 1 (`docs/derivations/F7-absent.md`,
   section 3, rule 2);
@@ -54,7 +55,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.watch import Watch
     from openflowsheet.orchestrator.dynamic_policy import Locator
 
-__all__ = ["StepSearch"]
+__all__ = ["StepSearch", "location_failed"]
 
 
 #: "Just past" a boundary: this part of the step further on.
@@ -123,7 +124,10 @@ class StepSearch:
         if name is None:
             return found
         recorded = tuple(hit for hit in found.recorded if hit.length <= trial.h)
-        return replace(found, trial=trial, recorded=recorded, turned=name)
+        found = replace(found, trial=trial, recorded=recorded, turned=name)
+        return self._with_unlocated(
+            found, trials, [u.key for u in (*found.unlocated, *found.failed)]
+        )
 
     def _reversal(self, trials: Trials, trial: Trial, name: str) -> Trial:
         """The step to the instant at which the flow of the outlet amount `name` is 0."""
@@ -140,9 +144,9 @@ class StepSearch:
         tau = self._numbers.c_loc_algebraic * (abs(t) + trial.h)
         ends = (float(self._state.x[at]) / scale, signed(trial.solved))
         try:
-            length, _ = two_sided(g, ends, trial.h, tau, self._numbers)
+            length = two_sided(g, ends, trial.h, tau, self._numbers)[0]
         except LocationFailedError:
-            raise _failed(("outlet_flow_reversal", *self._state.outlets[name])) from None
+            raise location_failed(("outlet_flow_reversal", *self._state.outlets[name])) from None
         return trials.solve(length)
 
     def trials(self, order: int) -> Trials:
@@ -168,29 +172,24 @@ class StepSearch:
         while True:
             acting = [hit for hit in hits if self._acts(hit.key) and hit.located]
             at, group = self._earliest(trials, trial, acting)
-            self._all_located(hits, at)
-            taken = [*group, *(hit for hit in hits if not self._acts(hit.key))]
-            missed = [key for key in self._past(at, taken)]
+            taken = [*group, *(hit for hit in hits if hit not in acting)]
+            missed = self._past(at, taken)
             if not missed or not group:
                 break
             hits += [self._locate(trials, key, at) for key in missed]
         near = bool(group) and self._near(acting, min(group, key=_length))
         found = Found(at, trials.solves, tuple(group), near_threshold=near)
-        return self._noted(found, trials, at, hits)
+        noted = [hit for hit in hits if hit.located and not self._acts(hit.key)]
+        found = replace(found, recorded=tuple(hit for hit in noted if hit.length <= at.h))
+        return self._with_unlocated(found, trials, [hit.key for hit in hits if not hit.located])
 
-    def _noted(self, found: Found, trials: Trials, at: Trial, hits: Sequence[Hit]) -> Found:
-        """`found`, the step `at`, with those of `hits` in it that do not act."""
-        noted = [h for h in hits if not self._acts(h.key) and h.length <= at.h]
-        recorded = tuple(h for h in noted if h.located)
-        unlocated = tuple(self._between(trials, h.key) for h in noted if not h.located)
-        return replace(found, recorded=recorded, unlocated=unlocated)
-
-    def _all_located(self, hits: Sequence[Hit], at: Trial) -> None:
-        """Ends the run where an event that acts is past at the end of the step `at` and has no
-        instant."""
-        for hit in hits:
-            if self._acts(hit.key) and not hit.located and self._is_past(at, hit.key):
-                raise _failed(hit.key)
+    def _with_unlocated(self, found: Found, trials: Trials, keys: Sequence[Key]) -> Found:
+        """`found` with the events of `keys`, which have no instant, that are past at its end."""
+        at = found.trial
+        assert at is not None
+        between = [self._between(trials, key) for key in keys if self._is_past(at, key)]
+        failed = tuple(event for event in between if self._acts(event.key))
+        return replace(found, unlocated=tuple(e for e in between if e not in failed), failed=failed)
 
     def _between(self, trials: Trials, key: Key) -> Unlocated:
         """Two events with the same shortest solved step past them have the same bracket."""
@@ -267,15 +266,14 @@ class StepSearch:
         first = value(opening) if opening is not None else self._level(memory, w)
         ends = (first, value(w))
         try:
-            length, solves = two_sided(g, ends, trial.h, tau, self._numbers, secants=banded)
+            length, solves, solved = two_sided(g, ends, trial.h, tau, self._numbers, secants=banded)
         except LocationFailedError:
-            raise _failed(key) from None
+            raise location_failed(key) from None
         at = trials.solve(length)
         past = None
         if key[0] == "phase_set" and not banded:
             past = self._state.problem.point_inputs(key[1], at.solved.x)
-        doubted = self._control.by_error and key[0] in _DECLARED
-        located = not (doubted and trials.refused_below(length))
+        located = solved or not (self._control.by_error and key[0] in _DECLARED)
         return Hit(key, length, at.t, tau, solves + 1, past, located=located)
 
     # -- a refused step ----------------------------------------------------------------------------
@@ -377,7 +375,7 @@ class StepSearch:
         try:
             gone = one_sided(g, opening[key].fraction, first, h, self._numbers)
         except LocationFailedError:
-            raise _failed(key) from None
+            raise location_failed(key) from None
         end = trials.solve(gone.length)
         w = end.watches[key]
         little = w.value is not None and w.value <= self._numbers.leaving_fraction * (w.total or 0)
@@ -468,6 +466,7 @@ def _length(hit: Hit) -> float:
     return hit.length
 
 
-def _failed(key: Key) -> RunEndError:
+def location_failed(key: Key) -> RunEndError:
+    """The end of the run where the event of `key`, which acts, has no instant."""
     name = key[1] if key[0] == "event" else f"{key[0]}:{key[1]}"
     return RunEndError(Coded("event_location_failed", {"event": name}))

@@ -27,7 +27,8 @@ class Hit:
     solves: int
     past: tuple[float, ...] | None = None
     beyond: tuple[float, ...] | None = None
-    #: Not where the steps just short of it have no solution: it may have been anywhere before.
+    #: Not where its own search ended above a length that has no solution: it may have been anywhere
+    #: before.
     located: bool = True
 
 
@@ -63,8 +64,10 @@ class Found:
     hits: tuple[Hit, ...] = ()
     #: Located events without an action: recorded, and the step stands.
     recorded: tuple[Hit, ...] = ()
-    #: Those of them that have no instant.
+    #: Events without an instant that are past at the end of the step: those without an action, and
+    #: those with one, which end the run.
     unlocated: tuple[Unlocated, ...] = ()
+    failed: tuple[Unlocated, ...] = ()
     near_threshold: bool = False
     reopen: Reopen | None = None
     #: The outlet amount whose flow turns round at the end of `trial`.

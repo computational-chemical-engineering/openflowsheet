@@ -84,11 +84,6 @@ class Trials:
         except StepRefusedError:
             return None
 
-    def refused_below(self, h: float) -> bool:
-        """Whether the longest length below `h` that was tried has no solution."""
-        solved = max((c for c in self._found if c < h), default=0.0)
-        return any(solved < c < h for c in self.refused)
-
     def bracket(self, past: Callable[[Trial], bool]) -> tuple[float, float]:
         """The shortest solved length at which `past` holds, and the longest solved one below it,
         0 without one."""

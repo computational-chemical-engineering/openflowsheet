@@ -7,7 +7,8 @@ problem nor the step.
 
 - `two_sided`: Illinois, after `trials_before_bisection` trials bisection, until the bracket is at
   most tau_loc; the event is at the end past the level. A refused trial counts as not past it, and
-  the next one is the middle of the bracket. A yes/no function is bisected from the start.
+  the next one is the middle of the bracket. A yes/no function is bisected from the start. Where the
+  other end is a refused trial the event may have been anywhere before: it has no instant.
 - `one_sided`: for a quantity whose far side has no solution. Two valid trials extrapolate the
   length at which it is gone; the next trial is short of it by a margin, until so little is left
   that it counts as gone.
@@ -92,9 +93,9 @@ def two_sided(
     tau: float,
     numbers: Locator,
     secants: bool = True,
-) -> tuple[float, int]:
-    """(event, trials) of a function >= 0 at 0 and < 0 at `h`, `ends` its values there. Raises
-    `LocationFailedError`."""
+) -> tuple[float, int, bool]:
+    """(event, trials, whether the other end of the bracket is solved) of a function >= 0 at 0 and
+    < 0 at `h`, `ends` its values there; 0 is solved. Raises `LocationFailedError`."""
     low, high, side, trials = 0.0, h, 0, 0
     at_low: float | None = max(ends[0], 0.0)
     at_high = ends[1]
@@ -114,7 +115,7 @@ def two_sided(
             if side == -1 and at_low is not None:
                 at_low = 0.5 * at_low
             side = -1
-    return high, trials
+    return high, trials, at_low is not None
 
 
 @dataclass(frozen=True, slots=True)

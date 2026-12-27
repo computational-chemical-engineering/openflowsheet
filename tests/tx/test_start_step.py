@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import itertools
+from collections.abc import Sequence
 from typing import Any
 
 import drum_runs  # type: ignore[import-not-found]
@@ -24,9 +25,11 @@ from flow_cases import (  # type: ignore[import-not-found]
 from method_runs import MethodRun  # type: ignore[import-not-found]
 from tank_support import composed  # type: ignore[import-not-found]
 
+from openflowsheet.dynamic import location
 from openflowsheet.dynamic.control import ErrorControl, Estimates
 from openflowsheet.dynamic.corrector import StepRefusedError
 from openflowsheet.dynamic.formula import BDF_VARIABLE
+from openflowsheet.dynamic.search import StepSearch
 from openflowsheet.dynamic.start import Restart, StartSettings
 from openflowsheet.dynamic.stepper import StepSettings
 from openflowsheet.dynamic.trials import Trials
@@ -178,11 +181,6 @@ def test_so_it_has_in_a_later_step(monkeypatch: pytest.MonkeyPatch) -> None:
     assert 0.0 < many.after <= 2.5 and 3.0 <= many.until < 3.0 + 1e-6
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="FINDING TX-FIX-A-3: the event that is located second gets the shortest solved length as"
-    " its instant, 4 ms late",
-)
 def test_two_events_there_have_one_bracket() -> None:
     """Due at 0.005 and 0.014 s; no step up to 0.0187 s has a solution."""
     made = gas_into_liquid(1e-6, 1e3, declared=[_above("b", 5.0), _above("a", 15.0)])
@@ -193,6 +191,80 @@ def test_two_events_there_have_one_bracket() -> None:
     assert (first.after, first.until) == (second.after, second.until)
 
 
+#: Pa above the start. At 1e-6 mol/s no step up to 0.0187 s has a solution, and P passes the first
+#: five of them before that.
+SIX = (5.0, 10.0, 15.0, 19.0, 19.6, 40.0)
+
+
+def _six(declared: Sequence[float]) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:
+    """The brackets and the instants of the events at `declared`."""
+    made = gas_into_liquid(1e-6, 1e3, declared=[_above(f"p{more:g}", more) for more in declared])
+    assert made.result.end is None
+    brackets = {u.key[1]: (u.after, u.until) for u in made.result.unlocated}
+    return brackets, {e[0]: g.t for g in made.result.groups for e in g.events}
+
+
+def test_the_other_events_do_not_decide_which_is_located() -> None:
+    """Together, in reverse order and each alone the answers are the same: the instant to the last
+    bit, a bracket up to where a search ends at the edge of the solved steps, which rounding
+    makes uncertain by 2e-10 s."""
+    brackets, instants = _six(SIX)
+    assert set(brackets) == {f"p{more:g}_event" for more in SIX[:-1]}
+    for after, until in brackets.values():
+        assert after == 0.0 and until == pytest.approx(0.018672, abs=1e-6)
+    assert set(instants) == {"p40_event"}
+    assert instants["p40_event"] == pytest.approx(0.0373237, abs=1e-7)
+    for declared in (SIX[::-1], *([more] for more in SIX)):
+        names = {f"p{more:g}_event" for more in declared}
+        between, at = _six(declared)
+        assert between == {
+            name: pytest.approx(brackets[name], abs=1e-9) for name in names & set(brackets)
+        }
+        assert at == {name: instants[name] for name in names & set(instants)}
+
+
+def test_one_past_at_the_end_of_a_step_that_another_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Planted: no step from before 1.2 s that ends between 1.7 and 1.9 s has a solution. P passes
+    1300 Pa more at 1.25 s, but the search for it ends at 1.9 s; the step ends at 1500 Pa more,
+    1.44 s. The event is past there, so it is reported in that step, and not again after it."""
+    solved = Trials._solved
+    searched = StepSearch._locate
+
+    def refusing(self: Trials, asked: float, s: float) -> Any:
+        if self.time(self.history[0].s) < 1.2 and 1.7 < self.time(s) < 1.9:
+            raise StepRefusedError("domain", "planted")
+        return solved(self, asked, s)
+
+    def bisected(self: StepSearch, trials: Trials, key: Any, trial: Any) -> Any:
+        """The search for `hidden` begins at a refused length."""
+        if key[1] != "hidden_event":
+            return searched(self, trials, key, trial)
+        begun = self._state.t
+        with monkeypatch.context() as planted:
+            planted.setattr(location, "_between", _begins_at(1.8 - begun))
+            return searched(self, trials, key, trial)
+
+    monkeypatch.setattr(Trials, "_solved", refusing)
+    monkeypatch.setattr(StepSearch, "_locate", bisected)
+    declared = [_above("hidden", 1300.0), _above("acts", 1500.0, (_duty(), 1e3))]
+    made = gas_into_liquid(1e-7, 1e3, declared=declared)
+    assert made.result.end is None
+    _due("hidden", made, 1300.0)
+    (hidden,) = made.result.unlocated
+    (acts,) = [g for g in made.result.groups if g.events]
+    assert acts.events[0][0] == "acts_event" and hidden.until <= acts.t < 1.7
+
+
+def _begins_at(length: float) -> Any:
+    """`location._between` with a first trial at `length`, then by halves."""
+    first = [length]
+
+    def between(low: Any, high: Any, keep: Any) -> float:
+        return first.pop() if first else 0.5 * float(low[0] + high[0])
+
+    return between
+
+
 def test_an_event_behind_them_has_its_instant() -> None:
     """At 1e-7 mol/s the steps are solved from 0.19 s on."""
     made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0)])
@@ -201,13 +273,29 @@ def test_an_event_behind_them_has_its_instant() -> None:
     assert 300.0 / 1080.0 < found.t < 300.0 / 1038.0
 
 
-def test_such_an_event_with_an_action_ends_the_run() -> None:
+def _duty() -> str:
     probe = _gas(3e-8, 1e3).case.problem
     (duty,) = [name for name in probe.parameters if "duty" in name.lower()]
-    made = gas_into_liquid(3e-8, 1e3, declared=[_above("few", 300.0, (duty, 0.0))])
+    return str(duty)
+
+
+def test_such_an_event_with_an_action_ends_the_run() -> None:
+    made = gas_into_liquid(3e-8, 1e3, declared=[_above("few", 300.0, (_duty(), 0.0))])
     end = made.result.end
     assert end is not None and end.code == "event_location_failed"
     assert dict(end.params) == {"event": "few_event"} and made.result.steps == 0
+
+
+def test_so_it_does_beside_one_without_an_action() -> None:
+    """The run's record has the two times of the event that ended it."""
+    acting = _above("p400", 400.0, (_duty(), 0.0))
+    made = gas_into_liquid(3e-8, 1e3, declared=[_above("p300", 300.0), acting])
+    end = made.result.end
+    assert end is not None and end.code == "event_location_failed"
+    assert dict(end.params) == {"event": "p400_event"} and made.result.steps == 0
+    (found,) = made.result.unlocated
+    assert found.key[1] == "p400_event" and found.after == 0.0
+    assert found.until == pytest.approx(0.62248, abs=1e-5)
 
 
 # -- phases that appear and leave ------------------------------------------------------------------

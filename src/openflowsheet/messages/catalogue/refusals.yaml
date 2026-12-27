@@ -3335,8 +3335,8 @@ entries:
     params:
       event: {type: text, label: event}
     summary: "The moment at which {event!raw} happens could not be found."
-    why: "A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept."
-    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero."
+    why: "A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept."
+    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears."
     examples:
       - params: {event: "phase_set:V1#cv"}
 

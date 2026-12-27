@@ -49,7 +49,7 @@ from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_rows import first_row, read_history
 from openflowsheet.dynamic.run_state import RunEndError, RunState
-from openflowsheet.dynamic.search import StepSearch
+from openflowsheet.dynamic.search import StepSearch, location_failed
 from openflowsheet.dynamic.slope import rates_at
 from openflowsheet.dynamic.start import Restart, StartRow, StartSettings
 from openflowsheet.registry.tokens import Coded
@@ -115,7 +115,7 @@ class RunResult:
     touched: list[tuple[float, Key]] = field(default_factory=list)
     #: Start steps, each with its place in `rows`.
     starts: list[StartRow] = field(default_factory=list)
-    #: Events without an action whose instant is not known.
+    #: Events whose instant is not known: those without an action, and the one that ended the run.
     unlocated: list[Unlocated] = field(default_factory=list)
     #: What the run could not decide: `event_in_band` for an event whose function ends in its band.
     notices: list[Coded] = field(default_factory=list)
@@ -276,6 +276,9 @@ class _Loop:
                 self.state.drop_slope()
                 self.regroup.reopened(found.reopen)
             return
+        if found.failed:
+            self.result.unlocated += found.failed
+            raise location_failed(found.failed[0].key)
         self._accept(found.trial, found)
         if found.turned is not None:
             raise self.state.reversal(found.turned)
