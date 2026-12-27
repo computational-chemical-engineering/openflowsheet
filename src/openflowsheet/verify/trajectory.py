@@ -9,13 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from math import isfinite
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
 
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst
+from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst, finite
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.regroup import GroupRecord
@@ -196,7 +195,7 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
         (*limitations, *near.values()),
         tuple(statements if stored else [*statements, NOT_RECHECKED]),
         floored,
-        {name: _finite(v) for name, v in checks.defects.items()} if stored else None,
+        checks.defects if stored else None,
         tuple(record.facts),
     )
 
@@ -209,13 +208,8 @@ def _covered(record: StoredRun) -> int:
 
 def _item(name: str, worst: Worst) -> CertificateItem:
     outcome: Outcome = "pass" if worst.holds else "fail"
-    value = _finite(worst.value)
+    value = finite(worst.value)
     return CertificateItem(name, outcome, value, worst.limit, worst.subject, worst.t, worst.checked)
-
-
-def _finite(value: float) -> float | None:
-    """`value`, or `None`: a document has no infinity."""
-    return value if isfinite(value) else None
 
 
 def _status(items: Sequence[CertificateItem], left_out: bool) -> Status:

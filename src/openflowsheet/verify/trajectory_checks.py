@@ -40,6 +40,11 @@ _SKIPS = (0, 1, 3, 7, 15)
 _START_PART = 0.5
 
 
+def finite(value: float) -> float | None:
+    """`value`, or `None`: a document has no infinity."""
+    return value if isfinite(value) else None
+
+
 @dataclass
 class Worst:
     """The largest value that was seen, and where. A value that is not finite does not hold."""
@@ -127,8 +132,8 @@ class Checks:
         self._states.resumed(body["inputs"], body["assigned"]["parameters"])
 
     @property
-    def defects(self) -> dict[str, float]:
-        return {name: float(v) for name, v in zip(self._pairs, self._defects, strict=True)}
+    def defects(self) -> dict[str, float | None]:
+        return {name: finite(float(v)) for name, v in zip(self._pairs, self._defects, strict=True)}
 
     def run(
         self,
