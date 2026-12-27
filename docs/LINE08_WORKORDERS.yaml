@@ -1734,6 +1734,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:362'
     merge: null
     note: 'before the last environments dispatch and the card of the two amendments'
+  - id: 'X07B-MRG'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/LINE08_STATE.md, X07b'
+    closes: ['main with F7 taken into wp/X07b; pins and the surface chain re-taken']
+    lane: Opus
+    status: running
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-MRG.md'
+    judgment: null
+    merge: null
+    note: 'before the package CI run'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
