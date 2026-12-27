@@ -2286,3 +2286,5 @@ non_wo_merges:
     reason: 'the records branch takes main (F7); no work order'
   - merge: '9bcff591'
     reason: 'package-branch sync merge (the records branch into wp/X07b); no work order'
+  - merge: 'ffa54e6d'
+    reason: 'the records branch takes main (X07b); no work order'
