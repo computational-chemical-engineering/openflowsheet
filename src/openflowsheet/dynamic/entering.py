@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.slope import rates_at
+from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ def kernel_set(problem: Any, point: str, inputs: tuple[float, ...]) -> Any:
     """The phase set that the kernel names for `point` at `inputs`; `None` for a refusal."""
     try:
         return problem.model.discover(point, inputs).signature
-    except (DomainError, FlashError):
+    except (DomainError, FlashError, StatePointRefusedError):
         return None
 
 

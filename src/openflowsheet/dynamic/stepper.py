@@ -13,7 +13,8 @@ the memory of the watch functions and the ledger, and ends the run.
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
 `time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`,
-`balance_source_unexplained` or `construct_unavailable`. What was accepted before it is kept.
+`balance_source_unexplained` or `construct_unavailable`, or the refusal of a point or a unit for
+the set that opened (`run_state.refusal_of`). What was accepted before it is kept.
 
 Every accepted state is handed out (`on_row`): `record.Recorder` makes the scenario's record of
 them.
@@ -49,10 +50,11 @@ from openflowsheet.dynamic.regroup import GroupRecord, Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_rows import first_row, read_history
-from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.run_state import RunEndError, RunState, refusal_of
 from openflowsheet.dynamic.search import StepSearch, location_failed
 from openflowsheet.dynamic.slope import rates_at
 from openflowsheet.dynamic.start import Restart, StartRow, StartSettings
+from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
@@ -281,6 +283,11 @@ class _Loop:
                 self.advance()
         except RunEndError as error:
             self.result.end = error.coded
+        except (StatePointRefusedError, ValueError) as error:
+            coded = refusal_of(error)
+            if coded is None:
+                raise
+            self.result.end = coded
         self.result.notices += self.state.in_band()
         return self.result
 
