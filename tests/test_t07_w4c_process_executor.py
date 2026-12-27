@@ -38,6 +38,7 @@ from t07_corpus import CORPUS
 from t07_jobs_support import PATIENCE_S, commit, lifecycle_violations, response_schema_violations
 from t07_process_support import (
     bundle_bytes,
+    end_leftover,
     gone,
     paused_pid,
     serve_paused_job_then_hang,
@@ -336,11 +337,16 @@ def test_a_killed_server_leaves_owner_lost_and_its_worker_exits(
     )
     server.start()
     job_id, worker_pid = ready.get(timeout=PATIENCE_S)
-    assert server.pid is not None
-    server.kill()  # SIGKILL on POSIX, TerminateProcess on Windows
-    server.join(PATIENCE_S)
-    # §9.3: the orphaned worker sees its parent change at its next checkpoint and exits.
-    wait_until(lambda: gone(worker_pid), "the orphaned worker to exit")
+    try:
+        try:
+            assert not gone(worker_pid)  # so the `gone` below is an exit, on every platform
+        finally:
+            server.kill()  # SIGKILL on POSIX, TerminateProcess on Windows
+            server.join(PATIENCE_S)
+        # §9.3: the orphaned worker sees at its next checkpoint that its owner died, and exits.
+        wait_until(lambda: gone(worker_pid), "the orphaned worker to exit")
+    finally:
+        end_leftover(worker_pid)
 
     with LocalApplication.open(directory, executor="process") as reopened:
         assert reopened.recovered == (job_id,)
@@ -352,6 +358,15 @@ def test_a_killed_server_leaves_owner_lost_and_its_worker_exits(
         again = reopened.submit_job(solve_request("server-key", revision_id))
         assert (again.replayed, again.job.job_id, again.job.status) == (True, job_id, "failed")
         assert lifecycle_violations(reopened) == {}
+
+
+def test_a_gone_that_is_always_true_fails_the_killed_server_test(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The test above judges its worker; off Linux it did not while `gone` read `/proc`."""
+    monkeypatch.setattr(f"{__name__}.gone", lambda pid: True)
+    with pytest.raises(AssertionError, match="gone"):
+        test_a_killed_server_leaves_owner_lost_and_its_worker_exits(tmp_path, monkeypatch)
 
 
 def test_close_ends_queued_and_running_jobs_server_shutdown(

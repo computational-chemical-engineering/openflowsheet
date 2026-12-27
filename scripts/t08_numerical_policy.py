@@ -14,7 +14,9 @@ is its only author. It refuses to emit unless (ADR 0025 A1):
 - (c) the D6.2 token pattern yields exactly §8's ten registered token lists;
 - (d) `float_digests.names ∪ exact_sha256` is the set of `sha256`-bearing property names in
   `schemas/*.json`, and the two are disjoint (D2.3: a closed partition, so a fourth float digest
-  cannot be missed the way three were).
+  cannot be missed the way three were);
+- (e) Amendment 1's limit, the least `rcond_1` from which two estimates of the inverse's norm are
+  compared with each other, is the floor of `rcond_1` over the relative tolerance, exactly.
 
 The schemas M02 adds (`experiment`, `model-variant`, `model-replacement`) are classified beside v2,
 not in it, so v2's content does not move: `benchmarks/m02/numerical_policy_external.yaml` names
@@ -163,6 +165,20 @@ EXAMPLES: Final[tuple[tuple[str, tuple[str, ...]], ...]] = (
 )
 
 
+#: Amendment 1 to row 13: the members of one regularity object that the rule ties together.
+INVERSE_NORM: Final[Mapping[str, str]] = {
+    "estimate": "inverse_one_norm_estimate",
+    "norm": "one_norm",
+    "reciprocal_condition": "rcond_1",
+}
+
+
+def estimates_compared_from(policy: Mapping[str, Any]) -> float:
+    """Amendment 1's limit: the floor of `rcond_1` over the relative tolerance, of `policy`."""
+    floor = policy["floors"][INVERSE_NORM["reciprocal_condition"]]["floor"]
+    return float(floor) / float(policy["relative"])
+
+
 def v1_policy() -> dict[str, Any]:
     document = yaml.safe_load(V1.read_text(encoding="utf-8"))["numerical_policy"]
     assert document["id"] == V1_ID, document["id"]
@@ -267,6 +283,12 @@ def build(problems: list[str]) -> dict[str, Any]:
         "adr": "ADR 0025",
         **{name: v1[name] for name in CARRIED},
         "floors": floors,
+        "inverse_norm_comparison": {
+            **INVERSE_NORM,
+            "own_document": "estimate = 1/(norm * reciprocal_condition), relative, no floor",
+            "estimates_compared_from": repr(estimates_compared_from({**v1, "floors": floors})),
+            "why": "ADR 0025 Amendment 1; the floor of rcond_1 over relative",
+        },
         "self_floored": {"value": "tolerance", "sigma_min": "tolerance"},
         "limitation_floors": {"near_threshold": {"value": "threshold"}},
         "post_pivoting_floats": list(POST_PIVOTING),
@@ -317,6 +339,7 @@ def audit(policy: Mapping[str, Any], v1: Mapping[str, Any], declared: set[str]) 
         s = None if entry["s"] is None else float(entry["s"])
         if float(entry["floor"]) != kind_floor(a, r, s):
             problems.append(f"(a) kind_floors.{kind}.floor is not a + r*s")
+    problems.extend(_inverse_norm_audit(policy))
     digests = set(policy["float_digests"]["names"])
     exact = set(policy["exact_sha256"])
     if digests & exact:
@@ -330,6 +353,24 @@ def audit(policy: Mapping[str, Any], v1: Mapping[str, Any], declared: set[str]) 
     for example in policy["text_with_floats"]["examples"]:
         if pattern.findall(example["text"]) != example["tokens"]:
             problems.append(f"(c) {example['text']!r} does not yield its registered tokens")
+    return problems
+
+
+def _inverse_norm_audit(policy: Mapping[str, Any]) -> list[str]:
+    """Condition (e): Amendment 1's members, and its limit equal to the quotient, exactly."""
+    rule = policy.get("inverse_norm_comparison") or {}
+    problems = [
+        f"(e) inverse_norm_comparison.{name} is not {member}"
+        for name, member in INVERSE_NORM.items()
+        if rule.get(name) != member
+    ]
+    limit = estimates_compared_from(policy)
+    held = rule.get("estimates_compared_from")
+    if held is None or float(held) != limit:
+        problems.append(
+            f"(e) inverse_norm_comparison.estimates_compared_from is {held}, not the floor of "
+            f"rcond_1 over relative, {limit!r}"
+        )
     return problems
 
 

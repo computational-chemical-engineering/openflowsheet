@@ -207,13 +207,21 @@ def _at_pin_version(table: dict[str, Any]) -> dict[str, Any]:
     return {**table, "evaluator": {**table["evaluator"], "package_version": TH_C1_TABLE_VERSION}}
 
 
+@pytest.mark.bitwise_baseline(row="X07a-L14")
 def test_e2_without_transport_the_document_is_mains_byte_for_byte(bundle: Path) -> None:
-    """E2: `transport=False` (the default) gives main's document; `True` adds exactly the phase
-    `transport` members and nothing else."""
+    """E2: `transport=False` (the default) gives main's document, whose digest is of Linux's bits.
+    The test below is its companion on every platform."""
     plain = stream_table.from_bundle(bundle)
     assert document_sha256(_at_pin_version(plain)) == TH_C1_TABLE_SHA256
     untransported = stream_table.from_bundle(bundle, transport=False)
     assert document_sha256(_at_pin_version(untransported)) == TH_C1_TABLE_SHA256
+
+
+def test_e2_transport_adds_its_members_and_nothing_else(bundle: Path) -> None:
+    """E2: `False` is the default and has no transport; `True` adds exactly the phase `transport`
+    members."""
+    plain = stream_table.from_bundle(bundle)
+    assert stream_table.from_bundle(bundle, transport=False) == plain
     assert "transport" not in json.dumps(plain)
     with_cells = stream_table.from_bundle(bundle, transport=True)
     assert _without_transport(with_cells) == plain

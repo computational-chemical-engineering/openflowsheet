@@ -51,7 +51,7 @@ from openflowsheet.models.lifted import LABEL_KIND
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
 from openflowsheet.numerics.scaling import REGISTERED_NOMINALS, Scaling
 from openflowsheet.studies.nlp.host import CertifiedPoint, NlpHost, Syn001NlpHost, as_host
-from openflowsheet.studies.nlp.phase import PHASE_COMPONENT, PhaseRows
+from openflowsheet.studies.nlp.phase import PhaseRows
 
 if TYPE_CHECKING:
     from openflowsheet.assessment.program import AssessmentProgram
@@ -423,11 +423,10 @@ class OutputBlock:
     """One block of the gray box's outputs (OPT §4.4): its ids in order, each one's scale, the
     ids that are `≥ 0` admissibility rows with their nominals, and its values and Jacobian over
     the primal (`z` → values in `ids` order; `z` → `[G_x  G_d]` restricted to the primal, a
-    canonical CSC). `constraint` names the Pyomo component that holds its admissibility rows.
+    canonical CSC).
     E01's assessment is one block; WO-5's phase rows are another, each from its own twin."""
 
     name: str
-    constraint: str
     ids: tuple[str, ...]
     scales: Mapping[str, float]
     admissibility: Mapping[str, float]
@@ -574,7 +573,6 @@ class FullSpaceNlp:
         self._add_block(
             OutputBlock(
                 name="assessment",
-                constraint="assessment_admissibility",
                 ids=closure.output_ids,
                 scales=MappingProxyType(dict(closure.scales)),
                 admissibility=MappingProxyType(dict(closure.nominals)),
@@ -591,7 +589,6 @@ class FullSpaceNlp:
         self._add_block(
             OutputBlock(
                 name="phase",
-                constraint=PHASE_COMPONENT,
                 ids=rows.ids,
                 scales=MappingProxyType({name: 1.0 for name in rows.ids}),
                 admissibility=rows.nominals,

@@ -25,7 +25,7 @@
  "q_f2": {
   "closest": {
    "quantity": "ipopt_primal_infeasibility",
-   "ratio": 105.72227190153846,
+   "ratio": 85.89934592,
    "start": 1
   },
   "margin_factor": 10.0,
@@ -34,12 +34,12 @@
    {
     "evaluations": {
      "evaluation_errors": 0,
-     "jacobian_calls": 24,
-     "property_calls": 630,
+     "jacobian_calls": 23,
+     "property_calls": 612,
      "residual_calls": 22
     },
     "final_decisions": [
-     0.897786613014196,
+     0.8977866130141959,
      361.49964918667564
     ],
     "ipopt_status": 0,
@@ -47,10 +47,10 @@
     "iterations": 21,
     "measured": {
      "constraint_abs": {
-      "ratio": 373061.5993514327,
+      "ratio": 373038.423505042,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.680522470654978e-12
+      "value": 2.6806890041086717e-12
      },
      "constraint_violation": {
       "ratio": null,
@@ -65,52 +65,52 @@
       "value": 2.6716406864579767e-12
      },
      "ipopt_complementarity": {
-      "ratio": 1099.988021061087,
+      "ratio": 1099.98802106109,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 9.091008091482351e-12
+      "value": 9.091008091482326e-12
      },
      "ipopt_dual_infeasibility": {
-      "ratio": 5039205.685494384,
+      "ratio": 5044276.6325679775,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 1.9844397359658331e-13
+      "value": 1.9824448039657027e-13
      },
      "ipopt_primal_infeasibility": {
-      "ratio": 274.877906944,
+      "ratio": 171.79869184,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 3.637978807091713e-11
+      "value": 5.820766091346741e-11
      },
      "multiplier_relative_error": {
-      "ratio": 1098583.9235540258,
+      "ratio": 1098601.3091119714,
       "sense": "upper",
       "tolerance": 0.0001,
-      "value": 9.102627287361923e-11
+      "value": 9.102483236692359e-11
      },
      "objective_error": {
-      "ratio": 1100156.2505790738,
+      "ratio": 1100169.688258479,
       "sense": "upper",
       "tolerance": 1e-05,
-      "value": 9.089617947211082e-12
+      "value": 9.089506924908619e-12
      },
      "regime_margin_min": {
-      "ratio": 816.0527266757932,
+      "ratio": 816.0527266757955,
       "sense": "lower",
       "tolerance": 0.0001,
-      "value": 0.08160527266757933
+      "value": 0.08160527266757955
      },
      "stationarity_residual": {
-      "ratio": 698.4655246061787,
+      "ratio": 698.48833502729,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 1.431709890855154e-09
+      "value": 1.4316631357357312e-09
      },
      "v2_scaled_difference": {
-      "ratio": 39275578.145672925,
+      "ratio": 60316066.437997706,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.5461114698070258e-14
+      "value": 1.6579330501069005e-14
      }
     },
     "start": [
@@ -121,12 +121,12 @@
    {
     "evaluations": {
      "evaluation_errors": 0,
-     "jacobian_calls": 19,
-     "property_calls": 495,
+     "jacobian_calls": 18,
+     "property_calls": 477,
      "residual_calls": 17
     },
     "final_decisions": [
-     0.8977866130139803,
+     0.8977866130139802,
      361.49964918667564
     ],
     "ipopt_status": 0,
@@ -134,10 +134,10 @@
     "iterations": 16,
     "measured": {
      "constraint_abs": {
-      "ratio": 373123.4156893534,
+      "ratio": 373077.05151559424,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.680078381445128e-12
+      "value": 2.6804114483525154e-12
      },
      "constraint_violation": {
       "ratio": null,
@@ -152,34 +152,34 @@
       "value": 2.6716406864579767e-12
      },
      "ipopt_complementarity": {
-      "ratio": 1099.9999999999943,
+      "ratio": 1099.999999999994,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 9.090909090909137e-12
+      "value": 9.09090909090914e-12
      },
      "ipopt_dual_infeasibility": {
-      "ratio": 2920808.330603842,
+      "ratio": 2920157.313739142,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 3.42370976391067e-13
+      "value": 3.4244730422401146e-13
      },
      "ipopt_primal_infeasibility": {
-      "ratio": 105.72227190153846,
+      "ratio": 85.89934592,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 9.458744898438454e-11
+      "value": 1.1641532182693481e-10
      },
      "multiplier_relative_error": {
-      "ratio": 1168717.570464468,
+      "ratio": 1168678.2200056405,
       "sense": "upper",
       "tolerance": 0.0001,
-      "value": 8.556387148373094e-11
+      "value": 8.556675249712223e-11
      },
      "objective_error": {
-      "ratio": 1100210.0032663548,
+      "ratio": 1100102.5031438996,
       "sense": "upper",
       "tolerance": 1e-05,
-      "value": 9.089173858001232e-12
+      "value": 9.090062036420932e-12
      },
      "regime_margin_min": {
       "ratio": 816.0527266773564,
@@ -188,16 +188,16 @@
       "value": 0.08160527266773565
      },
      "stationarity_residual": {
-      "ratio": 759.8710084077262,
+      "ratio": 759.843472287712,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 1.3160128349882077e-09
+      "value": 1.3160605262413225e-09
      },
      "v2_scaled_difference": {
-      "ratio": 404232216.0941176,
+      "ratio": 73428254.79408416,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.473825588822365e-15
+      "value": 1.3618735768735254e-14
      }
     },
     "start": [
@@ -208,12 +208,12 @@
    {
     "evaluations": {
      "evaluation_errors": 0,
-     "jacobian_calls": 20,
-     "property_calls": 522,
+     "jacobian_calls": 19,
+     "property_calls": 504,
      "residual_calls": 18
     },
     "final_decisions": [
-     0.8977866130130546,
+     0.8977866130130547,
      361.49964918667564
     ],
     "ipopt_status": 0,
@@ -221,10 +221,10 @@
     "iterations": 17,
     "measured": {
      "constraint_abs": {
-      "ratio": 373046.14846721856,
+      "ratio": 373030.69886279263,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.6806334929574405e-12
+      "value": 2.680744515259903e-12
      },
      "constraint_violation": {
       "ratio": null,
@@ -239,34 +239,34 @@
       "value": 2.6716406864579767e-12
      },
      "ipopt_complementarity": {
-      "ratio": 1099.9424682212893,
+      "ratio": 1099.942468221289,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 9.091384585023745e-12
+      "value": 9.091384585023749e-12
      },
      "ipopt_dual_infeasibility": {
-      "ratio": 399452.1791217932,
+      "ratio": 399436.6791459995,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 2.5034285761027214e-12
+      "value": 2.503525720617376e-12
      },
      "ipopt_primal_infeasibility": {
-      "ratio": 229.06492245333334,
+      "ratio": 196.34136210285715,
       "sense": "upper",
       "tolerance": 1e-08,
-      "value": 4.3655745685100555e-11
+      "value": 5.093170329928398e-11
      },
      "multiplier_relative_error": {
-      "ratio": 1607059.8324433682,
+      "ratio": 1607076.743130824,
       "sense": "upper",
       "tolerance": 0.0001,
-      "value": 6.22254367766509e-11
+      "value": 6.222478200088016e-11
      },
      "objective_error": {
-      "ratio": 1100129.3762050215,
+      "ratio": 1100075.6313956121,
       "sense": "upper",
       "tolerance": 1e-05,
-      "value": 9.089839991816007e-12
+      "value": 9.090284081025857e-12
      },
      "regime_margin_min": {
       "ratio": 816.0527266840489,
@@ -275,16 +275,16 @@
       "value": 0.0816052726684049
      },
      "stationarity_residual": {
-      "ratio": 1217.020278657866,
+      "ratio": 1217.0159747245057,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 8.216789954418864e-10
+      "value": 8.216819012801936e-10
      },
      "v2_scaled_difference": {
-      "ratio": 93824992.23688532,
+      "ratio": 64955763.856305234,
       "sense": "upper",
       "tolerance": 1e-06,
-      "value": 1.0658141036401503e-14
+      "value": 1.5395092608135503e-14
      }
     },
     "start": [
@@ -309,12 +309,12 @@
    "detail": "1 twin evaluation error(s) reported to Ipopt; first: jacobian: lnK_S4: injected: T = 364.61796274050437 K > 362.9 K",
    "evaluations": {
     "evaluation_errors": 1,
-    "jacobian_calls": 4,
-    "property_calls": 74,
+    "jacobian_calls": 3,
+    "property_calls": 56,
     "residual_calls": 2
    },
    "final_decisions": [
-    0.7333239573202176,
+    0.7333239573202177,
     364.61796274050437
    ],
    "injected": {
@@ -337,8 +337,8 @@
    "detail": "2 twin evaluation error(s) reported to Ipopt; first: residual: lnK_S4: injected: T = 365.602245537061 K > 365.0 K",
    "evaluations": {
     "evaluation_errors": 2,
-    "jacobian_calls": 25,
-    "property_calls": 680,
+    "jacobian_calls": 24,
+    "property_calls": 662,
     "residual_calls": 26
    },
    "final_decisions": [
@@ -365,8 +365,8 @@
    "detail": "1 twin evaluation error(s) reported to Ipopt; first: residual: lnK_S4: injected: T = 360.0 K > 355.0 K",
    "evaluations": {
     "evaluation_errors": 1,
-    "jacobian_calls": 2,
-    "property_calls": 43,
+    "jacobian_calls": 1,
+    "property_calls": 25,
     "residual_calls": 1
    },
    "final_decisions": [

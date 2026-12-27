@@ -27,7 +27,7 @@ and what it does not claim.
 | Generic units | Flowsheets with `std.*` units on a property method you choose, where the solver finds the phases, up to a vapour with two liquids; energy connections and reusable templates; see [Generic units](guide/generic-units.md) |
 | Units | Pumps, compressors, turbines, valves, heaters and coolers, mixers, splitters, flashes, heat exchangers, reactors, and countercurrent equilibrium-stage distillation columns — see the [unit catalogue](guide/units.md) |
 | Flowsheets | Acyclic and recycle flowsheets, solved equation-oriented or by tearing, with specifications on streams or units |
-| Studies | Parametric sensitivities, sweeps and estimation on registered flowsheets; an optional NLP bridge (Pyomo/Ipopt) |
+| Studies | Parametric sensitivities, sweeps and estimation on registered flowsheets; an optional NLP bridge (Ipopt) |
 | Evidence | Solution certificates, replay bundles that reproduce a run, and the complete project history |
 
 What is **not** supported is listed plainly in [Limitations and support](guide/limitations.md):

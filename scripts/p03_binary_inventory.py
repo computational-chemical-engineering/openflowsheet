@@ -38,6 +38,7 @@ Exit status 0 iff the record's verdict passes; both files are written either way
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -773,10 +774,11 @@ def _attribute_casadi(name: str, components: list[dict[str, Any]]) -> dict[str, 
     }
 
 
-def _distribution_objects(distribution: Any, site_packages: Path) -> list[dict[str, Any]]:
-    """Every compiled object a distribution installed (its RECORD), with hash and `DT_NEEDED`."""
-    import fnmatch  # noqa: PLC0415
-
+def licence_sources(
+    distribution: Any, site_packages: Path
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """What a distribution says of its objects' licences: the wheel's stanzas for vendored
+    libraries, CasADi's notices (empty for any other distribution) and the declared licence."""
     name = distribution.metadata["Name"]
     metadata_file = next(
         (entry for entry in distribution.files or [] if str(entry).endswith(".dist-info/METADATA")),
@@ -791,6 +793,52 @@ def _distribution_objects(distribution: Any, site_packages: Path) -> list[dict[s
     components: list[dict[str, Any]] = []
     if name.lower() == "casadi":
         components = _casadi_notice_components(site_packages / "casadi" / "include" / "licenses")
+    return stanzas, components, declared
+
+
+def _stanza_covers(files: str, relative: str) -> bool:
+    """Whether a stanza's `Files:` names the object. `scipy.libs/libgfortran*.so` names the
+    versioned `…so.5.0.0` too. The Windows wheels write `\\`; scipy's macOS wheel lists two patterns
+    in one line and ends one in `.so` for a `.dylib`."""
+    patterns = [pattern.replace("\\", "/") for pattern in files.split(", ")]
+    if relative.endswith(".dylib"):
+        patterns = [pattern.removesuffix(".so") for pattern in patterns]
+    return any(fnmatch.fnmatch(relative, pattern + "*") for pattern in patterns)
+
+
+def attribute_object(
+    relative: str,
+    stanzas: list[dict[str, Any]],
+    components: list[dict[str, Any]],
+    declared: str | None,
+) -> dict[str, Any]:
+    """The licence of one object by its path under `site-packages`, from `licence_sources`."""
+    stanza = next((item for item in stanzas if _stanza_covers(item["files"], relative)), None)
+    if stanza is not None:
+        return {
+            "source": "dist-info-bundled-stanza (declared)",
+            "licence": stanza["license"],
+            "component": stanza.get("name"),
+            "notices": [stanza["notice"]],
+            "category": licence_category(stanza["license"]),
+        }
+    if components:
+        return _attribute_casadi(Path(relative).name, components)
+    parts = Path(relative).parts
+    # Vendored without a stanza: auditwheel's and delvewheel's `<name>.libs`, delocate's `.dylibs`.
+    if parts[0].endswith(".libs") or ".dylibs" in parts:
+        return {"source": "none", "licence": None, "notices": [], "category": "unresolved"}
+    return {
+        "source": "distribution-metadata (declared)",
+        "licence": declared,
+        "notices": [],
+        "category": licence_category(declared),
+    }
+
+
+def _distribution_objects(distribution: Any, site_packages: Path) -> list[dict[str, Any]]:
+    """Every compiled object a distribution installed (its RECORD), with hash and `DT_NEEDED`."""
+    sources = licence_sources(distribution, site_packages)
     objects = []
     for entry in sorted(distribution.files or [], key=str):
         path = Path(str(distribution.locate_file(entry))).resolve()
@@ -815,35 +863,7 @@ def _distribution_objects(distribution: Any, site_packages: Path) -> list[dict[s
             row["python_extension"] = any(
                 symbol.startswith("PyInit_") for symbol in defined_symbols(path)
             )
-        # `Files: scipy.libs/libgfortran*.so` names the versioned `…so.5.0.0` too.
-        stanza = next(
-            (item for item in stanzas if fnmatch.fnmatch(relative, item["files"] + "*")), None
-        )
-        vendored = Path(relative).parts[0].endswith(".libs")
-        if stanza is not None:
-            row["attribution"] = {
-                "source": "dist-info-bundled-stanza (declared)",
-                "licence": stanza["license"],
-                "component": stanza.get("name"),
-                "notices": [stanza["notice"]],
-                "category": licence_category(stanza["license"]),
-            }
-        elif components:
-            row["attribution"] = _attribute_casadi(path.name, components)
-        elif vendored:
-            row["attribution"] = {
-                "source": "none",
-                "licence": None,
-                "notices": [],
-                "category": "unresolved",
-            }
-        else:
-            row["attribution"] = {
-                "source": "distribution-metadata (declared)",
-                "licence": declared,
-                "notices": [],
-                "category": licence_category(declared),
-            }
+        row["attribution"] = attribute_object(relative, *sources)
         objects.append(row)
     return objects
 
@@ -886,8 +906,9 @@ def _closure_of(
     return seen
 
 
-# The `nlp` extra's modules (M07 spec §24.1, R-478 and R-1041). Each imports a distribution of the
-# extra at module level, so in the default install it cannot load and A30's measured half has
+# The modules of the audited `nlp` environment (M07 spec §24.1, R-478 and R-1041). Each imports
+# cyipopt (the `nlp` extra) or Pyomo (that environment's trust-region.pip.lock, no extra since
+# X07b) at module level, so in the default install it cannot load and A30's measured half has
 # nothing to measure in it; MR-12 gives its closure to `docs/m03-ipopt-audit.md` and R-450. The
 # list is pinned both ways by `tests/test_p03_a30_workload.py` (S9.6); extending it takes a register
 # entry.
@@ -898,7 +919,7 @@ NLP_EXTRA_MODULES: Final = (
     "openflowsheet.studies.trust_region.projection_zero_flows",
     "openflowsheet.studies.trust_region.trf",
 )
-# The import names of the `nlp` extra's compiled or solver-bearing distributions.
+# The import names of that environment's compiled or solver-bearing distributions.
 NLP_EXTRA_IMPORTS: Final = ("cyipopt", "pyomo")
 
 # The measured half of "unreachable from every project path": a child interpreter does what the

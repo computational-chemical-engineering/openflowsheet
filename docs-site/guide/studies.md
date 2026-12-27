@@ -12,8 +12,8 @@ ammonia-synthesis (C1) loop.
 | Parametric sensitivities | exact first-order sensitivities of outputs to pinned inputs, from the parametric twin of the compiled problem and one factorisation, issued only at a certified regular root | registered SYN-001 flowsheets |
 | Sweeps | a parameter varied over values, each point solved and certified, with its sensitivity | as above |
 | Parameter estimation | least-squares estimates of pinned inputs, using the exact sensitivities | as above |
-| NLP bridge | the flowsheet as a grey box inside Pyomo, solved by Ipopt | needs the `nlp` extra in its audited environment |
-| Revision optimisation | a stored revision optimised over its own specifications, every candidate re-solved and checked (V1–V7), a record that replays; see [Optimising a revision](optimisation.md) | `revision_eo` revisions; the audited `nlp` environment on Linux x86-64 |
+| NLP bridge | the flowsheet as a grey box, solved by Ipopt through cyipopt | needs the `nlp` extra in its audited environment |
+| Revision optimisation | a stored revision optimised over its own specifications, every candidate re-solved and checked (V1–V7), a record that replays; see [Optimising a revision](optimisation.md) | `revision_eo` revisions; the audited `nlp` environment |
 | Surrogates | surrogate models of an expensive unit with their evidence (`SurrogateManifest`) | the C1 reactor |
 | Trust-region study | a trust-region refinement of the C1 loop with surrogate and full-fidelity reactor | the C1 loop |
 | Cost and impact outputs | cost and life-cycle impact as study outputs and NLP objectives (`assessment:<output_id>`), with exact derivatives; see [Cost estimation and LCA](assessment.md) | sensitivities on any solved revision; the NLP on SYN-001 |
@@ -29,11 +29,16 @@ Studies emit `Study` and `OptimizationReport` documents with their schemas.
 
 ## The `nlp` extra
 
-The NLP bridge needs Pyomo, cyipopt and Ipopt with `libpynumero_ASL`. PyPI has no cyipopt wheel for
-CPython 3.13, so the extra installs only into a conda-forge environment; the repository's
-`scripts/build-m03-ipopt-env.sh` builds the audited one, whose binaries and licences are
-inventoried in [`docs/m03-ipopt-audit.md`](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/docs/m03-ipopt-audit.md). Tests that need it are
-marked `nlp` and deselected by default.
+The NLP bridge and revision optimisation need cyipopt and Ipopt; the trust-region study also needs
+Pyomo and runs on Linux x86-64 only. PyPI has no cyipopt wheel for CPython 3.13, so the extra
+installs only into a conda-forge environment;
+`python -m openflowsheet.environments build nlp --prefix ./ofs-nlp` builds the audited one (see
+[Optional extras](../getting-started/install.md#optional-extras)). Its binaries and licences are
+inventoried per platform in
+[`benchmarks/x07b/`](https://github.com/computational-chemical-engineering/openflowsheet/tree/main/benchmarks/x07b),
+the Linux x86-64 audit in
+[`docs/m03-ipopt-audit.md`](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/docs/m03-ipopt-audit.md).
+Tests that need it are marked `nlp` and deselected by default.
 
 ## A what-if loop through the application
 

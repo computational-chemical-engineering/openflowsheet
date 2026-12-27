@@ -1545,12 +1545,12 @@ workorders:
     source: 'docs/roadmap/roadmap.md (0.8)'
     closes: ['specification of the environments']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 196
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-SPEC.md'
     judgment: 'docs/LINE08_DECISIONS.md:203'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-1'
     aliases: []
@@ -1558,12 +1558,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the direct cyipopt adapter in place of PyNumero; G1, G2']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 241
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-1.md'
     judgment: 'docs/LINE08_DECISIONS.md:214'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-2'
     aliases: []
@@ -1571,12 +1571,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['openflowsheet.environments: locks, build, verify; G3']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-2.md'
     judgment: 'docs/LINE08_DECISIONS.md:231'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-D2'
     aliases: []
@@ -1584,12 +1584,12 @@ workorders:
     source: 'card ofs-08-x07b-platforms, choice C (R-1343)'
     closes: ['the design for c1.reactor on Windows']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 252
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-D2.md'
     judgment: 'docs/LINE08_DECISIONS.md:249'
-    merge: null
+    merge: 'dafa840e6'
     note: 'then executed on the card; building it is a card of its own'
   - id: 'X07B-7'
     aliases: []
@@ -1649,12 +1649,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, FINDING X07B-7-10'
     closes: ['a worker on Windows ends when its server dies; the killed-server test judges off Linux']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 257
     branch: 'wp/X07B-11'
     brief: 'docs/briefs/LINE08-X07B-11.md'
     judgment: 'docs/LINE08_DECISIONS.md:293'
-    merge: null
+    merge: 'f2b042ec1'
     note: 'for 0.8.0'
   - id: 'X07B-3a'
     aliases: []
@@ -1662,12 +1662,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environment record in audited_solver; G4']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3a.md'
     judgment: 'docs/LINE08_DECISIONS.md:261'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-1, X07B-2'
   - id: 'X07B-3b'
     aliases: []
@@ -1675,12 +1675,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['environment_inventory.py passes on Linux x86-64 beside the old audit']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 243
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3b.md'
     judgment: 'docs/LINE08_DECISIONS.md:290'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-3a; split from X07B-3'
   - id: 'X07B-4a'
     aliases: []
@@ -1688,12 +1688,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-X07B-4-SPLIT'
     closes: ['the environments CI job, rehearsed on Linux x86-64']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 243
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4a.md'
     judgment: 'docs/LINE08_DECISIONS.md:301'
-    merge: null
+    merge: 'dafa840e6'
     note: 'the orchestrator pushes and dispatches'
   - id: 'X07B-4'
     aliases: []
@@ -1701,12 +1701,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environments CI job, three legs; G5, G6']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4.md'
     judgment: 'docs/LINE08_DECISIONS.md:310'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-3; Windows needs card ofs-08-x07b-platforms'
   - id: 'X07B-R1'
     aliases: []
@@ -1714,12 +1714,12 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, X07B-4-1 and X07B-4-6 (wp/X07b)'
     closes: ['what NLP-INF and NLP-1 must show on another platform']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R1.md'
     judgment: 'docs/LINE08_DECISIONS.md:317'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before any platform is admitted'
   - id: 'X07B-12'
     aliases: []
@@ -1732,7 +1732,7 @@ workorders:
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-12.md'
     judgment: 'docs/LINE08_DECISIONS.md:323'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before X07B-5'
   - id: 'X07B-R2'
     aliases: []
@@ -1740,12 +1740,12 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, X07B-12-6 (wp/X07b)'
     closes: ['the rule for a named least or greatest entry between machines; the miss of X07B-12']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R2.md'
     judgment: 'docs/LINE08_DECISIONS.md:326'
-    merge: null
+    merge: 'dafa840e6'
     note: 'built by X07B-13, item 7'
   - id: 'X07B-14'
     aliases: []
@@ -1753,12 +1753,12 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md 10.4, FINDING X07B-R2-1 (wp/X07b)'
     closes: ['replay of an optimisation record: the name of the worst variable is no false mismatch; OPT 4.9 amended']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-14.md'
     judgment: 'docs/LINE08_DECISIONS.md:336'
-    merge: null
+    merge: 'dafa840e6'
     note: 'after X07B-13; the amendment is design lane'
   - id: 'X07B-R3'
     aliases: []
@@ -1766,12 +1766,12 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, FINDING X07B-14-1 (wp/X07b)'
     closes: ['replay of a record at a nearly singular optimum under another processor kernel: the rule']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 233
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R3.md'
     judgment: 'docs/LINE08_DECISIONS.md:339'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before the reviewer of X07b'
   - id: 'X07B-R3C'
     aliases: []
@@ -1779,12 +1779,12 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md section 11 (wp/X07b)'
     closes: ['independent check of the rule of X07B-R3']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 234
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R3C.md'
     judgment: 'docs/LINE08_DECISIONS.md:342'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before the build and before the card'
   - id: 'X07B-15'
     aliases: []
@@ -1792,12 +1792,12 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md 11.3 to 11.8 (wp/X07b)'
     closes: ['the comparison of two certificates of a nearly singular matrix: E1 to E4, R11-1 to R11-6']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 235
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-15.md'
     judgment: 'docs/LINE08_DECISIONS.md:351'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-R3C; ADR 0025 Amendment 1 is signed with ADR 0032 Amendment 2'
   - id: 'X07B-13'
     aliases: []
@@ -1805,12 +1805,12 @@ workorders:
     source: 'card ofs-08-casadi-runtime A (docs/briefs/LINE08-X07B-CASADI-CARD.md)'
     closes: ['licence texts of the compiler libraries in the Windows and macOS wheels of CasADi']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 239
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-13.md'
     judgment: 'docs/LINE08_DECISIONS.md:328'
-    merge: null
+    merge: 'dafa840e6'
     note: 'also builds X07B-R2'
   - id: 'X07B-5'
     aliases: []
@@ -1818,12 +1818,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['CoolProp and LCA on three OSes; G7']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 245
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-5.md'
     judgment: 'docs/LINE08_DECISIONS.md:349'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-4'
   - id: 'X07B-6'
     aliases: []
@@ -1831,12 +1831,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['docs, support envelope, manifest']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 246
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-6.md'
     judgment: 'docs/LINE08_DECISIONS.md:354'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-5'
   - id: 'X07B-REVIEW'
     aliases: []
@@ -1844,12 +1844,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['independent review of X07b']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-REVIEW.md'
     judgment: 'docs/LINE08_DECISIONS.md:355'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before the card of the two amendments and the merge of wp/X07b'
   - id: 'X07B-FIX-A'
     aliases: []
@@ -1857,12 +1857,12 @@ workorders:
     source: 'docs/reviews/LINE08-X07b-review.md (wp/X07b)'
     closes: ['M1 to M3, S1 to S5 of the review of X07b']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-FIX-A.md'
     judgment: 'docs/LINE08_DECISIONS.md:362'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before the last environments dispatch and the card of the two amendments'
   - id: 'X07B-MRG'
     aliases: []
@@ -1870,12 +1870,12 @@ workorders:
     source: 'docs/LINE08_STATE.md, X07b'
     closes: ['main with F7 taken into wp/X07b; pins and the surface chain re-taken']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-MRG.md'
     judgment: 'docs/LINE08_DECISIONS.md:373'
-    merge: null
+    merge: 'dafa840e6'
     note: 'before the package CI run'
   - id: 'X07B-16'
     aliases: []
@@ -1883,12 +1883,12 @@ workorders:
     source: 'cards ofs-08-coolprop-windows and ofs-08-x07b-amendments, both A'
     closes: ['CoolProp locked, recorded and tested on Windows; the two amendments Accepted']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 246
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-16.md'
     judgment: 'docs/LINE08_DECISIONS.md:376'
-    merge: null
+    merge: 'dafa840e6'
     note: 'after X07B-MRG; then one environments dispatch and the package CI run'
   - id: 'X07B'
     aliases: ['X07b']
@@ -2284,3 +2284,5 @@ non_wo_merges:
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: '068f6465'
     reason: 'the records branch takes main (F7); no work order'
+  - merge: '9bcff591'
+    reason: 'package-branch sync merge (the records branch into wp/X07b); no work order'

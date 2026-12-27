@@ -15,6 +15,8 @@ import re
 import subprocess
 import sys
 import tomllib
+import zipfile
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -37,9 +39,22 @@ SERVER_RECORD_SHA256 = "3052fb332fff417bd861107f71fedbacf813dd3e28ea5c5b40385c4e
 WHEEL_SHA256 = {
     "x86_64": "8ca1aefd1873b14f3e7e9122a08a32fe8c62ac03a1fc4496512a31a3bba8f611",
     "aarch64": "113fc0e97f2b64617141d453ddc0439987b32aa3f6f4a45b928b2030c68292fa",
+    "macos-arm64": "46de36f51330ce8c7f8384a7360e1058739d20604736158aac6bd2abf6ae26bd",
+    "windows-x86_64": "f1f78a2ee9ce703c496a42a68cde9bd6f22b2b964375c2abba39d6dc879918d3",
 }
 X86_WHEEL = "coolprop-8.0.0-cp312-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
 AARCH64_WHEEL = "coolprop-8.0.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
+MACOS_WHEEL = "coolprop-8.0.0-cp312-abi3-macosx_11_0_arm64.whl"
+WINDOWS_WHEEL = "coolprop-8.0.0-cp312-abi3-win_amd64.whl"
+#: The one library a wheel carries beside its own modules (Windows), admitted by the Decision Desk
+#: card `ofs-08-coolprop-windows`.
+WINDOWS_BUNDLED = {
+    "file": "coolprop.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+    "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+    "version": "14.40.33810.0",
+    "name": "Microsoft's C++ runtime library msvcp140",
+    "accepted": "Decision Desk ofs-08-coolprop-windows, choice A, signed 2026-12-27 07:09:59Z",
+}
 LICENCE_SHA256 = "9bf835333ef602af4cb19338b9f9d43671e174fa029b00280e9bdba6ea4719b2"
 EXPECTED_RECORD: dict[str, Any] = {
     "format": "s07-coolprop-licences-v1",
@@ -62,6 +77,15 @@ EXPECTED_RECORD: dict[str, Any] = {
                 "aarch64": {
                     "file": AARCH64_WHEEL,
                     "sha256": WHEEL_SHA256["aarch64"],
+                },
+                "macos-arm64": {
+                    "file": MACOS_WHEEL,
+                    "sha256": WHEEL_SHA256["macos-arm64"],
+                },
+                "windows-x86_64": {
+                    "file": WINDOWS_WHEEL,
+                    "sha256": WHEEL_SHA256["windows-x86_64"],
+                    "bundled": [WINDOWS_BUNDLED],
                 },
             },
             "verdict": "ok",
@@ -162,6 +186,29 @@ def test_a39_the_installed_extra_reads_back_as_the_record() -> None:
 
     assert without_wheels(reread["distributions"]) == without_wheels(committed["distributions"])
     assert reread["base_members"] == committed["base_members"]
+
+
+@pytest.mark.parametrize("path", [WINDOWS_BUNDLED["file"], "coolprop.libs/another.dll"])
+def test_a39_another_file_or_other_bytes_under_coolprop_libs_fail(
+    path: str, tmp_path: Path
+) -> None:
+    script = _script()
+    with zipfile.ZipFile(tmp_path / WINDOWS_WHEEL, "w") as archive:
+        archive.writestr(path, b"not the admitted library")
+    rows = script._wheel_bundled("coolprop", tmp_path / WINDOWS_WHEEL)
+    assert [row["file"] for row in rows] == [path]
+    assert not script._admitted("coolprop", path, rows[0]["sha256"])
+    assert "accepted" not in rows[0]
+
+
+def test_a39_an_unadmitted_library_in_a_wheel_fails_the_inventory(tmp_path: Path) -> None:
+    require_coolprop()
+    with zipfile.ZipFile(tmp_path / WINDOWS_WHEEL, "w") as archive:
+        archive.writestr("coolprop.libs/another.dll", b"x")
+    record = _script().inventory(REPO_ROOT / "pyproject.toml", tmp_path, "coolprop")
+    assert record["failures"] == [
+        "coolprop: bundled library not admitted: coolprop.libs/another.dll"
+    ]
 
 
 def test_a40_the_base_members_are_in_both_a30_records() -> None:

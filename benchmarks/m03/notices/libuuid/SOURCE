@@ -1,0 +1,1 @@
+https://github.com/util-linux/util-linux/archive/refs/tags/v2.42.4.tar.gz sha256:e1d38037dab761a2d39114d88a6744ffd5a4576efa29fe41e1dfbd8453891fe7 members util-linux-2.42.4/libuuid/COPYING,util-linux-2.42.4/Documentation/licenses/COPYING.BSD-3-Clause (pinned by libuuid's recipe)
