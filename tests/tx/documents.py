@@ -35,9 +35,11 @@ from openflowsheet.application.v2_dynamic import DynamicBinding, bind_dynamic
 from openflowsheet.application.v2_dynamic_run import run_problem
 from openflowsheet.application.v2_time_run import prepared
 from openflowsheet.application.v2_time_start import opened as product_opened
+from openflowsheet.canonical import canonical_json
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.opening import Opening
 from openflowsheet.dynamic.options import options_of
+from openflowsheet.dynamic.resume import Checkpoints
 from openflowsheet.dynamic.stepper import RunResult
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.revision_v2 import content_hash
@@ -305,12 +307,19 @@ _EVENTS: Final[Mapping[tuple[str, str, str], tuple[str, dict[str, float]]]] = {
 }
 
 
-def flowsheet(found: DynamicBinding, case_id: str, rtol: float, **options: Any) -> Flowsheet:
+def flowsheet(
+    found: DynamicBinding,
+    case_id: str,
+    rtol: float,
+    checkpoints: Checkpoints | None = None,
+    body: Any = None,
+    **options: Any,
+) -> Flowsheet:
     """The run of `found` under the document's options: `rtol`, and the default absolute tolerances
-    unless `options` has others."""
-    made = prepared(found, options_of({"rtol": rtol, **options}), TX_DYNAMIC_V1)
+    unless `options` has others. With `body`, from that checkpoint on."""
+    made = prepared(found, options_of({"rtol": rtol, **options}), TX_DYNAMIC_V1, body)
     states: list[Any] = []
-    result = made.run(states.append)
+    result = made.run(states.append, checkpoints)
     chosen = Chosen(made.given, result, made.control, states[-1])
     closure = states[-1].closure
     return Flowsheet(case_id, found, made.opening, result, made.control, closure, chosen)
@@ -319,3 +328,14 @@ def flowsheet(found: DynamicBinding, case_id: str, rtol: float, **options: Any) 
 @functools.cache
 def flowsheet_run(case_id: str, rtol: float) -> Flowsheet:
     return flowsheet(bound(case_id), case_id, rtol)
+
+
+@functools.cache
+def with_checkpoints(
+    case_id: str, rtol: float, every: int, method: str = METHOD_ID
+) -> tuple[Flowsheet, tuple[bytes, ...]]:
+    """The run that writes a checkpoint after every `every` steps, and their bodies. Its last digits
+    are not those of `flowsheet_run`: the points are opened again at each."""
+    bodies: list[bytes] = []
+    keep = Checkpoints(lambda body: bodies.append(canonical_json(body)), every)
+    return flowsheet(bound(case_id, method), case_id, rtol, keep), tuple(bodies)

@@ -59,7 +59,7 @@
           }
         }
       },
-      "description": "`ints` and `floats` are what a step control remembers, by the names it registers. A run with steps of one length has none, and no other run writes a checkpoint in this version."
+      "description": "`ints` and `floats` are what the step control remembers, by its own names; a run with steps of one length has none. `bdf.variable`: `order` and `h_next` of the next attempt, `steps_at_this_order_and_h` and the length `h_last` of them, `starting` (1 in the starting phase), `accepted`, `rejected` and `unsolved` steps, `steps_since_doubling` (absent before the first doubling after a restart), `balance_row_not_closed:<row>` the refusals of that row, `shortest_part` the smallest h/s of an attempt."
     },
     "t_r": {
       "type": "number",
@@ -283,7 +283,10 @@
       "additionalProperties": false,
       "required": [
         "accepted_steps",
-        "corrector_solves"
+        "corrector_solves",
+        "location_solves",
+        "jacobians",
+        "orders"
       ],
       "properties": {
         "accepted_steps": {
@@ -293,6 +296,22 @@
         "corrector_solves": {
           "type": "integer",
           "minimum": 0
+        },
+        "location_solves": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jacobians": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "The accepted steps of each order."
         }
       }
     }

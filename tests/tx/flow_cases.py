@@ -68,14 +68,19 @@ def with_events(given: RunProblem, declared: Sequence[Declared]) -> RunProblem:
     return dataclasses.replace(given, spec=spec)
 
 
-def controlled(
-    given: RunProblem, opening: Any, rtol: float, blocks: Any = None, **options: Any
-) -> Chosen:
+def numbers(given: RunProblem, rtol: float, blocks: Any = None, **options: Any) -> tuple[Any, Any]:
+    """The corrector's settings and a new control."""
     problem = given.problem
     atol = rtol * np.array([problem.scaling.column[v] for v in problem.variable_ids])
     norm = WeightedNorm(rtol, atol, blocks)
-    control = ErrorControl(control_settings(norm, **options))
-    loop = finished(given, opening, corrector_settings(norm), control)
+    return corrector_settings(norm), ErrorControl(control_settings(norm, **options))
+
+
+def controlled(
+    given: RunProblem, opening: Any, rtol: float, blocks: Any = None, **options: Any
+) -> Chosen:
+    corrector, control = numbers(given, rtol, blocks, **options)
+    loop = finished(given, opening, corrector, control)
     case: Any = given  # `Chosen` reads its problem only
     return Chosen(case, loop.result, control, loop.state)
 
@@ -118,6 +123,17 @@ def cubic(
 ) -> Chosen:
     """F7's prototype on `cubic.pr-v1`: a drum cooled to 40 s, then heated, 80 s; with `t_end` it is
     cooled up to there."""
+    given, opening, blocks = cubic_given(changes, declared, t_end, duties)
+    return controlled(given, opening, rtol, blocks)
+
+
+def cubic_given(
+    changes: Sequence[tuple[str, Any]] = (),
+    declared: Sequence[Declared] = (),
+    t_end: float | None = None,
+    duties: tuple[float, float] = (-1.4e4, 1.0e4),
+) -> tuple[RunProblem, Any, Any]:
+    """The problem of `cubic`, its opening and the blocks of its norm."""
     volume = (f"{DRUM}/volume/value", 100.0 * molar_volume())
     revision = outlet_pressures(documents([volume, *changes]), P_OUT)
     given, opening = opened(filled(revision, [duty([40.0], list(duties))], 80.0))
@@ -126,4 +142,4 @@ def cubic(
         given = dataclasses.replace(given, spec=spec)
     leaves = {c["id"]: c["from"]["instance"] for c in revision["connections"]}
     blocks = blocks_of(given.problem.variable_ids, owner_of, leaves)
-    return controlled(with_events(given, declared), opening, rtol, blocks)
+    return with_events(given, declared), opening, blocks

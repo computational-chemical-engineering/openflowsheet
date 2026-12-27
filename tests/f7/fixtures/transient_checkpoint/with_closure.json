@@ -7,7 +7,12 @@
  },
  "counters": {
   "accepted_steps": 4,
-  "corrector_solves": 10
+  "corrector_solves": 10,
+  "jacobians": 0,
+  "location_solves": 0,
+  "orders": {
+   "1": 4
+  }
  },
  "events": {
   "groups": 1,

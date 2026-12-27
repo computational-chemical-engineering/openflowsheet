@@ -22,6 +22,7 @@ them.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final
@@ -107,6 +108,28 @@ class Underflow:
     column: str
 
 
+@dataclass(frozen=True, slots=True)
+class Counts:
+    """Solves that located events, evaluations of the problem's matrix (0 where it does not count
+    them) and accepted steps by order."""
+
+    location_solves: int = 0
+    jacobians: int = 0
+    orders: Mapping[int, int] = field(default_factory=dict)
+
+    @classmethod
+    def read(cls, counters: Mapping[str, Any]) -> Counts:
+        orders = {int(order): count for order, count in counters["orders"].items()}
+        return cls(counters["location_solves"], counters["jacobians"], orders)
+
+    def as_document(self) -> dict[str, Any]:
+        return {
+            "location_solves": self.location_solves,
+            "jacobians": self.jacobians,
+            "orders": {str(order): self.orders[order] for order in sorted(self.orders)},
+        }
+
+
 @dataclass
 class RunResult:
     rows: list[TrajectoryRow]
@@ -132,6 +155,8 @@ class RunResult:
     start: TrajectoryRow | None = None
     groups_before: int = 0
     notices_before: list[tuple[float, Coded]] = field(default_factory=list)
+    counts_before: Counts = Counts()
+    jacobians: int = 0
     #: `dae_index_near_singular` of the opening; that of a re-initialisation is in its group.
     opened_near_singular: Coded | None = None
 
@@ -148,6 +173,19 @@ class RunResult:
         start = [*self.notices_before, *start]
         return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
+    @property
+    def counts(self) -> Counts:
+        """Of the whole run, that before a checkpoint included; `rows` begins with a row that is
+        counted."""
+        before = self.counts_before
+        located = sum(count for group in self.groups for _, count in group.solves)
+        orders = Counter(row.order for row in self.rows[1:] if row.order)
+        return Counts(
+            before.location_solves + located,
+            before.jacobians + self.jacobians,
+            orders + Counter(before.orders),
+        )
+
     def ledger_document(self) -> dict[str, Any]:
         return self.ledger.document(self.first, self.rows[-1], self.closure)
 
@@ -162,10 +200,10 @@ def run(
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
     end. `on_row` sees the state at each accepted row, its `history[0]`. `control` chooses the
-    steps; without one each has the length `settings.h` and the integrator's order. A checkpoint
-    does not hold what a control remembers: `checkpoints` with a `control` raises
-    `CheckpointError("integrator")`."""
-    if checkpoints is not None and control is not None:
+    steps; without one each has the length `settings.h` and the integrator's order. A
+    checkpoint holds what an `ErrorControl` remembers, no other control's memory: with one,
+    `checkpoints` raises `CheckpointError("integrator")`."""
+    if checkpoints is not None and not isinstance(control, ErrorControl | None):
         raise CheckpointError("integrator")
     loop = _Loop(given, Beginning.at(given, opening), settings, control, on_row, checkpoints)
     if opening.record.algebraic is not None:
@@ -186,17 +224,25 @@ def resume(
     settings: StepSettings,
     on_row: Callable[[RunState], None] | None = None,
     checkpoints: Checkpoints | None = None,
+    control: ErrorControl | None = None,
 ) -> RunResult:
     """The rest of the run whose checkpoint has the transient `body`, bit for bit. `on_row` sees
-    the states after the checkpoint; `result.rows` begins with the checkpoint's. Raises
+    the states after the checkpoint; `result.rows` begins with the checkpoint's. `control` is a new
+    one with the settings of the run's; the start is not refined again (`held_state`). Raises
     `CheckpointError`."""
     named, used = body["integrator"], settings.integrator
+    own = (used.order, settings.h) if control is None else (named["order"], named["h_next"])
     if (named["id"], named["version"], named["order"], named["h_next"]) != (
-        used.id, used.version, used.order, settings.h,
+        used.id, used.version, *own,
     ):  # fmt: skip
         raise CheckpointError("integrator")
     beginning = Beginning(read_history(body)[0], (), body["t_r"])
-    loop = _Loop(given, beginning, settings, None, on_row, checkpoints)
+    if control is not None:
+        try:
+            control.recall(beginning.first.order, named["ints"], named["floats"])
+        except KeyError:
+            raise CheckpointError("integrator") from None
+    loop = _Loop(given, beginning, settings, control, on_row, checkpoints)
     restored(loop.state, body)
     if checkpoints is not None:
         checkpoints.follow(loop.state.steps)
@@ -210,6 +256,9 @@ def resume(
     ]
     result.steps = body["counters"]["accepted_steps"]
     result.solves = body["counters"]["corrector_solves"]
+    result.counts_before = Counts.read(body["counters"])
+    if isinstance(settings.corrector, RowCorrectorSettings):
+        result.closure = loop.state.closure
     return loop.run()
 
 
@@ -244,6 +293,7 @@ class _Loop:
         checkpoints: Checkpoints | None = None,
     ) -> None:
         problem, spec, first = given.problem, given.spec, beginning.first
+        self._evaluated = getattr(problem, "jacobians", 0)
         if beginning.solved:
             x = refined(problem, spec.differential_map, first.x, settings.corrector)
             first = replace(first, x=x)
@@ -273,7 +323,8 @@ class _Loop:
         self._restart: Restart | None = None
         if isinstance(control, ErrorControl):
             self._restart = Restart(self.state, ledger, control, self.search.trials, settings.start)
-            self._rated()
+            if beginning.solved:
+                self._rated()
 
     def run(self, begin: Callable[[], None] = lambda: None) -> RunResult:
         """`begin`, then steps to the horizon or the typed end."""
@@ -289,6 +340,7 @@ class _Loop:
                 raise
             self.result.end = coded
         self.result.notices += self.state.in_band()
+        self._count()
         return self.result
 
     def advance(self) -> None:
@@ -316,11 +368,20 @@ class _Loop:
         unfinished = self.search.approaching or self.state.slides
         return self.state.t < self._horizon.t_end and not unfinished
 
+    def _count(self) -> None:
+        self.result.jacobians = getattr(self.state.problem, "jacobians", 0) - self._evaluated
+
     def _body(self) -> dict[str, Any]:
         """The checkpoint's body at the accepted state. A run without a control of its own has no
         numbers but its rows."""
-        settings = self._settings
-        return write_checkpoint(self.state, self.result, settings.integrator, settings.h)
+        settings, control = self._settings, self._control
+        assert self._checkpoints is not None
+        self._count()
+        own = control.memory() if isinstance(control, ErrorControl) else None
+        notices = self._checkpoints.notices(self.result)
+        return write_checkpoint(
+            self.state, self.result, settings.integrator, settings.h, own, notices
+        )
 
     def _attempted(self) -> Found:
         stop = self.state.s_stop

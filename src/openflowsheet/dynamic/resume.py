@@ -6,8 +6,9 @@ open at its held value the state is near a boundary, the points stay as they wer
 again after the next step. Else it writes the body, and the run goes on from exactly what the body
 holds: the points as opened, the history as stored.
 
-What a step control remembers from step to step is not in it yet (TX-WO7): a run with a control of
-its own takes no `Checkpoints` (`stepper.run`).
+What a step control remembers from step to step is in it by the control's own names
+(`ErrorControl.memory`). A start step needs nothing: at a step that ends in a group none is written,
+and the first accepted step after it reads the start step for the last time (TX-design 2.5).
 
 The body holds what one accepted state gives the next and nothing that can be computed from it. Not
 in it: the point caches, which the opening clears; the factorizations, of which none outlives its
@@ -25,7 +26,7 @@ the whole run lists (F7 rulings R4, section 2).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.dynamic.stepper import RunResult
+    from openflowsheet.registry.tokens import Coded
 
 __all__ = ["BODY_SCHEMA", "DEFAULT_EVERY", "Checkpoints", "restored", "write_checkpoint"]
 
@@ -52,8 +54,16 @@ DEFAULT_EVERY: Final = 100
 class Checkpoints:
     """`put(body)` closes the trajectory's chunk and writes the checkpoint."""
 
-    def __init__(self, put: Callable[[dict[str, Any]], None], every: int = DEFAULT_EVERY) -> None:
+    def __init__(
+        self,
+        put: Callable[[dict[str, Any]], None],
+        every: int = DEFAULT_EVERY,
+        notices: Callable[[RunResult], Sequence[tuple[float, Coded]]] | None = None,
+    ) -> None:
+        """`notices` gives those of the run so far, where a caller has more than the loop's
+        (`RunResult.limitations`)."""
         self._put, self._every = put, every
+        self.notices = notices or (lambda result: result.limitations)
         #: The accepted steps at the last checkpoint.
         self._last = 0
         self._restarted = False
@@ -83,19 +93,20 @@ def write_checkpoint(
     result: RunResult,
     integrator: Integrator,
     h_next: float,
-    own: tuple[Mapping[str, int], Mapping[str, float]] = ({}, {}),
+    own: tuple[Mapping[str, int], Mapping[str, float]] | None = None,
+    notices: Sequence[tuple[float, Coded]] = (),
 ) -> dict[str, Any]:
-    """The body at an accepted state of the run that has `result` so far. `own` are the
-    integrator's own numbers, by the names it registers; `h_next` is the length of its next
-    step."""
-    ints, floats = own
+    """The body at an accepted state of the run that has `result` so far. `own` is what
+    its control remembers, by the control's names; without one each step has the integrator's order
+    and the length `h_next`."""
+    ints, floats = own or ({}, {})
     ledger, start = result.ledger, result.first
     return {
         "integrator": {
             "id": integrator.id,
             "version": integrator.version,
-            "order": integrator.order,
-            "h_next": h_next,
+            "order": ints.get("order", integrator.order),
+            "h_next": floats.get("h_next", h_next),
             "ints": dict(ints),
             "floats": dict(floats),
         },
@@ -112,7 +123,7 @@ def write_checkpoint(
                 [*key, kept.state, kept.counted, key in state.touching]
                 for key, kept in state.memory.items()
             ],
-            "notices": [[t, coded.code, dict(coded.params)] for t, coded in result.limitations],
+            "notices": [[t, coded.code, dict(coded.params)] for t, coded in notices],
             "groups": result.groups_before + len(result.groups),
         },
         "inputs": dict(state.segments),
@@ -123,7 +134,11 @@ def write_checkpoint(
             "closure": encoded(state.closure),
             "removals": [],
         },
-        "counters": {"accepted_steps": state.steps, "corrector_solves": result.solves},
+        "counters": {
+            "accepted_steps": state.steps,
+            "corrector_solves": result.solves,
+            **result.counts.as_document(),
+        },
     }
 
 

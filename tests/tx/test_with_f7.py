@@ -66,7 +66,7 @@ def test_the_pass_takes_what_rounding_leaves(monkeypatch: pytest.MonkeyPatch) ->
     assert passing._forms(result, "h1") == passing._forms(result, "h2") == [(5.0, "present")]
 
 
-def test_a_run_with_a_control_of_its_own_takes_no_checkpoints() -> None:
+def test_a_run_with_imposed_steps_takes_no_checkpoints() -> None:
     """What the control remembers is in no body: refused by name, before the first step."""
     case, bodies = tank(), []
     given = loop_problem(case.problem, 1.0, balances=case.balances)

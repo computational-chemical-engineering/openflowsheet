@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Final, Protocol
 
 from openflowsheet.dynamic.formula import combined, extrapolation
 
@@ -37,6 +37,10 @@ __all__ = [
     "Proposal",
     "StepControl",
 ]
+
+
+#: The refusals of a balance row that does not close, in a checkpoint: this and the row.
+_OPEN_ROW: Final = "balance_row_not_closed:"
 
 
 class NoStepError(Exception):
@@ -332,6 +336,38 @@ class ErrorControl:
             self.order = found.next_order(raising)
             self.h = trial.h * self._change(found.growth(self.order))
         self.h = min(self.h, self.settings.h_max)
+
+    def memory(self) -> tuple[dict[str, int], dict[str, float]]:
+        """What the next step reads of the ones before, after an accepted one, and the counts of
+        the run, by the names of a checkpoint's `ints` and `floats`."""
+        ints = {
+            "order": self.order,
+            "steps_at_this_order_and_h": self.equal,
+            "starting": int(self.starting),
+            "accepted": self.steps,
+            "rejected": self.rejected,
+            "unsolved": self.unsolved,
+            **{_OPEN_ROW + row: count for row, count in sorted(self.open_rows.items())},
+        }
+        if math.isfinite(self.undoubled):
+            ints["steps_since_doubling"] = int(self.undoubled)
+        floats = {"h_next": self.h, "h_last": self._last[1]}
+        if math.isfinite(self.shortest):
+            floats["shortest_part"] = self.shortest
+        return ints, floats
+
+    def recall(self, last_order: int, ints: Mapping[str, int], floats: Mapping[str, float]) -> None:
+        """Back to `memory`, at a row of the order `last_order`. Raises `KeyError` for a member that
+        is not there."""
+        self.order, self.starting = ints["order"], bool(ints["starting"])
+        self.equal, self.steps = ints["steps_at_this_order_and_h"], ints["accepted"]
+        self.rejected, self.unsolved = ints["rejected"], ints["unsolved"]
+        self.undoubled = ints.get("steps_since_doubling", math.inf)
+        rows = {name: n for name, n in ints.items() if name.startswith(_OPEN_ROW)}
+        self.open_rows = Counter({name.removeprefix(_OPEN_ROW): n for name, n in rows.items()})
+        self.h, self._last = floats["h_next"], (last_order, floats["h_last"])
+        self.shortest = floats.get("shortest_part", math.inf)
+        self.failures, self._first, self._judged = 0, None, None
 
     def _change(self, growth: float) -> float:
         """The factor on the length for a permitted `growth`: 2, 1, or 0.5 to 0.9."""
