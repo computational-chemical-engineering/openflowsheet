@@ -45,6 +45,7 @@ def cubic_drum(app: LocalApplication, t_end: float) -> dict[str, Any]:
     }
     members = {
         "t_end": t_end,
+        "record": "every_step",
         "inputs": [duty([40.0], [-1.4e4, 1.0e4])],
         "initial_condition": {"kind": "specified", "fills": [fill]},
     }
@@ -62,4 +63,5 @@ def test_a_run_on_a_real_method_has_its_result(app: LocalApplication) -> None:
     certificate = result["certificate"]
     assert certificate["status"] == "VERIFIED"
     values = {item["id"]: item["value"] for item in certificate["items"]}
+    assert len(values) == 6
     assert all(type(value) in (int, float) for value in values.values()), values
