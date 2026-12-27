@@ -7,6 +7,7 @@ import ast
 import dataclasses
 import functools
 import itertools
+import json
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -19,11 +20,13 @@ from flow_cases import with_events  # type: ignore[import-not-found]
 
 import openflowsheet.verify as verify
 from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.canonical import canonical_json
 from openflowsheet.dynamic.formula import BDF_VARIABLE, StepFormula
 from openflowsheet.dynamic.spec import Horizon
 from openflowsheet.dynamic.weights import WeightedNorm
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.schema_check import validate_document
 from openflowsheet.verify.trajectory import (
     NOT_RECHECKED,
     StoredRun,
@@ -105,6 +108,21 @@ def test_an_altered_holdup_at_the_end() -> None:
     altered = tx4().changed(-1, HOLDUP, lambda held: held * (1.0 + 1e-6))
     found = failed(altered)
     assert found["holdups"] == found["balance_rows"] == HOLDUP
+
+
+def test_a_step_without_the_rows_before_it_fails_and_can_be_written() -> None:
+    """FINDING TX-WO7-E: its defect is infinite, which no document can hold."""
+    rows = list(tx4().stored.rows)
+    at = next(k for k in range(2, len(rows)) if rows[k].order == 2)
+    rows[at] = dataclasses.replace(rows[at], order=5)
+    found = certify_trajectory(dataclasses.replace(tx4().stored, rows=rows))
+    item = items(found)["balance_rows"]
+    assert (item.outcome, item.value, item.subject, item.t) == ("fail", None, "s", rows[at].t)
+    assert [i.id for i in found.items if i.outcome == "fail"] == ["balance_rows"]
+    document = found.as_document()
+    assert document["status"] == "FAILED"
+    assert json.loads(canonical_json(document))["items"] == document["items"]
+    validate_document("transient-result.schema.json#/properties/certificate", document)
 
 
 def test_an_integrator_whose_coefficients_are_too_large() -> None:

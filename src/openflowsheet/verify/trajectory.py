@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from math import isfinite
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
@@ -104,7 +105,8 @@ class CertificateItem:
     `balance_rows`. `value` is the worst one over what it may be, so `limit` is the item's;
     `subject` names the column, row or point it belongs to and `t` its instant. `checked` counts
     what was read; an item with nothing to read passes with 0. `reason` is given where the
-    outcome is `unsupported`."""
+    outcome is `unsupported`. A failed item without a value met what has none: a step without the
+    rows before it, or a state at which a row does not evaluate."""
 
     id: str
     outcome: Outcome
@@ -125,14 +127,14 @@ class TrajectoryCertificate:
     """`UNVERIFIED`: an item could not be done. `statements` are the words that every certificate
     has. `floored`: the ledger columns that were judged on the floor of their size. `defects`: per
     balance column the signed defects of item 4 over a, summed over the steps, a figure without a
-    limit. `facts` repeat the run's record."""
+    limit, `None` where a step has none. `facts` repeat the run's record."""
 
     status: Status
     items: tuple[CertificateItem, ...]
     limitations: tuple[Coded, ...]
     statements: tuple[str, ...]
     floored: tuple[str, ...] = ()
-    defects: Mapping[str, float] | None = None
+    defects: Mapping[str, float | None] | None = None
     facts: tuple[tuple[float, Coded], ...] = ()
 
     @property
@@ -194,7 +196,7 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
         (*limitations, *near.values()),
         tuple(statements if stored else [*statements, NOT_RECHECKED]),
         floored,
-        checks.defects if stored else None,
+        {name: _finite(v) for name, v in checks.defects.items()} if stored else None,
         tuple(record.facts),
     )
 
@@ -207,9 +209,13 @@ def _covered(record: StoredRun) -> int:
 
 def _item(name: str, worst: Worst) -> CertificateItem:
     outcome: Outcome = "pass" if worst.holds else "fail"
-    return CertificateItem(
-        name, outcome, worst.value, worst.limit, worst.subject, worst.t, worst.checked
-    )
+    value = _finite(worst.value)
+    return CertificateItem(name, outcome, value, worst.limit, worst.subject, worst.t, worst.checked)
+
+
+def _finite(value: float) -> float | None:
+    """`value`, or `None`: a document has no infinity."""
+    return value if isfinite(value) else None
 
 
 def _status(items: Sequence[CertificateItem], left_out: bool) -> Status:
