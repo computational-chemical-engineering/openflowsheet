@@ -20,7 +20,7 @@ from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
-from openflowsheet.dynamic.start import Origin, Start
+from openflowsheet.dynamic.start import Origin, Start, StartRow
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
 
@@ -76,6 +76,8 @@ class RunState:
         #: there is accepted.
         self.slope: Slope | None = None
         self.start: Start | None = None
+        #: The start step that the newest row, a first accepted step, was made from.
+        self.began: StartRow | None = None
         #: The state at t0, and the largest closure of each balance over the accepted steps
         #: (`Ledger.closures`).
         self.opened = first.x
@@ -153,7 +155,7 @@ class RunState:
         row: a formula of order 2 would read 1e-307 from an older one and ask for an amount that
         cannot be held (TX-design section 3, rule 4)."""
         self.history = [row, *self.history][:ROWS_KEPT]
-        self.slope, self.start = None, None
+        self.slope, self.start, self.began = None, None, None
         if lost:
             pairs = self.spec.differential_map
             places = [k for k, pair in enumerate(pairs) if pair.column in lost]

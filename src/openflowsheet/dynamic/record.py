@@ -7,6 +7,11 @@ for the record. Between two accepted states the differential columns come from t
 through the new one and the k rows before it, k the order of the step; the algebraic columns come
 from the held solve there, at the step's signature. Where that has no answer in the same signature
 they are interpolated too, and `Recorder.interpolated` has the time.
+
+An integrator that starts on a slope stores its length in the row at s = 0. It is known when the
+first step from there is accepted, so that row is held back until then. A start step's row comes
+directly before that step, where `every_step` is recorded and the step is longer; the slope was then
+made there, and the row at s = 0 has the length 0.0.
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from math import floor
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
@@ -34,7 +39,10 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
 
-__all__ = ["Recorder", "interpolated"]
+__all__ = ["SLOPED", "Recorder", "interpolated"]
+
+#: `TrajectoryWriter`'s and `Recorder`'s `optional` for `bdf.variable`.
+SLOPED: Final = ("s", "slope_length")
 
 
 def interpolated(
@@ -49,17 +57,31 @@ def interpolated(
 
 
 class Recorder:
-    """The `on_row` of `stepper.run` that gives the scenario's record to `append`."""
+    """The `on_row` of `stepper.run` that gives the scenario's record to `append`. `optional`
+    names the fields that the rows have besides, as `TrajectoryWriter`'s."""
 
-    def __init__(self, append: Callable[[TrajectoryRow], None], policy: DynamicPolicy) -> None:
+    def __init__(
+        self,
+        append: Callable[[TrajectoryRow], None],
+        policy: DynamicPolicy,
+        optional: Sequence[str] = (),
+    ) -> None:
         self._append, self._policy = append, policy
+        self._timed, self._sloped = "s" in optional, "slope_length" in optional
+        #: The row at s = 0 whose slope's length is not known yet.
+        self._restart: TrajectoryRow | None = None
         #: The recorded times whose algebraic columns are interpolated.
         self.interpolated: list[float] = []
         self._unrecorded: TrajectoryRow | None = None
 
     def __call__(self, state: RunState) -> None:
-        row, interval = trajectory_row(state), state.spec.horizon.interval
+        row, interval = trajectory_row(state, self._timed), state.spec.horizon.interval
         self._unrecorded = None
+        if row.order == 0 and self._sloped:
+            self._released()
+            self._restart = row
+            return
+        self._stepped(state, interval is None)
         if interval is None or row.order == 0:
             self._append(row)
             return
@@ -76,9 +98,28 @@ class Recorder:
     def flush(self) -> None:
         """Records the last state where the record does not have it: at the end of the run and
         before a checkpoint, whose chunk then ends at its state."""
+        self._released()
         if self._unrecorded is not None:
             self._append(self._unrecorded)
             self._unrecorded = None
+
+    def _released(self, slope_length: float = 0.0) -> None:
+        if self._restart is not None:
+            self._append(replace(self._restart, slope_length=slope_length))
+            self._restart = None
+
+    def _stepped(self, state: RunState, every: bool) -> None:
+        """Before the row of an accepted step, when it is the first one: the row at s = 0."""
+        if self._restart is None:
+            return
+        began = state.began
+        if began is None:
+            first, *slope = state.history[1:3]
+            self._released(first.s - slope[0].s if slope else 0.0)
+            return
+        self._released()
+        if every and state.history[0].s > began.s:
+            self._append(TrajectoryRow(began.t, 0, began.x, began.s, began.slope_length))
 
     def _between(self, state: RunState, times: Sequence[float], at: float) -> TrajectoryRow:
         rows = [row.x for row in state.history[: len(times)]]
@@ -90,7 +131,8 @@ class Recorder:
         found = self._solved(state, x, at, {names[k]: float(x[k]) for k in columns})
         if found is None:
             self.interpolated.append(at)
-        return TrajectoryRow(at, len(times) - 1, x if found is None else found)
+        s = at - state.t_r if self._timed else None
+        return TrajectoryRow(at, len(times) - 1, x if found is None else found, s)
 
     def _solved(
         self, state: RunState, x: npt.NDArray[np.float64], at: float, held: dict[str, float]
