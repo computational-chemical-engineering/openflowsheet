@@ -57,8 +57,8 @@ class Worst:
 
     def see(self, value: float, subject: str | None, t: float) -> None:
         self.checked += 1
-        if not isfinite(value):
-            value = float("inf")
+        # `float`: numpy's scalar, which a real method gives, is no number of a document
+        value = float(value) if isfinite(value) else float("inf")
         if self.subject is None or value > self.value:
             self.value, self.subject, self.t = value, subject, t
 
