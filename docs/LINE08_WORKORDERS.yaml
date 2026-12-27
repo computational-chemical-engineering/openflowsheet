@@ -1415,11 +1415,11 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['a scenario in the request; its conditions in the scenario']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 230
     branch: 'wp/TX-WO6B'
     brief: 'docs/briefs/LINE08-TX-WO6B.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:428'
     merge: null
     note: 'after TX-WO7; card ofs-08-scenario-request'
   - id: 'TX-WO6C'
@@ -1480,10 +1480,10 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the certificate of a resumed run; the inputs of a checkpoint by role']
     lane: Opus
-    status: open
+    status: running
     order: 265
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO11'
+    brief: 'docs/briefs/LINE08-TX-WO11.md'
     judgment: null
     merge: null
     note: 'after TX-WO6B, before TX-WO6C and TX-WO8b'
