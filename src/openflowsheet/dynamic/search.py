@@ -458,11 +458,7 @@ class StepSearch:
         """The stability test at the end of the first step in a set that a group prescribed."""
         if found.trial is None:
             return found
-        witnessed = {}
-        for point in sorted(self._state.unproven):
-            inputs = self._state.problem.point_inputs(point, found.trial.solved.x)
-            if self._state.problem.model.stability(point, inputs).witness is not None:
-                witnessed[point] = inputs
+        witnessed = self._state.witnessed(found.trial.solved.x)
         if not witnessed:
             return found
         return replace(found, trial=None, reopen=Reopen("kernel", witnessed))

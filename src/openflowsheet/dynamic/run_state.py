@@ -215,6 +215,13 @@ class RunState:
         unit, port = self.outlets[column]
         return RunEndError(Coded("outlet_flow_reversal", {"unit": unit, "port": port}))
 
+    def witnessed(self, x: npt.NDArray[np.float64]) -> dict[str, tuple[float, ...]]:
+        """The points whose set a group prescribed and the stability test refuses at `x`, the state
+        that was solved in it, with their inputs there."""
+        found = {point: self.problem.point_inputs(point, x) for point in sorted(self.unproven)}
+        model = self.problem.model
+        return {p: at for p, at in found.items() if model.stability(p, at).witness is not None}
+
     def signature(
         self, x: npt.NDArray[np.float64], entries: Sequence[tuple[str, str, str]]
     ) -> dict[tuple[str, str], Any]:

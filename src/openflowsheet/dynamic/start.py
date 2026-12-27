@@ -162,7 +162,10 @@ class Restart:
         self, delta: float, longest: float, slope: Slope, beyond: npt.NDArray[np.float64] | None
     ) -> Trial | None:
         """The step of order 1 from the origin of the first length, from `delta` on, that is
-        solved."""
+        solved and ends in a stable set. An event is located while a little of a leaving slot is
+        there; the liquid that takes its place in a full vessel is then below its bubble point for
+        up to about tau_loc. A method that answers stable states only refuses a step that ends
+        there; for one that answers the others too the stability test does (TX-WO5)."""
         state, factor = self._state, self._settings.factor
         state.slope = slope
         while delta <= longest:
@@ -174,7 +177,7 @@ class Restart:
             trials = self._trials(1)
             found = trials.tried(delta)
             self.solves += trials.solves
-            if found is not None:
+            if found is not None and not state.witnessed(found.solved.x):
                 return found
             delta = longest if delta < longest < factor * delta else factor * delta
         return None
