@@ -95,12 +95,12 @@ def test_the_normative_list_is_complete() -> None:
     statuses = (
         *get_args(VerificationStatus), *get_args(RegularityStatus), *get_args(ValidationStatus)
     )  # fmt: skip
-    assert (len(api_errors), len(outcomes), len(statuses)) == (15, 22, 12)
+    assert (len(api_errors), len(outcomes), len(statuses)) == (15, 22, 16)
     normative = (
         *api_errors, *outcomes, *statuses, *NORMATIVE_JOB_STATUSES, *NORMATIVE_REFUSALS,
         *NORMATIVE_LIMITATIONS,
     )  # fmt: skip
-    assert len(set(normative)) == len(normative) == 68
+    assert len(set(normative)) == len(normative) == 72
     stubs = [code for code in normative if not CATALOGUE.entry(code).complete]  # type: ignore[union-attr]
     assert stubs == []
     problems = [problem for code in normative for problem in lint_entry(CATALOGUE.entry(code))]  # type: ignore[arg-type]

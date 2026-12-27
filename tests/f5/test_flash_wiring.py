@@ -63,7 +63,7 @@ def _drum() -> tuple[MaterialModel, NativeProvider, tuple[float, ...]]:
     model = MaterialModel(lock, [composition], energy_scales(POLICY))
     model.state_point(
         "drum",
-        StateInputs(("nW", "nH"), ("h", "P")),
+        StateInputs((("nW", "nH"),), ("h", "P")),
         PH,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

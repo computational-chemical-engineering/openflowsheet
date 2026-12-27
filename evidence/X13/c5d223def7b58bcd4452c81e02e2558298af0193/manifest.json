@@ -1,0 +1,115 @@
+{
+  "work_package": "X13",
+  "commit": "c5d223def7b58bcd4452c81e02e2558298af0193",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE08 X13 on wp/X13: std.gibbs_reactor, std.equilibrium_reactor, std.cstr, std.pfr (specification docs/derivations/X13-spec.md; orders and commits in docs/X13_DECISIONS.md)",
+    "case_hash": "33e79b042d811b98a93652ea7d306247674444613036538abf86bbaf980df665",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "~/.cache/line07/chk_shard.sh x13units-e7 (the 306 test files of x13units-e6 in two processes, corpus_identity.py --check beside them), at 92fe614b7: 3090 passed, 9 skipped, 11 xfailed; 4426 passed, 30 skipped, 16 xfailed; F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/x13",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python docs/derivations/scripts/t07_reference.py --check (at 804e04bbd): claims pass, the committed reference files byte-identical",
+      "cwd": ".claude/worktrees/x13",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/generator_checks.py --affected 24447c857 (at 804e04bbd): 12 PASS, 0 FAIL, 0 UNMET of 12 due",
+      "cwd": ".claude/worktrees/x13",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/t08_support_matrix.py --check (with the rows of c5d223def): 0 problem(s)",
+      "cwd": ".claude/worktrees/x13",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ~/.cache/line07/rel070-cut2/rc/venv-xcheck/bin/python docs/derivations/scripts/x13_records_vetting.py --check (at c5d223def): 14 controls hold on each record; records-vetting.json matches",
+      "cwd": ".claude/worktrees/x13",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X13.WIDE",
+      "description": "x13units-e7 at 92fe614b7: 306 files, 7516 passed, 0 failed, 39 skipped, 27 xfailed",
+      "result": "pass"
+    },
+    {
+      "id": "X13.F0",
+      "description": "corpus identity at 92fe614b7: F0 PASS, M1 to M9",
+      "result": "pass"
+    },
+    {
+      "id": "X13.GENERATORS",
+      "description": "at 804e04bbd the 12 generator checks due since 24447c857 pass; no pin moved by the merge",
+      "result": "pass"
+    },
+    {
+      "id": "X13.RECORDS-VETTING",
+      "description": "x13_records_vetting.py --check in Cantera's environment: PASS, 14 controls on each record",
+      "result": "pass"
+    },
+    {
+      "id": "X13.REVIEW-MUSTFIX",
+      "description": "the three must-fixes M1 to M3 of docs/reviews/LINE08-X13-review.md are closed by X13-WO11 (0e587afdd, fd2635572, 92fe614b7); M3 is text under a Proposed amendment",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/X13_DECISIONS.md",
+      "sha256": "8c6b3e510670d9c43162633d8c08f802a00df9b8a02293d0158c8729865796a8",
+      "description": "build decisions and numbers of X13-WO1 to X13-CLOSE"
+    },
+    {
+      "path": "docs/derivations/X13-spec.md",
+      "sha256": "e1397ece2bfb05075594ced3bf9b5e756f5285ee49087b8903fc47ef69357ceb",
+      "description": "the specification: assertions X13.A1 to A51"
+    },
+    {
+      "path": "docs/derivations/X13-rulings.md",
+      "sha256": "d1edf4b3d5da6f2ee9da006014eafde7ea587a5dcfdf94db6384ee845296492e",
+      "description": "the design rulings"
+    },
+    {
+      "path": "docs/adr/0082-X13-reactors.md",
+      "sha256": "4592303cefb5e3024a8490eb3045ccbaae5315ed7a1d1d733b79d6ecbb13f51c",
+      "description": "the interfaces (Amendment 1 Proposed)"
+    },
+    {
+      "path": "docs/reviews/LINE08-X13-review.md",
+      "sha256": "ace3ded1da0d7f9a643e3f3be2250625ab77e3f4e1c97afba1af1b2c4795ea98",
+      "description": "the review of the units"
+    },
+    {
+      "path": "docs/derivations/scripts/x13_reference.json",
+      "sha256": "33e79b042d811b98a93652ea7d306247674444613036538abf86bbaf980df665",
+      "description": "registered reference values"
+    },
+    {
+      "path": "benchmarks/x13/records-vetting.json",
+      "sha256": "7a55c4b01f2de9641befdd330247b9e3e7c7421a8e1508bb5f9133f617105a03",
+      "description": "vetting of the X13 records"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: the reviewer pass (docs/reviews/LINE08-X13-review.md) preceded X13-WO11, which closes its three must-fixes; no human numerical or process-modelling sign-off; the branch is not pushed and CI has not run at this head. The wide run x13units-e7 ran at 92fe614b7, before the merge of wp/D08-T07, which changes tests/test_t07_v17_c3.py and t07_reference.py.",
+    "Amendment 1 of ADR 0082 (1-1 to 1-9) is Proposed, as are notes 14-1 and 14-2 of ADR 0065; the user's card for them is not signed and the card of ADR 0082 does not cover them.",
+    "X13-Q9 is open: whether benchmarks/x13/components.yaml may ship in a wheel or an sdist. By default it does not, so no shipped record states an absolute entropy.",
+    "X13.A18 is UNVERIFIED by ruling 2 (R-1231): KC2 at 1e6 m3 converges with a right extent and a certificate that is not VERIFIED (ILL_CONDITIONED, relative). Also seen there: an irreversible reaction at almost full conversion is UNVERIFIED for the relative number alone (order X13-RATE-ROW-SCREEN, off).",
+    "Two controls of tests/x13/test_x13_boundary.py are strict xfails (N3 bracket_slack, N1 enthalpy_closure: the rule is not on the way to this state); no test holds the width above 1e-9 T.",
+    "The review's notes N1 to N5 are not built (N1 to N4 code layout for later packages; N5 is the UNVERIFIED tank of the A18 limitation).",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan. Numerical verification only; no reactor is validated against plant or laboratory data."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

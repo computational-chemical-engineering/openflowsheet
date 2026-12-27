@@ -311,7 +311,7 @@ def test_a_discovered_one_phase_point_is_the_declared_one_bitwise(spec: Any) -> 
     point(model, "declared", spec, "VAPOR", 1, outputs)
     model.state_point(
         "found",
-        StateInputs(("found_n0",), ("found_a", "found_b")),
+        StateInputs((("found_n0",),), ("found_a", "found_b")),
         spec,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

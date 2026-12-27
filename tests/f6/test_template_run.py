@@ -238,9 +238,12 @@ BASE_COMPILER: Final = "973c1959902487087c8a8b7f13d0f258553c230274f21310eda09bc4
 #: Re-pinned once at the merged F6 head (`docs/F6_DECISIONS.md` "F6-INTEG3-PIN"; old 071a7d20): the
 #: merge of F4, F5 and X17 moved `composed.iapws95-v1`'s `implementation_sha256` (ba6fd3dd ->
 #: eac2a284), which the `data_lock` source and each unit's (`sides[0].method_set_sha256`) carry.
-#: With those four sources as before the merge the version is the old one.
+#: With those four sources as before the merge the version is the old one. Re-pinned at F7-WO1
+#: (`docs/F7_DECISIONS.md` "F7-WO1-PIN2"; old 8923bbc0) for the same cause: that row's set holds
+#: `compiled.py` and `registry/descriptor.py`. Re-pinned at F7-WO7a (`docs/F7_DECISIONS.md`
+#: "F7-WO7a-PIN"; old b3f97698): `registry/descriptor.py` again.
 BASE_MODEL_VERSION: Final = (
-    "FSR2-4dc08514026c@8923bbc096291a9068a8294af80e8aa354fe44470b26622fa61e2baf81eb28cb"
+    "FSR2-4dc08514026c@d1346d5bf090aec4b77db8fd159da0c31e713ba646d2c1c6c880948375d93501"
 )
 
 

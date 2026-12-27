@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/internal_variables/1/quantity_kind": "temperature"
+  },
+  "rule": "a holdup's column has its kind's quantity kind",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/internal_variables/1/quantity_kind"
+  }
+}

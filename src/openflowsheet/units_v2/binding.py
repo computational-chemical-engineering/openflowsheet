@@ -102,6 +102,7 @@ from __future__ import annotations
 import itertools
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.material.layout import ComponentFacts
@@ -111,7 +112,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
-from openflowsheet.units_v2.controller import MODEL as CONTROLLER
+from openflowsheet.units_v2.controller import MODELS as CONTROLLERS
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
@@ -129,6 +130,7 @@ __all__ = [
     "admit",
     "record_component_facts",
     "energy_connections",
+    "owner_of",
     "signal_rows",
     "specification_rows",
     "v2_units",
@@ -285,44 +287,59 @@ def _legacy_refusal(model: str) -> Coded:
 
 def _reacting(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
-) -> frozenset[str]:
-    """The instances of a v2 unit whose manifest declares `reactions` (Amendment 9-1)."""
-    found = set()
+) -> dict[str, bool]:
+    """The instances of a v2 unit whose manifest declares `reactions` (Amendment 9-1), and whether
+    it requires their kinetics (ADR 0082 D6)."""
+    found = {}
     for instance in document["instances"]:
         unit = units.get((instance["model"]["id"], instance["model"]["version"]))
         if unit is not None and "reactions" in unit.document["payload"]:
-            found.add(instance["id"])
-    return frozenset(found)
+            declared = unit.document["payload"]["reactions"]
+            found[instance["id"]] = declared.get("kinetics") == "required"
+    return found
 
 
-def _set_unbuilt(reaction_set: Mapping[str, Any], referenced: set[str]) -> Coded | None:
-    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; a set
-    with kinetics, or one no reacting unit references, the lowering's code (DECISION F8-FR1-1);
-    a kinetics-free set a reacting unit references is admitted (Amendment 9-1)."""
+def _set_unbuilt(
+    reaction_set: Mapping[str, Any], referenced: Mapping[str, set[bool]]
+) -> Coded | None:
+    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; the
+    lowering's code (DECISION F8-FR1-1) for a set no reacting unit references, for kinetics of an
+    unregistered kind or version, and for kinetics that a unit without rates references (never
+    silently ignored, ADR 0082 D6). `referenced` holds, per set, whether each unit that references
+    it requires kinetics; a set without them on such a unit is `references_refusals`'."""
+    from openflowsheet.revision_v2 import is_power_law
+
     kinetics = reaction_set.get("kinetics")
     if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
         return _unavailable(f"expression:{reaction_set['id']}", "F6-WO3")
-    if kinetics is not None or reaction_set["id"] not in referenced:
+    used = referenced.get(reaction_set["id"], set())
+    ignored = kinetics is not None and (False in used or not is_power_law(kinetics))
+    if not used or ignored:
         return _unavailable(f"reaction_set:{reaction_set['id']}", "F6")
     return None
 
 
-def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()) -> list[Coded]:
-    """The constructs the route does not build (module docstring); `reacting` holds the ids of
-    the instances whose manifest declares `reactions` (ADR 0065 Amendment 9-1): their
-    `references`, and a reaction set without `kinetics` that one of them references, are
-    admitted."""
-    referenced = {
-        name
-        for instance in document["instances"]
-        if instance["id"] in reacting
-        for name in instance.get("references", ())
-    }
-    found = [
+def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> list[Coded]:
+    """`_set_unbuilt` of every reaction set, with the instances of `reacting` that refer to it."""
+    referenced: dict[str, set[bool]] = {}
+    for instance in document["instances"]:
+        if instance["id"] in reacting:
+            for name in instance.get("references", ()):
+                referenced.setdefault(name, set()).add(reacting[instance["id"]])
+    return [
         refused
         for reaction_set in document.get("reaction_sets", [])
         if (refused := _set_unbuilt(reaction_set, referenced)) is not None
     ]
+
+
+def _unbuilt(
+    document: Mapping[str, Any], reacting: Mapping[str, bool] = MappingProxyType({})
+) -> list[Coded]:
+    """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
+    the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
+    refuse."""
+    found = _sets_unbuilt(document, reacting)
     for instance in document["instances"]:
         if "template" in instance:
             sha = instance["template"]["revision"]
@@ -492,9 +509,9 @@ def _models(document: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
-    """A signal connection with a port end on a unit other than `std.pid`."""
+    """A signal connection with a port end on a unit other than `std.pid` or its dynamic variant."""
     ends = (connection["from"], connection["to"])
-    return any("port" in e and models.get(e.get("instance")) != CONTROLLER for e in ends)
+    return any("port" in e and models.get(e.get("instance")) not in CONTROLLERS for e in ends)
 
 
 def _probe(
@@ -620,7 +637,7 @@ def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow
     return found
 
 
-def _owner(vid: str) -> str:
+def owner_of(vid: str) -> str:
     """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
     or `~` (`material.vid`'s grammar; none of the three is in an id)."""
     return vid.split("~", 1)[0].split("@", 1)[0].split("#", 1)[0]
@@ -669,7 +686,10 @@ def _owned_variables(
                 found = BoundConnection(connection["id"], None, ())
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
-        unit = builder({n: parameter_value(n, e) for n, e in instance["parameters"].items()})
+        declared = {p["name"]: p["quantity_kind"] for p in manifest.get("parameters") or ()}
+        unit = builder(
+            {n: parameter_value(n, e, declared.get(n)) for n, e in instance["parameters"].items()}
+        )
         components = [entry["id"] for entry in document["component_set"]["components"]]
         binding = UnitBinding(
             instance["id"],
@@ -705,7 +725,7 @@ def unit_field_targets(
     judged: dict[str, Coded | None] = {}
     for spec in document["specifications"]:
         vid = spec["target"].get("variable")
-        instance = instances.get(_owner(vid)) if isinstance(vid, str) else None
+        instance = instances.get(owner_of(vid)) if isinstance(vid, str) else None
         if instance is None:
             continue
         if instance["id"] not in owned:
@@ -787,10 +807,12 @@ def _sides(
 def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded, ...]:
     """The compiler's admission of `revision` (module docstring): its refusals, sorted and
     unique; `()` admits it."""
+    from openflowsheet.revision_v2 import body_refusals, method_overrides
+
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
-    refusals = _unbuilt(document, _reacting(document, units))
+    refusals = [*body_refusals(document), *_unbuilt(document, _reacting(document, units))]
     refusals.extend(_multiplicity_refusals(document, units))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
@@ -800,8 +822,6 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     refusals.extend(_manipulable_refusals(document, units))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
-    from openflowsheet.revision_v2 import method_overrides
-
     overrides, refused_overrides = method_overrides(document)
     refusals.extend(refused_overrides)
     default = document["property_methods"]["default"]

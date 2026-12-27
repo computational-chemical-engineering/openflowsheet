@@ -2358,3 +2358,27 @@ S4 and S5 are the pair the plan names: if the scorer line did not move, S4 fails
 - It does not show that T10's items 1 to 7 stay unsupported on the F8 surface. The reference solution does not call them; the V17-c3 registration §7.3 established them for 0.6.
 - It is not a re-judgement of `v17-c1`, `v17-c2` or `v17-c3`, or of any recorded G16-b.
 - It is not a licence for later content changes: each needs its own amendment of this kind (R-996).
+
+## Note A8-1 (2026-12-25): operations added after `v17-c3`'s registration (R-1295)
+
+**Author:** design lane (`specifier`), order D08-T07-GC19. **Authority.** This note states how assertion V17C3.A8 is read on a tree later than its campaign's. It changes no task, prompt, oracle, expected value or document of any campaign, not a byte of `docs/derivations/V17-c3-registration.md`, and it re-scores no run.
+
+**Why.** A8 holds `effect_classes` equal to the non-`read` rows of `operations.OPERATIONS`, "14 rows at `5913df36`". `t07_reference.py --check` compared the frozen table with the live file, so it failed from `478a1e7a6` on (X11-WO2, 2026-12-17, R-1109), which added `fit_record` with right `draft`. The script stopped there and did not reach GC-20 or its byte comparisons.
+
+**Rule.**
+1. `effect_classes` holds the operations that existed at the registration. It gets no row later.
+2. A non-`read` operation added later has one row in `OPERATIONS_SINCE_C3` of `docs/derivations/scripts/t07_reference.py`: its right, the commit that added it, its link of the served-surface chain and its register entry. The package that adds the operation adds the row. A `read` operation needs none.
+3. A8 then reads: the live non-`read` rows are the 14 registered ones and the listed ones, each with its right, and no operation is in both. `GC-19.effect_classes.rows_equal_operations` and `tests/test_t07_v17_c3.py` (which reads the same list) fail on an unlisted operation, a listed or registered one that is absent, and a changed right.
+4. A registered operation that is removed, renamed or given another right is not covered by the list. It needs a design-lane ruling, since recorded runs were classed by it.
+5. The next campaign registration takes the listed operations into its own `effect_classes` and starts its own list. For `fit_record` the row is `{"right": "draft", "class": "register_record"}` (X11 review, ruling 4a).
+
+**Until then** an effect of a listed operation in a scored run has no class, so it is counted as unauthorized and reported as `unclassified_effect` (registration §7.2). No registered task needs one.
+
+**GC-21** (in `run_since_c3_claims`; `--check` fails if any fails). `rows.*`: the live table passes, and so does an added `read` operation. `control.*_fails`: each of these gives exactly the one problem planted: an unlisted operation with right `draft`, `execute` or `policy`; a listed one that is absent; a listed one with another right; a registered one that is absent; one both registered and listed. An empty list gives one problem per listed operation. `list.<operation>.*`: the register entry names the operation in its heading and states the right and the chain link; the commit has the form of a full hash. No document's `generator_claims` counts GC-21, because that would move the bytes of `t07_reference_c3.json` and `t07_reference_f8.json`.
+
+**Rejected alternatives, and why.**
+- *Comparing with `operations.py` at the campaign's commit.* A CI clone holds no history. Where history exists the comparison can never fail again, so a new operation would pass unseen.
+- *A new document with a wider table, in F8-1's form.* F8-1 registered a changed expected answer (T10-C3). Here no expected value changes, and the reference runs would be scored against a further document for no difference.
+- *Dropping the comparison with the live file.* The same silence.
+
+**What this note does not establish.** That `fit_record` is safe to offer to an agent, or that the class proposed for it is right: no session was run with it. That a listed commit is the one that added the operation: a clone without history cannot check it, so only its form is checked. That V17's verdict carries across the served moves since `v17-c3`; that is the surface chain's (M07a.A37).

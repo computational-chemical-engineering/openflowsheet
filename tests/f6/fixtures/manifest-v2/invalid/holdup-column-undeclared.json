@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/internal_variables/1/field": "x"
+  },
+  "rule": "every holdup_balance row has a variable of its kind's field",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/1/accumulation/holdup/kind"
+  }
+}

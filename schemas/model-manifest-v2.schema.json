@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/model-manifest-v2.schema.json",
   "title": "ModelManifestV2",
-  "description": "DRAFT until ADR 0065 is Accepted (F6-WO1). ADR 0065 D2: the `ModelManifest` v2, which is the payload of a `unit_model` v2 descriptor (ADR 0060 D2): identity, title, status and `requires` are the descriptor's, so `descriptor_sha256` covers this document. Closed objects. Names of ports, sides, parameters, points, control volumes, rows, forms and internal variables are in `^[a-z][a-z0-9_]*$`. Every member is required except `sides` (omitted: one side `main` over all material ports), `coverage` (required for a descriptor `status` of `implemented` or above, which the registry checks) and `equipment` (`preview`). The rules a JSON Schema cannot state (D2's validation list: resolvable row index sets, registered holdup kinds, declared sides, outlet ports of reactivation and routing, one `variant_of` level, declared volumes, volume and point ids disjoint) are `openflowsheet.units_v2.manifest`'s. The v1 `model-manifest.schema.json` is unchanged.",
+  "description": "DRAFT until ADR 0065 is Accepted (F6-WO1). ADR 0065 D2: the `ModelManifest` v2, which is the payload of a `unit_model` v2 descriptor (ADR 0060 D2): identity, title, status and `requires` are the descriptor's, so `descriptor_sha256` covers this document. Closed objects. Names of ports, sides, parameters, points, control volumes, rows, forms and internal variables are in `^[a-z][a-z0-9_]*$`. Every member is required except `sides` (omitted: one side `main` over all material ports), `coverage` (required for a descriptor `status` of `implemented` or above, which the registry checks) `equipment` (`preview`) and `separated_contents` (a dynamic unit's). The rules a JSON Schema cannot state (D2's validation list: resolvable row index sets, registered holdup kinds, declared sides, outlet ports of reactivation and routing, one `variant_of` level, declared volumes, volume and point ids disjoint) are `openflowsheet.units_v2.manifest`'s. The v1 `model-manifest.schema.json` is unchanged.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -158,6 +158,10 @@
               "carried"
             ],
             "description": "ADR 0065 Amendment 9-3: one quantity per carried amount of the unit's material connections; the instance value is a map by component id, the ids `<U>~p[<name>][<c>]`. Not structural, not manipulable, on a unit with a material port (validation rules)."
+          },
+          "default_from": {
+            "$ref": "#/$defs/name",
+            "description": "F7-rulings-R3 section 7: an instance that leaves the parameter out takes the value it gives this one of the unit's parameters at admission. Both are quantities of one kind, neither indexed; the named one has no `default_from`; not on a unit that runs steady (validation rules)."
           }
         },
         "if": {
@@ -175,7 +179,7 @@
           }
         }
       },
-      "description": "Every parameter is required in the instance (R-924). A manipulable parameter is never structural."
+      "description": "Every parameter without `default_from` is required in the instance (R-924). A manipulable parameter is never structural."
     },
     "reactions": {
       "type": "object",
@@ -194,9 +198,31 @@
               "const": "many"
             }
           ]
+        },
+        "kinetics": {
+          "const": "required",
+          "description": "ADR 0082 D6: the unit computes the rates of its reactions, so each set it references states kinetics of a registered kind. Omitted = a set with kinetics is refused."
         }
       },
       "description": "ADR 0065 Amendment 9-1: the unit takes its reactions from the reaction sets its instance's `references` name; declared iff an internal variable or a row has `index: reaction` (a validation rule)."
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "per"
+      ],
+      "properties": {
+        "parameter": {
+          "$ref": "#/$defs/name"
+        },
+        "per": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "ADR 0082 D3: the length of the index `node` is `per` times the value of the structural integer `parameter`; declared iff an entry has the index."
     },
     "internal_variables": {
       "type": "array",
@@ -227,10 +253,29 @@
             "$ref": "#/$defs/quantity_kind"
           },
           "index": {
-            "enum": [
-              "carried",
-              "reaction",
-              "holdup_kind"
+            "oneOf": [
+              {
+                "enum": [
+                  "carried",
+                  "reaction",
+                  "holdup_kind",
+                  "node"
+                ]
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "const": "reaction"
+                  },
+                  {
+                    "const": "node"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
             ]
           }
         }
@@ -288,6 +333,45 @@
                     "minItems": 1
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "holdup"
+                ],
+                "properties": {
+                  "holdup": {
+                    "$ref": "#/$defs/name"
+                  }
+                },
+                "description": "ADR 0065 Amendment 13 (D2): the contents of a control volume, its `~N` columns in carried order; extensive outputs are contents (J, m3), not flows."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reacted"
+                ],
+                "properties": {
+                  "reacted": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "port",
+                      "extent"
+                    ],
+                    "properties": {
+                      "port": {
+                        "$ref": "#/$defs/name"
+                      },
+                      "extent": {
+                        "$ref": "#/$defs/name"
+                      }
+                    }
+                  }
+                },
+                "description": "ADR 0082 D3: what the instance's reactions leave of the port's inlets, n = sum of the inlets + sum of nu xi, with the extents at the point's own node."
               }
             ]
           },
@@ -366,8 +450,18 @@
             },
             "uniqueItems": true
           },
+          "basis": {
+            "enum": [
+              "elements",
+              "references"
+            ],
+            "description": "ADR 0082 D1: the point is at chemical equilibrium and conserves the elements, or what the instance's reactions conserve; `amounts` is then an inlet port, all its connections in order, `inputs` are explicit, and `spec` is (T, P) or (h specific, P). Omitted = the components."
+          },
           "formulation": {
             "const": "procedural"
+          },
+          "index": {
+            "const": "node"
           }
         }
       }
@@ -455,10 +549,29 @@
             "$ref": "#/$defs/name"
           },
           "index": {
-            "enum": [
-              "carried",
-              "port",
-              "reaction"
+            "oneOf": [
+              {
+                "enum": [
+                  "carried",
+                  "port",
+                  "reaction",
+                  "node"
+                ]
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "const": "reaction"
+                  },
+                  {
+                    "const": "node"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
             ]
           },
           "accumulation": {
@@ -558,8 +671,13 @@
                 "field": {
                   "enum": [
                     "h",
-                    "T"
+                    "T",
+                    "xi",
+                    "x"
                   ]
+                },
+                "variable": {
+                  "$ref": "#/$defs/name"
                 },
                 "label": {
                   "enum": [
@@ -572,7 +690,7 @@
           }
         }
       },
-      "description": "ADR 0065 D7."
+      "description": "ADR 0065 D7. A label on `xi` or `x` is `zero` and names its internal `variable`, whose index is the swapped row's (ADR 0082 D4)."
     },
     "zero_holdup_forms": {
       "type": "array",
@@ -786,6 +904,88 @@
         }
       },
       "description": "ADR 0065 D9."
+    },
+    "separated_contents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "volume",
+        "dp_nominal",
+        "pressure",
+        "level",
+        "outlets"
+      ],
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/name"
+        },
+        "volume": {
+          "$ref": "#/$defs/name"
+        },
+        "dp_nominal": {
+          "$ref": "#/$defs/name"
+        },
+        "pressure": {
+          "$ref": "#/$defs/x_column"
+        },
+        "level": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column",
+            "row"
+          ],
+          "properties": {
+            "column": {
+              "$ref": "#/$defs/x_column"
+            },
+            "row": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        "outlets": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "law",
+              "capacity",
+              "opening",
+              "flow",
+              "flow_row",
+              "enthalpy_row"
+            ],
+            "properties": {
+              "law": {
+                "$ref": "#/$defs/name"
+              },
+              "capacity": {
+                "$ref": "#/$defs/name"
+              },
+              "opening": {
+                "$ref": "#/$defs/name"
+              },
+              "flow": {
+                "$ref": "#/$defs/x_column"
+              },
+              "flow_row": {
+                "$ref": "#/$defs/name"
+              },
+              "enthalpy_row": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          }
+        }
+      },
+      "description": "F7-rulings-R3 section 2: a control volume whose phases leave by separate outlets. The route writes the level's row and each outlet's `flow_row`, `enthalpy_row` and routed amount rows per opening, from the phases that `phase_routing` of `point` sends there; the unit declares them. The names are those of parameters, rows and `x` internal variables of this manifest, `outlets` has the ports of the routing (validation rules)."
     },
     "heat_ports": {
       "type": "array",
@@ -1445,6 +1645,11 @@
           "type": "number"
         }
       }
+    },
+    "x_column": {
+      "type": "string",
+      "pattern": "^x\\[[a-z][a-z0-9_]*\\]$",
+      "description": "The unit-owned column of the internal variable of this name with `field` `x`."
     }
   }
 }

@@ -29,6 +29,7 @@ from typing import Any
 
 import pytest
 from f3_schema_support import records_requests, user_component
+from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
 from t07_jobs_support import commit, lifecycle_violations
@@ -86,6 +87,8 @@ TABLE: dict[str, tuple[str, tuple[str, str] | None, str | None, tuple[str, ...]]
     "solve": ("execute", None, None, ("python", "cli")),
     "reproduce": ("execute", None, None, ("python", "cli")),
     "submit_job": ("execute", ("POST", "/v1/jobs"), "submit_job", ALL),
+    # ADR 0066 D11 (F7-WO7b, ADR 0019 Amendment 11): a run by its kind
+    "submit_run": ("execute", ("POST", "/v1/runs"), "submit_run", ALL),
     "get_job": ("read", ("GET", "/v1/jobs/{job_id}"), "get_job", ALL),
     "list_jobs": ("read", ("GET", "/v1/jobs"), "list_jobs", ALL),
     "list_job_events": ("read", ("GET", "/v1/jobs/{job_id}/events"), "list_job_events", ALL),
@@ -204,8 +207,8 @@ def test_every_protocol_method_is_exactly_one_row() -> None:
     # its eleventh `get_stream_table` (ADR 0068), its twelfth and thirteenth `list_capabilities`
     # and `check_admission` (ADR 0060 D11); Records' five are ADR 0061 D13's, its sixth
     # `fit_record` X11's; Branches' three are ADR 0078 D2.5's; SolvePolicies' two D4.5's;
-    # Administration's four D5.2's.
-    assert len(methods) == len(set(methods)) == 4 + 7 + 13 + 6 + 3 + 2 + 4
+    # Administration's four D5.2's. JobControl's eighth is `submit_run` (ADR 0066 D11).
+    assert len(methods) == len(set(methods)) == 4 + 8 + 13 + 6 + 3 + 2 + 4
     rows = [operation.method for operation in OPERATIONS.values()]
     assert sorted(rows) == sorted([*methods, "artifact_bytes"])
     for name, operation in OPERATIONS.items():
@@ -228,8 +231,8 @@ def test_the_table_is_section_4_3s() -> None:
     # D7's `explain` adds one of each, ADR 0068's `get_stream_table` one more, and ADR 0060
     # D11's `list_capabilities` and `check_admission` two more, ADR 0061 D13's Records five (X11's
     # `fit_record` a sixth), ADR 0078 D2.5's Branches three, D4.5's SolvePolicies two, D5.2's
-    # Administration four.
-    assert len(http) == len(set(http)) == 38 and len(tools) == len(set(tools)) == 36
+    # Administration four, ADR 0066 D11's `submit_run` one.
+    assert len(http) == len(set(http)) == 39 and len(tools) == len(set(tools)) == 37
     for operation in OPERATIONS.values():
         assert ("http" in operation.transports) == (operation.http is not None)
         assert ("mcp" in operation.transports) == (operation.mcp_tool is not None)
@@ -438,6 +441,12 @@ def _success_path(app: LocalApplication, tmp_path: Path) -> list[tuple[str, dict
             "submit_job",
             {"operation": "solve", "idempotency_key": "s", "body": {"revision_id": revision_id}},
         ),
+        (
+            "submit_run",  # ADR 0066 D11: the same job, by its run kind
+            as_run(
+                {"operation": "solve", "idempotency_key": "s", "body": {"revision_id": revision_id}}
+            ),
+        ),
         ("get_job", {"job_id": job_id}),
         ("list_jobs", {"limit": 1}),
         ("list_job_events", {"job_id": job_id, "after_sequence": 0, "limit": 3}),
@@ -491,6 +500,7 @@ def test_every_operation_succeeds_through_dispatch_and_meets_its_response_schema
             "solve",
             "reproduce",
             "submit_job",
+            "submit_run",
             "cancel_job",
             "artifact_bytes",
             "register_record",
@@ -551,6 +561,11 @@ def _probe(name: str, text: str, other_job: str) -> dict[str, Any]:
             "operation": "solve",
             "idempotency_key": "probe",
             "body": {"revision_id": "rev-missing"},
+        },
+        "submit_run": {
+            "run_kind": {"id": "simulation"},
+            "documents": {"revision": {"revision_id": "rev-missing"}},
+            "idempotency_key": "probe-run",
         },
         "get_job": missing_job,
         "list_jobs": {},
@@ -648,8 +663,9 @@ def test_g11_every_subset_and_every_operation_through_dispatch(app: LocalApplica
                 assert allowed == (needed <= set(rights)), (rights, name, text)
                 cells += 1
     # with ADR 0068's `get_stream_table`, ADR 0060 D11's two, ADR 0061 D13's five (X11's
-    # `fit_record` a sixth) and ADR 0078 D2.5's three, D4.5's two and D5.2's four
-    assert cells == 64 * 40
+    # `fit_record` a sixth) and ADR 0078 D2.5's three, D4.5's two and D5.2's four, and ADR
+    # 0066 D11's `submit_run`
+    assert cells == 64 * 41
     assert app.get_job(others_job).status == "completed", "the probes changed nothing"
 
 
@@ -807,6 +823,9 @@ def test_g13_every_response_is_bounded_and_the_raw_export_is_exact(
         {"operation": "solve", "idempotency_key": "solve-a", "body": {"revision_id": a}},
     )["job"]
     assert job["status"] == "completed"
+    # ADR 0066 D11: the same job, by its run kind.
+    solve_a = {"operation": "solve", "idempotency_key": "solve-a", "body": {"revision_id": a}}
+    assert call("submit_run", as_run(solve_a)) == job
     job_id = job["job_id"]
     # C: a connection to a unit with a hostile id — not ready; the refusal carries the report.
     broken = CORPUS[NOMINAL]()
@@ -825,6 +844,10 @@ def test_g13_every_response_is_bounded_and_the_raw_export_is_exact(
         )
         is None
     )
+    assert errors[-1]["code"] == "revision_not_ready"
+    # ADR 0066 D11: the same refusal by the run kind, its report as hostile.
+    solve_c = {"operation": "solve", "idempotency_key": "run-c", "body": {"revision_id": c}}
+    assert call("submit_run", as_run(solve_c)) is None
     assert errors[-1]["code"] == "revision_not_ready"
     assert "report" in errors[-1]["detail"]
     for name in ("get_job", "get_job_result", "list_job_events", "wait_job"):

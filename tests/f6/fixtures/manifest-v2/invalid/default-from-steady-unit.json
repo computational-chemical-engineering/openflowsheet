@@ -1,0 +1,14 @@
+{
+  "rule": "no default_from on a unit that runs steady",
+  "base": "controller-default-from",
+  "set": {
+    "/modes": [
+      "steady",
+      "dynamic"
+    ]
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/7/default_from"
+  }
+}

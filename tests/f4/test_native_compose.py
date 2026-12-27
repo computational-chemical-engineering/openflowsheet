@@ -114,7 +114,7 @@ def test_q9_single_fluid_discovery_is_declared() -> None:
     model = cubic_model(lock)
     model.state_point(
         "p",
-        StateInputs(("n",), ("h", "P")),
+        StateInputs((("n",),), ("h", "P")),
         PH,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

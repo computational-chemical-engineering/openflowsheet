@@ -1,0 +1,21 @@
+# LINE08-F7-REVIEW-B: independent review of F7, second part: the run in time
+
+Design lane, `reviewer`. Worktree `.claude/worktrees/f7`, branch `wp/F7` at f89093197. Read-only on code and texts: findings go into one new file, `docs/reviews/LINE08-F7-review-B.md`, committed there (named path, no push). Do not spawn sub-agents. Rules: `docs/LINE08_RULES.md` in worktree d08f7c and, through it, `docs/LINE07_RULES.md`.
+**Budget: 130k tokens planned, 200k hard stop: write what is open and stop.** Write each finding into the file when you have it. Questions are in order of weight.
+
+**Why.** The first part (to d35d9593a) was reviewed (`docs/reviews/LINE08-F7-review-A.md`, repairs in F7-FIX-A). The step loop, events and ledger were not. TX builds its integrator on them. Jobs, stored files and the public interface are review C's: do not read them.
+**What was built.** `git diff d35d9593a f89093197 -- src/openflowsheet/dynamic src/openflowsheet/units_v2 src/openflowsheet/application/v2_dynamic*.py src/openflowsheet/application/v2_scenario.py src/openflowsheet/application/v2_separation.py src/openflowsheet/application/v2_controllers.py src/openflowsheet/orchestrator/dynamic_policy.py`, less `dynamic/{checkpoint,resume,trajectory}.py`.
+**The originals.** ADR 0066 with Amendment 1 (Accepted; Amendment 2 is Proposed), `docs/design/F7-refresh.md` sections 3 and 4, `docs/derivations/F7-rulings.md`, `docs/derivations/F7-absent.md`, and `docs/F7_DECISIONS.md` on the branch by part and `grep` (815 lines and more). `docs/LINE08_DECISIONS.md` in worktree d08f7c has the judgments.
+
+Mark each finding must-fix (before wp/F7 merges), should-fix or note, with the concrete input that goes wrong and the smallest fix. A statement about a source must be what that source says, not an abstract or a summary of it. "Not found" is not "absent": say what you searched. Say how many statements you checked, of about how many, and which you could not decide.
+**Environment.** `/home/eajfpeters/Code/OpenFlowsheet/.venv/bin` first on PATH, `PYTHONPATH=src` (tests: `src:tests/f7:tests/f6:tests`), OPENBLAS, OMP and MKL threads 1; every run through `~/.cache/line07/light.sh`, one at a time; no wide run (the orchestrator's runs at this head). Faults only in a clone in your own folder (`mktemp -d -p ~/.cache/line07`). Stop a process only by its own id. Commit trailers: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`. No em dashes.
+
+**Questions, each answered with evidence (a run or a `file:line`).**
+1. *A wrong run that ends as if it were right.* Try to make one: a lost, doubled or wrongly placed event; a balance that closes although the state is wrong; an absent component or an emptied outlet that changes the contents. Use cases of your own on the probe units.
+2. *Residual and Jacobian* of the step and of the held solve describe one function at one state, also just after an event, at a zero flow and with an opening phase. Compare with central or one-sided differences.
+3. *Ledger* (A-8): is the closure a test, or true by construction? Name one wrong booking that it does not see.
+4. *Four points for a ruling, one paragraph each, with your reason.* (a) F7-FIX-B-7: a row without brackets may have an indexed column when it is the only pair of its holdup kind. (b) F7-FIX-B-5: a held solve can leave the feed's flow at 1e-22 for a specified 0 and the run ends `time_step_refused(singular)`; the proposal is that a column which a specification fixes at exactly 0 gets that value at the end of a held solve. (c) E-F7-11: A-4 keeps integer unit states in F7, F7-WO5-5 refuses them as X26's; and no test reads `constants_sha256` per segment. (d) E-F7-5: no test of Q1.A11's mutation control, none of "no state point reads a label". For (c) and (d): build, test or record as a miss, and what a card must say if an accepted exit is narrowed.
+5. *Do the tests test?* Break the code under six assertions of `tests/f7`.
+6. *For TX:* does anything in `stepper`, `search`, `ledger` or `location` hold for order 1 only, although A-10 says it is written for order 1 to 5?
+
+**Report (250 words):** the must-fixes, the count of the others, the four rulings and the answers to 1 to 3 in one line each, the verdict.

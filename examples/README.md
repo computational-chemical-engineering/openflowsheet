@@ -20,6 +20,10 @@ notebook's closing cell states in bold with the value it computes.
 | `heat-recovery.ipynb` | Generic `std.*` units on IAPWS-95 water: a template used twice and an energy connection | — |
 | `rankine-cost-and-gwp.ipynb` | Capital and operating cost and climate impact of the Rankine cycle (E01 assessment, synthetic LCA background) | a source checkout (the Rankine change set) |
 
+**The reactor documents.** `gibbs-reactor.changeset.json` and `equilibrium-reactor.changeset.json` are version 2
+change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test_x13_examples.py` solves each with the
+command line (`project init`, `api commit_change`, `api solve`).
+
 An example is a demonstration, never gate evidence by itself: release claims come from the
 registered benchmark cases and the evidence manifests (plan §5.1, §6).
 

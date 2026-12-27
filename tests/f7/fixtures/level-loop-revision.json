@@ -1,0 +1,48 @@
+{
+ "schema_version": 2,
+ "revision_id": "level-drum-r1",
+ "parent_revision": null,
+ "convention": "ELEMENTAL-ref-v1",
+ "component_set": {"components": [{"id": "H2O", "record": "5cfda8d64d7a089ef9288f56ab310964d2c32a7518c92ae54f126e90c6117f86"}], "parameter_sets": []},
+ "materials": {"thermal_coordinate": "h_mass", "definitions": [{"id": "water", "template": "mat-v1", "thermal_coordinate": "h_mass", "substreams": [{"id": "mixed", "kind": "mixed", "components": ["H2O"], "conserved_basis": {"preset": "true"}, "grids": [], "attributes": []}]}]},
+ "reaction_sets": [],
+ "property_methods": {"default": "composed.iapws95-v1", "overrides": []},
+ "instances": [
+  {"id": "feed", "model": {"id": "std.feed", "version": "1.0.0", "artifact_ref": null}, "semantic_role": "feed", "parameters": {"t_spec": {"kind": "temperature", "unit": "K", "value": 420.0, "dimension": [0, 0, 0, 1, 0, 0, 0], "meaning": "feed temperature", "role": "fixed"}, "p_spec": {"kind": "pressure", "unit": "Pa", "value": 2000000.0, "dimension": [-1, 1, -2, 0, 0, 0, 0], "meaning": "feed pressure", "role": "fixed"}}, "policy": {"fidelity": "nominal", "validity": "declared"}},
+  {"id": "drum", "model": {"id": "std.flash.dynamic", "version": "1.0.0", "artifact_ref": null}, "semantic_role": "flash", "policy": {"fidelity": "nominal", "validity": "declared"}, "parameters": {
+   "volume": {"kind": "volume", "unit": "m3", "value": 2.0, "dimension": [3, 0, 0, 0, 0, 0, 0], "meaning": "inner volume", "role": "fixed"},
+   "shape": "vertical",
+   "inlet_pressure": "upstream",
+   "vapor_outlet": "valve",
+   "vapor_capacity": {"kind": "molar_flow", "unit": "mol/s", "value": 80.0, "dimension": [0, 0, -1, 0, 1, 0, 0], "meaning": "flow at opening 1 and dp_nominal", "role": "fixed"},
+   "vapor_opening": {"kind": "dimensionless", "unit": "1", "value": 0.5, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "vapour valve", "role": "fixed"},
+   "liquid_outlet": "valve",
+   "liquid_capacity": {"kind": "molar_flow", "unit": "mol/s", "value": 120.0, "dimension": [0, 0, -1, 0, 1, 0, 0], "meaning": "flow at opening 1 and dp_nominal", "role": "fixed"},
+   "liquid_opening": {"kind": "dimensionless", "unit": "1", "value": 0.5, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "start value; bound to LV", "role": "fixed"},
+   "dp_nominal": {"kind": "pressure", "unit": "Pa", "value": 500000.0, "dimension": [-1, 1, -2, 0, 0, 0, 0], "meaning": "pressure drop at capacity", "role": "fixed"}}},
+  {"id": "lic", "model": {"id": "std.pid.dynamic", "version": "1.0.0", "artifact_ref": null}, "semantic_role": "controller", "policy": {"fidelity": "nominal", "validity": "declared"}, "parameters": {
+   "action": "direct",
+   "law": "pi",
+   "sp": {"kind": "dimensionless", "unit": "1", "value": 0.5, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "level setpoint", "role": "fixed"},
+   "gain": {"kind": "dimensionless", "unit": "1", "value": 2.0, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "span form", "role": "fixed"},
+   "tau_i": {"kind": "time", "unit": "s", "value": 200.0, "dimension": [0, 0, 1, 0, 0, 0, 0], "meaning": "integral time", "role": "fixed"},
+   "pv_span": {"kind": "dimensionless", "unit": "1", "value": 1.0, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "transmitter span", "role": "fixed"},
+   "out_bias": {"kind": "dimensionless", "unit": "1", "value": 0.5, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "output at e = r = 0", "role": "fixed"},
+   "out_min": {"kind": "dimensionless", "unit": "1", "value": 0.0, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "closed", "role": "fixed"},
+   "out_max": {"kind": "dimensionless", "unit": "1", "value": 1.0, "dimension": [0, 0, 0, 0, 0, 0, 0], "meaning": "open", "role": "fixed"}}},
+  {"id": "sv", "model": {"id": "std.sink", "version": "1.0.0", "artifact_ref": null}, "semantic_role": "product_sink", "parameters": {}, "policy": {"fidelity": "nominal", "validity": "declared"}},
+  {"id": "sl", "model": {"id": "std.sink", "version": "1.0.0", "artifact_ref": null}, "semantic_role": "product_sink", "parameters": {}, "policy": {"fidelity": "nominal", "validity": "declared"}}],
+ "connections": [
+  {"id": "I", "kind": "material", "from": {"instance": "feed", "port": "outlet"}, "to": {"instance": "drum", "port": "inlet"}, "definition": "water"},
+  {"id": "V", "kind": "material", "from": {"instance": "drum", "port": "vapor"}, "to": {"instance": "sv", "port": "inlet"}, "definition": "water"},
+  {"id": "L", "kind": "material", "from": {"instance": "drum", "port": "liquid"}, "to": {"instance": "sl", "port": "inlet"}, "definition": "water"},
+  {"id": "LT", "kind": "signal", "from": {"probe": {"variable": "drum~x[level]"}}, "to": {"instance": "lic", "port": "pv"}, "definition": "signal-v1", "quantity_kind": "dimensionless"},
+  {"id": "LV", "kind": "signal", "from": {"instance": "lic", "port": "out"}, "to": {"instance": "drum", "parameter": "liquid_opening"}, "definition": "signal-v1", "quantity_kind": "dimensionless"}],
+ "specifications": [
+  {"id": "n_feed", "target": {"variable": "I@mixed~n[H2O]"}, "kind": "molar_flow", "unit": "mol/s", "value": 100.0, "tolerance": {"absolute": 1e-09}, "role": "fixed", "provenance": "F7-refresh example"},
+  {"id": "q_drum", "target": {"variable": "drum~Q[duty]"}, "kind": "heat_rate", "unit": "W", "value": 1700000.0, "tolerance": {"absolute": 1e-09}, "role": "fixed", "provenance": "F7-refresh example"},
+  {"id": "p_vap", "target": {"variable": "V~P"}, "kind": "pressure", "unit": "Pa", "value": 500000.0, "tolerance": {"absolute": 1e-09}, "role": "fixed", "provenance": "F7-refresh example"},
+  {"id": "p_liq", "target": {"variable": "L~P"}, "kind": "pressure", "unit": "Pa", "value": 500000.0, "tolerance": {"absolute": 1e-09}, "role": "fixed", "provenance": "F7-refresh example"}],
+ "sections": {},
+ "provenance": {"actor": "user", "operation": "create", "timestamp": "2026-12-22T00:00:00Z"}
+}

@@ -1,0 +1,40 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/4": {
+      "id": "level_rate_2",
+      "accumulation": {
+        "kind": "state_rate",
+        "state": {
+          "symbol": "r",
+          "quantity_kind": "dimensionless",
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "quantity_kind": "dimensionless",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "dr/dt = e"
+    }
+  },
+  "rule": "one row per rate state",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/4/accumulation/state/symbol"
+  }
+}

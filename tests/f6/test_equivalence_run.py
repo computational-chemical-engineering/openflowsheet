@@ -185,7 +185,7 @@ def test_s5_an_isentropic_reference_is_at_no_stream_state() -> None:
     model, at = run.problem.model, run.state()
     point = model._points["M#isen"]
     isen = model.evaluate(
-        "M#isen", tuple(at[v] for v in (*point.inputs.n, *point.inputs.spec))
+        "M#isen", tuple(at[v] for v in (*point.inputs.amounts, *point.inputs.spec))
     ).temperature
     assert fe.ratio("temperature", isen, P14_GP_M1_ISEN_T) <= 1.0
     s2 = streams["S2"].t

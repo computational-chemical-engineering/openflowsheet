@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 from openflowsheet.compile.structure_v2 import check_structure_sources
-from openflowsheet.compiled import RowAccumulation
+from openflowsheet.compiled import DifferentialPair, RowAccumulation
+from openflowsheet.serialize import differential_map_problem
 
 #: The physical kind of a variable or a row, used to assign it a registered scale.
 #: `molar_flow_squared` exists because the division-free equilibrium row `v_i L - K_i l_i V` is a
@@ -160,6 +161,9 @@ class ProblemSpec:
     #: `model_version` from them and the spec's own ids (`compile/structure_v2.py`
     #: `spec_model_version`). `None` for every v1 spec, whose branch and bytes are unchanged.
     structure_sources: tuple[tuple[str, str, str], ...] | None = None
+    #: ADR 0066 D4: a dynamic problem's differential rows, each with its column, in `equation_ids`
+    #: order; `None` for a steady one. Part of the v2 `model_version`, so it needs the sources.
+    differential_map: tuple[DifferentialPair, ...] | None = None
 
     @property
     def equation_ids(self) -> tuple[str, ...]:
@@ -204,6 +208,9 @@ class ProblemSpec:
 
         if self.structure_sources is not None:
             check_structure_sources(self.label, self.structure_sources)
+        reason = self.differential_map_problem()
+        if reason is not None:
+            raise ValueError(f"differential_map_invalid({reason}) (ADR 0066 D4)")
 
         for scales, names, label in (
             (self.column_scales, known, "column_scales"),
@@ -218,6 +225,16 @@ class ProblemSpec:
                     f"{label} has non-positive entries {nonpositive}; a scale divides, so a zero "
                     "or negative one is a silent sign flip or a division by zero, not a scaling"
                 )
+
+    def differential_map_problem(self) -> str | None:
+        """Why the differential map is invalid (ADR 0066 D4); `None` for a valid or absent one."""
+        if self.differential_map is None:
+            return None
+        if self.structure_sources is None:
+            return "not_v2_compiled"  # a v1 digest does not cover the map
+        return differential_map_problem(
+            self.differential_map, self.variable_ids, self.equation_ids, self.row_accumulation
+        )
 
 
 def _no_duplicates(names: tuple[str, ...], label: str) -> None:

@@ -1,0 +1,587 @@
+{
+ "what": "reference states and claims for X13-rulings.md, rulings 2, 7, 11, 12 and 13",
+ "generator": "docs/derivations/scripts/x13_ignition.py",
+ "KC6": {
+  "why": "one steady state, ignited; Newton steps from extent 0 point to a negative extent",
+  "feed": {
+   "CO": 1.0,
+   "H2O": 1.7,
+   "CO2": 0.05,
+   "H2": 0.2
+  },
+  "T_in": 640.0,
+  "P": 100000.0,
+  "V_m3": 0.9,
+  "law": [
+   4.2,
+   70000.0,
+   680.0
+  ],
+  "orders": {
+   "CO": 1,
+   "H2O": 1
+  },
+  "extents": [
+   "0.6726572711068873304204931407184966410752"
+  ],
+  "temperature_K": "871.0957441255023096667186326772902842959",
+  "amounts": {
+   "CO": "0.3273427288931126695795068592815033589248",
+   "H2O": "1.02734272889311262517058587427524174198",
+   "CO2": "0.7226572711068873331960507022813879921343",
+   "H2": "0.8726572711068873415227233869700620453115"
+  },
+  "march": {
+   "steps": 17,
+   "evaluations_with_difference_quotients": 46
+  },
+  "k_ref_where_the_first_newton_step_reverses": 1.997,
+  "by_k_ref": {
+   "0.42": {
+    "extents": [
+     "0.0441380173776392008876712441820570638131"
+    ],
+    "temperature_K": "656.5895257539212396918413238075863668494"
+   },
+   "1.5": {
+    "extents": [
+     "0.5611861373258570971604078849691246388891"
+    ],
+    "temperature_K": "835.7375183441960747707912307162215742448"
+   },
+   "2.0": {
+    "extents": [
+     "0.6124736892726070602305595602509405208688"
+    ],
+    "temperature_K": "852.1346144718077572277354017834948084081"
+   },
+   "3.0": {
+    "extents": [
+     "0.6527859695371130202515487958083597854336"
+    ],
+    "temperature_K": "864.8680358029745397756042911138416649493"
+   },
+   "42.0": {
+    "extents": [
+     "0.7115653726170757430205452373167125877495"
+    ],
+    "temperature_K": "883.1977132324688684566388036672821763512"
+   }
+  }
+ },
+ "KC7": {
+  "why": "two reactions, ignited; found from 0 and from every other start tried",
+  "species": [
+   "CO",
+   "H2O",
+   "CO2",
+   "H2",
+   "CH4"
+  ],
+  "feed": {
+   "CO": 1.0,
+   "H2O": 1.7,
+   "CO2": 0.05,
+   "H2": 0.2
+  },
+  "T_in": 640.0,
+  "P": 100000.0,
+  "V_m3": 0.9,
+  "reactions": {
+   "r1": {
+    "nu": {
+     "CO": -1,
+     "H2O": -1,
+     "CO2": 1,
+     "H2": 1
+    },
+    "law": [
+     4.2,
+     70000.0,
+     680.0
+    ],
+    "orders": {
+     "CO": 1,
+     "H2O": 1
+    }
+   },
+   "r2": {
+    "nu": {
+     "CO": -1,
+     "H2": -3,
+     "CH4": 1,
+     "H2O": 1
+    },
+    "law": [
+     0.2,
+     100000.0,
+     680.0
+    ],
+    "orders": {
+     "CO": 1,
+     "H2": 3
+    }
+   }
+  },
+  "extents": [
+   "0.6701759743272007626214123166795080972707",
+   "0.01198219527117528236655456043857800070947"
+  ],
+  "temperature_K": "893.4998080953077307505139943587011947484",
+  "amounts": {
+   "CO": "0.3178418304016239550120331228819139020198",
+   "H2O": "1.041806220943974475336221258752808286494",
+   "CO2": "0.7201759743272007653969698782423994483298",
+   "H2": "0.8342293885136749266239788816153394993786",
+   "CH4": "0.01198219527117528236655456043857800070947"
+  },
+  "march": {
+   "steps": 18,
+   "evaluations_with_difference_quotients": 64
+  },
+  "other_starts": 38
+ },
+ "KC8": {
+  "why": "no steady state with positive amounts: the root 4/3 exceeds the water fed",
+  "feed": {
+   "CO": 2.0,
+   "H2O": 1.0
+  },
+  "T": 700.0,
+  "P": 200000.0,
+  "V_m3": 1.5,
+  "law": [
+   2.0,
+   80000.0,
+   700.0
+  ],
+  "orders": {
+   "CO": 1
+  },
+  "root_without_the_limit": "4/3",
+  "ends": "exhausted"
+ },
+ "PF6": {
+  "why": "an ignition inside one of 8 elements; the end is at adiabatic equilibrium",
+  "feed": {
+   "CO": 1.0,
+   "H2O": 3.0
+  },
+  "T_in": 540.0,
+  "P": 100000.0,
+  "V_m3": 20.0,
+  "law": [
+   4.0,
+   120000.0,
+   640.0
+  ],
+  "orders": {
+   "CO": 1,
+   "H2O": 1
+  },
+  "elements": 8,
+  "extent": "0.9174929672149006654956284533701684723029",
+  "temperature_K": "778.9477474023546579607569481118193730509",
+  "z_at_extent_0.5": 0.3818,
+  "z_within_1e-9": 0.4147
+ },
+ "KC2": {
+  "10000.0": {
+   "extent": "0.908654888935294041484811865082263041135",
+   "reverse_flow_mol_s": 3203.0,
+   "enthalpy_gain": 47.5,
+   "one_ulp_of_h_moves_the_row_by": "3.1e-11",
+   "row_with_K_off_by_1_percent": 32.0
+  },
+  "100000.0": {
+   "extent": "0.9086731880684800968280531749423709057246",
+   "reverse_flow_mol_s": 32031.4,
+   "enthalpy_gain": 47.5,
+   "one_ulp_of_h_moves_the_row_by": "3.1e-10",
+   "row_with_K_off_by_1_percent": 320.3
+  },
+  "1000000.0": {
+   "extent": "0.9086750180459626219314352533280499933063",
+   "reverse_flow_mol_s": 320315.1,
+   "enthalpy_gain": 47.5,
+   "one_ulp_of_h_moves_the_row_by": "3.1e-09",
+   "row_with_K_off_by_1_percent": 3203.2
+  }
+ },
+ "KC3_marches": {
+  "0.0": 1,
+  "0.49": 1,
+  "0.53": 3,
+  "0.97": 3
+ },
+ "PF5": {
+  "why": "a grid's false ignition: rounding stops the solve at 1 mol/s, not at 0.001 mol/s",
+  "feed": {
+   "CO": 1.0,
+   "H2O": 3.0
+  },
+  "T_in": 500.0,
+  "P": 100000.0,
+  "V_m3": 1.0,
+  "law": [
+   0.13375,
+   300000.0,
+   500.0
+  ],
+  "orders": {
+   "CO": 1,
+   "H2O": 1
+  },
+  "elements": 4,
+  "equilibrium_extent": "0.9325411819602105040312322625242185130475",
+  "equilibrium_temperature_K": "747.5551206611690301185123277139597668836",
+  "reverse_flow_mol_s": 27856252,
+  "largest_g_over_RT": 90.6,
+  "one_ulp_moves_the_last_row_by": {
+   "H": "4.7e-09",
+   "g": "1.1e-08"
+  },
+  "A49": {
+   "size": 0.001,
+   "k_ref": 0.13543,
+   "z_at_extent_0.9": 1.000468,
+   "extent_exact_over_size": "0.228257819"
+  }
+ },
+ "false_outlets": {
+  "A36": {
+   "law": [
+    0.13375,
+    300000.0,
+    500.0
+   ],
+   "face": "ideal",
+   "equilibrium_extent": "0.93237251627477072976",
+   "limit": "9.3237e-07",
+   "outlets": {
+    "4": [
+     "0.932372496963279",
+     "0.932372528415189"
+    ],
+    "8": [
+     "0.932372478425407",
+     "0.932372539688947"
+    ],
+    "16": [
+     "0.932372442104783",
+     "0.932372561242715"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.3145e-08",
+     "-0.9703"
+    ],
+    [
+     "8.5706e-08",
+     "-2.1595"
+    ],
+    [
+     "7.3145e-08",
+     "-1.1915"
+    ],
+    [
+     "8.5706e-08",
+     "0.9872"
+    ],
+    [
+     "1.1508e-07",
+     "0.4608"
+    ],
+    [
+     "4.3770e-08",
+     "-0.7283"
+    ],
+    [
+     "1.1508e-07",
+     "-3.1137"
+    ],
+    [
+     "4.3770e-08",
+     "-0.9350"
+    ]
+   ]
+  },
+  "A49": {
+   "law": [
+    0.13543,
+    300000.0,
+    500.0
+   ],
+   "face": "cubic.pr-v1",
+   "equilibrium_extent": "0.93254118196021050403",
+   "limit": "9.3254e-07",
+   "outlets": {
+    "4": [
+     "0.932541162282526",
+     "0.932541194348999"
+    ],
+    "8": [
+     "0.932541143427391",
+     "0.932541205890556"
+    ],
+    "16": [
+     "0.932541106581169",
+     "0.932541228072331"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.4268e-08",
+     "-0.9666"
+    ],
+    [
+     "8.7720e-08",
+     "-2.1665"
+    ],
+    [
+     "7.4268e-08",
+     "-1.1873"
+    ],
+    [
+     "8.7720e-08",
+     "0.9752"
+    ],
+    [
+     "1.1702e-07",
+     "0.4668"
+    ],
+    [
+     "4.4964e-08",
+     "-0.7331"
+    ],
+    [
+     "1.1702e-07",
+     "-3.1051"
+    ],
+    [
+     "4.4964e-08",
+     "-0.9425"
+    ]
+   ]
+  },
+  "above_1": {
+   "law": [
+    0.1548828417794809,
+    260000.0,
+    500.0
+   ],
+   "face": "ideal",
+   "equilibrium_extent": "0.93237251627477072976",
+   "limit": "9.3237e-07",
+   "outlets": {
+    "2": [
+     "0.932372310260655",
+     "0.932372641257648"
+    ],
+    "4": [
+     "0.932372113507166",
+     "0.932372755509653"
+    ],
+    "8": [
+     "0.932371729066249",
+     "0.932372971516276"
+    ]
+   },
+   "ends_eps_order": [
+    [
+     "7.7493e-07",
+     "-0.9664"
+    ],
+    [
+     "8.8167e-07",
+     "-2.1246"
+    ],
+    [
+     "7.7493e-07",
+     "-1.2050"
+    ],
+    [
+     "8.8167e-07",
+     "1.0435"
+    ],
+    [
+     "1.2163e-06",
+     "0.4571"
+    ],
+    [
+     "4.4034e-07",
+     "-0.7011"
+    ],
+    [
+     "1.2163e-06",
+     "-3.1674"
+    ],
+    [
+     "4.4034e-07",
+     "-0.9189"
+    ]
+   ]
+  }
+ },
+ "recycles": {
+  "KC6_fed_at_560_K": {
+   "extents": [
+    "0.6330175221540710275128236859644788205456"
+   ],
+   "temperature_K": "787.8307584056461923798354278030729762546",
+   "amounts": {
+    "CO": "0.3669824778459289724871763140355211794544",
+    "H2O": "1.066982477845928928078255329029259562509",
+    "CO2": "0.6830175221540710302883812475273701716046",
+    "H2": "0.8330175221540710386150539322160442247819"
+   },
+   "march_with_2.2_times_the_feed": 0.067951,
+   "march_with_2.0_times_the_feed": 0.070474
+  },
+  "KC6_fed_at_600_K": {
+   "extents": [
+    "0.6688709492184937079855517683010002127533"
+   ],
+   "temperature_K": "834.6988727310583736418404762670877618696",
+   "amounts": {
+    "CO": "0.3311290507815062920144482316989997872467",
+    "H2O": "1.031129050781506247605527246692738170301",
+    "CO2": "0.7188709492184937107611093298638915638124",
+    "H2": "0.8688709492184937190877820145525656169896"
+   },
+   "march_with_2.2_times_the_feed": 1.100651,
+   "march_with_2.0_times_the_feed": 1.095724
+  },
+  "RC1": {
+   "T_in": 570.0,
+   "split": {
+    "CO": 0.3,
+    "H2O": 0.3,
+    "CO2": 0.05,
+    "H2": 0.05
+   },
+   "back": 570.0,
+   "extents": [
+    "0.6658439557677612504968141491998949326368"
+   ],
+   "temperature_K": "765.581867183047145069848177049616533655",
+   "amounts": {
+    "CO": "0.4773657774746267774333729679941563522884",
+    "H2O": "1.477365777474626698131728351911547579779",
+    "CO2": "0.7535199534397486898566418056010511393779",
+    "H2": "0.9114146902818539622407666639818534413223"
+   },
+   "alone": 0.648146
+  }
+ },
+ "sweep": {
+  "seed": 20261225,
+  "tanks": 150,
+  "steady": 135,
+  "domain": 15,
+  "several_states": 35,
+  "most": 44
+ },
+ "claims": [
+  "KC6: one steady state on a grid of 400 over [0, 1) mol/s",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6: the march takes at most 60 steps",
+  "KC6: f'(0) = 0 at k_ref between 1.5 and 2",
+  "KC6 at k_ref 0.42: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 at k_ref 0.42: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 at k_ref 0.42: the march takes at most 60 steps",
+  "KC6 at k_ref 1.5: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 at k_ref 1.5: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 at k_ref 1.5: the march takes at most 60 steps",
+  "KC6 at k_ref 2.0: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 at k_ref 2.0: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 at k_ref 2.0: the march takes at most 60 steps",
+  "KC6 at k_ref 3.0: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 at k_ref 3.0: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 at k_ref 3.0: the march takes at most 60 steps",
+  "KC6 at k_ref 42.0: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 at k_ref 42.0: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 at k_ref 42.0: the march takes at most 60 steps",
+  "2 reaction(s): the residual of the state is below 1e-35",
+  "KC7: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC7: the march takes at most 60 steps",
+  "KC7: marches from 30 or more other states find no other steady state",
+  "KC7: methanation is away from its equilibrium (reverse below 0.9 of forward)",
+  "KC8: the march ends `exhausted` within 1e-3 of all water",
+  "KC8: V r at the end is 2 mol/s, twice the water",
+  "PF6: the extent is within 1e-9 of equilibrium before z = 0.9",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC2 at 10000.0 m3: a K 1 % off moves the row by 1e9 flow tolerances or more",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC2 at 100000.0 m3: a K 1 % off moves the row by 1e9 flow tolerances or more",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC2 at 1000000.0 m3: a K 1 % off moves the row by 1e9 flow tolerances or more",
+  "KC2: one ulp of h is above the row's 1e-9 at 1e6 m3, 30 times below it at 1e4 m3",
+  "KC3: a march from 0.0 ends at state 1",
+  "KC3: a march from 0.49 ends at state 1",
+  "KC3: a march from 0.53 ends at state 3",
+  "KC3: a march from 0.97 ends at state 3",
+  "PF5: one ulp of a node's H, and one of its largest g/(RT), each move the last row by more than 1e-9 mol/s",
+  "PF5 at 1/1000 of the size: neither moves it by more than a fiftieth of 1e-9",
+  "PF5: the reverse flow of an element is above 2e4 mol/s, and below it at 1/1000",
+  "A49: the extent at the outlet",
+  "A49: the ignition is less than 0.1 % beyond the outlet",
+  "A49: the ignited outlet of the grid is wrong by more than 0.7 of the CO",
+  "A36, N = 4: no solution with stage 2 alone cold",
+  "A36, N = 4: none with stages 1 and 2 cold",
+  "A36, N = 4: one with stage 1 alone cold",
+  "A36, N = 8: no solution with stage 2 alone cold",
+  "A36, N = 8: none with stages 1 and 2 cold",
+  "A36, N = 8: one with stage 1 alone cold",
+  "A36, N = 16: no solution with stage 2 alone cold",
+  "A36, N = 16: none with stages 1 and 2 cold",
+  "A36, N = 16: one with stage 1 alone cold",
+  "A36: eps passes at each of the eight ends",
+  "A36: the order is below 1 at each of the eight ends",
+  "A49, N = 4: no solution with stage 2 alone cold",
+  "A49, N = 4: none with stages 1 and 2 cold",
+  "A49, N = 4: one with stage 1 alone cold",
+  "A49, N = 8: no solution with stage 2 alone cold",
+  "A49, N = 8: none with stages 1 and 2 cold",
+  "A49, N = 8: one with stage 1 alone cold",
+  "A49, N = 16: no solution with stage 2 alone cold",
+  "A49, N = 16: none with stages 1 and 2 cold",
+  "A49, N = 16: one with stage 1 alone cold",
+  "A49: eps passes at each of the eight ends",
+  "A49: the order is below 1 at each of the eight ends",
+  "above_1, N = 2: no solution with stage 2 alone cold",
+  "above_1, N = 2: none with stages 1 and 2 cold",
+  "above_1, N = 2: one with stage 1 alone cold",
+  "above_1, N = 4: no solution with stage 2 alone cold",
+  "above_1, N = 4: none with stages 1 and 2 cold",
+  "above_1, N = 4: one with stage 1 alone cold",
+  "above_1, N = 8: no solution with stage 2 alone cold",
+  "above_1, N = 8: none with stages 1 and 2 cold",
+  "above_1, N = 8: one with stage 1 alone cold",
+  "260 kJ/mol: one of the eight ends passes both rules",
+  "KC6 fed at 560.0 K: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 fed at 560.0 K: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 fed at 560.0 K: the march takes at most 60 steps",
+  "KC6 at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+  "KC6 at 560 K: with 2.0 times the feed the march ends below a tenth of the CO",
+  "KC6 fed at 600.0 K: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "KC6 fed at 600.0 K: the march from 0 is `steady` at the registered state within 1e-8 mol/s",
+  "KC6 fed at 600.0 K: the march takes at most 60 steps",
+  "KC6 at 560 K: with 2.2 times the feed the march ends below a tenth of the CO",
+  "KC6 at 560 K: with 2.0 times the feed the march ends below a tenth of the CO",
+  "RC1: one steady state",
+  "1 reaction(s): the residual of the state is below 1e-35",
+  "RC1: the state is not that of the tank alone",
+  "sweep: 150 random tanks end at the first root, or `domain` where none exists",
+  "sweep: at least 30 of them have several steady states"
+ ]
+}

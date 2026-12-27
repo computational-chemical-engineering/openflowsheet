@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/kinetics-power-law-v1.schema.json",
+  "title": "Kinetics body power_law 1.0.0",
+  "description": "ADR 0082 D6 (X13): the `kinetics` object of a reaction set whose kind is `power_law` 1.0.0. Closed, every member required. `rates` has exactly the reactions of the set and `orders` names components of the revision; an order not listed is 0. Those two rules, the quantity kinds (`k_ref` `volumetric_reaction_rate`, `T_ref` `temperature`, `E_a` `molar_enthalpy`) and k_ref, E_a >= 0, T_ref > 0 are `openflowsheet.revision_v2.kinetics`'s. The orders themselves are judged where a unit binds the set (`rate_order_unsupported`).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "version", "driving", "rates"],
+  "properties": {
+    "kind": { "const": "power_law" },
+    "version": { "const": "1.0.0" },
+    "driving": {
+      "enum": ["partial_pressure", "fugacity", "concentration"],
+      "description": "The activity a_c of a component: x P/P0, x phi P/P0 (P0 = 1 bar), or x/v over 1 mol/m3."
+    },
+    "rates": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/rate" }
+    }
+  },
+  "$defs": {
+    "rate": {
+      "description": "r = k(T) prod a^order, k(T) = k_ref exp(-(E_a/R)(1/T - 1/T_ref)); reversible: r = k (prod a^order - prod a^(order + nu) / K), K of the property method. Per reactor volume.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["k_ref", "T_ref", "E_a", "orders", "reversible"],
+      "properties": {
+        "k_ref": { "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json" },
+        "T_ref": { "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json" },
+        "E_a": { "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json" },
+        "orders": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "reversible": { "type": "boolean" }
+      }
+    }
+  }
+}

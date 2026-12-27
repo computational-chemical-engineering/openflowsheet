@@ -1,0 +1,11 @@
+{
+  "rule": "a default_from names a parameter of the same kind without a default of its own",
+  "base": "controller-default-from",
+  "set": {
+    "/parameters/7/default_from": "tau_x"
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/7/default_from"
+  }
+}

@@ -381,6 +381,26 @@
         }
       ]
     },
+    "submit_run": {
+      "tool": "submit_run",
+      "file": "submit_run.md",
+      "sha256": "648df67513b89c90bf889033d3efa408e4912c96395baec6f87f3d711abe8bbe",
+      "characters": 1489,
+      "reviews": [
+        {
+          "review_kind": "design-lane",
+          "status": "reviewed",
+          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-F7-review-C.md question 4 (replacement text, applied as given)",
+          "reviewed_at": "2026-12-26"
+        },
+        {
+          "review_kind": "human",
+          "status": "reviewed",
+          "reviewed_by": "the user, Decision Desk ofs-08-submit-run-text",
+          "reviewed_at": "2026-12-26"
+        }
+      ]
+    },
     "validate": {
       "tool": "validate_revision",
       "file": "validate.md",

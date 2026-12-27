@@ -1,0 +1,16 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/0/accumulation": {
+      "kind": "algebraic"
+    },
+    "/rows/1/accumulation": {
+      "kind": "algebraic"
+    }
+  },
+  "rule": "every holdup column has a row",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/internal_variables/0"
+  }
+}

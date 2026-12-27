@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/3/accumulation/state/symbol": "integral"
+  },
+  "rule": "every state_rate row names an r variable of its state's kind",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/3/accumulation/state/symbol"
+  }
+}

@@ -63,6 +63,8 @@ OPERATION_RIGHTS: Final[Mapping[str, Right]] = {
     "reproduce": "execute",
     # JobControl
     "submit_job": "execute",
+    # ADR 0066 D11 (ADR 0019 Amendment 11): the job it makes is `submit_job`'s or a `run`
+    "submit_run": "execute",
     "get_job": "read",
     "list_jobs": "read",
     "list_job_events": "read",

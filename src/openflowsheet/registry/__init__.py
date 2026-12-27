@@ -218,12 +218,23 @@ def _preview_problem(document: Mapping[str, Any]) -> Coded | None:
     )
 
 
+def _builtin_only_problem(document: Mapping[str, Any], source: Source) -> Coded | None:
+    """ADR 0066 D3: the holdup kinds are built in; a new one needs an amendment of that ADR."""
+    if document["kind"] != "holdup_kind" or source.builtin:
+        return None
+    return Coded("holdup_kind_builtin_only", {"id": str(document["id"])})
+
+
 def _typed_problem(
     document: Mapping[str, Any], source: Source, namespace: str | None
 ) -> Coded | None:
-    """A schema-valid descriptor's refusal that carries its own code: a preview member, then D4's
-    tokens."""
-    return _preview_problem(document) or _token_problem(normalise(document), source, namespace)
+    """A schema-valid descriptor's refusal that carries its own code: a built-in-only kind, a
+    preview member, then D4's tokens."""
+    return (
+        _builtin_only_problem(document, source)
+        or _preview_problem(document)
+        or _token_problem(normalise(document), source, namespace)
+    )
 
 
 def _limitation_problem(document: Mapping[str, Any], codes: frozenset[str]) -> str | None:

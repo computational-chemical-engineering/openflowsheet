@@ -156,7 +156,7 @@ def _ph(n_h: float) -> tuple[float, tuple[str, ...] | None, str, tuple[str, ...]
     model = MaterialModel(lock, [composition], energy_scales(POLICY))
     model.state_point(
         "sp",
-        StateInputs(("sp.n0", "sp.n1"), ("h", "P")),
+        StateInputs((("sp.n0", "sp.n1"),), ("h", "P")),
         PH,
         SUBSTREAM,
         PhasePolicy("method", "equilibrium"),

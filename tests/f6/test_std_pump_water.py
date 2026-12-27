@@ -82,7 +82,7 @@ def _isen_t(found: V2CompiledRun) -> float:
     model = found.problem.model.detached()
     model.state_point(
         "ts",
-        StateInputs(("ts.n",), ("ts.a", "ts.b")),
+        StateInputs((("ts.n",),), ("ts.a", "ts.b")),
         spec,
         found.evidence.streams[0].substream,
         PhasePolicy("method", "equilibrium"),

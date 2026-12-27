@@ -1,5 +1,6 @@
-"""`std.pid` on the compiled route (ADR 0065 D10, LINE07 F6-WO7b): its signal ports' wiring and
-its instance refusals.
+"""`std.pid` on the compiled route (ADR 0065 D10, LINE07 F6-WO7b), and its dynamic variant
+`std.pid.dynamic` (`docs/derivations/F7-rulings.md` R1): the signal ports' wiring and the instance
+refusals.
 
 - **Wiring** (`signal_ports`): each signal connection with a unit port end gives that port its
   `<c>~s`, of the connection's quantity kind and dimension (`WiringV2.kinds`, DECISION
@@ -25,6 +26,10 @@ its instance refusals.
   its signal drives (a `pv`, a specification, a parameter), reads its XP point; at an opening that
   finds the point dormant the read is refused `inactive_phase_read(<probe row>, <point>)`, as D6's
   no-read rule refuses a row's.
+- **Dynamic variant**: refused are out_min >= out_max and a `gain`, `tau_i`, `tau_t` or `pv_span`
+  <= 0 (`parameter_quantity_invalid`); `law: p` is admitted. Its declared row `<pid>.pid` is
+  out - u, so the reading carries u = out - row, and a saturated regime changes the integral's
+  rate row `<pid>.integral` too (`RateRow`), which keeps its id: the differential map names it.
 - **Notice** (`regime_notices`): `controller_saturated(<instance>, <regime>)` per saturated loop.
 """
 
@@ -43,6 +48,7 @@ from openflowsheet.units_v2.compile import UnitToCompile, point_id
 from openflowsheet.units_v2.controller import (
     COORDINATE,
     MODEL,
+    MODELS,
     REGIMES,
     SATURATED_HIGH,
     TRACKING,
@@ -56,6 +62,7 @@ from openflowsheet.verify.v2_certificate import UnitTerms
 __all__ = [
     "PID",
     "Loops",
+    "RateRow",
     "RegimeRow",
     "SignalPorts",
     "controller_refusals",
@@ -69,7 +76,13 @@ __all__ = [
 
 PID: Final = MODEL
 #: The parameters that carry each signal port's kind.
-PORT_PARAMETERS: Final = {"pv": ("sp",), "out": ("out_min", "out_max")}
+PORT_PARAMETERS: Final = {"pv": ("sp", "pv_span"), "out": ("out_min", "out_max", "out_bias")}
+#: What R1 needs above zero.
+_POSITIVE: Final = ("gain", "tau_i", "tau_t", "pv_span")
+
+
+def _is_loop(unit: UnitToCompile) -> bool:
+    return getattr(unit.model, "model_id", None) in MODELS
 
 
 class SignalPorts:
@@ -102,10 +115,13 @@ def signal_ports(document: Mapping[str, Any], instance: str) -> SignalPorts:
 
 
 def controller_refusals(instance: Mapping[str, Any]) -> list[Coded]:
-    """A `std.pid` instance's refusals (module docstring); none for another model."""
-    if instance["model"]["id"] != PID:
+    """A controller instance's refusals (module docstring); none for another model."""
+    model = instance["model"]["id"]
+    if model not in MODELS:
         return []
     parameters = instance["parameters"]
+    if model != PID:
+        return _dynamic_refusals(instance["id"], parameters)
     refusals = []
     low, high = parameters.get("out_min"), parameters.get("out_max")
     if isinstance(low, Mapping) and isinstance(high, Mapping) and _si(low) > _si(high):
@@ -121,11 +137,23 @@ def controller_refusals(instance: Mapping[str, Any]) -> list[Coded]:
     return refusals
 
 
+def _dynamic_refusals(instance: str, parameters: Mapping[str, Any]) -> list[Coded]:
+    """R1's refusals of a `std.pid.dynamic` (module docstring)."""
+    given = {name: _si(entry) for name, entry in parameters.items() if isinstance(entry, Mapping)}
+    wrong = [name for name in _POSITIVE if given.get(name, 1.0) <= 0.0]
+    if "out_min" in given and "out_max" in given and given["out_min"] >= given["out_max"]:
+        wrong.append("out_min")
+    return [
+        Coded("parameter_quantity_invalid", {"instance": instance, "parameter": name})
+        for name in wrong
+    ]
+
+
 def loop_refusals(document: Mapping[str, Any]) -> list[Coded]:
-    """The refusals of every `std.pid` of `document` at admission (module docstring)."""
+    """The refusals of every controller of `document` at admission (module docstring)."""
     found: list[Coded] = []
     for instance in document["instances"]:
-        if instance["model"]["id"] != PID:
+        if instance["model"]["id"] not in MODELS:
             continue
         ports = signal_ports(document, instance["id"])
         kinds = {port: ports.kinds[names[0]][0] for port, names in ports.variables.items()}
@@ -196,7 +224,7 @@ def setpoint_target(
     probes = {s.variable: s.probe for s in signals if s.probe is not None}
     for unit in units:
         ports = unit.wiring.variables
-        if getattr(unit.model, "model_id", None) != PID or ports["out"][0] not in driving:
+        if not _is_loop(unit) or ports["out"][0] not in driving:
             continue
         probe = probes.get(ports["pv"][0])
         if probe is not None and probe.derived == ("T", outlet):
@@ -209,7 +237,7 @@ def saturated_rows(units: Sequence[UnitToCompile]) -> dict[str, str]:
     return {
         f"{unit.binding.instance}.{regime}": unit.wiring.kinds[unit.wiring.variables["out"][0]][0]
         for unit in units
-        if getattr(unit.model, "model_id", None) == PID
+        if _is_loop(unit)
         for regime in REGIMES
         if regime != TRACKING
     }
@@ -246,6 +274,48 @@ class RegimeRow:
 
 
 @dataclass(frozen=True)
+class RateRow:
+    """The integral's rate in a saturated regime (R1): (sp - pv) + (tau_i/tau_t) (limit - u)/K,
+    which is `kept` times the declared row sp - pv, plus `offset`, less r/tau_t. At tau_t = tau_i
+    `kept` is 0 and the measurement drops out."""
+
+    row: str
+    kept: float
+    offset: float
+    tau_t: float
+
+    def value(self, declared: float, integral: float) -> float:
+        return self.kept * declared + self.offset - integral / self.tau_t
+
+
+@dataclass(frozen=True)
+class _Law:
+    """R1's constants of a `std.pid.dynamic`; `rate` is its integral's row, `None` for `law: p`."""
+
+    signed_gain: float
+    out_bias: float
+    tau_i: float
+    tau_t: float
+    rate: str | None
+
+    @classmethod
+    def of(cls, instance: str, model: Any) -> _Law | None:
+        """`None` for the steady `std.pid`."""
+        if model.model_id == PID:
+            return None
+        gain = model.sigma * model.gain * (model.out_max - model.out_min) / model.pv_span
+        rate = f"{instance}.integral" if model.law == "pi" else None
+        return cls(gain, model.out_bias, model.tau_i, model.tau_t, rate)
+
+    def saturated(self, limit: float) -> RateRow | None:
+        if self.rate is None:
+            return None
+        part = self.tau_i / self.tau_t
+        offset = part * (limit - self.out_bias) / self.signed_gain
+        return RateRow(self.rate, 1.0 - part, offset, self.tau_t)
+
+
+@dataclass(frozen=True)
 class _Loop:
     row: str
     out: str
@@ -254,10 +324,11 @@ class _Loop:
     sigma: int
     out_min: float
     out_max: float
+    law: _Law | None
 
 
 class Loops:
-    """The problem's `std.pid` instances (module docstring): `signals` the connections from a
+    """The problem's controllers (module docstring): `signals` the connections from a
     probe or a port, `index` the declared rows' indices, `tolerance` the certificate tolerance of
     a kind."""
 
@@ -277,7 +348,7 @@ class Loops:
             if s.probe is not None and s.probe.derived is not None
         ]
         for unit in units:
-            if getattr(unit.model, "model_id", None) != PID:
+            if not _is_loop(unit):
                 continue
             model, wiring = unit.model, unit.wiring
             (pv,), (out,) = wiring.variables["pv"], wiring.variables["out"]
@@ -289,9 +360,12 @@ class Loops:
                 model.sigma,  # type: ignore[attr-defined]
                 model.out_min,  # type: ignore[attr-defined]
                 model.out_max,  # type: ignore[attr-defined]
+                _Law.of(unit.binding.instance, model),
             )
         #: The swapped rows by declared row index (`open`).
         self.rows: dict[int, RegimeRow] = {}
+        #: The integrals' rates of the saturated `std.pid.dynamic` by declared row index (`open`).
+        self.rates: dict[int, RateRow] = {}
 
     @property
     def instances(self) -> tuple[str, ...]:
@@ -314,23 +388,38 @@ class Loops:
     ) -> Reading:
         """`instance`'s reading at `x`; `declared` the declared rows' residuals there."""
         loop, at = self._loops[instance], self._index[self._loops[instance].row]
+        out, law, unclamped = float(x[position[loop.out]]), loop.law, None
+        error = float(declared[at])
+        if law is not None:
+            unclamped = out - error
+            error = (
+                (unclamped - law.out_bias) / law.signed_gain
+                if law.rate is None
+                else float(declared[self._index[law.rate]])
+            )
         return Reading(
             loop.sigma,
-            float(declared[at]),
-            float(x[position[loop.out]]),
+            error,
+            out,
             loop.out_min,
             loop.out_max,
             self._tolerance(loop.pv_kind),
             self._tolerance(loop.out_kind),
+            unclamped,
         )
 
     def open(self, instance: str, regime: str) -> dict[int, RegimeRow]:
-        """`rows` with `instance`'s row `regime`'s (none for `tracking`)."""
+        """`rows` with `instance`'s row `regime`'s (none for `tracking`); `rates` likewise."""
         loop = self._loops[instance]
         at = self._index[loop.row]
         self.rows.pop(at, None)
+        if loop.law is not None and loop.law.rate is not None:
+            self.rates.pop(self._index[loop.law.rate], None)
         if regime != TRACKING:
             limit = loop.out_max if regime == SATURATED_HIGH else loop.out_min
             name = f"{instance}.{regime}"
             self.rows[at] = RegimeRow(name, loop.row, loop.out, limit, loop.out_kind)
+            rate = None if loop.law is None else loop.law.saturated(limit)
+            if rate is not None:
+                self.rates[self._index[rate.row]] = rate
         return dict(sorted(self.rows.items()))

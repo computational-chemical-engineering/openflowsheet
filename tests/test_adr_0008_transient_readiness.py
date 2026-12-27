@@ -20,8 +20,10 @@ transient problem, and no holdup variable exists.
 from __future__ import annotations
 
 import ast
+import copy
 import importlib
 import inspect
+import json
 import math
 import pkgutil
 import re
@@ -60,7 +62,9 @@ from openflowsheet.compiled import (
 )
 from openflowsheet.models import Accumulation, DeclaredEquation, Holdup
 from openflowsheet.models.syn001 import ENERGY, MOLE
+from openflowsheet.registry import discovery
 from openflowsheet.units import DIMENSION_ORDER
+from openflowsheet.units_v2.manifest import ManifestContext, manifest_problem
 
 MANIFEST_DIR = REPO_ROOT / "tests" / "fixtures" / "schemas" / "model_manifest" / "valid"
 
@@ -525,6 +529,62 @@ def test_u1b_the_holdup_rule_rejects_an_enthalpy_holdup() -> None:
     assert holdup_row_dimension_problems([("m", "none", shell_side, None)])
     assert physical_holdup_problems([("wrong-dimension", wrong_dimension)])
     assert physical_holdup_problems([("shell-side", shell_side)]) == []
+
+
+def registered_holdup_kinds() -> frozenset[str]:
+    """The ids of the built-in `holdup_kind` descriptors (ADR 0066 D3)."""
+    tables = discovery.builtin_tables()
+    return frozenset(
+        row["id"] for rows in tables.values() for row in rows if row["kind"] == "holdup_kind"
+    )
+
+
+def v2_manifests() -> dict[str, Mapping[str, Any]]:
+    """Every v2 manifest: the `std.*` descriptors' payloads and F6's valid fixtures."""
+    found = {row["id"]: row["payload"] for row in discovery.builtin_tables()["std"]}
+    fixtures = REPO_ROOT / "tests" / "f6" / "fixtures" / "manifest-v2" / "valid"
+    for path in sorted(fixtures.glob("*.json")):
+        found[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+    return found
+
+
+def v2_holdup_problems(manifests: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """ADR 0066 D3: one message per v2 `holdup_balance` row that names no registered kind."""
+    kinds = registered_holdup_kinds()
+    return [
+        f"{name}#{row['id']}: holdup kind {row['accumulation']['holdup']['kind']!r}"
+        for name, manifest in manifests.items()
+        for row in manifest["rows"]
+        if row["accumulation"]["kind"] == "holdup_balance"
+        and row["accumulation"]["holdup"]["kind"] not in kinds
+    ]
+
+
+def test_u1_v2_every_holdup_row_names_a_registered_kind() -> None:
+    """U1 as amended by ADR 0066 D3, for v2 manifests: the kind is registered, none an enthalpy."""
+    manifests = v2_manifests()
+    rows = [
+        row["accumulation"]["holdup"]["kind"]
+        for manifest in manifests.values()
+        for row in manifest["rows"]
+        if row["accumulation"]["kind"] == "holdup_balance"
+    ]
+    assert {"amount", "internal_energy", "wall_energy"} <= set(rows)
+    assert v2_holdup_problems(manifests) == []
+    assert not [kind for kind in registered_holdup_kinds() if "enthalpy" in kind]
+
+
+@pytest.mark.parametrize("kind", ["enthalpy", "acme.unregistered"])
+def test_u1b_v2_an_enthalpy_or_unregistered_kind_is_refused(kind: str) -> None:
+    """U1b for v2: the rule can fail, and the manifest check refuses the same row."""
+    manifest = copy.deepcopy(dict(v2_manifests()["drum-holdup-dynamic"]))
+    index = next(
+        i for i, r in enumerate(manifest["rows"]) if r["accumulation"]["kind"] == "holdup_balance"
+    )
+    manifest["rows"][index]["accumulation"]["holdup"]["kind"] = kind
+    assert len(v2_holdup_problems({"drum": manifest})) == 1
+    context = ManifestContext(holdup_kinds=registered_holdup_kinds())
+    assert manifest_problem(manifest, context) == f"/rows/{index}/accumulation/holdup/kind"
 
 
 def _resolve_from(node: ast.ImportFrom, module: str, is_package: bool) -> str:
