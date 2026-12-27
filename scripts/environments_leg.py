@@ -386,7 +386,8 @@ def _infeasible(leg: Leg) -> list[str]:
 
 def venv_variables(environ: Mapping[str, str]) -> dict[str, str]:
     """The variables of the two venvs' tests: the job `check`'s one thread of each kind, the
-    checkout's package, and no skip of a module because CoolProp is absent."""
+    checkout's package and scripts, and no skip of a module because CoolProp is absent. A module
+    runs alone here, so one that imports a script cannot count on another's `sys.path`."""
     kept = {
         name: value
         for name, value in environ.items()
@@ -399,7 +400,7 @@ def venv_variables(environ: Mapping[str, str]) -> dict[str, str]:
             "OPENFLOWSHEET_REQUIRE_COOLPROP": "1",
             "PYTHONNOUSERSITE": "1",
             "PYTHONUTF8": "1",
-            "PYTHONPATH": str(ROOT / "src"),
+            "PYTHONPATH": os.pathsep.join(str(ROOT / name) for name in ("src", "scripts")),
         }
     )
 
