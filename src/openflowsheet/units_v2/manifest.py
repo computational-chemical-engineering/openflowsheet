@@ -29,16 +29,21 @@ state, in the ADR's order:
   point of the side; `heat_curve` names a `heat_ports` entry's port and side;
 - at most one `variant_of` level: the model a variant names is not itself a variant;
 - every `holdup_balance` row names a declared control volume;
-- every differential row has a column to give the rate of (ADR 0066 D2): a `holdup_balance` row an
-  internal variable of its holdup kind's field (`N` for `amount`, `A` for `attribute`, `U` for
-  `internal_energy`, else `K`), a `state_rate` row the `r` variable its `state.symbol` names, of
-  the state's quantity kind;
+- with the mode `dynamic`, every differential row has one column of its own to give the rate of,
+  of the right kind, index and dimension, and every such column its row; without it there is no
+  `state_rate` row (ADR 0066 D2 to D4; `units_v2.manifest_holdups` states the rules);
 - control-volume ids and state-point ids are disjoint;
 - `reactions` is declared iff an internal variable or a row has `index: reaction` (Amendment 9-1);
 - a `domain.values_from` parameter is structural, not manipulable, dimensionless, without
   `values`, `min` or `max` (Amendment 9-2), and the manifest's `reactions` has multiplicity 1;
 - an `index: carried` parameter is not structural, not manipulable, on a unit with a material
-  port (Amendment 9-3).
+  port (Amendment 9-3);
+- a parameter's `default_from` names a parameter of the manifest of the same quantity kind that
+  has no `default_from` itself, both quantities without an index, on a unit without a steady mode
+  (the binder of a dynamic document fills it; `docs/design/F7-rulings-R3.md` section 7);
+- `separated_contents` (section 2 there) names a point over a control volume with one
+  `phase_routing` entry, whose ports are its `outlets`, and parameters, `x` variables and rows of
+  the kinds the law reads.
 
 The D16 `coverage` block (Amendment 8 (2)) is the schema's alone: its optional `min_components`
 (an integer >= 1; absent, `registry.capability.MIN_COMPONENTS_DEFAULT`, 1) is what admission step
@@ -64,6 +69,8 @@ from typing import Any, Final
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.serialize import HOLDUP_KINDS
+from openflowsheet.units_v2.manifest_holdups import differential_problem
 from openflowsheet.units_v2.nodes import index_parts, nodes_problem
 
 __all__ = [
@@ -72,6 +79,7 @@ __all__ = [
     "SEEDED_HOLDUP_KINDS",
     "SEMANTIC_ROLES",
     "SEMANTIC_ROLE_DESCRIPTIONS",
+    "SEPARATION_LAWS",
     "ManifestContext",
     "descriptor_digest",
     "implementation_digest",
@@ -101,13 +109,7 @@ _INPUT_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
 _PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
 #: ADR 0066 D3's seeded holdup kinds: the built-in descriptors of the F1 kind `holdup_kind`
 #: (`registry/builtin/units.json`), which the default context reads without building a registry.
-SEEDED_HOLDUP_KINDS: Final = frozenset(
-    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
-)
-#: ADR 0066 D2: the internal-variable field of a holdup kind's columns; `K` for any other kind.
-_HOLDUP_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
-    {"amount": "N", "attribute": "A", "internal_energy": "U"}
-)
+SEEDED_HOLDUP_KINDS: Final = HOLDUP_KINDS
 #: D15's built-in `semantic_role` vocabulary: ADR 0054's fourteen values (the v1 enum of
 #: `process-revision.schema.json`, unchanged) in their order, then ADR 0062 D11's four.
 SEMANTIC_ROLES: Final = (
@@ -418,28 +420,6 @@ def _volumes_declared(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _differential_columns(manifest: Mapping[str, Any]) -> str | None:
-    fields = {variable["field"] for variable in manifest["internal_variables"]}
-    states = {
-        variable["name"]: variable["quantity_kind"]
-        for variable in manifest["internal_variables"]
-        if variable["field"] == "r"
-    }
-    # A steady unit's holdup_balance row stays algebraic and owns no holdup (ADR 0066 A-3).
-    owned = "dynamic" in manifest["modes"]
-    for index, row in enumerate(manifest["rows"]):
-        accumulation = row["accumulation"]
-        where = f"/rows/{index}/accumulation"
-        if accumulation["kind"] == "holdup_balance":
-            if owned and _HOLDUP_FIELDS.get(accumulation["holdup"]["kind"], "K") not in fields:
-                return f"{where}/holdup/kind"
-        elif accumulation["kind"] == "state_rate":
-            state = accumulation["state"]
-            if states.get(state["symbol"]) != state["quantity_kind"]:
-                return f"{where}/state/symbol"
-    return None
-
-
 def _volume_point_ids_disjoint(manifest: Mapping[str, Any]) -> str | None:
     points = {point["id"] for point in manifest["state_points"]}
     for index, volume in enumerate(manifest["control_volumes"]):
@@ -512,6 +492,95 @@ def _carried_form(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _quantity(parameter: Mapping[str, Any] | None) -> str | None:
+    """The kind of a parameter that is one quantity, else `None`."""
+    if parameter is None or parameter["structural"] or "index" in parameter:
+        return None
+    return str(parameter["quantity_kind"])
+
+
+def _defaults_from(manifest: Mapping[str, Any]) -> str | None:
+    steady = "steady" in manifest["modes"]
+    own = {p["name"]: _quantity(p) for p in manifest["parameters"] if "default_from" not in p}
+    for index, parameter in enumerate(manifest["parameters"]):
+        if "default_from" not in parameter:
+            continue
+        kind = _quantity(parameter)
+        if steady or kind is None or own.get(parameter["default_from"]) != kind:
+            return f"/parameters/{index}/default_from"
+    return None
+
+
+#: The laws of a separated volume's outlet (`application.v2_separation`).
+SEPARATION_LAWS: Final = frozenset({"valve", "valve_void", "pump"})
+#: The kinds of what `separated_contents` names, by member: (what it is, its quantity kind).
+_SEPARATED_KINDS: Final = {
+    "volume": ("parameter", "volume"),
+    "dp_nominal": ("parameter", "pressure"),
+    "pressure": ("column", "pressure"),
+}
+_LEVEL_KINDS: Final = {"column": ("column", "dimensionless"), "row": ("row", "dimensionless")}
+_OUTLET_KINDS: Final = {
+    "law": ("law", "dimensionless"),
+    "capacity": ("parameter", "molar_flow"),
+    "opening": ("parameter", "dimensionless"),
+    "flow": ("column", "molar_flow"),
+    "flow_row": ("row", "molar_flow"),
+    "enthalpy_row": ("row", "specific_enthalpy"),
+}
+
+
+def _named_kinds(manifest: Mapping[str, Any]) -> dict[tuple[str, str], str | None]:
+    """The kind of everything that `separated_contents` may name, by (what it is, name)."""
+    parameters = manifest["parameters"]
+    columns = [v for v in manifest["internal_variables"] if v["field"] == "x" and "index" not in v]
+    laws = [p for p in parameters if SEPARATION_LAWS.issuperset(p["domain"].get("values", ("",)))]
+    return {
+        **{("parameter", p["name"]): _quantity(p) for p in parameters},
+        **{("law", p["name"]): p["quantity_kind"] for p in laws},
+        **{("column", f"x[{v['name']}]"): v["quantity_kind"] for v in columns},
+        **{("row", r["id"]): r["quantity_kind"] for r in manifest["rows"] if "index" not in r},
+    }
+
+
+def _misnamed(
+    named: Mapping[str, Any],
+    expected: Mapping[str, tuple[str, str]],
+    kinds: Mapping[tuple[str, str], str | None],
+) -> str | None:
+    """The first member of `named` whose name does not exist or is of another kind."""
+    for member, (what, kind) in expected.items():
+        if kinds.get((what, named[member])) != kind:
+            return member
+    return None
+
+
+def _separated_ports(manifest: Mapping[str, Any], point: str) -> set[str] | None:
+    """The routed ports of a `point` over a control volume, `None` for any other point."""
+    held = {p["id"] for p in manifest["state_points"] if "holdup" in p["amounts"]}
+    routed = [r for r in manifest["phase_routing"] if r["point"] == point]
+    if point not in held or len(routed) != 1:
+        return None
+    ports = (routed[0]["vapor"], *routed[0]["light_to_heavy"], routed[0]["solids"])
+    return {port for port in ports if port is not None}
+
+
+def _separation(manifest: Mapping[str, Any]) -> str | None:
+    entry = manifest.get("separated_contents")
+    if entry is None:
+        return None
+    where, ports = "/separated_contents", _separated_ports(manifest, entry["point"])
+    if ports is None:
+        return f"{where}/point"
+    if ports != entry["outlets"].keys():
+        return f"{where}/outlets"
+    parts = {where: (entry, _SEPARATED_KINDS), f"{where}/level": (entry["level"], _LEVEL_KINDS)}
+    parts |= {f"{where}/outlets/{q}": (o, _OUTLET_KINDS) for q, o in entry["outlets"].items()}
+    kinds = _named_kinds(manifest)
+    wrong = ((at, _misnamed(named, expected, kinds)) for at, (named, expected) in parts.items())
+    return next((f"{at}/{member}" for at, member in wrong if member is not None), None)
+
+
 def manifest_problem(
     manifest: Mapping[str, Any], context: ManifestContext | None = None
 ) -> str | None:
@@ -540,13 +609,15 @@ def manifest_problem(
         _heat_curve(manifest),
         _one_variant_level(manifest, context),
         _volumes_declared(manifest),
-        _differential_columns(manifest),
+        differential_problem(manifest),
         _volume_point_ids_disjoint(manifest),
         _reactions_declared(manifest),
         _owned_labels(manifest),
         _values_from_form(manifest),
         _values_from_multiplicity(manifest),
         _carried_form(manifest),
+        _defaults_from(manifest),
+        _separation(manifest),
     ):
         if found is not None:
             return found

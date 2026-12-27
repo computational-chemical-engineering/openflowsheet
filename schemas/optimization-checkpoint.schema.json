@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/optimization-checkpoint.schema.json",
+  "title": "OptimizationCheckpointBody",
+  "description": "ADR 0066 D14, design note F7-refresh 3.4: the body of a checkpoint of an `optimize` job (`studies/nlp/resume.py`), written when a start's optimiser and its verification have ended. A resumed job checks the files of each completed start against their hash and does not run the optimiser from it again. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "completed",
+    "next_start"
+  ],
+  "properties": {
+    "completed": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "bundle_sha256",
+          "wall_time_s"
+        ],
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bundle_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The directory hash (dirhash-v1) of `starts/<start>/` of the job's record: its two bundles and its record members."
+          },
+          "wall_time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "The optimiser's running time, which the report repeats."
+          }
+        }
+      }
+    },
+    "next_start": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The first start that has not ended."
+    }
+  }
+}

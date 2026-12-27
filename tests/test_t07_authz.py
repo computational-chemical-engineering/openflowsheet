@@ -55,6 +55,7 @@ EXPECTED_RIGHT = {
     "solve": "execute",
     "reproduce": "execute",
     "submit_job": "execute",
+    "submit_run": "execute",
     "get_job": "read",
     "list_jobs": "read",
     "list_job_events": "read",
@@ -172,7 +173,7 @@ def test_g11_the_decision_matrix_equals_the_table() -> None:
         everyone = authorize(cap, "list_audit", None)
         assert everyone.allowed == others.allowed, "all principals' rows are others' rows"
     # with `explain`, `get_stream_table`, ADR 0060 D11's two and ADR 0061 D13's five
-    assert cells == 64 * 40
+    assert cells == 64 * 41
 
 
 def test_g11_an_unknown_operation_and_an_expired_capability_are_refused() -> None:

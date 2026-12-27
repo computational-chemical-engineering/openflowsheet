@@ -14,6 +14,7 @@ repository's `schemas/` directory.
 | `solve` | execute | python, cli | — | — |
 | `reproduce` | execute | python, cli | — | — |
 | `submit_job` | execute | python, cli, http, mcp | `POST /v1/jobs` | `submit_job` |
+| `submit_run` | execute | python, cli, http, mcp | `POST /v1/runs` | `submit_run` |
 | `get_job` | read | python, cli, http, mcp | `GET /v1/jobs/{job_id}` | `get_job` |
 | `list_jobs` | read | python, cli, http, mcp | `GET /v1/jobs` | `list_jobs` |
 | `list_job_events` | read | python, cli, http, mcp | `GET /v1/jobs/{job_id}/events` | `list_job_events` |

@@ -1,9 +1,9 @@
 """`JobService`: the job operations, from submission and the run requests to a job's result
 (ADR 0076 I-12d, the top service, above `ValidationService`).
 
-`LocalApplication` delegates `solve`, `reproduce`, `submit_job`, `get_job`, `list_jobs`,
-`list_job_events`, `wait_job`, `cancel_job` and `get_job_result` here; their contract documentation
-is the facade's.
+`LocalApplication` delegates `solve`, `reproduce`, `submit_job`, `submit_run`, `get_job`,
+`list_jobs`, `list_job_events`, `wait_job`, `cancel_job` and `get_job_result` here; their contract
+documentation is the facade's.
 """
 
 from __future__ import annotations
@@ -30,10 +30,16 @@ from openflowsheet.application.job_records import (
     JobEvent,
     JobResult,
     RunFailure,
+    RunOutcome,
     RunResult,
     _replay_report_build,
 )
-from openflowsheet.application.job_requests import JobRequest, ReproduceBody, SolveBody
+from openflowsheet.application.job_requests import (
+    JobRequest,
+    ReproduceBody,
+    RunBody,
+    SolveBody,
+)
 from openflowsheet.application.jobs.artifact_rows import bundle_rows, record_rows
 from openflowsheet.application.jobs.model import JOB_STATUSES, TERMINAL_STATUSES, JobStatus
 from openflowsheet.application.policy_types import CapabilityReference, ReplayPolicy
@@ -53,6 +59,7 @@ from openflowsheet.application.validation_service import ValidationService
 from openflowsheet.canonical import first_noncanonical
 from openflowsheet.run.bundle import MANIFEST_NAME
 from openflowsheet.run.replay import ReplayReport
+from openflowsheet.runs.submit import job_request, request_pointer
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 from openflowsheet.studies.nlp.replay import MANIFEST as OPTIMIZATION_MANIFEST
 from openflowsheet.studies.nlp.replay import is_optimization_record
@@ -120,6 +127,28 @@ class JobService:
     def submit_job(self, request: JobRequest) -> SubmitResult:
         caller = self._core.authorize("submit_job")
         return self._submit(request, caller, "submit_job")
+
+    def submit_run(self, request: Mapping[str, Any]) -> Job:
+        operation = "submit_run"
+        caller = self._core.authorize(operation)
+        # As `_submit` orders them: the canonical form is judged before the schema.
+        pointer = first_noncanonical(request)
+        if pointer is not None:
+            self._refuse_not_canonical(pointer, operation)
+        try:
+            document = job_request(request)
+        except DocumentSchemaError as error:
+            self._refuse_invalid(error, operation)
+        except ApplicationError as refused:
+            self._core.refuse_error(refused.error, operation, None)
+        try:
+            try:
+                made = JobRequest.from_document(document)
+            except DocumentSchemaError as error:
+                self._refuse_invalid(error, operation)
+            return self._submit(made, caller, operation).job
+        except ApplicationError as refused:
+            raise ApplicationError(_run_error(refused.error, document["operation"])) from None
 
     def get_job(self, job_id: str) -> Job:
         self._core.authorize("get_job")
@@ -212,19 +241,11 @@ class JobService:
         # schema error.
         pointer = first_noncanonical(document)
         if pointer is not None:
-            self._core.refuse(
-                "document_not_canonical",
-                "a value has no canonical JSON form (NaN, an infinity, an integer beyond 2^53 that "
-                "is not a binary64's canonical spelling, or not JSON at all)",
-                operation=operation,
-                pointer=pointer,
-            )
+            self._refuse_not_canonical(pointer, operation)
         try:
             validate_document("job.schema.json#/$defs/job_request", document)
         except DocumentSchemaError as error:
-            self._core.refuse(
-                "invalid_request", error.message, operation=operation, pointer=error.pointer
-            )
+            self._refuse_invalid(error, operation)
         request_sha256 = request.request_sha256
         store = self._core.store
         with store.reading() as connection:
@@ -256,6 +277,20 @@ class JobService:
             self._core.executor.run(self._core.context(), job.job_id)
             job = self._artifacts.job(job.job_id, operation)
         return SubmitResult(job=job, replayed=replayed)
+
+    def _refuse_invalid(self, error: DocumentSchemaError, operation: str) -> NoReturn:
+        self._core.refuse(
+            "invalid_request", error.message, operation=operation, pointer=error.pointer
+        )
+
+    def _refuse_not_canonical(self, pointer: str, operation: str) -> NoReturn:
+        self._core.refuse(
+            "document_not_canonical",
+            "a value has no canonical JSON form (NaN, an infinity, an integer beyond 2^53 that "
+            "is not a binary64's canonical spelling, or not JSON at all)",
+            operation=operation,
+            pointer=pointer,
+        )
 
     def _replayed_job(self, prior: LedgerRow, request_sha256: str, operation: str) -> SubmitResult:
         """§7: the existing job, as it is now; a different request under the key is refused."""
@@ -333,18 +368,15 @@ class JobService:
                 surrogate_study=study,
             )
         if job.operation == "optimize":
-            # OPT §4.10: the answer is the report the job output, absent when it ended without.
-            optimization = None
-            for output in job.outputs:
-                if output.kind == "optimization_report":
-                    optimization = json.loads(self._artifacts.artifact_path(output).read_bytes())
             return JobResult(
                 operation="optimize",
                 run_result=None,
                 replay_report=None,
                 error=job.error,
-                optimization=optimization,
+                optimization=self._optimization_answer(job),
             )
+        if isinstance(job.request.body, RunBody):
+            return self._run_answer(job, job.request.body)
         report = None
         for output in job.outputs:
             if output.kind == "replay_report":
@@ -353,6 +385,28 @@ class JobService:
                 )
         return JobResult(
             operation="reproduce", run_result=None, replay_report=report, error=job.error
+        )
+
+    def _optimization_answer(self, job: Job) -> dict[str, Any] | None:
+        """OPT §4.10: the report the job output, `None` when it ended without."""
+        optimization: dict[str, Any] | None = None
+        for output in job.outputs:
+            if output.kind == "optimization_report":
+                optimization = json.loads(self._artifacts.artifact_path(output).read_bytes())
+        return optimization
+
+    def _run_answer(self, job: Job, body: RunBody) -> JobResult:
+        """ADR 0066 D11: the kind as admitted, and the answer its route gave, if it gave one."""
+        assert body.version is not None  # admission's
+        worker = self._core.store.worker_result(job.job_id)
+        answer = worker.get("answer") if isinstance(worker, Mapping) else None
+        members = {"result": None, "verification_status": None, **(answer or {})}
+        return JobResult(
+            operation="run",
+            run_result=None,
+            replay_report=None,
+            error=job.error,
+            run=RunOutcome._build({"run_kind": (body.kind, body.version), **members}),
         )
 
     def _experiment_answer(self, job: Job) -> dict[str, Any] | None:
@@ -553,6 +607,14 @@ class JobService:
                 operation=operation,
                 pointer="/after_sequence",
             )
+
+
+def _run_error(error: ApiError, operation: str) -> ApiError:
+    """A refusal of the job request `submit_run` made, its pointer one into the run request."""
+    pointer = error.detail.get("pointer")
+    if not isinstance(pointer, str):
+        return error
+    return replace(error, detail={**error.detail, "pointer": request_pointer(pointer, operation)})
 
 
 def _displayed(result: JobResult, units: DisplayUnits) -> JobResult:

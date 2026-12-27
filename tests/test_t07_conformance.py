@@ -79,6 +79,7 @@ from typing import Any
 import pytest
 from conftest import REPO_ROOT
 from f3_schema_support import user_component, user_record_sha256
+from f7_submit_support import as_run
 from t07_corpus import CORPUS
 from t07_jobs_support import PATIENCE_S, Pause, lifecycle_violations
 from t07_mcp_support import environment
@@ -443,6 +444,9 @@ class Scenario:
         # A solve to its end, then everything that reads it.
         d = self.run_job("D", solve("s-d"))
         self.ok("D replayed", "submit_job", solve("s-d"))
+        self.ok("D replayed by its run kind", "submit_run", as_run(solve("s-d")))
+        transient = {**as_run(solve("s-t")), "run_kind": {"id": "transient"}}
+        self.step("run kind unavailable", "submit_run", transient)
         self.step("D key reused", "submit_job", solve("s-d", policy_id="T06-revision-v2"))
         ended = self.ok("D job", "get_job", {"job_id": d})
         result = self.ok("D result", "get_job_result", {"job_id": d})

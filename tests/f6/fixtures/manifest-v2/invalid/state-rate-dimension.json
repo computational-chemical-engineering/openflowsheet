@@ -1,0 +1,19 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/3/dimension": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rule": "a state_rate row's dimension is its state's per time",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/3/dimension"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/rows/0/dimension": [
+      2,
+      1,
+      -3,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rule": "a holdup_balance row's dimension is its holdup's per time",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/0/dimension"
+  }
+}

@@ -46,8 +46,9 @@ REPO_ROOT: Final = Path(__file__).resolve().parents[2]
 AGENT: Final = "agent-x11"
 ABSENT: Final = "0" * 64
 #: The served MCP tool list's size and the HTTP route count before X11 (SL-18d's list).
-TOOLS_BEFORE_X11: Final = 35
-ROUTES_BEFORE_X11: Final = 37
+#: All but `fit_record`: 35 tools and 37 routes before X11, and `submit_run` since F7.
+TOOLS_WITHOUT_X11: Final = 36
+ROUTES_WITHOUT_X11: Final = 38
 
 
 def _register(app: LocalApplication, record: dict[str, Any]) -> str:
@@ -368,11 +369,11 @@ def test_x11_e6_the_served_list_moves_by_fit_record_and_the_http_routes_by_one()
     stripped = without_x11(copy.deepcopy(served))
     # fit_record is the one new tool; search_records moved by WO3's `origins` member (E3)
     assert [t["name"] for t in served if t not in stripped] == ["search_records", "fit_record"]
-    assert len(served) == len(stripped) + 1 == TOOLS_BEFORE_X11 + 1
+    assert len(served) == len(stripped) + 1 == TOOLS_WITHOUT_X11 + 1
     assert [t for t in served if t["name"] not in ("fit_record", "search_records")] == [
         t for t in stripped if t["name"] != "search_records"
     ]
-    assert len(http.HTTP_OPERATIONS) == ROUTES_BEFORE_X11 + 1
+    assert len(http.HTTP_OPERATIONS) == ROUTES_WITHOUT_X11 + 1
 
 
 @pytest.mark.parametrize(

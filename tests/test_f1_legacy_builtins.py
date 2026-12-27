@@ -515,8 +515,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # `transport.kinetic-gas-v1` and `transport.coolprop-v1` in `methods.json` (ADR 0063 Amendment
     # X17-A2); 106 once F7-WO1 registered the five holdup kinds in `units.json` (ADR 0066 D3);
     # 108 once X13 registered `std.gibbs_reactor` and `std.equilibrium_reactor` (ADR 0082), 109
-    # with its kinetics kind `power_law`, 110 with `std.cstr`, 111 with `std.pfr`.
-    assert line.startswith("registry_builtin --check: clean, 111 descriptors in 8 tables")
+    # with its kinetics kind `power_law`, 110 with `std.cstr`, 111 with `std.pfr`; 127 with
+    # F7-WO7a's `runs.json`: 8 run kinds and 8 solver routes (ADR 0066 D10).
+    assert line.startswith("registry_builtin --check: clean, 127 descriptors in 9 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(

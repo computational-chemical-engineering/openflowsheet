@@ -1,0 +1,20 @@
+{
+  "rule": "separated_contents has the outlets of the routing",
+  "base": "drum-separated-contents",
+  "set": {
+    "/separated_contents/outlets": {
+      "vapor": {
+        "law": "vapor_outlet",
+        "capacity": "vapor_capacity",
+        "opening": "vapor_opening",
+        "flow": "x[flow_vapor]",
+        "flow_row": "flow_vapor",
+        "enthalpy_row": "h_vapor"
+      }
+    }
+  },
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/separated_contents/outlets"
+  }
+}

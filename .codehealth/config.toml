@@ -253,6 +253,11 @@ name = "repo-layers"
 # (A4, A5, A6, A11, A12, A13, A14, A15, B3); none is open at the W4 lane tip.
 order = [
     "openflowsheet.application",
+    # ADR 0066 D10, D11 (F7-WO7a): the run-kind and solver-route lookups, started by `application`;
+    # they raise its `api_error` and read its `Task`, so those two modules sit just below.
+    "openflowsheet.runs",
+    "openflowsheet.application.errors",
+    "openflowsheet.application.validation_report",
     "openflowsheet.studies",
     "openflowsheet.assessment",
     "openflowsheet.studies.nlp.tolerances",

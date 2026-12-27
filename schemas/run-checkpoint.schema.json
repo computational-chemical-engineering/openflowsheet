@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/run-checkpoint.schema.json",
+  "title": "RunCheckpoint",
+  "description": "ADR 0066 D14 and Amendment 1 (A-9): the envelope of a run's checkpoint (`dynamic/checkpoint.py`). A run resumes from it only when every member but `body`, `trajectory_upto_chunk` and `job_sequence` equals its own; the first that differs is refused `checkpoint_incompatible(<field>)`. `body` is of the schema `body_schema`. K03's solver `Checkpoint` is another thing. Closed object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checkpoint_format",
+    "run_kind",
+    "route",
+    "inputs_sha256",
+    "model_version",
+    "extensions_used_sha256",
+    "body_schema",
+    "body",
+    "trajectory_upto_chunk",
+    "job_sequence"
+  ],
+  "properties": {
+    "checkpoint_format": {
+      "const": "openflowsheet-run-checkpoint-v1"
+    },
+    "run_kind": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[id, version]"
+    },
+    "route": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[id, version]"
+    },
+    "inputs_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The document SHA-256 of {role: SHA-256} over everything the run reads: its documents, and its policy and options as roles of their own."
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The compiled problem's; the compiler's own hash is in it."
+    },
+    "extensions_used_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The document SHA-256 of the rows of the extensions the run uses."
+    },
+    "body_schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The `$id` of the body's schema."
+    },
+    "body": {
+      "type": "object"
+    },
+    "trajectory_upto_chunk": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "The trajectory chunk that the checkpoint closed; null for a kind without a trajectory."
+    },
+    "job_sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many events the job had when the checkpoint was written."
+    }
+  }
+}

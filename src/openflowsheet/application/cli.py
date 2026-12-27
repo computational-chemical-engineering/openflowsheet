@@ -1064,7 +1064,9 @@ def _add_run_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParse
     validate_command = commands.add_parser("validate", help="validate a revision for a task")
     validate_command.add_argument("revision", help="a ProcessRevision YAML or JSON file")
     validate_command.add_argument(
-        "--task", choices=("simulation", "optimization"), default="simulation"
+        "--task",
+        choices=("simulation", "optimization", "transient", "synthesis", "batch", "analysis"),
+        default="simulation",
     )
     validate_command.add_argument(
         "--request", default=None, help="the optimization request (with --task optimization)"
