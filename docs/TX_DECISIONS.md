@@ -587,4 +587,6 @@ Ids, order and discrete states are the reference's; no `saturated_low`, no end c
 
 **For TX-WO6.** The run kind must make a start from `fills` itself (`documents._start` shows one); wire `flowsheet_norm`, `control_settings`, `corrector_settings` and `TX_DYNAMIC_V1` as `documents.flowsheet` does; findings B and C are its notices.
 
-The hash runs of `tests/tx` were still running at this commit; their verdict is in the work order's report. `generator_checks.py --affected 5ea75d40f` 28 of 28; F0 PASS, M1 to M9 (both before 520383e45, which touches one test); mypy (665 files) and ruff clean.
+`tests/tx`: 255 of 256 runs equal. The one that moved, `test_start_step.py::test_a_drum_floods`, had the same cycle once: at 361.5209701 s LIQUID, reopened, and LIQUID again 2.1e-7 s later. Now the liquid stays at the first: 3 groups for 5, 198 steps for 200, 228 solves for 241; the last state differs by at most 1.9e-6 of a column (`fl.py`).
+
+`generator_checks.py --affected 5ea75d40f` 28 of 28; F0 PASS, M1 to M9 (both before 520383e45, which touches one test); mypy (665 files) and ruff clean.
