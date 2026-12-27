@@ -43,7 +43,6 @@ if TYPE_CHECKING:
 __all__ = ["StartRefusedError", "opened", "start_guess"]
 
 
-
 class StartRefusedError(Exception):
     """No state at t0: `coded` says why."""
 
@@ -154,7 +153,7 @@ class _Vessel:
             elif len(slots) == len(phases):  # what comes in goes out by the one port
                 state = (*map(float, fed), values[self._h])
             else:
-                n = sum(slot.n for slot in slots)
+                n = np.sum([slot.n for slot in slots], axis=0)
                 out = float(fed.sum()) / total * n
                 h = sum(float(slot.n.sum()) * slot.h for slot in slots) / float(self._masses @ n)
                 state = (*map(float, out), float(h))
@@ -163,7 +162,9 @@ class _Vessel:
                 level = 1.0 if len(slots) == len(phases) else part
             pressure = fixed.get(self._pressure_of(connection), values[self._p])
             states[connection] = (*state, pressure)
-            values[self._own(self._contents["outlets"][port]["flow"])] = float(sum(state[:-1]))  # without h
+            values[self._own(self._contents["outlets"][port]["flow"])] = float(
+                sum(state[:-1])
+            )  # without h
         values[self._own(self._contents["level"]["column"])] = level
 
     def _fill(
@@ -184,7 +185,9 @@ class _Vessel:
         space = self._problem.parameters[str(self._volume.volume)]
         each = space / len(phases) if phases else 0.0
         held = {
-            name: _Slot(slot.n * each / (float(slot.n.sum()) * slot.v), slot.h, slot.v)
+            name: _Slot(
+                np.asarray(slot.n * (each / (float(slot.n.sum()) * slot.v))), slot.h, slot.v
+            )
             for name, slot in phases.items()
         }
         amounts = sum((slot.n for slot in held.values()), np.zeros(len(fed)))

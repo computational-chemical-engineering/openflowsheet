@@ -31,6 +31,7 @@ from openflowsheet.dynamic.options import (
     flowsheet_norm,
     options_of,
 )
+from openflowsheet.dynamic.record import SLOPED
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.runs.route import RunAnswer, RunHost
 from openflowsheet.runs.time_files import TimeFiles
@@ -83,7 +84,7 @@ def route(host: RunHost) -> RunAnswer:
     envelope = _envelope(host, made)
     every = options.checkpoint_every
     ids = made.given.problem.variable_ids
-    files = TimeFiles(host, envelope, ids, TX_DYNAMIC_V1, every)
+    files = TimeFiles(host, envelope, ids, TX_DYNAMIC_V1, every, SLOPED)
     try:
         return _run(host, made, options, files, bound)
     except JobInterrupted:

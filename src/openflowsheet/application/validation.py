@@ -464,13 +464,16 @@ def _transient_report(
     earlier schema has no unit that runs in time."""
     from openflowsheet.application.v2_dynamic import check_revision
     from openflowsheet.application.v2_scenario import DynamicRefusedError
+    from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
+    from openflowsheet.records.store import RecordStore
+    from openflowsheet.registry.tokens import Coded
     from openflowsheet.revision_v2 import parse
 
     refused: list[str] = []
     if document.get("schema_version") != 2:
         refused = [rendered_coded(Coded("mode_unsupported", {"mode": "dynamic"}))]
     else:
-        store = records if records is not None else _installed_records()
+        store = records or StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
         try:
             check_revision(parse(document), store)
         except DynamicRefusedError as error:

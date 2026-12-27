@@ -66,7 +66,7 @@ class TimeFiles:
         self._data: dict[str, bytes] = {}
         self._named: int | None = None
         self._variable_ids = tuple(variable_ids)
-        self.recorder = Recorder(self._writer.append, policy)
+        self.recorder = Recorder(self._writer.append, policy, optional)
         self.checkpoints = Checkpoints(self._checkpoint, every)
 
     def finish(self) -> str:

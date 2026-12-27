@@ -1,8 +1,8 @@
 """The rows of a run as a trajectory and a checkpoint store them: the one place that knows how the
 loop keeps its history. A checkpoint has `t_r`, the time of the last restart, once, and `s` and the
 balance rows' own values `X` in every row (`schemas/transient-checkpoint.schema.json`): t_r + s is
-rounded, and an omitted X changes a digit. A trajectory has the times; `s` and the start steps come
-to it with the run kind of `bdf.variable` (TX-design, section 7).
+rounded, and an omitted X changes a digit. A trajectory has the times, and `s` where its integrator
+stores it (`trajectory.py`).
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ if TYPE_CHECKING:
 __all__ = ["first_row", "read_history", "stored_history", "trajectory_row"]
 
 
-def trajectory_row(state: RunState) -> TrajectoryRow:
-    """The newest row of `state`."""
+def trajectory_row(state: RunState, timed: bool = False) -> TrajectoryRow:
+    """The newest row of `state`, with its `s` when `timed`."""
     row = state.history[0]
-    return TrajectoryRow(state.t, row.order, row.x)
+    return TrajectoryRow(state.t, row.order, row.x, row.s if timed else None)
 
 
 def stored_history(state: RunState, count: int) -> dict[str, Any]:

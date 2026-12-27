@@ -212,8 +212,13 @@ def _descriptor(name: str, attribute: str) -> dict[str, Any]:
 
 
 @functools.cache
-def registry() -> Registry:
-    """The built-in tables and the methods of this module."""
+def registry(offered: tuple[str, ...] = ()) -> Registry:
+    """The built-in tables and the methods of this module. The declared descriptors named in
+    `offered` are `implemented` there."""
+    tables = discovery.builtin_tables()
+    for entry in (entry for table in tables.values() for entry in table):
+        if entry["id"] in offered:
+            entry["status"] = "implemented"
     package = ExtensionPackage(
         distribution="tx-tests",
         distribution_version="1.0.0",
@@ -230,7 +235,7 @@ def registry() -> Registry:
             ],
         },
     )
-    built = Registry.build(builtin_tables=discovery.builtin_tables(), packages=[package])
+    built = Registry.build(builtin_tables=tables, packages=[package])
     assert built.quarantined == (), built.quarantined
     return built
 

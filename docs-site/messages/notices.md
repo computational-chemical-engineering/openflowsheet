@@ -270,6 +270,29 @@ The condition of event relief_opens ended within the accuracy to which it is kno
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#event_in_band
 ```
 
+<a id="event_not_located"></a>
+
+## `event_not_located`: The moment of an event is known only between two times
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Event &lt;event&gt; happened between &lt;after&gt; s and &lt;until&gt; s. Its moment could not be found more closely.
+- **Why:** A run finds the moment of an event with shorter and shorter time steps. Directly after a phase or a component appears, the shortest steps can have no solution. This event changes nothing in the run, so the run went on. An event that does change something ends the run instead.
+- **Do:** Use the two times as the limits of the moment. If you need it more closely, start with a little of the phase or the component in the vessel.
+- **Parameters:** `event` (text), `after` (text), `until` (text)
+- **See also:** [`event_location_failed`](refusals.md#event_location_failed)
+
+Example:
+
+```text
+Event relief_opens happened between 12 s and 12.0187 s. Its moment could not be found more closely.
+  Why:     A run finds the moment of an event with shorter and shorter time steps. Directly after a phase or a component appears, the shortest steps can have no solution. This event changes nothing in the run, so the run went on. An event that does change something ends the run instead.
+  Do:      Use the two times as the limits of the moment. If you need it more closely, start with a little of the phase or the component in the vessel.
+  Kind:    Notice: not a failure.
+  Code:    event_not_located (openflowsheet explain event_not_located)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#event_not_located
+```
+
 <a id="extension_unreviewed"></a>
 
 ## `extension_unreviewed`: A result used an extension nobody has reviewed
@@ -422,6 +445,28 @@ The molar masses do not balance to within the rounding of the stored values: spe
   Kind:    Notice: not a failure.
   Code:    molar_mass_inconsistent (openflowsheet explain molar_mass_inconsistent)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#molar_mass_inconsistent
+```
+
+<a id="not_rechecked"></a>
+
+## `not_rechecked`: A part of the run in time was not checked again
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The check after the run did not cover &lt;subject&gt; (&lt;reason&gt;).
+- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check yet. The result is then not verified.
+- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+- **Parameters:** `subject` (code), `reason` (code)
+
+Example:
+
+```text
+The check after the run did not cover balance_rows (steps_not_stored).
+  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check yet. The result is then not verified.
+  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+  Kind:    Notice: not a failure.
+  Code:    not_rechecked (openflowsheet explain not_rechecked)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#not_rechecked
 ```
 
 <a id="platform_reference_used"></a>
@@ -687,6 +732,39 @@ At decanter#heavy the stability test found phase FLUID.2 (trial near_pure[H], tm
   Kind:    Notice: not a failure.
   Code:    stable_within_tau_beta (openflowsheet explain stable_within_tau_beta)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stable_within_tau_beta
+```
+
+<a id="state_jump"></a>
+
+## `state_jump`: The contents moved in one instant when their phases changed
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The state of &lt;point&gt; moved in one instant when its phases changed: &lt;variable&gt; by &lt;size&gt; &lt;unit&gt;, &lt;weights&gt; times the accuracy asked for, at &lt;time&gt; s.
+- **Why:** When a phase appears or disappears, the pressure and the enthalpy of the contents should not move. The program finds that moment when a very small part of the phase is still there. In a vessel full of liquid, that small part is a pressure. The run went on from the new state. Amounts and energy did not move, so no balance is concerned.
+- **Do:** Compare the size of the change with what matters to you. If it is too large, the moment of the phase change is not accurate enough for your question; a little gas in the vessel, or a liquid that can be compressed more, makes it smaller.
+- **Parameters:** `point` (text), `variable` (text, optional), `size` (text, optional), `unit` (text, optional), `weights` (text, optional), `time` (text, optional)
+
+Example:
+
+```text
+The state of drum#contents moved in one instant when its phases changed: drum~x[p] by -0.5 Pa, 453 times the accuracy asked for, at 2490.82 s.
+  Why:     When a phase appears or disappears, the pressure and the enthalpy of the contents should not move. The program finds that moment when a very small part of the phase is still there. In a vessel full of liquid, that small part is a pressure. The run went on from the new state. Amounts and energy did not move, so no balance is concerned.
+  Do:      Compare the size of the change with what matters to you. If it is too large, the moment of the phase change is not accurate enough for your question; a little gas in the vessel, or a liquid that can be compressed more, makes it smaller.
+  Kind:    Notice: not a failure.
+  Code:    state_jump (openflowsheet explain state_jump)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#state_jump
+```
+
+Example:
+
+```text
+The state of drum#contents moved in one instant when its phases changed.
+  Why:     When a phase appears or disappears, the pressure and the enthalpy of the contents should not move. The program finds that moment when a very small part of the phase is still there. In a vessel full of liquid, that small part is a pressure. The run went on from the new state. Amounts and energy did not move, so no balance is concerned.
+  Do:      Compare the size of the change with what matters to you. If it is too large, the moment of the phase change is not accurate enough for your question; a little gas in the vessel, or a liquid that can be compressed more, makes it smaller.
+  Kind:    Notice: not a failure.
+  Code:    state_jump (openflowsheet explain state_jump)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#state_jump
 ```
 
 <a id="steady_state_not_found"></a>

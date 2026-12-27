@@ -347,10 +347,11 @@ class _Loop:
         column = ledger.unexplained(q)
         if column is not None:
             raise RunEndError(Coded("balance_source_unexplained", {"column": column}))
-        self._started(trial)
+        began = self._started(trial)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         self._control.accepted(trial, state.history)
         state.accept(row, solved.underflow)
+        state.began = began
         state.closure = np.maximum(state.closure, ledger.closures(state.opened, state.history[0]))
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
@@ -364,19 +365,20 @@ class _Loop:
         self.result.touched += state.touches(trial.t)
         state.anchor()
 
-    def _started(self, trial: Trial) -> None:
+    def _started(self, trial: Trial) -> StartRow | None:
         """The first step from a start step's state is accepted: the group before it gets the jump,
-        and the start step its row, where it is shorter than the step."""
+        and the start step, which it gives, its row, where it is shorter than the step."""
         state = self.state
         if self._restart is None or state.start is None:
-            return
+            return None
         self.regroup.jumped(self._restart.jumps())
         first, slope = state.history[:2]
         s = first.s + state.start.delta
+        at, length = len(self.result.rows), first.s - slope.s
+        row = StartRow(at, state.time(s), s, state.start.x, length)
         if trial.s > s:
-            at, length = len(self.result.rows), first.s - slope.s
-            row = StartRow(at, state.time(s), s, state.start.x, length)
             self.result.starts.append(row)
+        return row
 
     def _check_direction(self, solved: Solved) -> None:
         """A flow kept at 0 against its law has a row that does not hold: such a step is not

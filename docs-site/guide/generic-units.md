@@ -116,7 +116,8 @@ state only the law `pi` is available. When you only need a target value, specify
 This version has the first two models of units that hold material or a state in time. It has no run for them yet: the
 run kind `transient` is listed and refused with
 [`run_kind_unavailable`](../messages/refusals.md#run_kind_unavailable), and a steady solve or `validate` of a flowsheet
-with such a unit answers [`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name. A quantity
+with such a unit answers [`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name. A request
+names a run kind as `{"id": ..., "version": ...}`; the result of its job names it as the pair `[id, version]`. A quantity
 outside its range below is refused in a run in time with
 [`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid).
 

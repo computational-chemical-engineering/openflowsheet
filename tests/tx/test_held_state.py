@@ -21,7 +21,9 @@ from event_cases import drum, drum_with_loop  # type: ignore[import-not-found]
 from loop_support import opened as start_of  # type: ignore[import-not-found]
 from synthetic_method import registered as method  # type: ignore[import-not-found]
 
+from openflowsheet.application import v2_time_run
 from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.application.v2_time_start import opened as product_opened
 from openflowsheet.canonical import canonical_json
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.control import ErrorControl
@@ -142,15 +144,15 @@ def test_a_start_that_is_a_little_off_runs(maker: Any) -> None:
 def _off(monkeypatch: pytest.MonkeyPatch, more: float) -> None:
     """The flowsheets start with P off by `more`, and their opening has a notice, planted."""
 
-    def off(found: Any) -> Any:
-        given, opening = opened(found)
+    def off(found: Any, given: Any) -> Any:
+        opening = product_opened(found, given)
         x = opening.x.copy()
         x[given.problem.variable_ids.index("drum~x[p]")] += more
         planted = BlockCondition(1e-9, 1.0)
         record = dataclasses.replace(opening.record, algebraic=planted)
-        return given, dataclasses.replace(opening, x=x if more else opening.x, record=record)
+        return dataclasses.replace(opening, x=x if more else opening.x, record=record)
 
-    monkeypatch.setattr(documents, "opened", off)
+    monkeypatch.setattr(v2_time_run, "opened", off)
 
 
 @pytest.mark.parametrize("more", [0.0, LEFT])

@@ -23238,3 +23238,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A limit on an entry by itself; refusing by `rcond_1`; an exact zero in the phase split (it would move steady Jacobians).
 
 **What would reopen it.** A sound block with a needed entry below 1e-13 of its row's terms; a rounding entry above it.
+
+## R-1415: a result of a run in time says nothing of its job, and options are judged in the job (2026-12-27)
+
+(2026-12-27; TX-WO6; build lane; `docs/TX_DECISIONS.md` "TX-WO6", 2 to 6.) `run/result.json` names the trajectory by path and chunk SHA-256, so one request gives one document on every surface. `events` have `from` and `to` as assignments, `seq` is the instant. Options of kind `transient` are refused by the route, in a failed job. A chunk closes every `checkpoint_every` steps and at an interruption.
+
+**Rejected.** Artifact ids in the result; a job that keeps no rows when it is cancelled.
+
+**What would reopen it.** A run kind that names its options schema; checkpoints (TX-WO7), which close the chunks themselves.
+
+## R-1416: a run in time starts from a guess made unit by unit (2026-12-27)
+
+(2026-12-27; TX-WO6; build lane; `docs/TX_DECISIONS.md` "TX-WO6", 1.) `application/v2_time_start.py`: the steady start's order; a vessel from its fill, or half full of each phase at the geometric mean of the pressures around it. What the documents fix stands over the guess. A cycle is `construct_unavailable`.
+
+**Rejected.** A guess per case; a start of zeros.
+
+**What would reopen it.** A flowsheet with a recycle; a steady start that does not converge from it.

@@ -57,5 +57,6 @@ def prepared(
     opening = opened(binding, given)
     control = ErrorControl(control_settings(options, norm, policy))
     corrector = corrector_settings(norm, policy)
-    settings = StepSettings(_UNUSED, corrector=corrector, integrator=BDF_VARIABLE)
+    start = policy.integrator.start
+    settings = StepSettings(_UNUSED, corrector=corrector, integrator=BDF_VARIABLE, start=start)
     return TimedRun(binding, given, opening, control, settings)
