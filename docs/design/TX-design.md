@@ -560,7 +560,7 @@ Other limitations: rcond_1 below tau_idx (`dae_index_near_singular`), section 6'
 | **WO7** Opus | Checkpoint names, resume, decision records, `forced_replay` | `dynamic/{checkpoint,control}.py`, new `dynamic/decisions.py`, replay modules | A12 (four places), ADR 0067 D8 | dropping one history row, X (resume with X = x), a counter, or `starting` changes a digit; **R3:** on the cubic drum a checkpoint due at the appearance is written one accepted step later and resumes bit for bit, with an event on the pressure armed; a record with one step altered gives `forced_replay_divergence` | 260k | WO2, WO8 |
 | **WO8a** Opus | Co-simulation in the loop: exchange, interface ledger, child protocol | new `dynamic/exchange.py`, `dynamic/ledger.py` (new member), `tests/tx/test_exchange.py` | A1, A5's exception, A6, A14 on TX-8; H, H/2, H/4: 1.396e-3, 6.917e-4, 3.442e-4 | flux sampled at the start of the interval: 2.4e-3 and A14 at 1.2e-2; a child called again in a rejected step is caught by its call count (100); a set-point step at an exchange: the child gets the value after the step; a breakpoint at 0.3 s with H = 0.1 s is exchange 3; a horizon of 10 H with H = 0.1 s gives 10 calls | 190k | WO2 |
 | **WO8b** Opus | Co-simulation as a unit: class admitted, scenario member, certificate words, R3, cache bypass, state export, exchange record | `units_v2/manifest.py`, `application/v2_dynamic.py`, scenario schema, `runs/transient.py`, catalogue | A15; A12 at a TX-8 exchange | a child without export: the code, no checkpoint, resume refused; a clean `VERIFIED` fails | 220k | WO6, WO7, WO8a |
-| **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all; then one `reviewer` pass |
+| **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all, TX-WO6B and TX-WO6C (R8) too, and the card for ADR 0066's Amendment 3; then one `reviewer` pass |
 
 **TX-FIX-B** (Opus, one order, about 170k; R7; on `wp/TX-WO5`, before WO6, never beside an order that touches `dynamic/`). Three commits, each with its tests; reference for "equal" is the run hash plugin of TX-WO4 at fced87ad7.
 
@@ -572,6 +572,30 @@ Other limitations: rcond_1 below tau_idx (`dae_index_near_singular`), section 6'
 
 *Besides, logged and judged by nothing:* a feed of three components, `std.splitter` and `std.mixer` behind a feed that stops, with and without `zeros_passed` (section 11). *Not in it:* the code of the notices (WO6).
 Exit for the package: the two acceptance flowsheets at rtol 1e-8 (1 + j/1000), j = -2 to 2, run to 4000 s and meet A1.
+
+**TX-WO6B and TX-WO6C** (R8, section 14; on `wp/TX`'s line after TX-WO7 has landed, since both touch files that WO7 changes). WO6B first or WO6C first, not beside each other: both change `application/v2_dynamic.py`. TX-WO9 needs both.
+
+**TX-WO6B** (Opus, about 150k): a scenario in the request, and its conditions in the scenario (14.1, 14.2; ADR 0066, Amendment 3).
+
+| Commit | Files | Tests: what must fail without the rule | Pass |
+| --- | --- | --- | --- |
+| 1, conditions (C-2, C-3) | `schemas/{dynamic-scenario,functional-program}.schema.json`; `dynamic/functional.py`, `application/v2_dynamic.py`; `tests/f7/{test_dynamic_document,test_events_inputs_functionals}.py`, `tests/f7/fixtures/dynamic-refusals.json` (the program goes into the scenario; no expected code changes, its pointer does where 14.2 says so) | (1) The drum of `examples/level-loop-*.json` with the event of 14.2 at 9.9 bar, falling, through `submit_run`: today `functional_program_invalid`. **Control:** the same event at 9.85 bar comes later, and without `programs` the refusal is today's. (2) A limit as `{kind, value}` and as a parameter of the problem with that value: the same events at the same instants, to the locator's tolerance. (3) A limit of kind `temperature` against a pressure: `expression_dimension_mismatch` at `/programs/<name>/...`. (4) An unknown variable id, an unknown kind, a program that no event names and that is wrong: each its code and pointer. (5) The condition `P - limit` is in the group "linear" of 2.6 | (1) to (5); the runs of `tests/f7` and `tests/tx` without a scenario event bit-equal (run hash plugin) |
+| 2, the document in the request (C-1, C-4) | new `application/run_documents.py`; `application/{job_service,validation_service,operations,local}.py` (the docstring of `local.submit_run` still names `{sha256}`); one line of the route for `default`; `docs/interfaces-frozen.md`; `tests/tx/test_submit_run*.py`, `tests/test_f7_submit_run.py`, `tests/test_t07_w5a_operations.py` | (1) TX-4 to 60 s with `{document}` and with the `{artifact_id}` it became: `result.json` byte-equal, on Python, CLI, HTTP and MCP. (2) The same key in both forms: one job. **Control:** one number of the document changed under that key: `idempotency_key_reused`. (3) A scenario of 500 kB (inputs with 25,000 values): `get_job` answers below 20 kB. **Control:** the answer with the document in the request is above 500 kB. (4) Nothing is stored (rows of kind `dynamic_scenario` counted before and after) by: a capability with `read`, a document that breaks its schema, a revision that is not there, a budget above the ceiling, a used key. (5) The same document twice under two keys, and from two threads at once: one row, two jobs. (6) The refusals of the table in 14.1, code and pointer. (7) A stored file that was changed on disk: `invalid_request`, today's text. (8) `policy_id` left out runs with `TX-dynamic-v1` | (1) to (8); `stored_scenario` in `tests/tx/transient_support.py` goes, the tests use the public door |
+| 3, the pin | `scripts/m07a_rc.py`, `tests/test_m07a_surface_chain.py`, `tests/test_t08_w2_surface_digest.py`, a support module for the decomposition | the link takes the new member out and gives the list before it exactly; with nothing taken out it fails | one tool moves, `submit_run`, in `inputSchema` only. **Not in this order:** its description (TX-WO9, after the card) |
+
+**TX-WO6C** (Sonnet, about 150k; Opus if WO7 changed `Checks._segment` in its structure): the moves of 14.3. Mechanical: no value, message, refusal or order of evaluation changes. The names that move keep their text. A trial of commits 1 to 4 is `~/.cache/line07/d08tx8/moves.patch`, against 1eca90be6: to read, not to merge.
+
+| Commit | What | Names |
+| --- | --- | --- |
+| 1, the contract, alone | `.codehealth/config.toml`: the entry `openflowsheet.dynamic`, with its comment made true, goes directly below `openflowsheet.verify`; the forbid rule of 14.3, `from` the four `verify.trajectory*`, `to` `dynamic.{formula,control,corrector,row_corrector,slope,start,trials,search,location,held_state,entering,run_rows,zero_crossing}`. Alone and first, because `codehealth diff` reads the contract of its base | none |
+| 2, `rcond_1` | new `numerics/conditioning.py`: `TAU_ILL`, `SVD_DIMENSION_CAP`, `ONENORMEST_SEED`, `inverse_one_norm_estimate` from `verify/regularity.py`; `one_norm(matrix)`; `conditioning(matrix) -> Conditioning(inverse_one_norm, rcond_1, u_diagonal_ratio)`, `None` for an exactly singular matrix, the lines of `_measure` from `factorize` to `rcond`. Called by `_measure`, `solution_error_bound` and `dynamic/index.py: _estimate`, which loses its argument `scales` | importers of the four names take them from `numerics.conditioning`, tests and scripts too |
+| 3, the route | `git mv` of `runs/transient.py` and `runs/transient_result.py` to `application/v2_time_route.py` and `application/v2_time_result.py`; the module's name in `scripts/registry_builtin.py`; `--write`; the comments in `messages/catalogue/notices.yaml` | `ROUTES`, `route`, `result_document`, `notices_of`, `Jumps` keep their names; `tests/tx/test_submit_run.py` imports the module |
+| 4, the cycle | from `application/validation.py`: `compiled_errors`, `_compiled_findings`, `_judged_target`, `_f4_preview` to `application/v2_findings.py`; `revision_context`, `_ATTRIBUTE_FIELDS` to `application/revision_context.py`. From `units_v2/binding.py`: `validation_context` to `v2_findings.py`; its loop over the units stays behind as `unit_facts(registry)`. `v2_compiled_run.py` reads `revision_context(revision).attribute_kinds`, the same value, since `validation_context` replaces `models` only. **`revision_context.py` must not import `units_v2.binding`:** that module imports `v2_compiled_run`, and the first trial had a new cycle by it | `compiled_findings` and `f4_preview` lose their underscore; 3 test files import `validation_context` from `v2_findings` |
+| 5, two functions | `verify/trajectory_steps.py: segments` into the split of the rows and the matching of the groups (its two loops); `verify/trajectory_checks.py: Checks._segment` into what holds after the restart (its lines to `return held`) and the steps (the loop over `part.rows`), with one helper for "the set after a group", written four times today | private |
+
+*Check of WO6C.* (a) A hash per run of `tests/f7` and `tests/tx`, before and after: all equal, and the certificate documents in them byte-equal. (b) `tests/test_k04_regularity.py`, `test_t06_w3_regularity.py`, `test_t06_w14_identity.py`, `test_t06_w6_ensemble.py`, `tests/f6/test_binding.py`, `tests/f4/test_bnd_plumbing.py`, `tests/prisma/test_isotherm_admission.py`, the run-kind and surface suites; F0 with M1 to M9: rcond_1 and every certificate byte-equal. (c) `mypy`, `ruff`, `registry_builtin.py --check`, `generator_checks.py --affected`.
+(d) `codehealth diff` with commit 1 as the base: no new edge against the layers, no new edge in a cycle, the debt not higher. (e) *Controls:* an import of `dynamic.formula` put into `verify/trajectory_steps.py` fails the test of 14.3 and the contract; an import of `dynamic.regroup` at run time fails the test. (f) **Pins that move:** `runs.json`, `tables.sha256`, `builtin-sha256.txt`, by the module's name of a route that is `declared`. No compiler hash (none of the files is among the 84 of `COMPILER_MODULES`), no served surface, no `model_version`.
+*Beside:* nothing that changes `runs/`, `application/validation.py`, `application/v2_dynamic.py`, `units_v2/binding.py`, `verify/regularity.py` or `verify/trajectory*.py`: not WO6B, not WO7, not WO8b. WO8a may run beside either.
 
 **Side by side** (two at a time; WO2d after WO2c, never beside WO5): WO1a and WO1b beside WO4 or F7-WO7b; WO3 beside WO2 or WO2b; WO8a beside WO5; WO6 beside WO7 only if WO7 leaves `runs/` alone. WO5, WO2 and WO2b share `dynamic/` and never run together. Critical path: WO1a, WO1b, WO2, WO2b, WO5, WO6, WO8b, WO9.
 **Riskiest: WO5.** Deciding number: **E <= 1e-6 at rtol = 1e-8 for TX-9B as a flowsheet**, with its four events in order (the problem-level probe has 7.3e-8). There the noise of the kernel's solves (in the flooded drum a relative error of n is 1e4 times larger in P) meets the error test for the first time.
@@ -655,3 +679,141 @@ Not run: a start step at a resumed run, two units whose sets open at one instant
 | 4. `state_jump` | The signed limit stays; it is a fact of the record with its size in the unit, no limitation; 2.5 | 2.2 weights at rtol 1e-6; 453 at 1e-8, which are 0.5 Pa | no build; WO6's words |
 | 5. The margin in a flooded vessel | Accepted, with the product's scales | rcond_1 = 498 bar kappa: the notice (1e-8) begins at kappa = 2.0e-11 /Pa, water has 4.5e-10; TX-A17's 1e-7 at 2.0e-10 | no build |
 | 6. Horizon; rules without a case | Keep all three; section 11 | | no build |
+
+## 14. The rulings of LINE08-D08-TX-R8 (2026-12-27)
+
+Three questions that TX-WO6 left (`docs/TX_DECISIONS.md`, findings TX-WO6-A and -B, "MISS, code health"). 14.1 and 14.2 change ADR 0066 (its Amendment 3); 14.3 changes no text that is accepted.
+Work orders: TX-WO6B (14.1, 14.2) and TX-WO6C (14.3) in section 9. Registers R-1419 to R-1421. "The trial": scratch copies of 1eca90be6, removed; the scripts, the logs and the patch of 14.3 (`moves.patch`) are in `~/.cache/line07/d08tx8` on TR09. The patch of 14.2 was not kept.
+
+### 14.1 How a user gives a scenario (TX-WO6-A; R-1419)
+
+**Ruling.** `submit_run` takes the scenario in the request, `documents.dynamic_scenario = {"document": {...}}`. **Submission stores it and puts its artifact id in its place before a job exists.** The job, its request, its hash, the worker, a checkpoint and a resume see `{"artifact_id": "dynamic-scenario:<sha>"}` only; `<sha>` is the SHA-256 of the document's canonical bytes, its `document_sha256`.
+
+*The schema.* Only the request schema of `submit_run` changes (`application/operations.py`, `SUBMIT_RUN_REQUEST`): `documents` becomes
+
+    {"type": "object",
+     "properties": {"dynamic_scenario": {
+        "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+        "properties": {"artifact_id": {"$ref": "job.schema.json#/$defs/artifact_id"},
+                       "document": {"type": "object"}}}},
+     "additionalProperties": {"$ref": "job.schema.json#/$defs/run_body/properties/documents/additionalProperties"}}
+
+**`job.schema.json` does not change**: `run_body`, and with it `submit_job`, keeps the two forms of B-5. No `oneOf` for the new member, because `schema_check` gives an error below a `oneOf` the pointer and the text of the whole member. Every other role, `revision` first, has no form `{document}`: a revision comes in through `commit_change`, which validates and audits it. A later kind with a document of its own adds its role here, by its own amendment.
+
+*The steps,* in `JobControl.submit_run`, after the right, the canonical form and the request schema are judged as today:
+
+1. `given(request)`, new module `application/run_documents.py`. If `documents.dynamic_scenario` is an object with the one member `document`: validate it against `dynamic-scenario.schema.json`; make the bytes with `canonical_json`; return the request with the reference in its place, and the record `{artifact_id, sha256, bytes}`. Else the request as it is, and `None`; `run_body`'s schema then judges it, also for a caller of the Python class, who does not pass `dispatch`.
+2. `job_request` and `JobRequest.from_document` on that request, unchanged. So the request's hash is that of the request with the reference.
+3. `_submit`: the ledger first, as today. A known key ends here and stores nothing.
+4. `admit`, with the new argument `held`, the artifact ids whose content the caller has: `_check_document` does not look these up. A refused admission stores nothing.
+5. `register(store, files_root, record)`: `atomic_write_bytes` to `run-documents/<sha>.json`, then in one write transaction the row, unless the id is there (`artifact_in`). The row: `job_id` null, kind `dynamic_scenario`, name `<sha>.json`. The form is the one of a registered policy (`solve_policy_registry.py`, ADR 0078 D4.4).
+6. `accept_job`, unchanged. If it refuses (the limit of active jobs, by a race), the stored document stays and does no harm.
+
+*What follows from it.*
+
+| | |
+| --- | --- |
+| Idempotency | The same key with the same document gives the same job, whether it is sent as `{document}` or as the `{artifact_id}` it became. One changed number under the key is `idempotency_key_reused` |
+| Hash | `request_sha256` has the content through the id |
+| What a job returns | The reference, 81 characters. `get_job`, `wait_job`, `list_jobs` and `cancel_job` give the whole request back at each call; an inline document would come back each time |
+| A second run, a resume | Send `documents` as the first job's `request.body.documents` has them. A resume compares `document_sha256` of the documents (TX-WO7's envelope), so the full document serves as well |
+| Bundle | A replay bundle of a run in time holds the document itself, `artifacts/dynamic-scenario.json`, never only the id: a bundle is read in another project |
+| Size | The limit is that of a request: HTTP and MCP over HTTP refuse a body above 1 MiB (`invalid_request`, `limit_bytes`); Python, the CLI and MCP over stdio have none. No second limit. 1 MiB is about 50,000 numbers in the inputs |
+| Rights | `execute`, as for every job. A capability with `read` only is refused before step 1, so nothing is stored; it can read a stored scenario with `get_artifact`, as every artifact. No capability has a limit on documents, and none is added: `max_active_jobs` bounds what a client can store |
+| Validation | `validate(revision, transient)` stays without a scenario |
+
+*Refusals.* All before a job exists, on every surface:
+
+| What | Code | Pointer |
+| --- | --- | --- |
+| `document` and `artifact_id` together, or neither | `invalid_request` | `/documents/dynamic_scenario` |
+| the document breaks its schema | `invalid_request` | `/documents/dynamic_scenario/document` and the member's own pointer |
+| `{document}` for another role | `invalid_request` | `/documents/<role>` |
+| a kind that has no scenario | `invalid_request` (today's) | `/documents/dynamic_scenario` |
+| an id that is not stored | `not_found` (today's) | `/documents/dynamic_scenario` |
+
+What needs the revision (another `content_hash`, unknown instances, a start) stays with the binder, in the job, with the pointer `/documents/dynamic_scenario` and the member's own pointer in the document.
+
+*`policy_id`.* The route also takes the reserved `default`, for its kind's one policy `TX-dynamic-v1`. Today `submit_run` fills in `default` when the member is left out, and the route refuses it `not_found`.
+
+**Pins that move:** the served list of tools in one tool, `submit_run`: its `inputSchema` in TX-WO6B and its description in TX-WO9, each one link of the chain in `scripts/m07a_rc.py` with its decomposition, as F7-FIX-D did (c_27, c_28). The list has 476,564 characters today, and `job.schema.json` stands in the answer of each job tool with about 34,000.
+
+**Rejected.**
+- *The engineer's form, the document kept in the job's request and stored by the job.* It changes `job.schema.json`, so every job tool moves; the document stands in the jobs table and as an artifact; every look at the job returns it, up to 1 MiB, and `list_jobs` once per job; and one scenario has two hashes, inline and by id.
+- *An operation that stores a document* (the 42nd). A second call before each first run, with a key, a ledger entry, a right, four bindings and a reviewed text of its own, for one kind of document.
+- *`{document}` for every role.* It lets a revision in past `commit_change`.
+- *The scenario's schema in the tool's schema.* 13,700 characters in every session's list of tools, and with 14.2 it cannot be served at all: the grammar of an expression is recursive, which `mcp.self_contained` refuses. `check_admission` serves its `revision` as an object too. The description has the smallest valid scenario instead, and a refusal names the member.
+
+### 14.2 Where a condition of the scenario comes from (TX-WO6-B; R-1420)
+
+**The finding holds, by a run.** The steam drum of `examples/level-loop-*.json` with one scenario event, through `submit_run` at 1eca90be6: the job is `failed`, `unsupported`, `functional_program_invalid` at `/documents/dynamic_scenario/events/0/function`; a member `programs` in the scenario is `schema_invalid`.
+**A second gap (D08-TX-R8-1), met in the same run:** given its program, `P - 9.95e5` is refused `expression_dimension_mismatch`. A constant of the grammar has no unit, and `names.parameters` takes ids of the problem only, so "pressure less 24.5 bar", which the guide tells the user to write, cannot be written unless the flowsheet has a parameter with that value.
+
+**Ruling. The scenario holds its conditions.** Three changes of two schemas, no role, no new kind of document:
+
+1. `dynamic-scenario.schema.json` gets the optional member `programs`: `{<name>: <functional program>}`, `<name>` of the schema's `name`. Absent is empty. `program_output.program`, in `function` and in an action's `value`, is **a name in `programs`**, no longer a SHA-256.
+2. `functional-program.schema.json`: `outputs[].expression` is **the expression document itself** or `{"builtin": "time"}`, no longer a SHA-256.
+3. `names.parameters.<name>` is a parameter id, or **a value with its kind**, `{"kind": "pressure", "value": 2450000.0}`, in the SI unit of the kind, as every other value of a scenario.
+
+An event then reads:
+
+    "programs": {"limits": {"program_format": "openflowsheet-functional-v1",
+       "names": {"variables": {"P": "drum~x[p]"}, "parameters": {"high": {"kind": "pressure", "value": 2450000.0}}},
+       "outputs": [{"id": "over", "role": "event", "quantity_kind": "pressure", "expression":
+          {"expression_format": "openflowsheet-expression-v1", "quantity_kind": "pressure",
+           "body": {"op": "sub", "args": [{"v": "P"}, {"p": "high"}]}}}],
+       "parameters_from": []}},
+    "events": [{"id": "trip", "function": {"program": "limits", "output": "over"}, "direction": "rising",
+       "priority": 1, "actions": [{"set": {"specification": "q_drum"}, "value": 0.0}]}]
+
+*The binder.* `bind_dynamic` loses `programs` and `expressions` and reads `scenario["programs"]`; `program_outputs(document, variables, parameters)` loses `expressions`. The id of an output stays `<program SHA-256>:<output id>`, so nothing that records it changes its form; the hash now covers the expression. A value with a kind has the internal id `constant:<name>` in the row's names and is put into the parameters that the built row reads; it is no parameter of the problem, no time input can set it and it has no derivative, so the rule of 2.6 for a linear condition holds unchanged.
+Every program is bound, also one that no event names. *Refusals,* with the document `scenario`: an event that names no program or no output, `functional_program_invalid` at the event's `function` or `value` (today's); a fault inside a program, today's codes at `/programs/<name>` and the pointer in the program (today: `/events`); an unregistered kind of a value, `functional_program_invalid` at `/programs/<name>/names/parameters/<name>`.
+*Identity.* The scenario's hash covers all of it: one input in the checkpoint's envelope, one file in the bundle, one artifact.
+
+*The trial* (changes 1 to 3 in the scratch copy, through `submit_run`, 600 s, every step): without an event the run is VERIFIED in 63 steps. With `P - limit` falling, the run is VERIFIED and the event is at 96.747 s for a limit of 9.90 bar and at 156.411 s for 9.85 bar (79 and 78 steps), so the limit in the scenario is what is read.
+An event that names no program is `functional_program_invalid` at `/documents/dynamic_scenario/events/0/function`. A limit of kind `temperature` is `expression_dimension_mismatch`, and an unknown variable is `functional_program_invalid`; both still have today's pointer `/events`, which TX-WO6B makes exact.
+
+**Rejected.**
+- *A role for programs.* An event would then need two or more documents beside the scenario (each expression is one more), in a form that names one document per role.
+- *The lists beside the events, with the references by SHA-256 kept.* The least change in code. But whoever writes a condition would have to make the canonical form of ADR 0002 and hash it, first the expression, then the program with that hash in it. A client of the MCP tools alone cannot do that.
+- *Records of the revision.* A revision v2 has no functional records, and D5 keeps a scenario out of the model, so that one revision serves every scenario.
+- *Refuse such events in 0.8.* Left would be time inputs, control loops and the units' own events. A user could not trip a feed at a level or a duty at a pressure, nor get the instant at which a value is passed. The binder, the location and the certificate for it are built and tested; only the door is missing.
+- *A constant with a unit in the expression grammar.* It would change a document that kinetics use too, for one use.
+
+The form by SHA-256 can come back beside these when something stores expressions; that is additive (as B-5 says of `{sha256}`).
+
+### 14.3 Where the route and the certificate stand (R-1421)
+
+Measured, `codehealth diff` of 1eca90be6 against 0b6358c98: 16 failures, 8 of them edges against the layers, 7 edges in cycles, 1 the sum of the debt (18.70 to 48.90). The new files themselves score 9.4 to 10.0. **Ruling: four moves, one of them with a changed order of two layers.**
+
+| What | From | To | Why there |
+| --- | --- | --- | --- |
+| The route of a run in time and its result document | `runs/transient.py`, `runs/transient_result.py` | `application/v2_time_route.py`, `application/v2_time_result.py` | A route binds a revision, and the binder is in `application`, as the steady routes are (`v2_compiled_run`, `revision_routes`). `runs/` keeps what a run kind is to those above it: lookups, the request, the protocol of a route, the files of a run (`time_files.py`, which reads nothing above) |
+| F2's findings that the compiled route keeps, with F2's context of a revision and its units; F2's context without the units | `application/validation.py`; `units_v2/binding.py` (`validation_context`) | `application/v2_findings.py`; `application/revision_context.py` | The binder needs them and `validate` needs the binder. In modules of their own, below both, there is no cycle, and the old upward edge `units_v2.binding -> application.validation` goes too |
+| The estimate of `rcond_1` | `verify/regularity.py` | `numerics/conditioning.py` | It is the one thing that `dynamic` takes from `verify` |
+| The order of `dynamic` and `verify` | `dynamic` above `verify` | **`verify` above `dynamic`** | The order was wrong, see below |
+
+**Why the order was wrong.** The certificate reads what the calculation left behind, so the judge stands above the maker, as `verify` stands above `run`, `orchestrator` and `models`. `dynamic` was put above `verify` for one number, the estimate of `rcond_1` (DECISION F7-WO3-7), before there was a certificate of a run in time. With the estimate in `numerics`, where both may read it, no module of `dynamic` needs `verify`.
+
+**Independence (section 7, item 4).** Until now a test holds that `verify/` does not import `dynamic/formula.py`. The new order would allow more, so it is made stricter: the four modules `verify/trajectory*.py` import at run time **`dynamic.inputs` and `dynamic.reopening` and nothing else of `dynamic`**. The first is the scenario's inputs at a time, the second opens rows in a recorded set; neither imports another module of `dynamic`, so neither reaches the formula, the control, the corrector or the search. A test holds it as a list of what is allowed, so that a new module of `dynamic` is refused too; a rule `trajectory-certificate-not-through-the-integrator` in `.codehealth/config.toml` names the solving modules.
+
+**Rejected.**
+- *`runs` above `application` in the contract.* Five modules of `application` import the lookups, the request or the protocol from `runs`; that is a cycle, not an order.
+- *The binder below `runs`.* It stands on `v2_compiled_run`, which imports 13 more modules of `application`: the calculation engine, which belongs in a layer of its own below `application`. That is right in the long run and is a campaign, not a repair before 0.8 (question in 14.4).
+- *The host gives the route its binder.* The edge is then hidden, not gone.
+- *The four modules of the certificate in `dynamic`, or above both as entries of their own.* The first puts the judge into what it judges; the second leaves `verify` split by an exception for one number.
+- *A folder for the eight modules of a run in time.* It removes no edge and changes every importer; it comes with the engine's own layer.
+
+*The trial* (`moves.patch`, against a base that differs from 1eca90be6 by the contract alone): `codehealth diff` PASS, no failure. 8 edges against the layers are gone and 10 edges in cycles, the seven of TX-WO6 and three older ones; no new one. The debt stays 56.20: what is left is in single functions, 14.0 in `Checks._segment` and 8.0 in `segments`, which commit 5 of TX-WO6C splits.
+`mypy` on all of `src` is clean, and 136 tests pass (`tests/tx/test_submit_run.py` and `test_certificate.py`, `tests/f7/test_index.py`, `test_k04_regularity.py`, `tests/f6/test_binding.py`, `tests/f4/test_bnd_plumbing.py`). A first cut had `validation_context` in `revision_context.py` and made a new cycle through `v2_compiled_run`; the table has the second.
+
+### 14.4 Not decided, and not verified
+
+| Question | Needs | Default |
+| --- | --- | --- |
+| `budgets` in `submit_run`. A run in time can take longer than a capability's default of 300 s; today a budget is stated by `submit_job` with the `{artifact_id}` form, or the run goes on from its checkpoint | the user's taste, no hurry; it is additive | not in 0.8 |
+| A layer of its own for the calculation engine, below `application` | the user (scope): a campaign over about 40 modules | after 0.8 |
+| Does an MCP client without the documentation write a scenario from the smallest one and the refusals? | a fact: one session with a model that has the tools only, in TX-WO9 | the text as it stands; if it fails, `list_capabilities` gives the schema's id in the kind's `document_kind`, which is null now |
+| `_Vessel.start` (`v2_time_start.py`), 5.0 of the debt in a file of 9.5 | nothing | leave it |
+
+**Not verified.** 14.1 was not built, not in the trial either: its steps and refusals are read from the code. That `document_sha256` is the SHA-256 of `canonical_json` was run. The trial of 14.3 ran the 136 tests named there, not the suites, not F0, not a hash per run, and it has no test or rule tried against a planted import. In the trial of 14.2 only the events were tried, not an action's value from a program. TX-WO7 changes `runs/transient.py`, `runs/time_files.py` and `verify/trajectory_checks.py` at this moment; the moves were tried without that.

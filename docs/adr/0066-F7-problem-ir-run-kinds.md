@@ -535,3 +535,22 @@ stay. E-F7-11 follows: no integer state of a unit is in a signature in 0.8, and 
 
 **B-5 (D11). Documents of a run.** A member of `documents` is `{revision_id}` or `{artifact_id}`. `{sha256}` is taken out of
 `submit_run`'s request and of `run_body`: every built kind refused it, and nothing said what it names. Adding it later is additive.
+
+## Amendment 3: how a scenario and its conditions are given (2026-12-27)
+
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-scenario-request`, choice A, signed 2026-12-27T15:56:45Z, key 50ad2f710ab1ebe8, VERIFIED), C-1 to C-4 as at de4e0ab56. Proposed 2026-12-27, design lane (`architect`, LINE08-D08-TX-R8; the card's text: `docs/briefs/TX-R8-card.md`).
+Design, refusals, rejected alternatives: `docs/design/TX-design.md`, 14.1 and 14.2. Register R-1419, R-1420. Where an item differs from D5, D9, D11 or B-5, the item governs. In the changes C-1 is an addition; C-2 and C-3 replace a form that no released operation accepts.
+
+**C-1 (D11, B-5). A scenario in the request.** In `submit_run`, `documents.dynamic_scenario` is `{artifact_id}` or `{document}`, the scenario itself. A document is judged against `dynamic-scenario.schema.json` at submission and stored in the project under
+`dynamic-scenario:<its document_sha256>`, an artifact of kind `dynamic_scenario` without a job; the job's request has that `artifact_id` in its place, and the request's hash is of that form. So the same document under the same key is the same request in either form.
+A request that is refused, or whose key was used, stores nothing. No other role takes `{document}`. `run_body`, and with it `submit_job` and `job.schema.json`, keeps the two forms of B-5. No operation, right or limit is added.
+
+**C-2 (D5). The scenario holds its conditions.** A scenario has the optional member `programs`, `{<name>: <functional program>}`. In an event's `function` and in an action's `value`, `program` is a name in `programs`, in place of a SHA-256.
+
+**C-3 (D9). A functional program is complete in itself.** `outputs[].expression` is the expression document or `{builtin: <id>}`, in place of a SHA-256. `names.parameters.<name>` is a parameter id, or a value with its kind, `{kind, value}`, in the SI unit of the kind: a limit such as 24.5 bar in a condition.
+The id of an output stays `<program SHA-256>:<output id>`.
+
+**C-4 (D10). The reserved policy.** For a run kind that has one policy, `policy_id: "default"` names it: `TX-dynamic-v1` for `transient`.
+
+*Migration.* None: `transient` is `declared` in every release, so no stored scenario or functional program exists outside the tests. *Surfaces:* the input schema and the description of the tool `submit_run`; no other tool.
+*Acceptance:* the tests of TX-WO6B (`TX-design.md`, section 9).
