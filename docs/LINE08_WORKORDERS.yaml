@@ -1435,6 +1435,19 @@ workorders:
     judgment: null
     merge: null
     note: 'after TX-WO7, not beside TX-WO6B'
+  - id: 'D08-TX-R9'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-PROF.md; docs/TX_DECISIONS.md, part TX-WO7'
+    closes: ['the phase screen of a held solve; the certificate of a resumed run; findings A, B and C of TX-WO7']
+    lane: specifier
+    status: running
+    order: 262
+    branch: 'wp/D08-TX9'
+    brief: 'docs/briefs/LINE08-D08-TX-R9.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO9'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
