@@ -23218,3 +23218,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** Looser numbers in the six tests: they would hide that the cause had been the rounding. Removing the two rules without a case: that is the design lane's.
 
 **What would reopen it.** The ruling on FINDING TX-FIX-A-3 (the second of two events in the gap gets a wrong instant; a strict `xfail` holds the place); a run whose later step or whose stream behind a stopped feed is refused or left with rounding by the model.
+
+## R-1405: an event is located where its own search ended on a solved length; a held solve ends in the accuracy of the steps (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R7; TX-design 2.5; ADR 0083 A1-1, unchanged; built by TX-FIX-B.) (1) Whether an event has an instant is read from its own search alone: the lower of the last two lengths is a solved one. The answer no longer depends on which other events are declared, and A1-1's "is not located, in any step" and "is reported with the two times" hold for each event. (2) Under `bdf.variable` the state at t_0 and after a held solve gets Newton's updates until one is at most 0.1 weights; where the first is, the state stays bit for bit. K03 ends on the residual, and in a full vessel 5.6e-11 of it was 19 weights of the pressure: TX-9B ended `step_too_short` at 3 of 21 tolerances near 1e-8 and 6 of 11 near 1e-9, with the rule at none.
+
+**Rejected.** "No refused length in the event's own bracket" (TX-FIX-A's proposal): 911 wrong instants in 93919 random events with refused ranges inside the step. A start step after a declared event: the model has no jump there. A tighter residual in K03.
+
+**What would reopen it.** A located event further than tau_loc from its instant; a held solve whose updates do not come below 0.1 weights in 4.
+
+## R-1406: an entry that moves its row by less than 1e-13 of the row's terms is zero for the refusal of a singular block; `state_jump`, the start step's horizon and `zeros_passed` stay (2026-12-27)
+
+(2026-12-27; TX, F7; design lane, LINE08-D08-TX-R7; F7 rulings R4 1.4; TX-design 2.5, 11; closes R-1398's finding; built by TX-FIX-B.) abs(J_ij) max(abs(x_j), s_j) <= 1e-13 sum_k abs(J_ik x_k). Used for the refusal and its rows, not for the notice and not in a solve. The rigid full vessel of TX-4 is refused at t_0 naming `drum.volume_state`; no verdict of 1198 blocks of `tests/f7` changes. The limit 10 + 2 sqrt(n) of `state_jump` stays as signed: 453 weights at rtol 1e-8 are 0.5 Pa, true, and a fact of the record. The start step looks a quarter of the way to the next stop. `zeros_passed` stays until TX-FIX-B has run a splitter and a mixer behind a stopped feed.
+
+**Rejected.** A limit on an entry by itself; refusing by `rcond_1`; an exact zero in the phase split (it would move steady Jacobians).
+
+**What would reopen it.** A sound block with a needed entry below 1e-13 of its row's terms; a rounding entry above it.

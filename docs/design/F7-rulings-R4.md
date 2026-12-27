@@ -67,6 +67,18 @@ Between 5.9e-17 and 3.8e-3 there is nothing: 1e-15 stays, 17 times above the one
 refusals as now. **Rejected: largest entries.** An energy row h_out n_out - h_in n_in has a coefficient of n that is not small where the temperature
 changes, so its largest entry is 1 and the flow stays the pivot: the chain's estimate falls with the flow and a sound start is refused below 2e-14.
 
+### 1.4 An entry that is only rounding (amendment, LINE08-D08-TX-R7, 2026-12-27; R-1406)
+
+The own scales bring every matched entry to 1, so an entry that should be 0 and is rounding hides a singular block: a rigid vessel full of a liquid with kappa = 0 has dV/dP = -1.1e-23 m3/Pa from the split of the phases, and `own_rcond_1` was 0.022 (R-1398).
+**The rule.** Before 1.1, with J the unscaled Jacobian of all rows and columns at x and s_j the nominal of column j, the entry (i, j) of the block is taken as 0 where
+
+    abs(J_ij) max(abs(x_j), s_j)  <=  1e-13 G_i,        G_i = sum over all columns k, the held ones too, of abs(J_ik x_k)
+
+In words: a change of the column by its whole size does not move the row by more than the rounding of the row's own terms, so the row does not determine that column. It is used for the refusal and for the rows it names. The notice's estimate in the fixed scales reads the block as it is, and no solve is touched. A row with G_i = 0 loses nothing.
+*Why it refuses no sound block of a stream that hardly flows:* there G_i falls with the flow as the entries do, so the ratio does not depend on the flow; an amount has at least its nominal as its size. *What it does refuse:* a block in which some column is fixed only by a row that sees it below 1e-13 of its terms. The row gives such a column to three digits at best.
+MEASURED: 1198 blocks of 31 of the 33 files of `tests/f7` (not `test_vessel_events.py`, `test_resume.py`), 268 of them singular: no verdict changes, though 435 blocks have entries below the limit. Of 135 sound blocks in `test_index.py`, `test_opening.py`, `test_drum_phases.py` and part of `test_drum_level.py`, 128 are refused by no limit up to 1e-2, and the first of the other 7 by 1e-3. The rounding in the drum's block is at most 1.1e-15 (kappa from 1e-9 to 0). The flooded drum of TX-4 keeps every needed entry down to kappa = 1e-14 /Pa (7.5e-10), and at kappa = 0 it is refused at t_0, `dae_index_unsupported(drum.volume_state)`; TX-9B with kappa = 0 ends at t_0 in the opening's own solve, `LINEAR_SOLVE_FAILED`. So the limit is 100 times above the rounding and 1e4 below anything needed.
+*Rejected:* a limit on the entry itself or on the entry in its nominal scales (a dormant stream's entries are as small); refuse where `rcond_1` < 1e-15 (the sound starts of 1.3 at 1e-12 mol/s have 1e-16); an exact zero from the phase split where one phase is open (it is one source of such entries, not the rule, and it would move steady Jacobians).
+
 **Falsifier.** A sound block (its determinant known in closed form to be nonzero) whose estimate in its own scales is below 1e-13, or a dependent one above 1e-15.
 **The known gap.** A row of which nothing but rounding is left (exact zeros that came out as 1e-17) looks regular in any scaling of its own: up to 4.2e-2. It is not
 refused; it carries the notice, by the fixed scales (at most 1.7e-17). R4-4 holds that down. No unit of the tests makes one.
