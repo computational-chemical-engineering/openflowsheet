@@ -81,9 +81,10 @@ class StoredRun:
     the certificate repeats them. `end` is the typed end, `None` at the horizon.
 
     Of a run that went on from a checkpoint, `begun` counts the `rows` up to that state, which
-    another job made, and `signature` and `groups` are those from there on. The events before it are
-    not known here, so the certificate covers the rows from the last restart before it, and says so
-    (`not_rechecked(rows_before_checkpoint, resumed)`) where that is not the start."""
+    another job made, `checkpoint` is its body, and `signature` and `groups` are those from there
+    on. The events before it are not known here, so the certificate covers the rows from the last
+    restart before it, and says so (`not_rechecked(rows_before_checkpoint, resumed)`) where that is
+    not the start."""
 
     bind: Callable[[], RunProblem]
     norm: WeightedNorm
@@ -94,6 +95,7 @@ class StoredRun:
     facts: Sequence[tuple[float, Coded]] = ()
     end: Coded | None = None
     begun: int = 0
+    checkpoint: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +166,8 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     ended = record.end is not None
     by_event = record.end is not None and record.end.code in _AT_AN_EVENT
     first = _covered(record)
+    if record.checkpoint is not None:
+        checks.from_checkpoint(record.checkpoint)
     if first:
         checks.left_out.append(("rows_before_checkpoint", "resumed"))
     checks.run(

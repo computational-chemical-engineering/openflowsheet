@@ -78,7 +78,15 @@ class StoredStates:
         """The inputs' segments and the parameters after `group`."""
         if group.breakpoint:
             self._segments = segments_at(self.spec.time_inputs, group.t)
-        written = {k: v for _, writes in group.events for k, v in writes if k in self._real}
+        self._write({k: v for _, writes in group.events for k, v in writes})
+
+    def resumed(self, segments: Mapping[str, int], parameters: Mapping[str, float]) -> None:
+        """Those of a checkpoint."""
+        self._segments = dict(segments)
+        self._write(parameters)
+
+    def _write(self, assigned: Mapping[str, float]) -> None:
+        written = {k: v for k, v in assigned.items() if k in self._real}
         if written:
             self.problem.set_values(written)
 

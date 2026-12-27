@@ -8,12 +8,12 @@ step's.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import pairwise
 from math import isfinite
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -121,6 +121,10 @@ class Checks:
         self._before: Sequence[TrajectoryRow] = ()
         self._after: Sequence[TrajectoryRow] = ()
         self._joined = False
+
+    def from_checkpoint(self, body: Mapping[str, Any]) -> None:
+        """The inputs' segments and what events wrote, as a resumed run begins with them."""
+        self._states.resumed(body["inputs"], body["assigned"]["parameters"])
 
     @property
     def defects(self) -> dict[str, float]:
