@@ -1779,11 +1779,11 @@ workorders:
     source: 'cards ofs-08-coolprop-windows and ofs-08-x07b-amendments, both A'
     closes: ['CoolProp locked, recorded and tested on Windows; the two amendments Accepted']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 246
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-16.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:376'
     merge: null
     note: 'after X07B-MRG; then one environments dispatch and the package CI run'
   - id: 'X07B'
