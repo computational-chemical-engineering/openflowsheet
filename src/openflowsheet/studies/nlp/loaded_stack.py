@@ -3,9 +3,9 @@ section 9; X07b design section 4.4).
 
 The adapter (`studies.nlp.greybox`) asks `environment_problems` before any solve and records
 `openmp_runtimes` after the solves. The lists come from `_platform.loaded_libraries`, on every
-platform. The judgements (`forbidden_libraries`, `modules_outside`, `openmp_libraries`) take the
-paths as text and read a Windows path on any system, so each platform's file names are tested on
-all of them. This module imports neither cyipopt nor CasADi.
+platform. The judgements (`forbidden_libraries`, `solver_libraries_outside`, `modules_outside`,
+`openmp_libraries`) take the paths as text and read a Windows path on any system, so each platform's
+file names are tested on all of them. This module imports neither cyipopt nor CasADi.
 """
 
 from __future__ import annotations
@@ -21,8 +21,9 @@ from typing import Any, Final
 
 from openflowsheet import _platform
 
-#: Spec section 9 G2: what a loaded library under the CasADi package directory may not name.
-CASADI_METIS_CLOSURE: Final = re.compile(r"ipopt|mumps|metis", re.IGNORECASE)
+#: The solver's own libraries, by file name: one under the CasADi package directory is forbidden
+#: (spec section 9 G2), and so is one from outside the environment (X07b review S1).
+SOLVER_LIBRARY: Final = re.compile(r"ipopt|mumps|metis", re.IGNORECASE)
 #: Loaded from nowhere: an HSL library (spec section 9 G4) and Intel MKL, whose licence the audit
 #: does not accept. MKL's files are `mkl_*.dll` on Windows and `libmkl_*` elsewhere.
 FORBIDDEN_ANYWHERE: Final = re.compile(r"hsl|\A(?:lib)?mkl_", re.IGNORECASE)
@@ -49,10 +50,23 @@ def forbidden_libraries(paths: Iterable[str], casadi_directory: str | None) -> l
         library = _pure(path)
         under_casadi = casadi is not None and casadi in library.parents
         if FORBIDDEN_ANYWHERE.search(library.name) or (
-            under_casadi and CASADI_METIS_CLOSURE.search(library.name)
+            under_casadi and SOLVER_LIBRARY.search(library.name)
         ):
             found.add(path)
     return sorted(found)
+
+
+def solver_libraries_outside(paths: Iterable[str], prefix: str) -> list[str]:
+    """The loaded Ipopt, MUMPS and METIS that are not under `prefix`: put first by the loader's
+    variables, say, and so not the audited ones."""
+    root = _pure(prefix)
+    return sorted(
+        {
+            path
+            for path in paths
+            if SOLVER_LIBRARY.search(_pure(path).name) and root not in _pure(path).parents
+        }
+    )
 
 
 def modules_outside(files: Mapping[str, str], prefix: str) -> list[str]:
@@ -98,6 +112,8 @@ def environment_problems() -> list[str]:
     problems = []
     if forbidden := forbidden_loaded_libraries():
         problems.append(f"objects the audit forbids are mapped: {forbidden}")
+    if outside := solver_libraries_outside(loaded_paths(), os.path.realpath(sys.prefix)):
+        problems.append(f"solver libraries from outside the environment {sys.prefix}: {outside}")
     if foreign := foreign_modules():
         problems.append(f"modules loaded from outside the environment {sys.prefix}: {foreign}")
     return problems

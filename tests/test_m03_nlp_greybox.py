@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 from collections.abc import Iterator
 from functools import cache
@@ -326,7 +328,7 @@ def test_a39_no_casadi_metis_closure_object_is_mapped_and_nlpsol_is_never_called
     if sys.platform.startswith("linux"):
         keys = m03_ipopt_inventory.casadi_metis_closure(site)
     else:
-        named = loaded_stack.CASADI_METIS_CLOSURE
+        named = loaded_stack.SOLVER_LIBRARY
         keys = [path for path in (site / "casadi").rglob("*") if named.search(path.name)]
     closure = {os.path.realpath(site / key) for key in keys}
     assert closure
@@ -535,6 +537,34 @@ def test_a_forbidden_mapped_object_is_refused_before_any_solve(
     assert "/opt/lib/libhsl.so" in report.reasons[0].detail
     assert spy.ipopt_solves == before
     assert schema_errors(REPORT, report.as_document()) == []
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LD_PRELOAD is Linux's")
+def test_an_ipopt_from_outside_the_environment_is_refused(tmp_path: Path) -> None:
+    """Review S1: a copy of the environment's own library in another folder, put first."""
+    library = Path(sys.prefix, "lib")
+    copy = tmp_path / "libipopt.so.3"
+    shutil.copy(library / copy.name, copy)
+    program = (
+        "import json\n"
+        "from m03_support import flowsheet, nlp_formulation\n"
+        "from openflowsheet.studies.nlp.closure import optimize\n"
+        "print(json.dumps(optimize(nlp_formulation(), flowsheet({})).as_document()))\n"
+    )
+    environ = os.environ | {
+        "LD_PRELOAD": str(copy),
+        "LD_LIBRARY_PATH": str(library),
+        "PYTHONPATH": os.pathsep.join([str(REPO_ROOT / "src"), str(REPO_ROOT / "tests")]),
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", program], env=environ, capture_output=True, text=True, check=True
+    )
+    report = json.loads(result.stdout)
+    assert report["status"] == "UNSUPPORTED" and report["starts"] == []
+    (reason,) = report["reasons"]
+    assert reason["code"] == "NLP_SOLVER_UNAVAILABLE"
+    outside = f"solver libraries from outside the environment {sys.prefix}: ['{copy.resolve()}']"
+    assert outside in reason["detail"]
 
 
 @pytest.mark.parametrize(
