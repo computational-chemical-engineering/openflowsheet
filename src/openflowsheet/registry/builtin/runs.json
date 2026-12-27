@@ -325,7 +325,7 @@
       ],
       "problem_form": "dynamic",
       "reproducibility_class": null,
-      "result_schema": null,
+      "result_schema": "https://github.com/frankp/process-runtime/schemas/transient-result.schema.json",
       "solver_routes": [
         "dae-bdf"
       ],
@@ -346,14 +346,18 @@
     "descriptor_format": "openflowsheet-extension-v1",
     "id": "dae-bdf",
     "implementation": {
-      "factory": null,
+      "factory": {
+        "attribute": "ROUTES",
+        "key": "dae-bdf",
+        "module": "openflowsheet.runs.transient"
+      },
       "modules": []
     },
     "kind": "solver_route",
     "limitations": [],
     "payload": {
       "certificate_class": "trajectory",
-      "decision_records": null,
+      "decision_records": true,
       "package": "TX",
       "problem_form": "dynamic"
     },

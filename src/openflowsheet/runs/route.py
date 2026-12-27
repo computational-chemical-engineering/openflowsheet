@@ -11,12 +11,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from openflowsheet.application.errors import api_error
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.runs.registry import run_kind, solver_route
+
+if TYPE_CHECKING:
+    from openflowsheet.records.stack import StoreStack
 
 RunVerdict = Literal["VERIFIED", "RELAXED", "UNVERIFIED", "FAILED"]
 
@@ -33,6 +36,10 @@ class RunHost(Protocol):
 
     def document(self, role: str) -> dict[str, Any] | None:
         """The document given for `role`; `None` when the request has none."""
+
+    @property
+    def records(self) -> StoreStack:
+        """The project's component records, templates and method data, read only."""
 
     def checkpoint(self) -> dict[str, Any] | None:
         """The checkpoint that `resume_from` names; `None` when the job starts at the beginning."""

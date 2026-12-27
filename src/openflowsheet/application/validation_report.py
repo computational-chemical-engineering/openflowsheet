@@ -123,4 +123,5 @@ class ValidationReport:
 
     @property
     def ready(self) -> bool:
-        return self.status in ("READY_FOR_SIMULATION", "READY_FOR_OPTIMIZATION")
+        ready = ("READY_FOR_SIMULATION", "READY_FOR_OPTIMIZATION", "READY_FOR_TRANSIENT")
+        return self.status in ready

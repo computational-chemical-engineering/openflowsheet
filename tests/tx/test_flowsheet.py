@@ -35,7 +35,7 @@ from synthetic_method import (  # type: ignore[import-not-found]
 from test_dynamic_units import _as_enthalpy, _Frozen  # type: ignore[import-not-found]
 
 from openflowsheet.application import v2_controllers
-from openflowsheet.dynamic.opening import OpeningFailedError, OpeningRefusedError
+from openflowsheet.application.v2_time_start import StartRefusedError
 from openflowsheet.std import flash_dynamic
 
 C = 100.0
@@ -196,13 +196,13 @@ def test_a_liquid_without_compressibility_is_refused_at_the_start() -> None:
     """A full rigid vessel of it determines no pressure: the derivative of its volume by P is the
     rounding of the phase split, about 1e-23, and counts for nothing (F7 rulings R4, 1.4; R-1406).
     The start of TX-9B fails in its own solve, on the same singular matrix."""
-    with pytest.raises(OpeningRefusedError) as refused:
+    with pytest.raises(StartRefusedError) as refused:
         opened(bound("TX-4", RIGID_ID))
     assert refused.value.coded.code == "dae_index_unsupported"
     assert dict(refused.value.coded.params) == {"rows": "drum.volume_state"}
-    with pytest.raises((OpeningRefusedError, OpeningFailedError)) as failed:
+    with pytest.raises(StartRefusedError) as failed:
         opened(bound("TX-9B", RIGID_ID))
-    assert failed.value.record.outcome == "LINEAR_SOLVE_FAILED"
+    assert failed.value.__cause__.record.outcome == "LINEAR_SOLVE_FAILED"
 
 
 @pytest.mark.parametrize("kappa", [FLUID.kappa, *STIFF])

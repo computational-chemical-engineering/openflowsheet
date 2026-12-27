@@ -33,16 +33,12 @@ from synthetic_method import (  # type: ignore[import-not-found]
 
 from openflowsheet.application.v2_dynamic import DynamicBinding, bind_dynamic
 from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.application.v2_time_run import prepared
+from openflowsheet.application.v2_time_start import opened as product_opened
 from openflowsheet.dynamic.control import ErrorControl
-from openflowsheet.dynamic.formula import BDF_VARIABLE
-from openflowsheet.dynamic.opening import Opening, open_run
-from openflowsheet.dynamic.options import (
-    control_settings,
-    corrector_settings,
-    flowsheet_norm,
-    options_of,
-)
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.opening import Opening
+from openflowsheet.dynamic.options import options_of
+from openflowsheet.dynamic.stepper import RunResult
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.revision_v2 import content_hash
 from openflowsheet.units import KIND_SI_UNITS, KINDS
@@ -184,27 +180,9 @@ def bound(case_id: str, method: str = METHOD_ID) -> DynamicBinding:
         )
 
 
-def _start(found: DynamicBinding) -> Any:
-    """What the documents say, and what a flooded drum does: the feed leaves as liquid, with the
-    enthalpy of the fill."""
-    problem: Any = found.problem
-    start = dict.fromkeys(problem.variable_ids, 0.0)
-    start |= dict(found.spec.initial_condition.values) | dict(found.guess)
-    pins = {s.target: s.value for s in problem.topology.specifications}
-    start |= {name: float(value) for name, value in pins.items() if name in start}
-    start |= {f"{stream}~h": start["drum~x[h]"] for stream in "IVL"}
-    d = data("TX-4")
-    start |= {"I~P": d.P_F, "feed~x[feed_t]": d.T_F, "drum~x[flow_liquid]": d.F}
-    start |= {f"L@mixed~n[{c}]": start[f"I@mixed~n[{c}]"] for c in COMPONENTS}
-    start |= dict.fromkeys(("drum~x[level]", "LT~s", "LV~s"), 1.0)
-    return np.array([start[name] for name in problem.variable_ids])
-
-
 def opened(found: DynamicBinding) -> tuple[Any, Opening]:
     given = run_problem(found)
-    held = dict(found.spec.initial_condition.values)
-    pairs = found.spec.differential_map
-    return given, open_run(given.problem, pairs, found.policy.solve, _start(found), held)
+    return given, product_opened(found, given)
 
 
 # -- the run, read as the registration's table -----------------------------------------------------
@@ -330,16 +308,12 @@ _EVENTS: Final[Mapping[tuple[str, str, str], tuple[str, dict[str, float]]]] = {
 def flowsheet(found: DynamicBinding, case_id: str, rtol: float, **options: Any) -> Flowsheet:
     """The run of `found` under the document's options: `rtol`, and the default absolute tolerances
     unless `options` has others."""
-    given, opening = opened(found)
-    settled = options_of({"rtol": rtol, **options})
-    norm = flowsheet_norm(settled, found.problem, found.revision.document)
-    control = ErrorControl(control_settings(settled, norm, TX_DYNAMIC_V1))
-    corrector = corrector_settings(norm, TX_DYNAMIC_V1)
-    settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
+    made = prepared(found, options_of({"rtol": rtol, **options}), TX_DYNAMIC_V1)
     states: list[Any] = []
-    result = run(given, opening, settings, on_row=states.append, control=control)
-    chosen = Chosen(given, result, control, states[-1])
-    return Flowsheet(case_id, found, opening, result, control, states[-1].closure, chosen)
+    result = made.run(states.append)
+    chosen = Chosen(made.given, result, made.control, states[-1])
+    closure = states[-1].closure
+    return Flowsheet(case_id, found, made.opening, result, made.control, closure, chosen)
 
 
 @functools.cache

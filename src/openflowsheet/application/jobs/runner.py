@@ -1250,6 +1250,7 @@ class _Body:
             self._honour_interruption,
             partial(self._step, 1, "run"),
             self._emit_row,
+            self.context.record_stack,
         )
         try:
             self.at("resolve")

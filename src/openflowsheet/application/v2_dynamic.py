@@ -116,6 +116,8 @@ class TimedProblem(route.V2Problem):
         self._passages = passages(self)
         #: The passages of the units whose zero-flow form is open (`zero_passing.zeros_passed`).
         self.without_flow: tuple[Passage, ...] = ()
+        #: How many times `jacobian` was asked for.
+        self.jacobians = 0
 
     def set_values(self, values: Mapping[str, float]) -> None:
         """New values of some of the timed parameters; the points' openings stay."""
@@ -172,6 +174,7 @@ class TimedProblem(route.V2Problem):
         return tuple(own.get(at, v) for at, v in enumerate(found)) if own else found
 
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
+        self.jacobians += 1
         found, rates = super().jacobian(x), self._rates()
         separated = [s.rows(x) for s in self._separations.values()]
         if not rates and not separated:
@@ -298,6 +301,21 @@ def bind_dynamic(
         horizon=horizon,
     )
     return DynamicBinding(run.revision, spec, problem, policy, tuple(run.notices), lock, guess)
+
+
+def check_revision(
+    revision: RevisionV2, store: StoreStack, *, registry: Registry | None = None
+) -> None:
+    """The revision's own part of `bind_dynamic`, for a validation, which has no scenario: its units
+    as they stand, admitted and compiled in time. Raises `DynamicRefusedError`."""
+    units = registry or default_registry()
+    try:
+        flat, templates = flattened(revision, store)
+    except TemplateRefusedError as error:
+        raise DynamicRefusedError([located(c, revision) for c in error.refusals]) from error
+    run = effective(flat, {"quasi_steady": [], "variants": {}, "variant_parameters": {}}, units)
+    _admitted(run, store, units)
+    _compiled(run, store, units, F7_DYNAMIC_V1.solve, templates)
 
 
 def _compiled(

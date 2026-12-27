@@ -1320,6 +1320,7 @@ def run_kinds() -> list[dict[str, Any]]:
                 ("dae-bdf",),
                 "transient",
                 "TX",
+                result_schema="transient-result",
                 checkpoint_schema="transient-checkpoint",
                 partial_artifacts=("trajectory_chunk", "trajectory_manifest", "run_checkpoint"),
             ),
@@ -1381,8 +1382,20 @@ SOLVER_ROUTES: Final[Mapping[str, tuple[str, str, str | None, str | None]]] = {
 }
 
 
+#: The factory of a route that `runs.route` dispatches.
+ROUTE_FACTORIES: Final[Mapping[str, dict[str, str]]] = {
+    "dae-bdf": {
+        "module": "openflowsheet.runs.transient",
+        "attribute": "ROUTES",
+        "key": "dae-bdf",
+    }
+}
+
+
 def solver_routes() -> list[dict[str, Any]]:
-    """ADR 0066 D10's `solver_route` descriptors. No factory is named yet: dispatch is WO7b's."""
+    """ADR 0066 D10's `solver_route` descriptors. The routes of the operations `solve` and
+    `optimize` are dispatched by the operation and name no factory; `dae-bdf` is `runs.route`'s
+    (TX-WO6), and its runs have decision records (ADR 0083 D7)."""
     return [
         _descriptor(
             "solver_route",
@@ -1391,11 +1404,11 @@ def solver_routes() -> list[dict[str, Any]]:
             requires=[],
             provides=[],
             modules=[],
-            factory=None,
+            factory=ROUTE_FACTORIES.get(identifier),
             payload={
                 "problem_form": form,
                 "certificate_class": certificate,
-                "decision_records": None,
+                "decision_records": True if identifier == "dae-bdf" else None,
                 "package": package,
             },
             status=status,

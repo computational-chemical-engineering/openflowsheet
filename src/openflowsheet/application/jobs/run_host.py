@@ -20,6 +20,7 @@ from openflowsheet.application.store import ProjectStore
 from openflowsheet.application.store_records import ArtifactRow
 from openflowsheet.canonical import file_sha256
 from openflowsheet.dynamic.checkpoint import CheckpointError
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.runs.route import RunAnswer
 
 #: A `run` job's file directory under the job's, and its artifact id prefix.
@@ -38,6 +39,7 @@ class JobRunHost:
     check: Callable[[], None]
     _step: Callable[..., None]
     _emit: Callable[[ArtifactRow], None]
+    _records: Callable[[], StoreStack]
     _outputs: dict[str, ArtifactRef] = field(default_factory=dict)
 
     @property
@@ -59,6 +61,10 @@ class JobRunHost:
         if found is None:
             raise ValueError(f"the document {role!r} of {self.job_id} is no longer stored")
         return found
+
+    @property
+    def records(self) -> StoreStack:
+        return self._records()
 
     def checkpoint(self) -> dict[str, Any] | None:
         reference = self._body.resume_from

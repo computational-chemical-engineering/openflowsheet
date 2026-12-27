@@ -123,6 +123,8 @@ def validate(
     schema_outcome = _schema_stage(document, task, now)
     if isinstance(schema_outcome, ValidationReport):
         return schema_outcome
+    if task == "transient":
+        return _transient_report(document, now, records)
     if document.get("schema_version") == 2:
         # ADR 0062 D12 (ADR 0019 Amendment 9): every later stage reads the lowered document.
         lowered = _v2_stage(document, task, now, records)
@@ -452,6 +454,52 @@ def _first_schema_error(document: Mapping[str, Any]) -> tuple[str, str] | None:
 
 #: ADR 0062 D11: the schema of a `schema_version` 2 revision.
 V2_SCHEMA: Final[str] = "process-revision-v2.schema.json"
+
+
+def _transient_report(
+    document: Mapping[str, Any], now: Callable[[], str], records: StoreStack | None
+) -> ValidationReport:
+    """TX-design section 7: a schema-valid `document` as a run in time binds it, without a scenario.
+    `v2_admission` is of the steady run and refuses such a revision for its mode. A revision of an
+    earlier schema has no unit that runs in time."""
+    from openflowsheet.application.v2_dynamic import check_revision
+    from openflowsheet.application.v2_scenario import DynamicRefusedError
+    from openflowsheet.revision_v2 import parse
+
+    refused: list[str] = []
+    if document.get("schema_version") != 2:
+        refused = [rendered_coded(Coded("mode_unsupported", {"mode": "dynamic"}))]
+    else:
+        store = records if records is not None else _installed_records()
+        try:
+            check_revision(parse(document), store)
+        except DynamicRefusedError as error:
+            refused = [rendered_coded(refusal.coded) for refusal in error.refusals]
+    return ValidationReport(
+        revision_id=_revision_id(document),
+        task="transient",
+        status="INVALID" if refused else "READY_FOR_TRANSIENT",
+        checks=(
+            Check(
+                id="SCHEMA-01",
+                stage="schema",
+                result="FAIL" if refused else "PASS",
+                message="; ".join(refused) or TRANSIENT_MESSAGE,
+                implicated_objects=(),
+            ),
+        ),
+        structural_counts=None,
+        structural_counts_absent_reason=TRANSIENT_COUNTS_ABSENT,
+        provenance={"produced_by": TRANSIENT_PRODUCED_BY, "timestamp": now()},
+    )
+
+
+#: The report of `_transient_report`.
+TRANSIENT_MESSAGE: Final[str] = "every required key present; compiled for a run in time"
+TRANSIENT_COUNTS_ABSENT: Final[str] = (
+    "the start of a run in time decides which equations hold, and it is in the scenario"
+)
+TRANSIENT_PRODUCED_BY: Final[str] = "K06 validator; binding of a run in time (TX-WO6)"
 
 
 def _v2_stage(

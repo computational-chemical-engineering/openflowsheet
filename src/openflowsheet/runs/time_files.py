@@ -19,7 +19,7 @@ from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
-from openflowsheet.dynamic.trajectory import TrajectoryWriter
+from openflowsheet.dynamic.trajectory import TrajectoryReader, TrajectoryRow, TrajectoryWriter
 
 if TYPE_CHECKING:
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
@@ -61,6 +61,11 @@ class TimeFiles:
         self._writer = TrajectoryWriter(
             self._chunk, host.job_id, envelope.model_version, variable_ids, optional, earlier
         )
+        #: The chunks of this job by name, for the run's own reader, and the last one that a
+        #: manifest has.
+        self._data: dict[str, bytes] = {}
+        self._named: int | None = None
+        self._variable_ids = tuple(variable_ids)
         self.recorder = Recorder(self._writer.append, policy)
         self.checkpoints = Checkpoints(self._checkpoint, every)
 
@@ -69,6 +74,36 @@ class TimeFiles:
         self.recorder.flush()
         self._writer.close_chunk()
         return self._manifest(MANIFEST, complete=True)
+
+    def close_chunk(self) -> None:
+        """Gives the job the rows so far, for a run without checkpoints."""
+        self._writer.close_chunk()
+
+    def interrupted(self) -> None:
+        """Gives the job what an interrupted run has: the rows up to its last state, and a manifest
+        that says it is not complete."""
+        self.recorder.flush()
+        self._writer.close_chunk()
+        upto = self._writer.last_chunk
+        if upto is not None and upto != self._named:
+            self._manifest(_beside(upto), complete=False)
+
+    def described(self) -> dict[str, Any]:
+        """What a result document says of the finished trajectory: nothing of the job."""
+        manifest = self._writer.manifest(complete=True)
+        members = ("trajectory_format", "variable_count", "fields", "complete")
+        chunks = [{n: c[n] for n in ("index", "rows", "sha256")} for c in manifest["chunks"]]
+        found = {name: manifest[name] for name in members}
+        return {"manifest": MANIFEST, **found, "chunks": chunks}
+
+    def rows(self) -> list[TrajectoryRow]:
+        """The finished trajectory, read back from its files."""
+        manifest = self._writer.manifest(complete=True)
+        return TrajectoryReader(manifest, self._variable_ids, self._read).rows()
+
+    def _read(self, name: str) -> bytes | None:
+        found = self._data.get(name)
+        return self._host.earlier(name) if found is None else found
 
     def _chunks(self, upto: int | None) -> list[dict[str, Any]]:
         data = None if upto is None else self._host.earlier(_beside(upto))
@@ -79,6 +114,7 @@ class TimeFiles:
 
     def _chunk(self, name: str, data: bytes) -> None:
         self._host.output("trajectory_chunk", name, data)
+        self._data[name] = data
 
     def _manifest(self, name: str, *, complete: bool) -> str:
         data = canonical_json(self._writer.manifest(complete))
@@ -90,6 +126,7 @@ class TimeFiles:
         upto = self._writer.last_chunk
         assert upto is not None  # the state of the checkpoint is a row
         self._manifest(_beside(upto), complete=False)
+        self._named = upto
         document = self._envelope.document(body, upto, self._host.events())
         name = f"checkpoints/checkpoint-{upto:06d}.json"
         self._host.output("run_checkpoint", name, canonical_json(document))

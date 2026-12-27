@@ -445,3 +445,42 @@ entries:
     action: "Give the condition a threshold that the quantity clearly passes, or write it in the quantity itself, for example P - 24.5 bar, without a small factor."
     examples:
       - params: {event: relief_opens}
+
+  # TX-design 2.5, "What it could hide" (D08-TX-R7, TX-WO6). Emitter: `runs/transient_result.py`.
+  - code: state_jump
+    family: notice
+    kind: notice
+    complete: true
+    title: The contents moved in one instant when their phases changed
+    args: [point]
+    params:
+      point: {type: text, label: contents}
+      variable: {type: text, optional: true, label: variable}
+      size: {type: text, optional: true, label: change}
+      unit: {type: text, optional: true, label: unit}
+      weights: {type: text, optional: true, label: change in units of the accuracy asked for}
+      time: {type: text, optional: true, label: "time, s"}
+    summary: "The state of {point!raw} moved in one instant when its phases changed[: {variable!raw} by {size!raw}][ {unit!raw}][, {weights!raw} times the accuracy asked for][, at {time!raw} s]."
+    why: "When a phase appears or disappears, the pressure and the enthalpy of the contents should not move. The program finds that moment when a very small part of the phase is still there. In a vessel full of liquid, that small part is a pressure. The run went on from the new state. Amounts and energy did not move, so no balance is concerned."
+    action: "Compare the size of the change with what matters to you. If it is too large, the moment of the phase change is not accurate enough for your question; a little gas in the vessel, or a liquid that can be compressed more, makes it smaller."
+    examples:
+      - params: {point: "drum#contents", variable: "drum~x[p]", size: "-0.5", unit: Pa, weights: "453", time: "2490.82"}
+      - params: {point: "drum#contents"}
+
+  # ADR 0083, A1-1 (TX-WO6). Emitter: `runs/transient_result.py`.
+  - code: event_not_located
+    family: notice
+    kind: notice
+    complete: true
+    title: The moment of an event is known only between two times
+    args: [event, after, until]
+    params:
+      event: {type: text, label: event}
+      after: {type: text, label: "from, s"}
+      until: {type: text, label: "to, s"}
+    summary: "Event {event!raw} happened between {after!raw} s and {until!raw} s. Its moment could not be found more closely."
+    why: "A run finds the moment of an event with shorter and shorter time steps. Directly after a phase or a component appears, the shortest steps can have no solution. This event changes nothing in the run, so the run went on. An event that does change something ends the run instead."
+    action: "Use the two times as the limits of the moment. If you need it more closely, start with a little of the phase or the component in the vessel."
+    see_also: [event_location_failed]
+    examples:
+      - params: {event: relief_opens, after: "12", until: "12.0187"}
