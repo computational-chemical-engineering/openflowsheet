@@ -1297,11 +1297,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, the check of wp/TX 71cf067b6'
     closes: ['which start steps have no solution once an absent component has no rounding; six tests']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 236
     branch: 'wp/TX-F7'
     brief: 'docs/briefs/LINE08-TX-FIX-A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:358'
+    closed_by: ['D08-TX-R7']
     merge: null
     note: 'before the reviewer of TX'
   - id: 'TX-WO5'
