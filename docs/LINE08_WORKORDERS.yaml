@@ -1883,10 +1883,23 @@ workorders:
     source: 'docs/reviews/LINE08-SCALE-B-review.md (wp/SCALE-B)'
     closes: ['S1 to S3 of the review; the corrections of the log']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 259
     branch: 'wp/SCALE-B'
     brief: 'docs/briefs/LINE08-SCALE-B3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:402'
+    merge: null
+    note: 'then main merged in after X07b, the manifest, one CI run'
+  - id: 'SCALE-B4'
+    aliases: []
+    package: 'F6'
+    source: 'docs/reviews/LINE08-SCALE-B-review.md (wp/SCALE-B)'
+    closes: ['the tests at the merged head; the evidence manifest']
+    lane: Sonnet
+    status: running
+    order: 261
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B4.md'
     judgment: null
     merge: null
     note: 'then main merged in after X07b, the manifest, one CI run'
