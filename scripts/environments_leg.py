@@ -81,6 +81,11 @@ UNSET: Final = frozenset({"MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"})
 #: unknown, and unknown is never an exact replay, the only one a platform outside the registered
 #: pair has. So here all three are set before the interpreter starts, as in the job `check`.
 REPLAYS: Final = frozenset({"test_opt_replay_nlp", "test_x06_solve_policies"})
+#: The test of those modules that skips itself off Linux, because `LD_PRELOAD` is Linux's: the step
+#: allows no skip, so there it is left out by name.
+LINUX_NLP_ONLY: Final = (
+    "tests/test_m03_nlp_greybox.py::test_an_ipopt_from_outside_the_environment_is_refused"
+)
 #: The modules with a test that skips without CoolProp, the slowest first. A module of which only
 #: some tests need it runs whole. `tests/test_x07b_environments_leg.py` holds the list against the
 #: skips.
@@ -306,6 +311,11 @@ def _keep_emitted(folder: Path, target: Path) -> None:
         shutil.copyfile(path, target / path.name)
 
 
+def nlp_left_out(platform_id: str) -> list[str]:
+    """The tests of `MODULES` that are left out on the platform."""
+    return [] if platform_id.startswith("linux-") else [LINUX_NLP_ONLY]
+
+
 def run_module(leg: Leg, module: str) -> list[str]:
     junit = leg.report / "junit" / f"{module}.xml"
     junit.parent.mkdir(parents=True, exist_ok=True)
@@ -313,7 +323,10 @@ def run_module(leg: Leg, module: str) -> list[str]:
     folder = leg.work / "t" / str(MODULES.index(module))
     folder.parent.mkdir(parents=True, exist_ok=True)
     options = ["-vv", "-rsfE", "-p", "no:cacheprovider", "-m", "nlp", f"--basetemp={folder}"]
-    command = [leg.python, "-m", "pytest", *options, f"--junitxml={junit}", f"tests/{module}.py"]
+    path = f"tests/{module}.py"
+    left_out = [node for node in nlp_left_out(leg.platform_id) if node.startswith(f"{path}::")]
+    options += [f"--deselect={node}" for node in left_out]
+    command = [leg.python, "-m", "pytest", *options, f"--junitxml={junit}", path]
     environ = nlp_variables(leg, os.environ)
     if module in REPLAYS:
         environ |= dict.fromkeys(THREAD_VARIABLES, "1")

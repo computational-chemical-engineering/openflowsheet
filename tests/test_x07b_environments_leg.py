@@ -188,6 +188,29 @@ def test_the_variables_of_the_environments_interpreters(leg: leg_script.Leg) -> 
     assert leg_script.nlp_variables(other, given)["PATH"] == "rest"
 
 
+@pytest.mark.parametrize("platform_id", ["linux-x86_64", AARCH64, MACOS, WINDOWS])
+def test_the_nlp_step_leaves_one_test_out_off_linux_and_it_exists(
+    platform_id: str, leg: leg_script.Leg, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands: list[list[str]] = []
+
+    def call(leg: Any, log: str, command: Any, **options: Any) -> int:
+        commands.append([str(word) for word in command])
+        return 0
+
+    monkeypatch.setattr(leg_script, "call", call)
+    leg_script.tests(leg_script.Leg(leg.work, leg.report, platform_id))
+    assert len(commands) == len(leg_script.MODULES)
+    node = leg_script.LINUX_NLP_ONLY
+    module, name = node.split("::")
+    found = [
+        (command[-1], word) for command in commands for word in command if "--deselect" in word
+    ]
+    linux = platform_id.startswith("linux-")
+    assert found == ([] if linux else [(module, f"--deselect={node}")])
+    assert f"\ndef {name}(" in (REPO_ROOT / module).read_text(encoding="utf-8")
+
+
 # -- CoolProp and `lca` (G7) ----------------------------------------------------------------------
 
 
