@@ -1337,13 +1337,26 @@ workorders:
     source: 'docs/TX_DECISIONS.md, parts TX-WO5 and TX-FIX-A (wp/TX-WO5)'
     closes: ['two events in one gap; the jump after a declared event; the singular block; the limit of state_jump']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-D08-TX-R7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:369'
     merge: null
     note: 'before TX-WO6; launched on the merge of wp/TX-F7 into wp/TX-WO5'
+  - id: 'TX-FIX-B'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9, TX-FIX-B (wp/TX-WO5)'
+    closes: ['which event is located; the state of a held solve; entries that are rounding']
+    lane: Opus
+    status: running
+    order: 226
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-TX-FIX-B.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO6, never beside an order that touches dynamic/'
   - id: 'TX-WO6'
     aliases: []
     package: 'TX'
