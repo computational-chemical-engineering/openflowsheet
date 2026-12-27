@@ -1357,19 +1357,32 @@ workorders:
     judgment: null
     merge: null
     note: 'before TX-WO6, never beside an order that touches dynamic/'
+  - id: 'TX-WO6A'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 7 and 9, TX-WO6 split'
+    closes: ['the stored run and its certificate; numbers of the start in the policy']
+    lane: Opus
+    status: briefed
+    order: 223
+    branch: 'wp/TX-WO6A'
+    brief: 'docs/briefs/LINE08-TX-WO6A.md'
+    judgment: null
+    merge: null
+    note: 'after TX-FIX-B; beside TX-WO6'
   - id: 'TX-WO6'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
-    closes: ['the run kind: route dae-bdf, result, certificate']
+    closes: ['the run kind: route dae-bdf, result, validation, surfaces']
     lane: Opus
-    status: open
+    status: briefed
     order: 227
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO6'
+    brief: 'docs/briefs/LINE08-TX-WO6.md'
     judgment: null
     merge: null
-    note: 'needs F7-WO7b, F7-WO8, WO3'
+    note: 'after TX-FIX-B; beside TX-WO6A, whose certificate it takes in'
   - id: 'TX-WO7'
     aliases: []
     package: 'TX'
