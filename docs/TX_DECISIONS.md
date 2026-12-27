@@ -548,3 +548,43 @@ The hash runs of `tests/f7` and `tests/tx` against the base, the touched suites,
 FINDING TX-WO4-D: `tests/x11/test_x11_fit_record_op.py::test_x11_e6_the_served_list_moves_by_fit_record_and_the_http_routes_by_one` fails at the base a36d3565c too: 36 served tools without X11's, pinned 35. TX-WO4 adds no tool. Not changed.
 
 **After the log's first commit.** Two checks outside the list above needed the units: `docs/derivations/scripts/x10g_reference.py` (its lists of later units and of units without a material port; its JSON is unchanged) and the count of `tests/w3/test_w3s1_grammar.py` (18 to 20). Hash runs, one process per file: `tests/f7` 220 of 220 runs equal to the base, `tests/tx` 244 of 244.
+
+## TX-WO5 (the acceptance flowsheets as documents), 2026-12-27, branch wp/TX-WO5, base 5ea75d40f
+
+`tests/tx/synthetic_method.py` (the registered fluid as `tx.synthetic-drum`), `tests/tx/documents.py` (TX-4 and TX-9B of built-in units, through `application.v2_dynamic`), `tests/tx/test_flowsheet.py`. Scripts and logs: `~/.cache/line07/txwo5`. Registers R-1397, R-1398. No row, default or parameter of a unit changed.
+
+**The method first.** At every registered grid state of both cases, flooded and with vapour, the contents' point at (N, U + P V, P) gives T, psi and the vessel's volume to 1e-10. The derivatives agree with central differences.
+
+**R-1397, the repair (own commit, 853833ea4).** Without it TX-4 at 1e-6 ended `event_chattering(phase_set:drum#contents)` at 2490.8245968 s. The vapour's leaving is located one-sided, about 5e-7 s before the vessel is full, with 4.5e-10 of the volume still vapour. The liquid that takes its place starts 0.45 Pa below its bubble point (1/kappa is 1e9 Pa) and passes it within 5e-7 s. The start step was 4e-11 s and ended in that metastable state; the stability test refused LIQUID, the kernel reopened VAPOR+LIQUID, five times over. A method that answers stable states only refuses such a start step, and delta doubles past it (2.5 b, "refused for any reason"); this one answers metastable states too. Now `Restart._solved` asks the stability test itself. Where no length up to the longest ends in a stable set it is as before.
+
+DECISION TX-WO5-1: that repair in the start step. Alternative: a band of the stability test as wide as tau_loc's rise of P, which would move judgements elsewhere. Reversible: that commit.
+DECISION TX-WO5-2: the default absolute tolerances (rtol times the policy's nominals), not the registered s_q. A document has no other; E is still judged in the registered scales. Alternative: `atol` per quantity. Reversible: one argument.
+DECISION TX-WO5-3: `synthetic_method.registered()` puts the test's registry in the place of the process registry, since a composition looks its method up there. Alternative: an installed test package. Reversible: one function.
+DECISION TX-WO5-4: the start guess is the flooded steady state (the feed leaves as liquid, level and valve 1). Alternative: zero flows, which converges too when kappa > 0. Reversible: `documents._start`.
+DECISION TX-WO5-5: the records' formation data are the method's own h and s at 298.15 K and 1 bar, so the convention moves nothing and U is the registration's.
+
+**FINDING TX-WO5-A (R-1398): the refusal of a singular block is blind to a derivative that is rounding.** With kappa = 0 (`tx.synthetic-rigid`) a flooded rigid vessel determines no pressure. The volume row's derivative to P is then not 0 but -1.1e-23 (1.0e-9 for the registered fluid): the kernel's split gives dn_L/dP = 1.1e-19. `own_scales` takes it for an entry and scales it to 1, so `own_rcond_1` is 0.022 and `check_algebraic` does not give `dae_index_unsupported`. What is given: the opening converges at the guess's pressure, `rcond_1` is 5.5e-21, the notice `dae_index_near_singular` comes at t0, and the run ends at 2490.8389 s, where the liquid fills the vessel again: `time_step_refused(step_too_short)`, or on the Nehalem kernel `reinitialisation_failed(LINE_SEARCH_FAILED)`, so the test holds that it ends coded, not the code. So it fails typed, as the order asks, but 2490 s late, and the P of the first 357.84 s is the guess's. Not repaired: a rule for which entries count as zero is a numerical policy of F7 (rulings R4). PROPOSAL: before `own_scales`, drop an entry of a compiled point's Jacobian that is below 1e-15 of the terms it was summed from; or refuse where `rcond_1` < 1e-15 while the problem's own nominals scale the block. The second refuses sound blocks of nearly dormant streams, which is why R4 left it. To rule by the design lane.
+
+**FINDING TX-WO5-B: the margin of TX-A17 is 4.9 in a flooded vessel.** `rcond_1` with the product's scales is 4.98e-7 at t0 and after `vapour_appears`, 4.90e-7 after `vapour_vanishes`, against 1e-7; the registration, with its own scales, has 6.3e-5. With vapour 4.2e-5 to 3.0e-4. A less compressible liquid may give the notice though its block is sound (not run).
+
+**FINDING TX-WO5-C: `jump` at the vanishing is 453 (TX-4) and 440 (TX-9B) weights at rtol 1e-8**, 2.2 and 1.3 at 1e-6. The limit is 10 + 2 sqrt(n), so `state_jump` will be given on a run that meets the reference. `jump_limit` has no caller in `src` yet: for WO6 to know, for the design lane to rule.
+
+**MEASURED** (one thread; the document against the problem of `test_registered.py`; `~/.cache/line07/txwo5/p3.log`).
+
+| case, rtol | E / rtol (limit 100) | steps (IDAS) | largest closure / gross | event errors / (rtol tau_e) (limit 100) |
+| --- | --- | --- | --- | --- |
+| TX-4, 1e-6 | 4.16, problem 7.97 | 335, problem 294 (411) | 4.0e-14, problem 4.6e-14 | 0.566, -0.010; problem -0.966, -0.023 |
+| TX-4, 1e-8 | 4.94, problem 14.65 | 609, problem 535 (752) | 7.5e-14, problem 7.2e-14 | -0.338, -0.002; problem -1.582, -0.181 |
+| TX-9B, 1e-6 | 2.26, problem 6.29 | 384, problem 338 (418) | 9.8e-14, problem 6.6e-14 | 0.225, 0.622, -0.019, 0.051; problem 0.474, -0.598, -0.110, 0.690 |
+| TX-9B, 1e-8 | 3.20, problem 7.37 | 669, problem 624 (854) | 2.6e-14, problem 3.4e-14 | 0.091, -0.939, -0.126, -0.477; problem -0.134, 1.559, -0.292, -1.004 |
+
+Ids, order and discrete states are the reference's; no `saturated_low`, no end code, no notice. A run takes 44 to 58 s, about 0.07 to 0.13 s a step.
+
+*Faults.* U closed as an enthalpy: E within 2 % of the registration's mutation, 6.455e-3. Frozen integral on TX-9B: within 2 % of 4.072e-1. The liquid without kappa: finding A.
+*Kernels.* All of `test_flowsheet.py` passes with `OPENBLAS_CORETYPE` unset; with `Nehalem` 23 passed and the rigid liquid ended with the other code (finding A); that test passes there since 6a13c416d. 24 passed with `default-venv`.
+*The repair's reach.* The hash of every row, group, end and count of the 220 runs of `tests/f7` equals that of TX-WO4's head: 220 of 220. A stand-in state in `test_stepper.py` needed the method that moved (520383e45); no assertion changed.
+*Not measured* of TX-design section 11: the noise of the events, rho/a, the rejections of a flooded segment by themselves.
+
+**For TX-WO6.** The run kind must make a start from `fills` itself (`documents._start` shows one); wire `flowsheet_norm`, `control_settings`, `corrector_settings` and `TX_DYNAMIC_V1` as `documents.flowsheet` does; findings B and C are its notices.
+
+The hash runs of `tests/tx` were still running at this commit; their verdict is in the work order's report. `generator_checks.py --affected 5ea75d40f` 28 of 28; F0 PASS, M1 to M9 (both before 520383e45, which touches one test); mypy (665 files) and ruff clean.
