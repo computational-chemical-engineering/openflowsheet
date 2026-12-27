@@ -1,6 +1,7 @@
 """The operating-system calls that differ between POSIX and Windows (X07a, roadmap 0.5).
 
-Four concerns, each a pair of names, below every layer that uses them:
+Four concerns, each a pair of names, below every layer that uses them, and the platform ids
+(`PLATFORM_IDS`, `platform_id`), the one spelling of a platform in records, locks and refusals:
 
 - **file locks**: `lock_exclusive`, and `release_lock`, `release_lock_file` or `close_locked`: an
   exclusive lock on an open descriptor taken without blocking (`application.store` §9.3 owners,
@@ -27,6 +28,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import os
+import platform
 import sys
 import time
 from pathlib import Path
@@ -42,6 +44,7 @@ else:
 __all__ = [
     "LOADED_LIBRARY_MODE",
     "LOCK_HELD_ERRNOS",
+    "PLATFORM_IDS",
     "close_locked",
     "is_windows",
     "fsync_directory",
@@ -49,11 +52,19 @@ __all__ = [
     "kill_process_tree",
     "loaded_libraries",
     "lock_exclusive",
+    "platform_id",
     "release_lock",
     "release_lock_file",
     "replace_file",
 ]
 
+#: ADR 0060 D2's platform vocabulary, keyed by `(platform.machine(), platform.system())`.
+PLATFORM_IDS: Final[dict[tuple[str, str], str]] = {
+    ("x86_64", "Linux"): "linux-x86_64",
+    ("aarch64", "Linux"): "linux-aarch64",
+    ("arm64", "Darwin"): "macos-arm64",
+    ("AMD64", "Windows"): "windows-x86_64",
+}
 #: The `errno` of the `OSError` `lock_exclusive` raises when another descriptor holds the lock.
 #: POSIX `flock(LOCK_NB)` raises `BlockingIOError` (EWOULDBLOCK, EAGAIN; EACCES on some systems);
 #: on Windows the `msvcrt` refusal is re-raised as `BlockingIOError(EWOULDBLOCK)`.
@@ -78,6 +89,11 @@ def is_windows() -> bool:
     that refuses Windows tests this rather than `sys.platform` itself, so that the type checker
     does not take the rest of the caller as unreachable on the Windows leg."""
     return sys.platform == "win32"
+
+
+def platform_id() -> str | None:
+    """This process's platform id, or `None` when its (machine, system) is unmapped."""
+    return PLATFORM_IDS.get((platform.machine(), platform.system()))
 
 
 # ---------------------------------------------------------------------------------- file locks

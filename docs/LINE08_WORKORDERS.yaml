@@ -1315,7 +1315,7 @@ workorders:
     branch: 'wp/TX-F7'
     brief: 'docs/briefs/LINE08-TX-FIX-A.md'
     judgment: 'docs/LINE08_DECISIONS.md:358'
-    closed_by: ['D08-TX-R7']
+    closed_by: ['D08-TX-R7', 'TX-FIX-B']
     merge: null
     note: 'before the reviewer of TX'
   - id: 'TX-WO5'
@@ -1337,13 +1337,26 @@ workorders:
     source: 'docs/TX_DECISIONS.md, parts TX-WO5 and TX-FIX-A (wp/TX-WO5)'
     closes: ['two events in one gap; the jump after a declared event; the singular block; the limit of state_jump']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-D08-TX-R7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:369'
     merge: null
     note: 'before TX-WO6; launched on the merge of wp/TX-F7 into wp/TX-WO5'
+  - id: 'TX-FIX-B'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9, TX-FIX-B (wp/TX-WO5)'
+    closes: ['which event is located; the state of a held solve; entries that are rounding']
+    lane: Opus
+    status: running
+    order: 226
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-TX-FIX-B.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO6, never beside an order that touches dynamic/'
   - id: 'TX-WO6'
     aliases: []
     package: 'TX'
@@ -1740,13 +1753,26 @@ workorders:
     source: 'docs/LINE08_STATE.md, X07b'
     closes: ['main with F7 taken into wp/X07b; pins and the surface chain re-taken']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-MRG.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:373'
     merge: null
     note: 'before the package CI run'
+  - id: 'X07B-16'
+    aliases: []
+    package: 'X07b'
+    source: 'cards ofs-08-coolprop-windows and ofs-08-x07b-amendments, both A'
+    closes: ['CoolProp locked, recorded and tested on Windows; the two amendments Accepted']
+    lane: Sonnet
+    status: running
+    order: 246
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-16.md'
+    judgment: null
+    merge: null
+    note: 'after X07B-MRG; then one environments dispatch and the package CI run'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
@@ -1988,6 +2014,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-X07B-CASADI-CARD.md
   - docs/briefs/LINE08-TX-A1-CARD.md
   - docs/briefs/LINE08-X07B-COOLPROP-CARD.md
+  - docs/briefs/LINE08-X07B-AMENDMENTS-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'

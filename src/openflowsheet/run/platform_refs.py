@@ -15,24 +15,18 @@ from __future__ import annotations
 
 import hashlib
 import json
-import platform
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Final
 
+from openflowsheet import _platform
+from openflowsheet._platform import PLATFORM_IDS
 from openflowsheet.canonical import canonical_json
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.run import replay
 from openflowsheet.run.compare import differences
 from openflowsheet.run.identity import r0_projection
 
-#: ADR 0060 D2's platform vocabulary, keyed by `(platform.machine(), platform.system())`.
-PLATFORM_IDS: dict[tuple[str, str], str] = {
-    ("x86_64", "Linux"): "linux-x86_64",
-    ("aarch64", "Linux"): "linux-aarch64",
-    ("arm64", "Darwin"): "macos-arm64",
-    ("AMD64", "Windows"): "windows-x86_64",
-}
 REFERENCE_PLATFORM: Final = "linux-x86_64"
 FORMAT: Final = "openflowsheet-platform-reference-v1"
 _MEMBERS: Final = frozenset(
@@ -54,7 +48,7 @@ _DEPARTURE_MEMBERS: Final = frozenset(
 
 def current_platform() -> str | None:
     """This process's platform id, or `None` when its (machine, system) is unmapped."""
-    return PLATFORM_IDS.get((platform.machine(), platform.system()))
+    return _platform.platform_id()
 
 
 def registered_platform_ids() -> frozenset[str]:

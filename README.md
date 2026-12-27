@@ -47,7 +47,7 @@ python -m pip install openflowsheet
 | `coolprop` | `pip install "openflowsheet[coolprop]"` | The CoolProp pure-fluid basis `coolprop-heos-v1` |
 | `server` | `pip install "openflowsheet[server]"` | The HTTP server with the optional web shell, and the MCP server |
 | `lca` | `pip install "openflowsheet[lca]"` | The offline Brightway adapter that builds LCA unit-score tables |
-| `nlp` | see the [installation guide](https://computational-chemical-engineering.github.io/openflowsheet/getting-started/install/) | The general NLP bridge (Pyomo and Ipopt); needs a conda-forge environment |
+| `nlp` | see the [installation guide](https://computational-chemical-engineering.github.io/openflowsheet/getting-started/install/) | Optimisation and the general NLP bridge (Ipopt); needs a conda-forge environment |
 
 ## Quickstart
 

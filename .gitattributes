@@ -18,3 +18,5 @@
 SHA256SUMS          text eol=lf
 # PRISMA-WO4: the Zenodo extract keeps the deposit's own bytes (two of its files are CRLF).
 benchmarks/prisma/zenodo/**/*.csv -text
+# the audit's substituted notices, whose hashes the licence inventories record (X07B-3b)
+benchmarks/m03/notices/** text eol=lf

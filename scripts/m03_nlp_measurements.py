@@ -7,7 +7,7 @@
   the reduced stationarity residual — each beside the tolerance A35/A36 registers for it, with the
   ratio of the two (how many times inside the tolerance the measurement lies). Spec §14 Q-F2: a
   ratio below 10 stops the work order and the design lane amends §8 before the assertion is judged.
-- **Q-F4** (PyNumero's evaluation-error path): a domain error injected into the real property
+- **Q-F4** (the evaluation-error path): a domain error injected into the real property
   block (`LnKBlock`, raising `DomainError` above a temperature, only while Ipopt runs) at a trial
   point's residual, at an accepted point's Jacobian, and at the start, with what Ipopt and the
   classification made of each.
@@ -18,11 +18,11 @@ this script therefore requires. Only the audited environment of `docs/m03-ipopt-
 The committed record is nevertheless compared for structure and margin, not bytes
 (`m03_fixture_compare.measurement_differences`; M03 review F1).
 
-The adapter (and with it Pyomo and cyipopt) is imported only when measuring, so the default gate can
+The adapter (and with it cyipopt) is imported only when measuring, so the default gate can
 import this module for its constants.
 
 Usage:
-    OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1 PYOMO_CONFIG_DIR=<env>/share/pyomo PYTHONPATH=src \\
+    OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1 PYTHONPATH=src \\
         <env>/bin/python scripts/m03_nlp_measurements.py [--write]
 """
 
@@ -91,11 +91,11 @@ def injected_domain(
 ) -> Iterator[None]:
     """`LnKBlock` refuses a temperature above the given limits with the provider's own
     `DomainError`, only while Ipopt runs (so readiness and the V1 re-solve are untouched)."""
-    from pyomo.contrib.pynumero.interfaces.cyipopt_interface import CyIpoptProblemInterface
+    from openflowsheet.studies.nlp.greybox import IpoptProblem
 
     active = [False]
     values, jacobian = blocks.LnKBlock.values, blocks.LnKBlock.jacobian
-    solve = CyIpoptProblemInterface.solve
+    solve = IpoptProblem.solve
 
     def refusing(method: Any, limit: float | None) -> Any:
         def call(self: Any, inputs: Any) -> Any:
@@ -114,13 +114,13 @@ def injected_domain(
 
     blocks.LnKBlock.values = refusing(values, values_above)  # type: ignore[method-assign]
     blocks.LnKBlock.jacobian = refusing(jacobian, jacobian_above)  # type: ignore[method-assign]
-    CyIpoptProblemInterface.solve = solving
+    IpoptProblem.solve = solving  # type: ignore[method-assign]
     try:
         yield
     finally:
         blocks.LnKBlock.values = values  # type: ignore[method-assign]
         blocks.LnKBlock.jacobian = jacobian  # type: ignore[method-assign]
-        CyIpoptProblemInterface.solve = solve
+        IpoptProblem.solve = solve  # type: ignore[method-assign]
 
 
 def _ratio(value: float, tolerance: float, sense: str) -> float | None:

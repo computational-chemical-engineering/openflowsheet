@@ -1,0 +1,2495 @@
+{
+ "linux-aarch64, dispatch 2": {
+  "kernel": null,
+  "platform_id": "linux-aarch64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 114.53246122666667,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141962,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373053.87374934216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6805779818062092e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610881,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482342e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5042688.10863921,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9830693044187775e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 229.06492245333334,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 4.3655745685100555e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098612.3729353517,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102391568084455e-11
+      },
+      "objective_error": {
+       "ratio": 1100129.3762050215,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089839991816007e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.4883682106455,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.43166306772116e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 48252853.15039817,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.0724163126336254e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139803,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373123.4156893534,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680078381445128e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999943,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909139e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2919948.3026243667,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.424718167445733e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 114.53246122666667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 8.731149137020111e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168715.7817497605,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556400243888509e-11
+      },
+      "objective_error": {
+       "ratio": 1100210.0032663548,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089173858001232e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8707752959815,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160132387121801e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 281474976.710656,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.552713678800501e-15
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130545,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373092.50495986216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680300426050053e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212873,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023762e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399424.05819319055,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.503604826718593e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 137.438953472,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 7.275957614183426e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607100.418691173,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.22238653148011e-11
+      },
+      "objective_error": {
+       "ratio": 1100196.5646021073,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089284880303694e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.0161831914147,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216817605314604e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 46912496.11844266,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.1316282072803006e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "linux-aarch64, dispatch 3": {
+  "kernel": null,
+  "platform_id": "linux-aarch64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 114.53246122666667,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141962,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373053.87374934216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6805779818062092e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610881,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482342e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5042688.10863921,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9830693044187775e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 229.06492245333334,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 4.3655745685100555e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098612.3729353517,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102391568084455e-11
+      },
+      "objective_error": {
+       "ratio": 1100129.3762050215,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089839991816007e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.4883682106455,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.43166306772116e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 48252853.15039817,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.0724163126336254e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139803,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373123.4156893534,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680078381445128e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999943,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909139e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2919948.3026243667,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.424718167445733e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 114.53246122666667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 8.731149137020111e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168715.7817497605,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556400243888509e-11
+      },
+      "objective_error": {
+       "ratio": 1100210.0032663548,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089173858001232e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8707752959815,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160132387121801e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 281474976.710656,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.552713678800501e-15
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373077.05151559424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804114483525154e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212903,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023737e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399450.4019847592,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.503439713744873e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 124.94450315636364,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 8.003553375601768e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607090.2719370348,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.222425818026355e-11
+      },
+      "objective_error": {
+       "ratio": 1100196.5646021073,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089284880303694e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.016831180104,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216813230350566e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 51177268.49284654,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9539925233402755e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "linux-x86_64, OPENBLAS_CORETYPE Nehalem": {
+  "kernel": "Nehalem",
+  "platform_id": "linux-x86_64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 137.438953472,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.897786613014196,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373069.3252735101,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804669595037467e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610897,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482329e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5042643.997257275,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9830866516531927e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 274.877906944,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 3.637978807091713e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098576.0212095892,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102692764938999e-11
+      },
+      "objective_error": {
+       "ratio": 1100183.1262661528,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089395902606157e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.4670929321654,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.431706676118411e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 41191460.006437466,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.4276876805136755e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139804,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373115.68752681144,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680133892596359e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999945,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909136e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2921045.1359837926,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.423432208154515e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 137.438953472,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 7.275957614183426e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168688.9516861604,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556596676619734e-11
+      },
+      "objective_error": {
+       "ratio": 1100169.688258479,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089506924908619e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773543,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773543
+      },
+      "stationarity_residual": {
+       "ratio": 759.8437677151214,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160600145567256e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 88886834.75073348,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.1250259982868252e-14
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130547,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373030.69886279263,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680744515259903e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212893,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023745e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399411.21751123713,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.5036853151773727e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 137.438953472,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 7.275957614183426e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607019.2482454693,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.22270082385007e-11
+      },
+      "objective_error": {
+       "ratio": 1100142.8132279252,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089728969513544e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840467,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266840467
+      },
+      "stationarity_residual": {
+       "ratio": 1216.94625691,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.217289747364377e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 62549994.82459022,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.5987211554602254e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "linux-x86_64, OPENBLAS_CORETYPE Sandybridge": {
+  "kernel": "Sandybridge",
+  "platform_id": "linux-x86_64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 171.79869184,
+    "start": 2
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141962,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373077.05151559424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804114483525154e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610897,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482327e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5044011.809079424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9825488873756399e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 274.877906944,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 3.637978807091713e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098607.6312694733,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.1024308546307e-11
+      },
+      "objective_error": {
+       "ratio": 1100169.688258479,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089506924908619e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757932,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757933
+      },
+      "stationarity_residual": {
+       "ratio": 698.4890885641424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.431661591243554e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 46912496.11844266,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.1316282072803006e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139806,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373084.77807770495,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680355937201284e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999943,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909139e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2920453.1945158322,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.4241260975448884e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 196.34136210285715,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.093170329928398e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168672.8542392894,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556714536258468e-11
+      },
+      "objective_error": {
+       "ratio": 1100062.1960137512,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.09039510332832e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773543,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773543
+      },
+      "stationarity_residual": {
+       "ratio": 759.8448155566913,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160581996829995e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 281474976.710656,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.552713678800501e-15
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373053.87374934216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6805779818062092e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212893,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023745e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399451.0719405848,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.503435514997797e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 171.79869184,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.820766091346741e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607083.5075054574,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.222452009057185e-11
+      },
+      "objective_error": {
+       "ratio": 1100196.5646021073,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089284880303694e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840511,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266840512
+      },
+      "stationarity_residual": {
+       "ratio": 1217.015517206592,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216822101786291e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 73428254.79408416,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3618735768735254e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "linux-x86_64, OPENBLAS_CORETYPE unset": {
+  "kernel": "Haswell",
+  "platform_id": "linux-x86_64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 85.89934592,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141959,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373038.423505042,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6806890041086717e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.98802106109,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482326e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5044276.6325679775,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9824448039657027e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 171.79869184,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.820766091346741e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098601.3091119714,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102483236692359e-11
+      },
+      "objective_error": {
+       "ratio": 1100169.688258479,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089506924908619e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.48833502729,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.4316631357357312e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 60316066.437997706,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.6579330501069005e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139802,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373077.05151559424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804114483525154e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.999999999994,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.09090909090914e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2920157.313739142,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.4244730422401146e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 85.89934592,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 1.1641532182693481e-10
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168678.2200056405,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556675249712223e-11
+      },
+      "objective_error": {
+       "ratio": 1100102.5031438996,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.090062036420932e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.843472287712,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160605262413225e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 73428254.79408416,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3618735768735254e-14
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130547,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373030.69886279263,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680744515259903e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.942468221289,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023749e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399436.6791459995,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.503525720617376e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 196.34136210285715,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.093170329928398e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607076.743130824,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.222478200088016e-11
+      },
+      "objective_error": {
+       "ratio": 1100075.6313956121,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.090284081025857e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.0159747245057,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216819012801936e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 64955763.856305234,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.5395092608135503e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "macos-arm64, dispatch 2": {
+  "kernel": null,
+  "platform_id": "macos-arm64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 91.62596898133333,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.897786613014196,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373061.5993514327,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680522470654978e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610875,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482347e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5039998.725819977,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9841274857411913e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 458.1298449066667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 2.1827872842550278e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098569.699415894,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102745147000659e-11
+      },
+      "objective_error": {
+       "ratio": 1100156.2505790738,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089617947211082e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.4654704785555,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.4317100018055971e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 56294995.3421312,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.7763568394002505e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139802,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373053.87374934216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6805779818062092e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999939,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909142e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2919959.3613696657,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.42470519703031e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 91.62596898133333,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 1.0913936421275139e-10
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168701.4722292062,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556505008011829e-11
+      },
+      "objective_error": {
+       "ratio": 1100075.6313956121,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.090284081025857e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8713779949794,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160121949041317e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 64955763.856305234,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.5395092608135503e-14
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373038.423505042,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6806890041086717e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212896,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023744e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399404.03322991397,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.5037303502249746e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 343.59738368,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 2.9103830456733704e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607066.5966756435,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.222517486634261e-11
+      },
+      "objective_error": {
+       "ratio": 1100169.688258479,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089506924908619e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.0198684222084,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216792724151978e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 105553116.266496,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 9.473903143468002e-15
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "macos-arm64, dispatch 3": {
+  "kernel": null,
+  "platform_id": "macos-arm64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 91.62596898133333,
+    "start": 1
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.897786613014196,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373061.5993514327,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680522470654978e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610875,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482347e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5039998.725819977,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9841274857411913e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 458.1298449066667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 2.1827872842550278e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098569.699415894,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102745147000659e-11
+      },
+      "objective_error": {
+       "ratio": 1100156.2505790738,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089617947211082e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757955,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757955
+      },
+      "stationarity_residual": {
+       "ratio": 698.4654704785555,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.4317100018055971e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 56294995.3421312,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.7763568394002505e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139802,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373053.87374934216,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6805779818062092e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999939,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909142e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2919959.3613696657,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.42470519703031e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 91.62596898133333,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 1.0913936421275139e-10
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168701.4722292062,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556505008011829e-11
+      },
+      "objective_error": {
+       "ratio": 1100075.6313956121,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.090284081025857e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8713779949794,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160121949041317e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 64955763.856305234,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.5395092608135503e-14
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373038.423505042,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6806890041086717e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212896,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023744e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399404.03322991397,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.5037303502249746e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 343.59738368,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 2.9103830456733704e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607066.5966756435,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.222517486634261e-11
+      },
+      "objective_error": {
+       "ratio": 1100169.688258479,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089506924908619e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.0198684222084,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216792724151978e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 105553116.266496,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 9.473903143468002e-15
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "windows-x86_64, dispatch 2": {
+  "kernel": null,
+  "platform_id": "windows-x86_64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 85.89934592,
+    "start": 2
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141962,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373077.05151559424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804114483525154e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610881,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482342e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5040307.197809252,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9840060550964944e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 196.34136210285715,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.093170329928398e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098580.7626026087,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102653478392754e-11
+      },
+      "objective_error": {
+       "ratio": 1100156.2505790738,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089617947211082e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757932,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757933
+      },
+      "stationarity_residual": {
+       "ratio": 698.4670269785034,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.4317068113091854e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 52776558.133248,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.8947806286936004e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139803,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373123.4156893534,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680078381445128e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999945,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909136e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2920808.3306038347,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.423709763910679e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 114.53246122666667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 8.731149137020111e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168717.570464468,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556387148373094e-11
+      },
+      "objective_error": {
+       "ratio": 1100210.0032663548,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089173858001232e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8710084077262,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160128349882077e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 281474976.710656,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.552713678800501e-15
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373046.14846721856,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6806334929574405e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212896,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023744e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399410.11055720836,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.5036922540716902e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 85.89934592,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 1.1641532182693481e-10
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607059.8324433682,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.22254367766509e-11
+      },
+      "objective_error": {
+       "ratio": 1100129.3762050215,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089839991816007e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.020278657866,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216789954418864e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 84442493.0131968,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.1842378929335004e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ },
+ "windows-x86_64, dispatch 3": {
+  "kernel": null,
+  "platform_id": "windows-x86_64",
+  "q_f2": {
+   "closest": {
+    "quantity": "ipopt_primal_infeasibility",
+    "ratio": 85.89934592,
+    "start": 2
+   },
+   "margin_factor": 10.0,
+   "problem": "NLP-1",
+   "starts": [
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 23,
+      "property_calls": 612,
+      "residual_calls": 22
+     },
+     "final_decisions": [
+      0.8977866130141962,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 21,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373077.05151559424,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6804114483525154e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9880210610881,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091008091482342e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 5040307.197809252,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.9840060550964944e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 196.34136210285715,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 5.093170329928398e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1098580.7626026087,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 9.102653478392754e-11
+      },
+      "objective_error": {
+       "ratio": 1100156.2505790738,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089617947211082e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266757932,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266757933
+      },
+      "stationarity_residual": {
+       "ratio": 698.4670269785034,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.4317068113091854e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 52776558.133248,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.8947806286936004e-14
+      }
+     },
+     "start": [
+      0.6,
+      360.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 18,
+      "property_calls": 477,
+      "residual_calls": 17
+     },
+     "final_decisions": [
+      0.8977866130139803,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 16,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373123.4156893534,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.680078381445128e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9999999999945,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.090909090909136e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 2920808.3306038347,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.423709763910679e-13
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 114.53246122666667,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 8.731149137020111e-11
+      },
+      "multiplier_relative_error": {
+       "ratio": 1168717.570464468,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 8.556387148373094e-11
+      },
+      "objective_error": {
+       "ratio": 1100210.0032663548,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089173858001232e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266773564,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.08160527266773565
+      },
+      "stationarity_residual": {
+       "ratio": 759.8710084077262,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.3160128349882077e-09
+      },
+      "v2_scaled_difference": {
+       "ratio": 281474976.710656,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 3.552713678800501e-15
+      }
+     },
+     "start": [
+      0.85,
+      357.0
+     ]
+    },
+    {
+     "evaluations": {
+      "evaluation_errors": 0,
+      "jacobian_calls": 19,
+      "property_calls": 504,
+      "residual_calls": 18
+     },
+     "final_decisions": [
+      0.8977866130130546,
+      361.49964918667564
+     ],
+     "ipopt_status": 0,
+     "ipopt_status_name": "Solve_Succeeded",
+     "iterations": 17,
+     "measured": {
+      "constraint_abs": {
+       "ratio": 373046.14846721856,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6806334929574405e-12
+      },
+      "constraint_violation": {
+       "ratio": null,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 0.0
+      },
+      "decision_error_scaled": {
+       "ratio": 374301.8307322553,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.6716406864579767e-12
+      },
+      "ipopt_complementarity": {
+       "ratio": 1099.9424682212896,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 9.091384585023744e-12
+      },
+      "ipopt_dual_infeasibility": {
+       "ratio": 399410.11055720836,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 2.5036922540716902e-12
+      },
+      "ipopt_primal_infeasibility": {
+       "ratio": 85.89934592,
+       "sense": "upper",
+       "tolerance": 1e-08,
+       "value": 1.1641532182693481e-10
+      },
+      "multiplier_relative_error": {
+       "ratio": 1607059.8324433682,
+       "sense": "upper",
+       "tolerance": 0.0001,
+       "value": 6.22254367766509e-11
+      },
+      "objective_error": {
+       "ratio": 1100129.3762050215,
+       "sense": "upper",
+       "tolerance": 1e-05,
+       "value": 9.089839991816007e-12
+      },
+      "regime_margin_min": {
+       "ratio": 816.0527266840489,
+       "sense": "lower",
+       "tolerance": 0.0001,
+       "value": 0.0816052726684049
+      },
+      "stationarity_residual": {
+       "ratio": 1217.020278657866,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 8.216789954418864e-10
+      },
+      "v2_scaled_difference": {
+       "ratio": 84442493.0131968,
+       "sense": "upper",
+       "tolerance": 1e-06,
+       "value": 1.1842378929335004e-14
+      }
+     },
+     "start": [
+      0.55,
+      365.0
+     ]
+    }
+   ],
+   "within_margin_factor": []
+  }
+ }
+}

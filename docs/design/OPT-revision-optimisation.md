@@ -427,7 +427,10 @@ the check whose verdict it feeds (D2.2's principle, as `check.value`): V2 `scale
 `kkt` `stationarity_residual_inf`, `objective_gradient_scaled`, `constraint_gradients_scaled` at `TAU_KKT`,
 `multipliers` at `TAU_SIGN`, `licq_singular_values` at `TAU_LICQ` times the largest; V6 `objective` relative only.
 Outcomes, active sets and classifications stay exact (R0) under the near-threshold rule. No new tolerance. [OPT review
-M1, 2026-11-08] An active-set flip within 1e-9 relative of a threshold is
+M1, 2026-11-08] **[Amendment R-1385, 2026-12-26]** V2's `worst_variable` names the greatest of many differences. Where
+the recorded and the recomputed `scaled_difference_inf` are both at most `TAU_GROSS` it is checked for kind only (a
+string), because roundoff can choose it there: OPT-A2 records `S1.P` at 1.46e-16. Where either is above, it stays
+exact. The number is judged as before. [end of the amendment] An active-set flip within 1e-9 relative of a threshold is
 `verdict_changed_near_threshold`, F8 D8's rule); (4) the report's classification/aggregation recomputed by
 `classify_starts` from the recorded evidence. One `ReplayReport` (schema unchanged): `integrity` over all members,
 `differences` prefixed `starts/<k>/<member>: `, verdict `MATCH` iff every part matches. Without `rerun`:

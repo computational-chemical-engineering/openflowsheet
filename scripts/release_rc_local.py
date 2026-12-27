@@ -1418,8 +1418,18 @@ class Runner:
         if not (lca / "bin" / "python").exists():
             self.step(
                 "venv-lca",
-                ["bash", "scripts/build-lca-env.sh", lca, plan.base_python],
-                self.system_env(),
+                [
+                    plan.base_python,
+                    "-m",
+                    "openflowsheet.environments",
+                    "build",
+                    "lca",
+                    "--prefix",
+                    lca,
+                    "--project",
+                    "none",
+                ],
+                {**self.system_env(), "PYTHONPATH": str(root / "src")},
             )
         argv = [
             self.py,
