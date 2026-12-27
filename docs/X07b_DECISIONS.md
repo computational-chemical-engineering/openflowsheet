@@ -1017,3 +1017,10 @@ No other CoolProp module was changed or run. Not shown: any run on Windows.
 Environments run 52097008164: macOS arm64 red on `test_drum_level.py::test_the_reference_is_what_idas_gives` alone (its first run on macOS). IDAS gave up at every one of the eight first steps on the span 60 to 180 s with the valve open. That regime ends at 78.727 s; beyond it the rows break down at 133 to 143 s. On Linux x86-64 two of the eight get through the span, so the reference hung on luck there too. No code of the product is concerned.
 
 DECISION: a span that IDAS refuses is integrated over the first half of the same grid, again down to 5 of its 40 steps. Tolerances, first steps, the committed numbers and the test's bounds stay. On Linux x86-64 the result is bit-equal; with every span over 100 s refused by force (macOS' case) the events move by at most 2.9e-10 s (bound 1e-7) and the end by 3.1e-11 relative (bound 1e-9). With every span over 50 s and 25 s refused, 2.0e-10 and 1.0e-9. Rejected: the test left out on macOS (it is the independent reference); halving with a new grid (1.3e-9 at 50 s, over the bound).
+
+## CoolProp's first run on Windows, 2026-12-27, by the orchestrator
+
+Environments run 52097008164, Windows x86-64: the wheel is admitted by its hash and installed; all but three modules pass at the first run. The three failures, none in the product:
+- the IDAS reference, as on macOS (the section above);
+- `test_a41_the_server_path_is_unchanged`: X07B-16 gave `_licence_files` a second argument without a default, and the helper of `test_t07_server_extra.py` that calls it runs on Windows only. It has a default now, the helper uses it, and one test calls the helper on every platform;
+- `test_a31_the_digest_file_is_the_scripts_output` asked bitwise equality of every x86-64 machine. The file was recorded on Linux. DECISION: the bitwise comparison is Linux x86-64's, as A31a next to it has it (`x86_64` and not Windows' `AMD64`); on Windows A31b judges the same rows by the registered classes of S07's section 20 and passes with no failure (this run). No tolerance is new.

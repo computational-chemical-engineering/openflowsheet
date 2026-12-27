@@ -169,7 +169,7 @@ def closure(roots: list[Requirement]) -> dict[str, metadata.Distribution]:
     return found
 
 
-def _licence_files(distribution: metadata.Distribution, crlf_is_lf: bool) -> dict[str, str]:
+def _licence_files(distribution: metadata.Distribution, crlf_is_lf: bool = False) -> dict[str, str]:
     files: dict[str, str] = {}
     for entry in distribution.files or []:
         path = str(entry)

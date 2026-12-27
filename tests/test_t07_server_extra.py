@@ -13,7 +13,6 @@ architectures. Two kinds of test live here:
 
 from __future__ import annotations
 
-import hashlib
 import importlib.metadata
 import importlib.util
 import json
@@ -21,7 +20,6 @@ import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -199,14 +197,13 @@ def _lf_licence_files(name: str) -> dict[str, str]:
     the Windows wheels of pydantic-core 2.46.5 and rpds-py 2026.6.3 ship the licence text of the
     Linux wheels with CRLF line endings (measured from the wheels, D-31)."""
     distribution = importlib.metadata.distribution(name)
-    wanted = SCRIPT._licence_files(distribution)
-    files: dict[str, str] = {}
-    for entry in distribution.files or []:
-        inside = str(entry).split(".dist-info/", 1)[-1]
-        if inside in wanted:
-            data = Path(str(entry.locate())).read_bytes().replace(b"\r\n", b"\n")
-            files[inside] = hashlib.sha256(data).hexdigest()
-    return dict(sorted(files.items()))
+    found: dict[str, str] = SCRIPT._licence_files(distribution, crlf_is_lf=True)
+    return found
+
+
+def test_the_licence_files_are_read_with_lf_line_ends() -> None:
+    """The helper that only the Windows branch below calls, run on every platform."""
+    assert _lf_licence_files("numpy")
 
 
 def test_the_installed_closure_is_the_recorded_one(record: dict[str, Any]) -> None:
