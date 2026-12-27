@@ -23139,3 +23139,11 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 **Rejected.** `--always-copy` alone (it parts the cache from the environments and does not find a changed cache). The files of the pip distributions stay compared by name and version: the review asked for conda's, and pip's record can be added the same way.
 
 **What moved.** `verify` takes 0.7 s. No lock, record or digest. **What would reopen it.** A platform on which a sound build differs from its own record: macOS and Windows have not run it yet. Evidence: `docs/X07b_DECISIONS.md`, part X07B-FIX-A.
+
+## R-1407: an optimisation is resumed only in the environment that made its checkpoint (2026-12-27; X07B-MRG)
+
+(2026-12-27; LINE08-X07B-MRG; build lane.) F7's checkpoint carries `inputs_sha256`, everything the run reads by role (ADR 0066 D14); its role `solver` was the versions of Ipopt, cyipopt and Pyomo. X07b makes `optimize` available on four platforms, whose locks give the same versions, and the package is pure Python, so its program hash is the same on each. A project stopped on one platform and resumed on another would then give a report whose one `environment_record` names an environment that did not make its first starts. The role `solver` now holds the environment record too, and such a resume is refused `checkpoint_incompatible(inputs_sha256)`.
+
+**Rejected.** One record per start in the report: a schema change, and no use for it is known. Comparing platforms alone: another lock on the same platform has the same fault.
+
+**What moved.** The `inputs_sha256` of a new `optimization` checkpoint; no release has written one, and no stored one is committed. **What would reopen it.** A need to resume elsewhere. Evidence: `tests/test_f7_optimize_resume_nlp.py`, which fails without it; `docs/X07b_DECISIONS.md`, part X07B-MRG.
