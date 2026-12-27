@@ -64,6 +64,7 @@ TEST_LOCK: Final = ROOT / "benchmarks" / "m03" / "nlp-test.lock"
 MODULES: Final = (
     "test_opt_cost_lca_nlp",
     "test_opt_job_nlp",
+    "test_f7_optimize_resume_nlp",
     "test_opt_benchmarks_nlp",
     "test_m03_nlp_greybox",
     "test_opt_replay_nlp",
@@ -119,19 +120,29 @@ COOLPROP_MODULES: Final = (
     "tests/test_s11_thermal_solve.py",
     "tests/x17/test_x17_coolprop.py",
     "tests/x17/test_x17_exposure.py",
+    "tests/f7/test_drum_level.py",
+    "tests/x13/test_x13_records.py",
 )
 #: Every expectation in it is bitwise, and it skips off the two Linux platforms
 #: (`bitwise_baseline`), so it is run on those alone.
 BITWISE_MODULE: Final = "tests/f6/test_x08_r7_saturated_point.py"
 #: The tests of those modules that skip for another reason than CoolProp's absence, so that the
 #: step, which allows no skip, leaves them out: the first everywhere (it is the answer without
-#: CoolProp), the second everywhere (it needs `OFS_S07_BUILD_PYTHON`), the third off x86-64.
+#: CoolProp), the second everywhere (it needs `OFS_S07_BUILD_PYTHON`), the last off x86-64.
 NEEDS_NO_COOLPROP: Final = (
     "tests/test_st_operation.py::test_g11_an_unavailable_basis_is_unsupported_with_its_hint"
 )
 NEEDS_A_BUILD_PYTHON: Final = (
     "tests/test_s07_registration.py::"
     "test_a29_a_built_sdist_and_wheel_hold_no_coolprop_file_and_no_fluid_json"
+)
+#: F7's long runs, which skip everywhere without `OPENFLOWSHEET_F7_LONG`.
+NEEDS_F7_LONG: Final = tuple(
+    f"tests/f7/test_drum_level.py::{name}"
+    for name in (
+        "test_the_example_settles_on_its_steady_state",
+        "test_the_convergence_over_three_halvings",
+    )
 )
 X86_64_ONLY: Final = "tests/test_s07_registration.py::test_a31a_the_digests_own_machine_is_bitwise"
 #: Off Linux: a digest of Linux's bits (row X07a-L14).
@@ -430,7 +441,7 @@ def _venv_tests(
 def coolprop_selection(platform_id: str) -> tuple[list[str], list[str]]:
     """The modules run on the platform, and the tests of them that are left out."""
     modules = list(COOLPROP_MODULES)
-    left_out = [NEEDS_NO_COOLPROP, NEEDS_A_BUILD_PYTHON]
+    left_out = [NEEDS_NO_COOLPROP, NEEDS_A_BUILD_PYTHON, *NEEDS_F7_LONG]
     if not platform_id.startswith("linux-"):
         modules.remove(BITWISE_MODULE)
         left_out.append(LINUX_BITS_ONLY)
