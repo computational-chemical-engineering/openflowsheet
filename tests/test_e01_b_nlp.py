@@ -496,6 +496,34 @@ def test_the_problem_maps_assessment_names_to_outputs_and_adds_the_admissibility
     assert np.array_equal(jacobian[k + m + 1 :], np.eye(n + m)[admissibility])
 
 
+@pytest.mark.nlp
+def test_the_output_rows_derivatives_are_the_rows_own() -> None:
+    """X07b review N3: central differences of the rows `G(z) - y = 0` and `y_j >= 0` over every
+    variable, `z` and `y`, away from the start; in the problem's own scaling."""
+    from openflowsheet.studies.nlp import greybox
+
+    b = binding(("size.FAR.area", "tac"))
+    nlp = full_space(formulation(tac_objective(b.output_scales["tac"]), b))
+    problem = greybox.IpoptProblem(nlp)
+    m, k = len(nlp.output_ids), len(nlp.equality_ids)
+    rows = np.r_[k : k + m, k + m + 1 : problem.row_bounds()[0].size]  # all but the declared one
+    assert rows.size == m + len(nlp.admissibility_nominals) > m
+    point = problem.start * (1.0 + 1e-3)
+    jacobian = np.zeros((problem.row_bounds()[0].size, point.size))
+    np.add.at(jacobian, problem.jacobianstructure(), problem.jacobian(point))
+    variables, scaling = problem.scaling()
+    differences = np.zeros((rows.size, point.size))
+    for column, step in enumerate(1e-6 / variables):
+        ahead, behind = point.copy(), point.copy()
+        ahead[column] += step
+        behind[column] -= step
+        change = problem.constraints(ahead)[rows] - problem.constraints(behind)[rows]
+        differences[:, column] = change / (ahead[column] - behind[column])
+    error = (differences - jacobian[rows]) * scaling[rows, None] / variables
+    assert np.count_nonzero(jacobian[rows]) > rows.size + m  # G depends on the state
+    assert np.abs(error).max() <= 1e-8
+
+
 # -- verification at x_sim (§4.10.3) -------------------------------------------------------------
 
 #: The variant's pinned-input term (a decision the program reads directly, so `∂G/∂d ≠ 0`).
