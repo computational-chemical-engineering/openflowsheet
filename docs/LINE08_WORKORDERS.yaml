@@ -1864,6 +1864,19 @@ workorders:
     judgment: null
     merge: null
     note: 'read only; the report goes to docs/reviews/'
+  - id: 'SCALE-B-REVIEW'
+    aliases: []
+    package: 'F6'
+    source: 'docs/design/D08-scale.md WO-B'
+    closes: ['independent review of the lockstep trials']
+    lane: reviewer
+    status: running
+    order: 258
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B-REVIEW.md'
+    judgment: null
+    merge: null
+    note: 'then the manifest, main merged in, one CI run'
   - id: 'SCALE-C'
     aliases: ['K0e', 'K1', 'K1P']
     package: 'K0'
