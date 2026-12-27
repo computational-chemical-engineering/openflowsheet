@@ -1454,11 +1454,11 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['check of 15.1: the screen moves no digit']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 263
     branch: 'wp/D08-TX9'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:412'
     merge: null
     note: 'before the card ofs-08-resumed-run and TX-WO10'
   - id: 'TX-WO10'
