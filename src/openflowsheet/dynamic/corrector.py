@@ -54,7 +54,12 @@ __all__ = [
 ]
 
 type Refusal = Literal[
-    "domain", "below_bound", "not_converged", "singular", "balance_row_not_closed"
+    "domain",
+    "below_bound",
+    "not_converged",
+    "singular",
+    "balance_row_not_closed",
+    "step_too_short",  # no solve was made (`Trials.shortest`)
 ]
 
 SMALLEST: Final = sys.float_info.min

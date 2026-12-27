@@ -73,6 +73,10 @@ class StepControl(Protocol):
     def ahead(self, s: float, left: float) -> Proposal:
         """The next attempt from `s`, `left` before the next stop. Raises `NoStepError`."""
 
+    def too_short(self, s: float) -> float:
+        """No length below this one is attempted from `s`: a run that asks for one ends
+        `step_too_short` (TX-design 2.4)."""
+
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         """Whether the full step `trial` over the rows `past` is accurate enough. If not, the next
         attempt is another one."""
@@ -89,6 +93,9 @@ class _Unjudged:
     """A control that takes every step that is solved."""
 
     by_error = False
+
+    def too_short(self, s: float) -> float:
+        return 0.0
 
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         return True
@@ -310,7 +317,7 @@ class ErrorControl:
         h = min(self.h, left)
         if h < left < 2.0 * h:
             h = 0.5 * left
-        if h < max(numbers.smallest_part * s, numbers.smallest):
+        if h < self.too_short(s):
             raise NoStepError("step_too_short")
         if s > 0.0:
             self.shortest = min(self.shortest, h / s)
@@ -318,6 +325,10 @@ class ErrorControl:
             self._first = h
         self.h = h
         return Proposal(h, self.order, numbers.refused_part * self._first)
+
+    def too_short(self, s: float) -> float:
+        """16 to 32 ulp of `s`: s + h is another row than s and holds h to 3 %."""
+        return max(self.settings.numbers.smallest_part * s, self.settings.numbers.smallest)
 
     def judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
         found = Estimates(trial, past, self.settings.norm)

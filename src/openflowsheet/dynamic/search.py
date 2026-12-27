@@ -14,7 +14,8 @@ belongs to the step at whose end it is past, whatever ended that step. A refused
   solved", and the kernel names the set just past it;
 - a component that enters phases that do not hold it: the point is opened again first (Q-AB-4);
 - else a step that is too long, and the longest halving that is valid stands. Below the smallest
-  length the run ends `time_step_refused`.
+  length, or one that is too short beside s (`StepControl.too_short`), the run ends
+  `time_step_refused`.
 
 The control judges the full step before its functions are read. Behind a refused one there is no
 complete step, so it judges the longest valid trial that is made of it. A step that ends at an event
@@ -162,6 +163,7 @@ class StepSearch:
             order,
             state.beyond,
             None if state.start is None else state.start.x,
+            self._control.too_short(state.history[0].s),
         )
 
     # -- events at the end of a step that is solved ------------------------------------------------
@@ -289,6 +291,8 @@ class StepSearch:
             c = 0.5 * c
             if c < smallest:
                 return self._no_step(trials, refused, h)
+            if c < trials.shortest:
+                return self._no_step(trials, StepRefusedError("step_too_short"), h)
             at = trials.tried(c)
         self._relaid(trials, c)
         if not self._control.judge(at, trials.history):
