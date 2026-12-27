@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import math
 import re
+import sys
 from collections.abc import Mapping
 from typing import Any, Final, NamedTuple
 
@@ -537,6 +538,15 @@ KIND_FLOOR: Final[dict[str, float]] = {
 #: Row 12 (D5.2): the phase-branch flows are molar flows.
 PHASE_BRANCH_KIND: Final = str(_V2["kind_floor_paths"]["phase_branch_flows"])
 PHASE_BRANCH_FLOWS: Final = frozenset({"liquid", "vapor", "liquid_total", "vapor_total"})
+#: Row 13 (Amendment 1): the members that hold the estimate of the inverse's norm, the matrix's norm
+#: and the reciprocal condition number of one matrix, and the least `rcond_1` from which two
+#: estimates are compared with each other. Roundoff moves an estimate relatively by about n eps
+#: over `rcond_1`, so the limit is where `rcond_1`'s own floor is the relative tolerance.
+_INVERSE_NORM: Final[dict[str, Any]] = dict(_V2["inverse_norm_comparison"])
+INVERSE_NORM_ESTIMATE: Final = str(_INVERSE_NORM["estimate"])
+ONE_NORM: Final = str(_INVERSE_NORM["norm"])
+RECIPROCAL_CONDITION: Final = str(_INVERSE_NORM["reciprocal_condition"])
+ESTIMATES_COMPARED_FROM: Final = V2_REGISTERED_FLOOR[RECIPROCAL_CONDITION] / V2_RELATIVE_TOLERANCE
 #: Row 8 (D6): the keys whose string values are text with floats in it, and the token.
 TEXT_KEYS: Final = frozenset(_V2["text_with_floats"]["keys"])
 FLOAT_TOKEN: Final = re.compile(str(_V2["text_with_floats"]["token"]))
@@ -776,7 +786,7 @@ def _key_rule(compared: _ComparedObject, key: str) -> list[str] | None:
     None when no rule applies and `_object_differences` compares its value as a child.
 
     The rules, tried in order, the first match deciding: present on one side only, then rows 1
-    to 8, 11 and 12 of ADR 0025 §5. `_key_rule_v1` is v1's twin.
+    to 8, 11 and 12 of ADR 0025 §5, then Amendment 1's part of row 13. `_key_rule_v1` is v1's twin.
     """
     where, path, emitted, committed, solution_state, kinds = compared
     if key not in committed:
@@ -815,6 +825,9 @@ def _key_rule(compared: _ComparedObject, key: str) -> list[str] | None:
     # Row 12: phase-branch flows.
     if key in PHASE_BRANCH_FLOWS and _PHASE_BRANCH_ENTRY.match(where):
         return _phase_branch_flow(f"{where}.{key}", mine, theirs)
+    # Row 13, Amendment 1: the estimate of the inverse's norm, where both sides hold its triple.
+    if key == INVERSE_NORM_ESTIMATE and _holds_triple(emitted) and _holds_triple(committed):
+        return _inverse_norm_estimate(f"{where}.{key}", emitted, committed)
     return None
 
 
@@ -921,6 +934,39 @@ def _phase_branch_flow(where: str, emitted: Any, committed: Any) -> list[str]:
             )
         return found
     return _differences_v2(emitted, committed, where, _RowFloor(floor, source), None)
+
+
+def _holds_triple(document: Mapping[str, Any]) -> bool:
+    """Whether `one_norm`, the estimate and `rcond_1` are all finite numbers above 0 here."""
+    members = (document.get(key) for key in (ONE_NORM, INVERSE_NORM_ESTIMATE, RECIPROCAL_CONDITION))
+    return all(_real(value) and 0 < value <= sys.float_info.max for value in members)
+
+
+def _inverse_norm_estimate(
+    where: str, emitted: Mapping[str, Any], committed: Mapping[str, Any]
+) -> list[str]:
+    """Row 13, Amendment 1: each document's estimate is the reciprocal of its own `one_norm` times
+    `rcond_1`, relatively; the two estimates are compared with each other only where the greater
+    `rcond_1` is at least `ESTIMATES_COMPARED_FROM`. `one_norm` and `rcond_1` keep their rows."""
+    found = _own_reciprocal(f"{where} (the emitted document's own)", emitted)
+    found += _own_reciprocal(f"{where} (the committed document's own)", committed)
+    if max(emitted[RECIPROCAL_CONDITION], committed[RECIPROCAL_CONDITION]) >= (
+        ESTIMATES_COMPARED_FROM
+    ):
+        mine, theirs = emitted[INVERSE_NORM_ESTIMATE], committed[INVERSE_NORM_ESTIMATE]
+        found += _differences_v2(mine, theirs, where, _RowFloor(None, None), None)
+    return found
+
+
+def _own_reciprocal(where: str, document: Mapping[str, Any]) -> list[str]:
+    """The estimate of one document against 1/(`one_norm` `rcond_1`) of the same document. A
+    product of 0 (an underflow) has no reciprocal and is a difference."""
+    product = float(document[ONE_NORM]) * float(document[RECIPROCAL_CONDITION])
+    source = f"1/({ONE_NORM} {RECIPROCAL_CONDITION}) of the same document, ADR 0025 Amendment 1"
+    estimate = document[INVERSE_NORM_ESTIMATE]
+    if product == 0:
+        return [f"{where}: {estimate!r} against {source}, whose product is 0"]
+    return _outside(estimate, 1 / product, where, NO_FLOOR, source)
 
 
 def _float_leaf(

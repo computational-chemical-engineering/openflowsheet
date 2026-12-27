@@ -245,6 +245,9 @@ Withdrawn: row X07a-L13 (`test_the_nlp_fixtures_are_what_the_adapter_emits_today
 was wrong and not the platform (P3b): it is compared only between equal starts, and assertions B8 to B10 judge it on every machine. X07b ruling 1, section 4 (R-1376).
 Withdrawn by X07B-12, 2026-12-26; its numbers are in `docs/X07b_DECISIONS.md`, X07B-4-4. The id is not used again.
 
+Row X07a-L3, note of 2026-12-27 (X07B-15): under ADR 0025 Amendment 1 (Proposed) the path `qualification.regularity.inverse_one_norm_estimate` no longer differs beyond the policy on macOS (`rcond_1` 2.87e-7 is below 1e-5, so the two estimates are not compared with each other), and it leaves the row in `tests/conftest.py`.
+The other four paths stay; the row's measured numbers above are as measured. `tests/test_t08_adr0025.py` compares the row's two pairs of numbers by the rule; the row itself was not run on macOS again. If the amendment is not signed, the path returns with the revert of X07B-15.
+
 ## WO4 decisions (2026-11-20)
 
 - D-23. DECISION (WO4): the `codehealth` job of 44670029066 failed on this branch's code (`diff`
