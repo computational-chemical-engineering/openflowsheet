@@ -44,13 +44,26 @@ def test_the_exact_zero_passes_heaters_under_error_control(
     assert after.tobytes() == bytes(after.nbytes)
 
 
-def test_without_the_pass_a_heater_has_what_rounding_leaves(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Control."""
-    monkeypatch.setattr(row_corrector, "zeros_passed", lambda problem, x: x)
-    _, _, after = _behind_a_stopped_feed(monkeypatch, ("h2", "h1"), 1e-2)
-    assert np.any(after)
+def test_the_pass_takes_what_rounding_leaves(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The rounding is planted: 1e-25 mol/s behind each heater whose feed is exactly 0, at the end
+    of every solve, as the factorization left it before R-1391. No run is known in which a solve
+    still leaves any (`docs/TX_DECISIONS.md`, TX-FIX-A)."""
+    passed, planted = row_corrector.zeros_passed, []
+
+    def rounded(problem: Any, x: np.ndarray) -> np.ndarray:
+        found = x.copy()
+        for passage in problem.without_flow:
+            if not np.any(x[passage.inlets]):
+                found[passage.outlets] = 1e-25
+                planted.append(passage.unit)
+        return passed(problem, found)
+
+    monkeypatch.setattr(row_corrector, "zeros_passed", rounded)
+    _, result, after = _behind_a_stopped_feed(monkeypatch, ("h2", "h1"), 1e-2)
+    assert set(planted) == {"h1", "h2"}
+    assert result.end is None and len(after) > 0
+    assert after.tobytes() == bytes(after.nbytes)
+    assert passing._forms(result, "h1") == passing._forms(result, "h2") == [(5.0, "present")]
 
 
 def test_a_run_with_a_control_of_its_own_takes_no_checkpoints() -> None:

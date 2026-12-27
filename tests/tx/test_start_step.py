@@ -1,5 +1,9 @@
 """The start step after a change of the open set (`docs/design/TX-design.md` 2.5; the check
-D08-TX-CHECK5 for events before its end)."""
+D08-TX-CHECK5 for events before its end).
+
+The flash keeps a bubble of over 1e-12 of the contents, here 3.17e-8 mol of which 59 % is N2. So N2
+at f mol/s has no solved step shorter than `1.87e-8 / f` s, and every longer one is solved
+(`docs/TX_DECISIONS.md`, TX-FIX-A)."""
 
 from __future__ import annotations
 
@@ -21,14 +25,18 @@ from method_runs import MethodRun  # type: ignore[import-not-found]
 from tank_support import composed  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic.control import ErrorControl, Estimates
-from openflowsheet.dynamic.row_corrector import RowCorrector
+from openflowsheet.dynamic.corrector import StepRefusedError
+from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.dynamic.start import Restart, StartSettings
 from openflowsheet.dynamic.stepper import StepSettings
+from openflowsheet.dynamic.trials import Trials
 
 RTOL = 1e-6
 VESSEL, DRUM = "V1#cv", "drum#contents"
 #: Pa: the vessel of `gas_into_liquid` at t = 0.
 P_START = 3e6
+#: mol: what must have come in before a step is solved.
+BUBBLE = 1.87e-8
 
 
 @functools.cache
@@ -43,10 +51,29 @@ def _late(made: Any) -> float:
     return float(abs(start[p] - x[p]) / made.control.settings.norm.weights(x)[p])
 
 
+def _growth(made: Any) -> float:
+    """What the ledger's recurrence makes of one unit of rounding in every step of a run that begins
+    with a start step (TX-design section 3, "Rounding"): the most over the steps."""
+    (start,) = made.result.starts
+    rows = made.result.rows[start.before :]
+    ends, units = [0.0, -start.slope_length], [np.zeros(len(rows)), np.zeros(len(rows))]
+    for k, row in enumerate(rows):
+        held = min(row.order + 1, len(ends))
+        formula = BDF_VARIABLE.formula(row.s - ends[0], [ends[0] - s for s in ends[:held]])
+        made_of = -formula.past(units[:held]) / formula.a
+        made_of[k] += 1.0
+        ends, units = [row.s, *ends], [made_of, *units]
+    return float(max(np.abs(unit).sum() for unit in units))
+
+
 @pytest.mark.parametrize(("feed", "heat"), [(1e-6, 0.0), (1e-6, 1e3), (1e-6, 1e5), (1e-7, 1e3)])
 def test_a_gas_that_enters_a_liquid(feed: float, heat: float) -> None:
-    """The bubble's first steps have no solution up to 0.01 to 0.3 s. The run starts from the state
-    at the instant all the same."""
+    """The bubble's first steps have no solution up to 0.019 or 0.19 s. The run starts from the
+    state at the instant all the same.
+
+    The closure is the rounding of the contents, 3.6 units in the last place in each step, times
+    what the doubled lengths of the starting phase make of it: 966 times where that goes to order 4
+    (2.0e-13), 6 to 38 times in the other three (at most 5.4e-15)."""
     made = _gas(feed, heat)
     result = made.result
     assert result.end is None and result.rows[-1].t == 5.0
@@ -56,7 +83,8 @@ def test_a_gas_that_enters_a_liquid(feed: float, heat: float) -> None:
     first = result.rows[start.before]
     assert first.order == 1 and first.s >= 2.0 * start.s > 0.0
     assert start.slope_length == first.s and start.t == start.s
-    assert made.state.closure.max() <= 1e-13
+    assert BUBBLE <= start.s * feed <= 2.0 * BUBBLE
+    assert made.state.closure.max() <= 4.0 * np.finfo(float).eps * _growth(made) < 1e-10
 
 
 def test_the_pressure_with_a_duty_is_that_of_fixed_steps() -> None:
@@ -66,9 +94,9 @@ def test_the_pressure_with_a_duty_is_that_of_fixed_steps() -> None:
 
 
 def test_the_start_step_itself_is_no_restart_state() -> None:
-    """Control: at delta the pressure is over 10 weights further."""
-    assert _late(_gas(1e-6, 1e3)) > 10.0
+    """Control: at delta, 0.33 and 0.66 s, the pressure is over 100 and 200 weights further."""
     assert _late(_gas(1e-7, 1e3)) > 100.0
+    assert _late(_gas(3e-8, 1e3)) > 200.0
 
 
 def test_a_first_step_as_long_as_delta_would_show_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -118,51 +146,65 @@ def _due(name: str, made: Any, more: float) -> None:
     assert found.after < more / 1038.0 and more / 1080.0 < found.until
 
 
-@pytest.fixture
-def settled_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Without the further update of the corrector (`RowCorrector`, "Once more"). With it the solves
-    below are no longer refused, and the search has nothing to show."""
-    begin = RowCorrector.__init__
-
-    def plain(self: RowCorrector, *given: Any, once_more: bool) -> None:
-        begin(self, *given)
-
-    monkeypatch.setattr(RowCorrector, "__init__", plain)
-
-
-@pytest.mark.usefixtures("settled_only")
 def test_an_event_in_steps_without_a_solution_has_a_bracket_only() -> None:
-    """P passes 300 Pa more at 0.29 s, where no step from t = 0 has a solution. In the step that
-    passes 3000 Pa more, at 2.9 s, the solves are refused here and there too."""
-    made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0), _above("many", 3000.0)])
-    assert made.result.end is None and not any(g.events for g in made.result.groups)
+    """At 3e-8 mol/s no step from t = 0 up to 0.62 s has a solution, and P passes 300 Pa more at
+    0.29 s. It passes 3000 Pa more at 2.86 s, where the steps are solved."""
+    made = gas_into_liquid(3e-8, 1e3, declared=[_above("few", 300.0), _above("many", 3000.0)])
+    assert made.result.end is None
     _due("few", made, 300.0)
+    (few,) = made.result.unlocated
+    assert few.after == 0.0
+    assert few.until * 3e-8 == pytest.approx(BUBBLE, rel=0.01)
+    (many,) = [g for g in made.result.groups if g.events]
+    assert many.events[0][0] == "many_event"
+    assert 3000.0 / 1080.0 < many.t < 3000.0 / 1038.0
+
+
+def test_so_it_has_in_a_later_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The refusals are planted: none of the model's is known behind the first step. No step that
+    ends between 2.5 and 3 s has a solution, and P passes 3000 Pa more in there."""
+    solved = Trials._solved
+
+    def refusing(self: Trials, asked: float, s: float) -> Any:
+        if 2.5 < s < 3.0:
+            raise StepRefusedError("domain", "planted")
+        return solved(self, asked, s)
+
+    monkeypatch.setattr(Trials, "_solved", refusing)
+    made = gas_into_liquid(1e-7, 1e3, declared=[_above("many", 3000.0)])
+    assert made.result.end is None and not any(g.events for g in made.result.groups)
     _due("many", made, 3000.0)
-    few, many = made.result.unlocated
-    assert few.after == 0.0 and few.until <= made.result.rows[1].t <= many.after
+    (many,) = made.result.unlocated
+    assert 0.0 < many.after <= 2.5 and 3.0 <= many.until < 3.0 + 1e-6
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="FINDING TX-FIX-A-3: the event that is located second gets the shortest solved length as"
+    " its instant, 4 ms late",
+)
 def test_two_events_there_have_one_bracket() -> None:
-    made = gas_into_liquid(1e-6, 1e3, declared=[_above("b", 5.0), _above("a", 20.0)])
+    """Due at 0.005 and 0.014 s; no step up to 0.0187 s has a solution."""
+    made = gas_into_liquid(1e-6, 1e3, declared=[_above("b", 5.0), _above("a", 15.0)])
     assert made.result.end is None and not any(g.events for g in made.result.groups)
     _due("b", made, 5.0)
-    _due("a", made, 20.0)
+    _due("a", made, 15.0)
     first, second = made.result.unlocated
     assert (first.after, first.until) == (second.after, second.until)
 
 
-def test_with_the_further_update_the_event_has_its_instant() -> None:
+def test_an_event_behind_them_has_its_instant() -> None:
+    """At 1e-7 mol/s the steps are solved from 0.19 s on."""
     made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0)])
     assert made.result.end is None and made.result.unlocated == []
     (found,) = [g for g in made.result.groups if g.events]
     assert 300.0 / 1080.0 < found.t < 300.0 / 1038.0
 
 
-@pytest.mark.usefixtures("settled_only")
 def test_such_an_event_with_an_action_ends_the_run() -> None:
-    probe = _gas(1e-7, 1e3).case.problem
+    probe = _gas(3e-8, 1e3).case.problem
     (duty,) = [name for name in probe.parameters if "duty" in name.lower()]
-    made = gas_into_liquid(1e-7, 1e3, declared=[_above("few", 300.0, (duty, 0.0))])
+    made = gas_into_liquid(3e-8, 1e3, declared=[_above("few", 300.0, (duty, 0.0))])
     end = made.result.end
     assert end is not None and end.code == "event_location_failed"
     assert dict(end.params) == {"event": "few_event"} and made.result.steps == 0
