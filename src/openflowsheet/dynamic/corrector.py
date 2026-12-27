@@ -34,6 +34,7 @@ from openflowsheet.dynamic.operators import step_operator
 from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.material.model import SetChangedError
 from openflowsheet.numerics.linear import LinearSolveFailedError, solve_linear
+from openflowsheet.numerics.newton import _released
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
@@ -151,7 +152,7 @@ class Corrector:
         x, last = self._flushed(np.maximum(guess, self._lower)), np.inf
         for iteration in range(1, self.settings.iterations + 1):
             self._reached = x
-            residual, step = newton_step(operator, x, rows, columns)
+            residual, step = newton_step(operator, x, rows, columns, self._lower)
             x, blocked, whole = self._moved(x, step * columns)
             if np.any(x[self._pressures] <= 0.0):  # an owned pressure has no bound (F7-WO5-C)
                 raise StepRefusedError("domain", "a pressure is not positive")
@@ -251,15 +252,22 @@ def newton_step(
     x: npt.NDArray[np.float64],
     rows: npt.NDArray[np.float64],
     columns: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
 ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-    """The residual at `x` and Newton's step from it, both scaled."""
+    """The residual at `x` and Newton's step from it, both scaled. Two sets of columns have an exact
+    step of 0, and take it: those of `_fixed`, and K03 section 5.3's released set `Z*` of those on
+    their bound `lower`, as the amount and the outlet flow of a component that is absent. There the
+    factorization's rounding, 1e-24 mol, is a flow out of nothing, and the step would end
+    `below_bound` (F7-absent, rule 4)."""
     residual = np.array(operator.residual(x)) / rows
     jacobian = sp.csc_matrix(operator.jacobian(x))
     matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
     step, _ = solve_linear(matrix, -residual)
     if not np.all(np.isfinite(step)):
         raise StepRefusedError("not_converged", "the update is not finite")
-    return residual, np.where(_fixed(matrix, residual), 0.0, step)
+    exact = _fixed(matrix, residual)
+    exact[list(_released(x, x, lower, list(residual), matrix))] = True
+    return residual, np.where(exact, 0.0, step)
 
 
 def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:

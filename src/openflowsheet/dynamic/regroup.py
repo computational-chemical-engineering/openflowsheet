@@ -362,8 +362,9 @@ class Regroup:
         problem, scaling = self._state.problem, operator.scaling
         rows = np.array([scaling.row[r] for r in operator.row_ids])
         columns = np.array([scaling.column[v] for v in problem.variable_ids])
+        lower = np.array([problem.lower_bounds.get(v, -np.inf) for v in problem.variable_ids])
         try:
-            _, step = newton_step(operator, x, rows, columns)
+            _, step = newton_step(operator, x, rows, columns, lower)
         except (DomainError, FlashError, LinearSolveFailedError, StepRefusedError):
             return None
         for k, name in enumerate(problem.variable_ids):
