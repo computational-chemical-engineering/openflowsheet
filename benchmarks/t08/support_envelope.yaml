@@ -380,8 +380,9 @@ axes:
       Linux x86-64 and aarch64, Python 3.13, the one lock (L15). The C1 reactor's runs are
       measured on x86-64 only (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a)
       with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
-      the nlp and reactor environments and the coolprop extra are Linux only, and F0's M7 replay
-      verdicts there await a ruling.
+      the reactor environment is not built or tested there, and F0's M7 replay verdicts there await
+      a ruling. The nlp environment is built and tested on all four (X07b), its trust-region study
+      on x86-64 Linux only. The coolprop extra is tested on all four.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4
@@ -389,6 +390,7 @@ axes:
       - check:K05.G05.two_platform_structural_equality
       - doc:.github/workflows/ci.yml
       - doc:requirements.lock
+      - doc:docs/X07b_DECISIONS.md
 
   - id: external_execution
     title: External model execution
@@ -471,9 +473,10 @@ unsupported:
     outcome: >-
       ADR 0071 lifts v0.1's refusal of every install (OPT design §4.11): with an audited NLP
       solver, `validate` given an optimization request returns its report (`READY_FOR_OPTIMIZATION`
-      possible) and `optimize` runs. Without one (the default install, an unaudited platform),
-      `validate` with `task: optimization` ends with ADR 0019's error `unsupported`, message
-      `nlp_solver_unavailable`, pointer `/task`, before the revision is read, and
+      possible) and `optimize` runs. Without one (the default install, an unaudited platform, an
+      environment without the record of the packaged locks), `validate` with `task: optimization`
+      ends with ADR 0019's error `unsupported`, message `nlp_solver_unavailable`, pointer `/task`,
+      before the revision is read, and
       `submit_job(optimize)` is refused the same way at `/operation` with no job created. A change
       with `task: optimization` (`commit_change`, `preview_change`) is still refused
       `task_unsupported(optimization)`, audited, with no revision written. The other studies have
@@ -1323,7 +1326,7 @@ limitations:
   - id: L-OPT-1
     text: >-
       Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp`
-      environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate
+      environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate
       whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase
       side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed
       candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and
@@ -12643,3 +12646,106 @@ harvest:
   class: P
   to: []
   note: "process note: t07_reference red on wp/F7, repaired on wp/D08-T07"
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[0]
+  sha256: cf006840a959344e004438da26261f4586deac7c96e9f8c59e298455025867c4
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the admitted platforms'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[1]
+  sha256: e3c1ec74f569c4abdc14267fadb15b64cddfb0205334743e0e41306458724984
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, tested since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[2]
+  sha256: b3a21e04e4d2d96989ff37d107ec3cae9a5ce44ad281e5a3b09670a404c5a7f1
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the amendments, Accepted since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[3]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[4]
+  sha256: 7338e10162f1bdb8292aa6176f7ca353d820ffd3826e3d45e0f4753df0222f7c
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[8]
+  sha256: a73d6f2c4be7803ce9c490377dcf71f9494e45f3d9135041a5a787fa6575afcb
+  check_id: X07b.G7-macos-arm64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on macOS arm64, passes since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[9]
+  sha256: 84fe6b225aa823d566a5581c1d69d841d5ea7f2ba9c24341adcbbd7e8f217457
+  check_id: X07b.G7-windows-x86_64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, passes since'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[0]
+  sha256: 6fb97dfa3b1fc791426bb7c861138e810d400a4df7e272c19b1e1400154fab93
+  class: E
+  to:
+  - L15
+  - L-OPT-1
+  note: 'user-facing: the admitted platforms (L15, L-OPT-1)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[1]
+  sha256: 1786a71bfd1516c3248ada492efc4b8b31cf23364cc2d9634c56fe0b813bbeb4
+  class: E
+  to:
+  - L15
+  note: 'user-facing: replay on one platform identity (ADR 0007 D3.3)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[2]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[3]
+  sha256: 6e194d932a9d107aeb844a1264653b5a24eb1da8df0cc2408541d39f45992099
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[4]
+  sha256: 5494ebfaeb780abcb35953aecf40949700ad839bc638a7f67e1319aece2f8df9
+  class: P
+  to: []
+  note: 'test note: bits recorded on Linux'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'

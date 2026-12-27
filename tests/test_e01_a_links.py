@@ -21,7 +21,8 @@ import t08_numerical_policy  # noqa: E402
 
 E01_ADDENDUM = REPO_ROOT / "benchmarks" / "e01" / "numerical_policy_external.yaml"
 V2 = REPO_ROOT / "benchmarks" / "t08" / "numerical_policy_v2.yaml"
-V2_SHA256 = "6b449911f4e692051b08372fefaf0e205e9b2d746362e4fba2c4a9f6e19d707c"
+#: Moved on 2026-12-27 by the key of ADR 0025 Amendment 1 (X07B-15), not by E01.
+V2_SHA256 = "ef093c2ff44d3ad95807ba00bde2c48f3777ef60adc5bc56b0765b6c0fb41d25"
 DIGEST = "0" * 64
 
 

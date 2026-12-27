@@ -1,0 +1,7 @@
+# What the trust-region study adds to the `nlp` environment (X07b design section 3.1), on Linux
+# x86-64 only: Pyomo, and packaging, through which it detects numpy without declaring it. Installed
+# with --no-deps --require-hashes after nlp.pip.lock.
+packaging==26.3 \
+    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+pyomo==6.10.1 \
+    --hash=sha256:9efddbc4c83971189047e734ba108ca6fdde8ff3390e0944e6eb928db0707ecd

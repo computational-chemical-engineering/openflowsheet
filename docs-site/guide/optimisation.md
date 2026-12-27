@@ -10,11 +10,12 @@ The normative text is ADR 0071 and the OPT design note, linked from [Design](../
 
 ## What you need
 
-- The `nlp` extra in its **audited** environment (Pyomo, cyipopt and Ipopt; see
-  [Studies and optimisation](studies.md#the-nlp-extra)), on **Linux x86-64**. Elsewhere — the
-  default install, aarch64, macOS — validation and submission are refused `unsupported`
-  (`nlp_solver_unavailable`) before anything is read, and the library returns an `UNSUPPORTED`
-  report. Replaying a record needs neither Ipopt nor the extra, on any supported platform.
+- The `nlp` extra in its **audited** environment (cyipopt and Ipopt; see
+  [Studies and optimisation](studies.md#the-nlp-extra)), on **Linux x86-64, Linux aarch64, macOS
+  arm64 or Windows x86-64**. Elsewhere, and in the default install, validation and submission are
+  refused `unsupported` (`nlp_solver_unavailable`) before anything is read, and the library returns
+  an `UNSUPPORTED` report. Replaying a record needs neither Ipopt nor the extra; replay is claimed
+  on the platform identity that made the record.
 - A revision that solves on the `revision_eo` route (one equation-oriented region). A coupled
   (sequential-modular, torn) flowsheet and a `legacy_eo` document are refused
   `UNSUPPORTED` with `OPTIMIZATION_ROUTE_UNAVAILABLE`.
@@ -151,7 +152,7 @@ listed as `verdict_changed_near_threshold`, not as a mismatch.
 
 ## Declared limitations
 
-- **Platform and route**: optimising needs the audited `nlp` environment on Linux x86-64 and the
+- **Platform and route**: optimising needs the audited `nlp` environment (see above) and the
   `revision_eo` route; coupled flowsheets and `legacy_eo` documents are refused.
 - **Phase regimes are held.** Each start keeps its phase regime; a candidate whose units changed
   regime is `NOT_VERIFIED` (`PHASE_REGIME_CHANGED`). An optimum exactly at a bubble or dew point of

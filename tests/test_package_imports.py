@@ -78,6 +78,9 @@ LAYERS = [
     # F7's run-kind and solver-route lookups (ADR 0066 D10): above `application`, whose errors and
     # capability lookup it uses; `application` imports it at its two validation call sites.
     "runs",
+    # X07b design section 4: the builder and the locks of the optional environments; imports only
+    # `_platform`, `_files` and the standard library.
+    "environments",
 ]
 
 

@@ -1,7 +1,6 @@
 # E01 WO-B1 (design §4.8.4, §7 Q11; ADR 0052 D7): the `lca` extra's increment over requirements.lock,
-# for the audited environment `.venv-lca` that scripts/build-lca-env.sh builds. Install after
-# requirements.lock:
-#     python -m pip install --no-deps --require-hashes --only-binary=:all: -r <this file>
+# for the audited environment that `python -m openflowsheet.environments build lca` makes: this file
+# after requirements.lock, with --no-deps --require-hashes --only-binary=:all:.
 # Resolved by `uv pip compile` from `bw2data==4.7`, `bw2calc==2.5.0` and requirements.lock's pins as
 # constraints, Python 3.13, `--exclude-newer 2026-10-13` (every artifact at least two weeks old on
 # 2026-10-27). Not bw2io, not pypardiso, no MKL: bw2calc falls back to SciPy's sparse solver

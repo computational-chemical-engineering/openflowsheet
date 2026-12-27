@@ -56,6 +56,7 @@ from st_schema_support import ST_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
+from x07b_schema_support import X07B_MOVED_OPERATIONS, without_x07b
 from x11_schema_support import X11_MOVED_OPERATIONS, X11_OPERATIONS, without_x11
 from x13_schema_support import without_x13
 from x17_schema_support import X17_KINDS, X17_MOVED_OPERATIONS, without_x17
@@ -213,15 +214,20 @@ def _live_response(operation: Operation) -> Any:
     return _resolved(dict(operation.response_schema), "", _published(), ())
 
 
+def _f7_response(operation: Any) -> Any:
+    """`_live_response` as F7 left it (`without_x07b`, the newest link)."""
+    return without_x07b(_live_response(operation))
+
+
 def _wo8_response(operation: Any) -> Any:
-    """`_live_response` as F7-WO8 left it (`with_document_sha256`, the newest link)."""
-    return with_document_sha256(_live_response(operation))
+    """`_f7_response` as F7-WO8 left it (`with_document_sha256`)."""
+    return with_document_sha256(_f7_response(operation))
 
 
 def resolved_response(operation: Operation) -> Any:
-    """`_live_response` without F7-WO8's, F7-WO7b's and F7-WO7a's additions
-    (`without_f7_checkpoint`, `without_f7_submit`, `without_f7_runs`, the newest links), which every
-    snapshot up to `SNAPSHOT_F7` predates."""
+    """`_wo8_response` without F7-WO8's, F7-WO7b's and F7-WO7a's additions
+    (`without_f7_checkpoint`, `without_f7_submit`, `without_f7_runs`), which every snapshot up to
+    `SNAPSHOT_F7` predates."""
     return without_f7_runs(without_f7_submit(without_f7_checkpoint(_wo8_response(operation))))
 
 
@@ -561,6 +567,18 @@ SNAPSHOT_F7_CHECKPOINT: dict[str, str | None] = {
     "submit_run": "c1ab6304113998073c1db422765ed9051862f671aabb718467300e42cbca5b01",
     "wait_job": "0201d3978c7bc3fd1d971cca5dd39d3682a47686857dea4aa10f95601ba7dca5",
 }
+#: X07b (R-1349): the optimization report's optional `environment_record`, in the seven responses
+#: that embed a job. Without the member (`tests/x07b_schema_support.py`) each row is its earlier
+#: value again (`test_x07b_without_the_record_every_response_is_its_snapshot_before`).
+SNAPSHOT_X07B: dict[str, str | None] = {
+    "submit_job": "0355a5b0f0d85f0a2ae878bb526ca1c4c3ea3de83268bab151707d6757aee85f",
+    "submit_run": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "get_job": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "list_jobs": "12e3773e67c39f0f3b4eaca148ed1b901e9393744bf9d9dceb8dfb2bd48664b1",
+    "wait_job": "2f1296349fed5fe7c5671b7bafb283e48bc4061ae223c4ebd7c479226a29c42b",
+    "cancel_job": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "get_job_result": "e6eda04985f4b070d2ede60e3c1a85cb25a6ca2fda761d5be652f07754ac9854",
+}
 #: The rows later than X04, each with its own snapshot (F1's, F3's, X06's, X11's and F7's; F2
 #: adds no row).
 LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS | F7_SUBMIT_OPERATIONS
@@ -622,7 +640,9 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F7_SUBMIT,
         **SNAPSHOT_F7_CHECKPOINT,
         **SNAPSHOT_F7_DOCUMENTS,
+        **SNAPSHOT_X07B,
     }
+    assert set(SNAPSHOT_X07B) == X07B_MOVED_OPERATIONS
     assert set(SNAPSHOT_F7) == F7_MOVED_OPERATIONS
     assert set(SNAPSHOT_F6_CYCLE) == F6_CYCLE_MOVED_OPERATIONS
     assert set(SNAPSHOT_PRISMA) == PRISMA_MOVED_OPERATIONS
@@ -685,8 +705,25 @@ def test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snaps
 def test_with_the_document_sha256_every_response_is_f7_checkpoints_snapshot() -> None:
     moved = {n: _digest(_wo8_response(OPERATIONS[n])) for n in SNAPSHOT_F7_DOCUMENTS}
     assert moved == {n: SNAPSHOT_F7_CHECKPOINT[n] for n in SNAPSHOT_F7_DOCUMENTS}
-    live = {n: _live_response(op) for n, op in OPERATIONS.items()}
+    live = {n: _f7_response(op) for n, op in OPERATIONS.items()}
     assert {n for n, row in live.items() if with_document_sha256(row) != row} == set(moved)
+
+
+def test_x07b_without_the_record_every_response_is_its_snapshot_before() -> None:
+    """R4-G3 for X07b (R-1349): without the report's optional `environment_record`, the seven
+    responses that embed a job are their snapshots before it, and the strip changes no other."""
+    before = {
+        **SNAPSHOT_BEFORE_F7,
+        **SNAPSHOT_F7,
+        **SNAPSHOT_X13,
+        **SNAPSHOT_F7_RUNS,
+        **SNAPSHOT_F7_SUBMIT,
+        **SNAPSHOT_F7_CHECKPOINT,
+        **SNAPSHOT_F7_DOCUMENTS,
+    }
+    assert {n: _digest(_f7_response(op)) for n, op in OPERATIONS.items()} == before
+    live = {n: _live_response(op) for n, op in OPERATIONS.items()}
+    assert {n for n, row in live.items() if without_x07b(row) != row} == set(SNAPSHOT_X07B)
 
 
 def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> None:

@@ -22990,3 +22990,194 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** A tolerance in the comparison: the exact store would then hold bits that a single call does not return.
 
 **What would reopen it.** A CI leg that fails B1: STOP and report first.
+
+## R-1343: Microsoft's runtime accepted for `nlp` on Windows; `c1.reactor` on Windows gets a design (2026-12-26)
+
+(2026-12-26; the user; Decision Desk card `ofs-08-x07b-platforms`, choice C; `docs/m03-ipopt-audit.md` section 7, `docs/design/X07b-environments.md` section 9.) The optional `nlp` environment on Windows may use Microsoft's C++ runtime and `ucrt` under Microsoft's terms; Intel MKL stays excluded.
+A design for running `c1.reactor` on Windows in 0.8 is written.
+
+**Rejected.** Leaving `c1.reactor` refused on Windows without a design (the recommended choice A); no Microsoft runtime (B).
+
+**What would reopen it.** The design, when it is ready: whether it is built is a decision of its own.
+
+## R-1349: an optimisation runs only in an environment made from the packaged locks, and its report carries that environment's record (2026-12-26)
+
+(2026-12-26; X07B-3a; build lane.) Authority: `docs/design/X07b-environments.md` 4.3 and 4.4; numbers: `docs/X07b_DECISIONS.md`, part X07B-3a. `audited_solver()` also needs `share/openflowsheet/environment.json` under `sys.prefix` to name the packaged locks. `optimization-report.schema.json` gains the optional member `solver.environment.environment_record`; no stored report becomes invalid.
+
+**The served surface.** A job's result embeds the report, so `get_job_result`'s output schema moves: served digest `a6fafa0c0e549e874333a888ba7e11c8ff541bbedf5c0a8568d2ad3cb991fd17` to `77c7b1ab44c3b1ca347185441c570946575c342a17bfc1cae28e077d3727b675`, link c_29 of `scripts/m07a_rc.py` (before the merge with F7's and X13's links it was c_22, from `01991c15…` to `123fb2a8…`: X07B-MRG). The member is the whole move. No tool and no description text changes.
+
+**Rejected.** Trusting an installed cyipopt without a record: nothing then says which Ipopt, MUMPS and BLAS a result came from. Requiring the member: old reports would become invalid.
+
+**What would reopen it.** An environment that has to be admitted without being built by `openflowsheet.environments`.
+
+## R-1375: an infeasible problem's last iterates are judged at their own decisions, and the machine class, not the platform, says what is compared with the record (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R1; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` sections 2, 3 and 5; the words are in section 5 of `docs/design/X07b-environments.md`. For NLP-INF alone, a start may end by Ipopt's infeasibility verdict or at the limit of 500
+iterations; the report's status, the missing candidate and every V outcome stay the same on every machine. `recovery_A`, the objective and the V5 residual are compared with closed forms at the decisions the start reached. The recorded class is Linux x86-64 with the
+OpenBLAS kernels `Haswell` and `Zen`; there the whole record is compared as before. No band, limit or recorded file changes.
+
+**Why.** Two runners of one platform give other paths on NLP-INF, and so do four of six kernels on one machine. The split fraction does not enter its constraint, so nothing determines where on that line a start stops.
+
+**Rejected.** A platform-difference row (another runner of the platform turns it red); a wider band; a record per platform; leaving the infeasible problem out of the comparison.
+
+**What would reopen it.** A start that ends in a third way, a report whose three starts all reach the limit, or a cause in Windows' libraries for its start 1 ending at the limit.
+
+## R-1376: the candidate's own gradient is compared only between equal starts; row X07a-L13 is withdrawn (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R1; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 4. NLP-1's three verified objectives agree within rounding, so another machine takes another start as the candidate, and `objective_gradient_scaled[0]` is that start's
+termination residual. It is compared where both candidates are the same start. In return each verified start's V5 residual is compared with the floor 1e-11 instead of 1e-6, and the candidate must be one of its report's verified starts, bitwise.
+
+**Rejected.** A platform-difference row (no such row is possible on aarch64, and the path moves with the processor on Linux x86-64 too); a stable choice among tied starts in 0.8 (it amends spec 8.5 and moves OPT-A2b's candidate, and no claim needs it).
+
+**What would reopen it.** A change of the optimiser that re-takes its records anyway: the stable choice then costs nothing extra.
+
+## R-1380: the compiler libraries in casadi 3.8.0's Windows and macOS wheels are accepted for the `nlp` environment, on their projects' own texts (2026-12-26)
+
+(2026-12-26; LINE08-X07B-13; build lane.) Authority: the user, card `ofs-08-casadi-runtime`, choice A, signed 2026-12-26T18:58:04Z: "Accept for the optional nlp environment the GCC runtime libraries and libwinpthread in CasADi's Windows wheel, libc++ in its macOS wheel, and
+numpy's bundled msvcp140 on Windows, with licence texts taken from the upstream projects and committed; libwinpthread only if its text is permissive." Nothing beyond these files is accepted. The texts, byte for byte, are in `benchmarks/m03/notices/casadi-*`, each folder with its `SOURCE`:
+
+| File of the wheel | What it is | Text |
+| --- | --- | --- |
+| `casadi/libgcc_s_seh-1.dll`, `casadi/libstdc++-6.dll` | GCC 11.2.0 | that release's `COPYING3` (GPL-3.0) and `COPYING.RUNTIME` (GCC Runtime Library Exception 3.1) |
+| `casadi/libwinpthread-1.dll` | mingw-w64 9.0.0, winpthreads | that release's `winpthreads/COPYING` (MIT, and BSD with three conditions) and `DISCLAIMER` (Zope Public License 2.1): permissive, so the card's condition is met (FINDING X07B-13-1) |
+| `casadi/libc++.1.0.dylib` | LLVM's libc++ 16.0.6 | that release's `libcxx/LICENSE.TXT` (Apache-2.0 with LLVM exceptions; older parts NCSA or MIT) |
+| `numpy.libs/msvcp140-<hash>.dll` | Microsoft's C++ runtime | none: class `microsoft`, by name, as R-1343 already had it |
+
+**Rule.** `UPSTREAM_TEXTS` in `scripts/environment_inventory.py`: a text is applied only where distribution, version and file all match, and only as committed. Anything else stays `unresolved` and fails.
+
+**Rejected.** A rule by name for any version of casadi (another wheel can hold other files); the text of a newer release (the files tell which release they are of); reading the wheel's silence as the licence of casadi (the four files are not casadi's).
+
+**What would reopen it.** Another version of casadi in the lock, a wheel that ships these texts itself, or an environment that this project distributes: this is about what a user's own installation downloads.
+
+## R-1382: the name of the least margin in Q-F2 is judged in its own report; elsewhere neither its start nor its quantity is compared with the record (2026-12-26)
+
+(2026-12-26; LINE08-X07B-R2; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 10, which replaces the point on `q_f2.closest.start` in its section 5. `closest` in `benchmarks/m03/nlp-measurements.json` names the start and the quantity with the least ratio of tolerance to
+value. On every machine each ratio must be its own quotient and `closest` exactly the first of the least, at least the margin factor 10 (B12); and of the quantities other than Ipopt's final primal infeasibility the closest must be the record's, `stationarity_residual` of start 0 (B13).
+`closest.start` and `closest.quantity` are compared with the record on the recorded class only. Section 10.4 lists every other name in the compared documents that a least or greatest value, or an order, gives. No tolerance and no recorded file changes.
+
+**Why.** Ipopt's final primal infeasibility is 3 to 16 units of 2^-37 on the machines seen, so which start has the most is roundoff: start 2 instead of 1 with the kernel `Sandybridge`. With one unit in every start the quantity would change too. A ratio was not tied to its value before: 2e-9
+with its old ratio passed.
+
+**Rejected.** The exception "where the two least ratios agree within 1e-9" (it holds by chance on Windows and not under `Sandybridge`); comparing the quantity everywhere (it can move for the same reason; B13 asks more and does not); a wider band; a platform-difference row.
+
+**What would reopen it.** A machine where B13 fails, or a change of Q-F2's quantities or of Ipopt's options. Open: the replay of an optimisation record compares V2's `worst_variable` exactly (X07B-R2-1), which is the program's behaviour and needs its own order.
+
+## R-1385: the replay of an optimisation record checks the name of V2's greatest difference for kind only where both differences are at most `TAU_GROSS` (2026-12-27)
+
+(2026-12-27; LINE08-X07B-14; build lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 10.4, end (FINDING X07B-R2-1); normative text: the amendment in `docs/design/OPT-revision-optimisation.md` 4.9, step 3. Built in `studies/nlp/replay.py` (`_roundoff_names_v2`), tests `test_x07b14_*` in
+`tests/test_opt_replay.py`. Where the recorded and the recomputed `scaled_difference_inf` of V2 are both at most `TAU_GROSS` (1e-6), `worst_variable` must be a string on both sides and is not compared further. Where either is above it, the name is compared exactly. The number is judged as before. No tolerance,
+no schema and no recorded file changes.
+
+**Why.** The name belongs to the greatest of many differences. In the committed record OPT-A2 it is `S1.P` at 1.46e-16, which is roundoff, and a machine that finds `S5.N` at 2.9e-16 had a sound record reported as a mismatch.
+
+**Rejected.** Null as an allowed kind: the producer gives a variable id, or `""` where every difference is exactly zero, and never null. Leaving the name out at every difference: above the threshold V2 fails, and its name then says what failed.
+
+**What would reopen it.** A producer that can give null, or V2 judged at another threshold than `TAU_GROSS`.
+
+## R-1387: CoolProp 8.0.0 is locked for macOS arm64; its Windows wheel is stopped for the Microsoft runtime it bundles (X07B-5)
+
+**Chosen (2026-12-27).** `requirements-coolprop.lock` gains the macOS arm64 wheel's hash; the licence record gains that wheel, through its generator. The wheel bundles no library and its `LICENSE` is Linux's.
+
+**Not chosen.** The Windows x86-64 wheel: it bundles `msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll` (Microsoft C runtime 14.40.33810.0) and says nothing of its terms. Linux's wheels bundle nothing. It waits for a ruling, and may need the user.
+
+**Evidence.** `docs/X07b_DECISIONS.md`, X07B-5.
+
+## R-1388: the `coolprop` step runs whole modules and leaves out, by name, the tests that skip for another reason (X07B-5)
+
+**Chosen (2026-12-27).** Every module that skips without CoolProp, two processes at a time; `coolprop_selection` names what is left out per platform. A skip then fails the step.
+
+**Rejected.** Node ids of the CoolProp tests alone (a long list that new tests would silently miss); allowing skips by their reason text.
+
+**Evidence.** `docs/X07b_DECISIONS.md`, X07B-5.
+
+## R-1393: on a nearly singular matrix two certificates are compared by `rcond_1`, and the estimate of the inverse's norm by its own document (2026-12-27; Proposed, waits for the user's signature)
+
+(2026-12-27; LINE08-X07B-R3; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 11; the normative text is Amendment 1 to ADR 0025 as proposed in 11.7, which is not in force and not in the ADR until it is signed. In every comparison under `T08-numerical-policy-v2`: each document's
+`inverse_one_norm_estimate` must be 1/(`one_norm` times `rcond_1`) of the same document within 1e-9 relative, without a floor; the two estimates are compared with each other, as today, only where the greater `rcond_1` is at least 1e-14/1e-9 = 1e-5. `one_norm` and `rcond_1` are compared as today. The policy keeps its id.
+
+**Why.** Roundoff moves `rcond_1` by about n eps on every matrix and moves the estimate relatively by n eps over `rcond_1`. A sound record of OPT-A3 differs by 1.1e-7 relative between two processor kernels and replays to a mismatch (X07B-14-1). By the rule ten of ten replays match, and every injected fault is refused but a consistent move of both numbers inside
+the floor of `rcond_1`, which is what is lost.
+
+**Rejected.** The limit `tau_ill` = 1e-8 (the measured roundoff there is 9.5e-10 against 1e-9: no margin); the estimate checked for kind only (its alteration would pass); the optimisation replay only (`resolve/` is an ordinary bundle); a new policy id (it moves every new bundle's structural digest and leaves v2's records with the false mismatch); a looser tolerance.
+
+**What would reopen it.** A committed certificate whose `rcond_1` is not that reciprocal (none in 305 objects); the estimator taking another path on another processor (ADR 0025 Q1).
+
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): this entry is no longer waiting for a signature.
+
+## R-1394: at an optimum on a phase boundary the rank, the regime and the error bound may be decided by roundoff: a named limitation, no rule (2026-12-27)
+
+(2026-12-27; LINE08-X07B-R3; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 11.6. A sound record can replay to a mismatch where `escalation.sigma_min` over `escalation.tolerance` is between 0.1 and 10 (OPT-A3: 230), where a split's margin is at roundoff, or, for `solution_error_bound_scaled`, where the estimate exceeds
+`inverse_one_norm_threshold` and the greatest scaled residual changes in its last bits (FINDING X07B-R3-1). None was seen. The error is a false mismatch, never a false match.
+
+**Rejected.** A rule now: no record shows the case, so it would be fitted to nothing.
+
+**What would reopen it.** The first sound record that fails on one of them; for the bound, the replay of an OPT-A3 record between the two Linux platforms or on a processor with AVX-512.
+
+## R-1395: Amendment 1 to ADR 0025 is built before it is signed, as commits that can be reverted together (2026-12-27; X07B-15)
+
+(2026-12-27; LINE08-X07B-15; build lane.) Authority: R-1393; the amendment's text now stands in ADR 0025 with its status **Proposed**. The user has not signed it, and nothing of it merges into `main` before that. The rule is in `run/compare.py`, v2's path only; the policy's data hold it under `inverse_norm_comparison`.
+The comparator computes the limit from the data's floor of `rcond_1` over the relative tolerance, and `scripts/t08_numerical_policy.py --check` refuses a file whose written limit is not that quotient (condition (e)). A `one_norm` times `rcond_1` that underflows to 0 is a difference, not an error.
+
+**Rejected.** `comparability_windows` for the limit (`rcond_1` would lose its comparison); the limit typed into the comparator.
+
+**What moved.** The SHA-256 of the policy's data file, and with it E01's two pins of it. No digest of a bundle, a revision or a certificate.
+
+**What would reopen it.** The user's answer. If it is no, revert the commits of X07B-15.
+
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): the amendment's status is Accepted and its commits stay.
+
+## R-1396: row X07a-L3 loses the estimate's path (2026-12-27; X07B-15)
+
+(2026-12-27; LINE08-X07B-15; build lane.) Under R-1395 `qualification.regularity.inverse_one_norm_estimate` of `b1_forward_phase_boundary.json` no longer differs beyond the policy on macOS (`rcond_1` 2.87e-7, below the limit), and P3c asks for the exact set of paths, so it leaves `tests/conftest.py`. The other four paths and the row's measured numbers stay.
+Shown by the rule on the row's own numbers, not by a run on macOS. It goes back with a revert of R-1395.
+
+## R-1401: the release_rc dispatch holds the job `environments` (RP amendment A-17) (2026-12-27; X07B-6)
+
+(2026-12-27; LINE08-X07B-6; build lane, on design section 7.) RP §6.10's list of `release_rc` jobs gains `environments`, which `ci.yml` already runs under that input. No step, record, check id or line file changes. Rejected: a line file entry now (0.8 has no line
+file yet, and which clause would claim it is its author's). Evidence: `docs/derivations/release-procedure.md` §17.10. (Numbered A-16 and §17.9 until the merge with `main`, which has REL071's A-16: X07B-MRG.)
+
+## R-1402: what users read of the optional environments; CoolProp on Windows stays "not tested" until the card is signed (2026-12-27; X07B-6)
+
+(2026-12-27; LINE08-X07B-6; build lane.) The user pages, the message `nlp_solver_unavailable`, the support envelope (platforms, L-OPT-1) and the README now name the four platforms of `AUDITED_PLATFORMS`; the trust-region study stays Linux x86-64; replay of an
+optimisation record is claimed on one platform identity (ADR 0032 Amendment 2 and ADR 0025 Amendment 1 stay Proposed). CoolProp on Windows is stated as not tested in two sources, `docs-site/getting-started/install.md` and the platforms row of the envelope
+(card `ofs-08-coolprop-windows` open). Rejected: stating nothing for Windows (the extra installs there). Reversible by: the commit of X07B-6. Evidence: `docs/X07b_DECISIONS.md`, part X07B-6.
+
+**Dated line, 2026-12-27 (X07B-16; R-1412).** The user accepted ADR 0025 Amendment 1 and ADR 0032 Amendment 2 (Decision Desk `ofs-08-x07b-amendments`, choice A): neither is Proposed now.
+
+**Dated line, 2026-12-27 (X07B-16; R-1411).** CoolProp's Windows wheel is in the lock and the licence record, and the pages say it is tested there.
+
+## R-1403: the optimiser takes its options and its libraries from the audited environment only (2026-12-27; X07B-FIX-A)
+
+(2026-12-27; LINE08-X07B-FIX-A; build lane, on `docs/reviews/LINE08-X07b-review.md` M1 and S1.) Every solve sets Ipopt's `option_file_name` to the empty name, in the cyipopt adapter and in the trust-region study's Ipopt executable, so no `ipopt.opt` of the working directory is read. A loaded library
+named after Ipopt, MUMPS or METIS that does not lie under `sys.prefix`, links resolved on both sides, is a problem of the environment and refuses the solve (`NLP_SOLVER_UNAVAILABLE`).
+
+**Rejected.** The option in `IPOPT_OPTIONS` or `TRSP_OPTIONS`: a recorded option and an id would move for a setting that changes no solve. A refusal where such a file exists: the file is the user's, and may serve another program.
+
+**What moved.** No recorded option, id or digest. **What would reopen it.** An Ipopt that takes the empty name for a file, or a sound environment whose solver libraries lie outside its prefix. Evidence: `docs/X07b_DECISIONS.md`, part X07B-FIX-A.
+
+## R-1404: `verify` compares the conda packages' files, and a build trusts no cache (2026-12-27; X07B-FIX-A)
+
+(2026-12-27; LINE08-X07B-FIX-A; build lane, on review S2 and N2.) `verify` compares each file of the conda packages, less `.pyc`, with `sha256_in_prefix` of `conda-meta`, the hash as installed; for the files into which conda writes the prefix (228 of 5,876 on Linux x86-64) that is the only hash that can match. `build` ends with the
+same comparison. The hash of a file conda rewrites can only be taken after the rewriting, so it says nothing of a cache that was changed before; `build` therefore also compares the unpacked packages in the cache with the packages' own `info/paths.json`; a difference is `environment_cache_changed`, which names the cache and asks to delete it.
+
+**Rejected.** `--always-copy` alone (it parts the cache from the environments and does not find a changed cache). The files of the pip distributions stay compared by name and version: the review asked for conda's, and pip's record can be added the same way.
+
+**What moved.** `verify` takes 0.7 s. No lock, record or digest. **What would reopen it.** A platform on which a sound build differs from its own record: macOS and Windows have not run it yet. Evidence: `docs/X07b_DECISIONS.md`, part X07B-FIX-A.
+
+## R-1407: an optimisation is resumed only in the environment that made its checkpoint (2026-12-27; X07B-MRG)
+
+(2026-12-27; LINE08-X07B-MRG; build lane.) F7's checkpoint carries `inputs_sha256`, everything the run reads by role (ADR 0066 D14); its role `solver` was the versions of Ipopt, cyipopt and Pyomo. X07b makes `optimize` available on four platforms. The locks of Linux aarch64, macOS arm64 and Windows give the same three versions (Pyomo is on Linux x86-64 only), and the package is pure Python, so its program hash is the same on each. A project stopped on one platform and resumed on another would then give a report whose one `environment_record` names an environment that did not make its first starts. The role `solver` now holds the environment record too, and such a resume is refused `checkpoint_incompatible(inputs_sha256)`.
+
+**Rejected.** One record per start in the report: a schema change, and no use for it is known. Comparing platforms alone: another lock on the same platform has the same fault.
+
+**What moved.** The `inputs_sha256` of a new `optimization` checkpoint; no release has written one, and no stored one is committed. **What would reopen it.** A need to resume elsewhere. Evidence: `tests/test_f7_optimize_resume_nlp.py`, which fails without it; `docs/X07b_DECISIONS.md`, part X07B-MRG.
+
+## R-1411: CoolProp's Windows wheel is admitted, with the Microsoft library it carries (2026-12-27; X07B-16)
+
+(2026-12-27; LINE08-X07B-16; build lane.) Authority: the user, Decision Desk `ofs-08-coolprop-windows`, choice A, signed 2026-12-27 07:09:59Z: "Accept Microsoft's C++ runtime library msvcp140 as bundled in CoolProp 8.0.0's Windows x86-64 wheel, for the optional coolprop extra; add that wheel to the lock and the licence record, and test it on Windows." The wheel's hash is in `requirements-coolprop.lock`; `docs/s07-coolprop-licences.json` names the library with its version, SHA-256 and the card. `scripts/t07_licence_inventory.py` admits it by name and bytes (`ADMITTED_BUNDLED`): any other file under `coolprop.libs`, or other bytes, fails the verdict. A licence file of an extra is hashed with its line ends made LF, since the Windows wheel's `LICENSE` has CRLF. That rule is not applied to the server record.
+
+**Rejected.** A second hash for the CRLF `LICENSE`: it would admit a second text without saying it is the same one. **What would reopen it.** Another CoolProp version, or another library in a wheel.
+
+## R-1412: ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are Accepted (2026-12-27; X07B-16)
+
+(2026-12-27; LINE08-X07B-16; the user.) Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED: "Accept ADR 0032 Amendment 2 and ADR 0025 Amendment 1 as written at wp/X07b 33c642c06, and merge wp/X07b into main when its CI is green." Only the status lines changed. The merge waits for green CI.

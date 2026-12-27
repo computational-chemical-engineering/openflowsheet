@@ -131,6 +131,9 @@ class TrspIpopt(IPOPT):  # type: ignore[misc]
         super().__init__(**kwds)
         self.set_executable(str(trsp_executable()), validate=True)
         self.options.update(TRSP_OPTIONS)
+        # Or the executable reads `ipopt.opt` in the working directory, whose lines win over these.
+        # Not among the registered `TRSP_OPTIONS`, which stay as they are.
+        self.options["option_file_name"] = ""
 
 
 class TrustRegionUnsupportedError(RuntimeError):

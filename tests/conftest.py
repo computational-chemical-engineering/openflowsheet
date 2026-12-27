@@ -72,8 +72,6 @@ PLATFORM_DIFFERENCES: dict[tuple[str, str], dict[str, tuple[str, frozenset[str]]
                     "study/sensitivity_result/valid/b1_forward_phase_boundary.json: "
                     "<root>.qualification.outcomes[8].splits[1].margin",
                     "study/sensitivity_result/valid/b1_forward_phase_boundary.json: "
-                    "<root>.qualification.regularity.inverse_one_norm_estimate",
-                    "study/sensitivity_result/valid/b1_forward_phase_boundary.json: "
                     "<root>.qualification.regularity.solution_error_bound_scaled",
                     "study/sensitivity_result/valid/b1_forward_phase_boundary.json: "
                     "<root>.qualification.splits[1].margin",

@@ -596,7 +596,7 @@ or writes a `summary.json` fails (d) and stops the RC (§12).
     then the package with `--no-deps -e`;
   - `reactor`: built from C's lock, as step 12's;
   - `nlp`: the audited nlp environment that `scripts/m03_nlp_check.sh` uses;
-  - `lca`: `scripts/build-lca-env.sh`.
+  - `lca`: `python -m openflowsheet.environments build lca`, from C's locks.
 
   `python` as `argv[0]` is that environment's interpreter. An argv element `$NAME` is replaced by the runner's value
   for `C` (C's full id), `RC_OUT` (the RC output directory), `NLP_PREFIX` or `NLP_CACHE`. An unset name makes the item
@@ -642,7 +642,8 @@ As alpha §8.3, with R7 1 and R8 1:
 - `ci.yml`'s `check` writes junit for pytest (`--junitxml`) and for node (`--test-reporter=junit`) on both legs and
   uploads them as `junit-<arch>` (D4.4).
 - The dispatch input `release_rc` runs the RC jobs only: `rc-steps`, `rc-coolprop`, `rc-ensemble`, `dist`,
-  `clean-install`, `bundle-set`, `bundle-replay`, and `ptc-r1` while the `PTC-R1` item stands (N-2). `check` gains
+  `clean-install`, `bundle-set`, `bundle-replay`, `environments` (amendment A-17, §17.10), and `ptc-r1` while the `PTC-R1`
+  item stands (N-2). `check` gains
   `if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}`, so the dispatch never re-runs the
   suite (D4.2). The `release_rc` dispatch at C is the one with the greatest run id, at its latest attempt (amendment
   A-4, §17.1). The RC runner's `ci` and `items` refuse any other run, and the manifest reads exactly that dispatch and
@@ -1499,3 +1500,18 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   only job bound to `main` is the documentation site's. Evidence: the environment's two rules, read through the GitHub API on 2026-12-25 (`main`,
   branch; `v*`, tag); `tests/test_release_workflows.py` `test_the_version_step` (a tag on the commit passes, a tag on
   another commit is refused).
+
+### 17.10 Amendment A-17 (X07b, 2026-12-27; R-1401)
+
+- **A-17 (§6.10; the job `environments`; R-1401; `docs/design/X07b-environments.md` section 7).** The jobs of the
+  `release_rc` dispatch gain `environments` (`ci.yml`): on Linux aarch64, Windows x86-64 and macOS arm64 it builds the
+  `nlp` and `lca` environments, runs their tests and the CoolProp modules, and takes the `nlp` inventory. Linux x86-64
+  has the same checks in the local runs at C. It is read once per release candidate. At C, rerun the failed jobs of the
+  `release_rc` run; never dispatch `environments` alone there: `scripts/release_rc.py` takes the greatest
+  `workflow_dispatch` run at C as the candidate's, so a second dispatch makes the candidate's own run refused.
+
+  Why: an optional environment is not built on a push, so a change that breaks one is seen at the release candidate.
+  No step, record, check id or assertion number changes, and no line file names the job. Affected: §6.10's job list.
+  Migration: none; a line without the environments is judged as before. Evidence: `ci.yml`'s job `environments`;
+  `docs/X07b_DECISIONS.md`, the fifth environments run (52048769117). If a line is to claim a gate on the job, its line
+  file names an `rc_items` entry.

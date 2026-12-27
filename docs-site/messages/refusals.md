@@ -3343,17 +3343,17 @@ Two installed distributions declare the namespace acme, so neither is loaded.
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
 - **Summary:** This installation cannot optimise: the audited NLP solver is not available here.
-- **Why:** Optimisation solves with Ipopt, reached through Pyomo and cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment on Linux x86-64. Without it this version refuses to optimise rather than run an unaudited solver.
-- **Do:** To optimise, use the audited nlp environment on Linux x86-64 (user guide, section "The nlp extra"); to check the revision for a solve, validate it with the task "simulation".
-- **Not supported:** limitation [`L-OPT-1`](limitations.md#L-OPT-1) (its row in the [support matrix](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/docs/support-matrix.md)); missing capability: optimisation outside the audited nlp environment on Linux x86-64
+- **Why:** Optimisation solves with Ipopt, reached through cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment, which is built for Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64. Without it this version refuses to optimise rather than run an unaudited solver.
+- **Do:** To optimise, build the audited nlp environment on one of those platforms (user guide, section "The nlp extra"); to check the revision for a solve, validate it with the task "simulation".
+- **Not supported:** limitation [`L-OPT-1`](limitations.md#L-OPT-1) (its row in the [support matrix](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/docs/support-matrix.md)); missing capability: optimisation outside the audited nlp environment
 - **See also:** [`unsupported`](api-errors.md#unsupported)
 
 Example:
 
 ```text
 This installation cannot optimise: the audited NLP solver is not available here.
-  Why:     Optimisation solves with Ipopt, reached through Pyomo and cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment on Linux x86-64. Without it this version refuses to optimise rather than run an unaudited solver.
-  Do:      To optimise, use the audited nlp environment on Linux x86-64 (user guide, section "The nlp extra"); to check the revision for a solve, validate it with the task "simulation".
+  Why:     Optimisation solves with Ipopt, reached through cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment, which is built for Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64. Without it this version refuses to optimise rather than run an unaudited solver.
+  Do:      To optimise, build the audited nlp environment on one of those platforms (user guide, section "The nlp extra"); to check the revision for a solve, validate it with the task "simulation".
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    nlp_solver_unavailable, in unsupported (openflowsheet explain nlp_solver_unavailable)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#nlp_solver_unavailable

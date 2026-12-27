@@ -32,7 +32,7 @@ from openflowsheet.studies.nlp.formulation import (
     QuadraticExpression,
 )
 from openflowsheet.studies.nlp.host import RegimeRecord
-from openflowsheet.studies.nlp.phase import PHASE_COMPONENT, PhaseRows, phase_rows
+from openflowsheet.studies.nlp.phase import PhaseRows, phase_rows
 from openflowsheet.studies.nlp.revision_host import RevisionNlpHost
 from openflowsheet.studies.sensitivity import TAU_REGIME, OutputFunctional, StudyParameter
 
@@ -203,7 +203,6 @@ def test_the_gray_box_holds_the_phase_rows_as_its_second_block() -> None:
     nlp = FullSpaceNlp(host, formulation, point, (point.parameters[parameter],))
     assert [block.name for block in nlp.output_blocks] == ["phase"]
     (block,) = nlp.output_blocks
-    assert block.constraint == PHASE_COMPONENT
     assert nlp.output_ids == ("phase.U-PHF.bubble",)
     assert nlp.output_scales == {"phase.U-PHF.bubble": 1.0}
     assert nlp.admissibility_nominals == {"phase.U-PHF.bubble": 3.0}
