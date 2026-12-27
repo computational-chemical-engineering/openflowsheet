@@ -23310,3 +23310,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** `runs` above `application`, or the binder below `runs`; the certificate's modules inside `dynamic`; a changed contract without the moves.
 
 **What would reopen it.** The calculation engine as a layer of its own below `application`: route and binder then go there together.
+
+## R-1424: `submit_run` stores the scenario it was given after admission and before the job, and the served list moves in that one input schema (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6B; ADR 0066 Amendment 3, C-1 and C-4; builds R-1419.) `application/run_documents.py`: `given` judges the document and puts `dynamic-scenario:<sha256>` in its place before the job request is made, `register` writes the file and then the row, once admission passed. A refused request and a used key store nothing. The surface link c_29: `without_scenario_document` takes the new member out and leaves c_28's list exactly.
+
+**Rejected.** Storing before admission: a refused request would leave a document. A `oneOf` for the new member: its errors have the pointer and the text of the whole member.
+
+**What would reopen it.** A second role with a document of its own; a clean-up of stored documents that no job names (one is left when the limit of active jobs refuses in a race).
+
+## R-1425: a fault in a program of the scenario is reported where it stands in the scenario, and a limit is a constant of the program's own rows (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6B; ADR 0066 Amendment 3, C-2 and C-3; builds R-1420.) `dynamic/functional.py`, `application/v2_dynamic.py`. A value with its kind is a number in the compiled row, checked for its dimension as a parameter is; it is no parameter of the problem, so no input can set it and "P less a limit" stays linear in the state (TX-design 2.6). Every program is bound, also one that no event names. Codes stay those of before; the pointer is `/programs/<name>` and the place in the program.
+
+**Rejected.** The value as a new parameter of the problem: it would move the problem's identity (E-F7-13).
+
+**What would reopen it.** A limit that must change in time: it then has to be a parameter of the problem.

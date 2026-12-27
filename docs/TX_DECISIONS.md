@@ -816,3 +816,40 @@ Brief `LINE08-TX-WO7`; registers R-1417, R-1418. Scripts and logs: `~/.cache/lin
 **Closing chain.** `~/.cache/line07/txwo7/chain.sh`: the battery `tests/f7`, `tests/tx`, run-kind and replay suites with a hash per run against `txwo6a/fin` (`final.log`), generator checks (`gen2.log`), F0 (`f0.log`), `default-venv` (`default.log`); last line of `final.log` `CHAIN DONE`. Not judged at this commit.
 
 **For TX-WO8b.** A child's state goes into the body beside `integrator`, and its restoring into `resume.restored`; a checkpoint at an exchange is to be taken before the group, which `_Loop._advanced` does not do (none is written at a step that ends in a group). The exchange record has no entry kind in the decision record yet. `Checkpoints.notices` carries limitations over a resume.
+
+## TX-WO6B (a scenario in the request, and its conditions in the scenario), 2026-12-27, branch wp/TX-WO6B, base 5cf7b2c4e
+
+Brief `LINE08-TX-WO6B`; registers R-1424, R-1425; ADR 0066 Amendment 3, C-1 to C-4. Scripts and logs: `~/.cache/line07/txwo6b/`.
+
+- **DECISION TX-WO6B-1 (a program's faults, in the binder).** The scenario's schema holds the program's and the expression's by reference, so a malformed program is found by the scenario's schema. In the binder it keeps today's code, `functional_program_invalid`, at `/programs/<name>` and the pointer in the program; so does a value that is not finite. At submission every schema fault is `invalid_request`, as 14.1 has it. Reversible: `v2_scenario._schema`.
+- **DECISION TX-WO6B-2 (one pointer).** A refusal's parameter `pointer` is the same place as the refusal's own, counted from the scenario, also for the codes of an expression: the user has one document. The first fault of every program is reported, and no event is judged when a program is wrong, so an event on it adds no second refusal.
+- **DECISION TX-WO6B-3 (`if`, not `oneOf`, for `outputs[].expression`).** With `oneOf` a fault in an expression has the pointer of the whole member. The accepted documents are the same.
+- **DECISION TX-WO6B-4 (where `functional_program_invalid` sends the user).** The catalogue told the user to name an expression by its SHA-256. The text now names the member `programs` and the value with its kind.
+- **ITEM 4 (FINDING TX-WO7-E closed).** An item whose worst value is not finite has `value: null` with `outcome: fail`, and a balance column whose summed defect is not finite has `null` in `defects`. The schema allows both as it stands. Before, `canonical_json` refused the document.
+- **NOT AS WRITTEN: "a budget above the ceiling" (test 4 of the design's commit 2).** `submit_run` has no `budgets`, so no request of it can ask for one. The test makes the admission's budget step refuse, which is the last step before the document is stored.
+- **DECISION TX-WO6B-5 (what an event found; its own commit).** `from` of an event that sets a parameter for the first time was `null`, since the decision log knew the discrete states of the start only. It is now the parameter's value at the start, and a resumed job gives the same. The result's schema says "before and after". Met for the first time here: until now no event of a job could set a parameter of the user's choice. Reversible: one line in `runs/transient.py: _run`.
+- **ITEM 6 (a), a number of numpy in the certificate.** On a real method the row residuals are numpy's scalars, and one reached `/certificate/items/5/value`. `Worst.see` now takes `float(value)`, the one place where the numbers of the items enter.
+- **ITEM 6 (b) IS NOT DONE, by its own condition.** `canonical.py` is in the hash set of the built-in property methods, so a change of one line there moves the shipped registry's digest, not only `compiler_sha256` and `model_version`: `scripts/registry_builtin.py --check` in an export with that line reads `34bcf7ea...` against `76474ef7...` in `tests/fixtures/registry/builtin-sha256.txt`. By their history the certificate pins of `tests/test_perf2_reconstruct.py` move with `model_version` too (read, not run). The line, for the order that takes it: `text = repr(abs(float(value)))` in `_canonical_number`, with a test of `np.float64` with and without an exponent. Until then `canonical_json` still writes `np.float64(0.5)` for such a value from any other caller.
+- **ITEM 6 (c).** `tests/tx/test_submit_run_cubic.py`: F7's drum on `cubic.pr-v1`, 80 s, 105 steps, every step stored: the job completes, `result.json` parses, six items with a number each, `VERIFIED`. The control, before (a): the job fails with `ValueError` after its run. A probe over every document that the job writes found numpy's scalars at two places only, the values of the items 4 and 5 of the certificate; none in the ledger, and none anywhere after (a). With the example's own `record`, which stores no steps, the certificate is `UNVERIFIED` (`steps_not_stored`), as designed.
+- **ITEM 7 (DOMAIN_ERROR without an entry).** A start whose kernel refuses a state gave `initial_solve_not_converged` with the outcome `DOMAIN_ERROR`, which is no code of the catalogue; the file passed 22 tests and exited 1. The outcome is now `EVALUATION_ERROR`, the catalogue's code for it and one of the solver's own. `tests/tx/test_submit_run.py`: 23 passed, exit 0.
+
+**Measured** (the steam drum of `examples/level-loop-*.json`, 600 s, every step, through `submit_run`):
+
+| Scenario | Steps | Event at, s | End, certificate |
+| --- | --- | --- | --- |
+| no event | 63 | none | 600 s, `VERIFIED` |
+| P less 9.90 bar, falling, duty to 0 | 79 | 96.74689704212446 | 600 s, `VERIFIED` |
+| P less 9.85 bar, falling, duty to 0 | 78 | 156.41147938258413 | 600 s, `VERIFIED` |
+| P less 9.90 bar, duty to half of itself, by a program | 79 | 96.74689704212446 | 600 s, `VERIFIED` |
+| feed pressure set to 9.90 bar; limit as a value, and as `feed~p[p_spec]` | 79, 79 | 93.92369929716546, the same bits | 600 s, `VERIFIED` |
+| the event without `programs` | | | `functional_program_invalid` at `/documents/dynamic_scenario/events/0/function` |
+
+A scenario of 12,500 times and values (25,000 numbers): `get_job` answers below 20 kB; with the document in the request the same answer is above 450 kB. TX-4 to 60 s gives one `result.json`, byte for byte, in both forms on Python, CLI, HTTP and MCP (8 jobs). The smallest scenario of the served text runs as it stands to 600 s, `VERIFIED`, with `policy_id` left out.
+
+**The signed text** (`docs/design/TX-WO9-submit_run.md`, not changed). Its sentences about `documents.dynamic_scenario`, the smallest scenario, the stored id, the default policy, the resume and the used key are each held by a test. "Not verified" stays the sentence for a kind that is `declared`.
+
+**Pins that moved.** The served list, one tool, `submit_run`, its `inputSchema` only: `a6fafa0c...` to `40f0a6d2...`, link c_29 (R-1424); without the new member it is c_28's exactly. The message catalogue: `afd9f0d6...` to `ea1939e2...` in two fixtures, by DECISION 4.
+
+**Closing chain.** `~/.cache/line07/txwo6b/fin.sh` (every file of `tests/f7` and `tests/tx` with a hash per run, compared with `txwo7/fin` by `cmp7.py`; then the job, run-kind, surface and operations suites; by exit code, in `fin/sum`), `gen.sh` (mypy, ruff, registry, generator checks, F0; `fin/gen.txt`).
+
+**For TX-WO9.** The kind `transient` is still `declared` and the description of `submit_run` has not moved: only its input schema did. The smallest scenario of the served text is run by `test_submit_run_document.py`, from the file itself. The support of the tests has no `stored_scenario` any more. (b) of item 6 is open.
