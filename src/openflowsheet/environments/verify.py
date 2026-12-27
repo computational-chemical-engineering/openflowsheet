@@ -1,13 +1,13 @@
-"""`verify`: whether the environment at a prefix is exactly what the packaged locks say (X07b
-design section 4.3)."""
+"""`verify`: whether the environment at a prefix is what the packaged locks say (X07b design section
+4.3): its record, its conda packages and each of their files, and its distributions by name and
+version. The files pip installed are not compared."""
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from importlib import metadata
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from openflowsheet import _platform
 from openflowsheet.environments import (
@@ -17,6 +17,7 @@ from openflowsheet.environments import (
     read_record,
     record_problems,
 )
+from openflowsheet.environments.conda_files import changed_in_prefix, conda_records
 from openflowsheet.environments.layout import site_packages
 from openflowsheet.environments.lockfiles import normalized, parse_conda, parse_pip
 
@@ -25,15 +26,19 @@ PROJECT: Final = "openflowsheet"
 
 def verify(prefix: Path) -> list[str]:
     """Every difference between the environment at `prefix` and the packaged locks."""
+    return differences(prefix, read_record(prefix))
+
+
+def differences(prefix: Path, record: Mapping[str, Any] | None) -> list[str]:
+    """`verify` under a given record: `build` asks before it writes the record."""
     platform_id = _platform.platform_id()
-    record = read_record(prefix)
     problems = record_problems(record, platform_id)
     if problems or record is None or platform_id is None:
         return problems
     environment = record["environment"]
     names = lock_names(environment, platform_id)
     if environment == "nlp":
-        problems += _conda_problems(prefix, names[0])
+        problems += _conda_problems(prefix, names[0]) + changed_in_prefix(prefix)
         names = names[1:]
     return problems + _pip_problems(prefix, platform_id, names, record["project"])
 
@@ -47,11 +52,9 @@ def _set_problems(kind: str, found: set[str], expected: set[str]) -> list[str]:
 
 def installed_conda(prefix: Path) -> set[str]:
     """`<name> sha256:<hash>` of each conda package the environment records."""
-    found = set()
-    for path in (prefix / "conda-meta").glob("*.json"):
-        package = json.loads(path.read_text(encoding="utf-8"))
-        found.add(f"{package['name']} sha256:{package.get('sha256')}")
-    return found
+    return {
+        f"{package['name']} sha256:{package.get('sha256')}" for package in conda_records(prefix)
+    }
 
 
 def installed_pip(site: Path) -> set[str]:

@@ -1,6 +1,9 @@
 """`build`: an environment from its packaged locks, made in its final place and removed again on any
 failure (X07b design section 4.3).
 
+A build ends with `verify`'s comparison, and the conda packages in the cache are compared with their
+own file lists as soon as they are installed (`conda_files`): an old cache is not taken on trust.
+
 The environment is not made beside its place and renamed: pip writes the interpreter's path into the
 console scripts of the wheels it installs, and `venv` into its own files, so a renamed prefix would
 hold broken scripts. The record is written last: a prefix without one (a build that was killed) is
@@ -31,8 +34,10 @@ from openflowsheet.environments import (
     packaged_text,
     record_bytes,
 )
+from openflowsheet.environments.conda_files import changed_in_cache
 from openflowsheet.environments.layout import interpreter
 from openflowsheet.environments.lockfiles import parse_conda, parse_pip
+from openflowsheet.environments.verify import differences
 
 
 def run(argv: Sequence[str | Path], extra: Mapping[str, str] | None = None) -> None:
@@ -98,9 +103,14 @@ def build(environment: str, prefix: Path, *, cache: Path | None = None, project:
             python = _install(environment, platform_id, prefix, locks, packages)
             if requirement is not None:
                 _pip(python, "--only-binary=:all:", requirement)
-            record = prefix / RECORD_PATH
-            record.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_bytes(record, record_bytes(new_record(environment, platform_id, mode)))
+            record = new_record(environment, platform_id, mode)
+            if problems := differences(prefix, record):
+                raise EnvironmentRefusedError(
+                    "environment_not_as_locked", "; ".join(problems), status=1
+                )
+            path = prefix / RECORD_PATH
+            path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(path, record_bytes(record))
             complete = True
         finally:
             if not complete:  # an error or an interrupt: no half-made prefix is left
@@ -120,6 +130,13 @@ def _install(
             [tool, "create", "--no-rc", "-y", "-p", prefix, "-f", conda],
             {"MAMBA_ROOT_PREFIX": str(cache / "root")},
         )
+        if problems := changed_in_cache(prefix):  # before pip runs the interpreter installed
+            raise EnvironmentRefusedError(
+                "environment_cache_changed",
+                f"{'; '.join(problems)}. The package cache {cache} is at fault: delete it and "
+                "build again",
+                status=1,
+            )
     else:
         run([sys.executable, "-I", "-m", "venv", prefix])
     for lock in locks:
