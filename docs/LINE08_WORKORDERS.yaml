@@ -1674,13 +1674,26 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['docs, support envelope, manifest']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 246
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-6.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:354'
     merge: null
     note: 'needs X07B-5'
+  - id: 'X07B-REVIEW'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['independent review of X07b']
+    lane: reviewer
+    status: running
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-REVIEW.md'
+    judgment: null
+    merge: null
+    note: 'before the card of the two amendments and the merge of wp/X07b'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
