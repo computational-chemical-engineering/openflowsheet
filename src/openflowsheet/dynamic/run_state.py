@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.watch import Watch
 
-__all__ = ["RunEndError", "RunState"]
+__all__ = ["RunEndError", "RunState", "refusal_of"]
 
 #: The coordinates whose groups may keep the state that was solved in the set before.
 _SETS: Final = ("phase_set", "phase_routing")
@@ -51,6 +51,14 @@ class RunEndError(Exception):
     def __init__(self, coded: Coded) -> None:
         super().__init__(f"{coded.code}({', '.join(coded.params.values())})")
         self.coded = coded
+
+
+def refusal_of(error: Exception) -> Coded | None:
+    """The typed refusal in an error of the flowsheet itself: that of a point whose method does not
+    answer (`StatePointRefusedError`), or the first one of a set that a unit does not run in, such
+    as a second phase in a reactor (`V2RunRefusedError`, which has them as `refusals`)."""
+    found = [getattr(error, "coded", None), *getattr(error, "refusals", ())]
+    return next((coded for coded in found if isinstance(coded, Coded)), None)
 
 
 class RunState:

@@ -11,7 +11,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+import numpy as np
+
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.regroup import GroupRecord
@@ -21,6 +24,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CERTIFICATE_FORMAT",
+    "NOT_RECHECKED",
+    "STATEMENTS",
     "CertificateItem",
     "StoredRun",
     "TrajectoryCertificate",
@@ -30,7 +35,23 @@ __all__ = [
 CERTIFICATE_FORMAT: Final = "openflowsheet-trajectory-certificate-v1"
 
 type Status = Literal["VERIFIED", "UNVERIFIED", "FAILED"]
-type Outcome = Literal["pass", "fail", "unsupported"]
+
+#: Item 3: a closure and a change of a holdup, over what is held and what passed.
+_CLOSED: Final = 1e-10
+_NEAR_SINGULAR: Final = "dae_index_near_singular"
+#: What a run's record cannot be judged without.
+_NOT_STORED: Final = "steps_not_stored"
+
+#: What every certificate says (S9 of the design).
+STATEMENTS: Final = (
+    "The local error of each step was controlled at the relative tolerance {rtol:g}. The global "
+    "error in time is not bounded.",
+    "The algebraic rows were checked at the start, after each event and at the end, not at every "
+    "step.",
+    "An event that comes and goes inside one step is not seen; the option h_max limits the step.",
+    "States between the accepted steps are interpolated and were not checked.",
+)
+NOT_RECHECKED: Final = "Whether the balances hold from step to step in time was not checked."
 
 
 @dataclass(frozen=True)
@@ -114,11 +135,71 @@ class TrajectoryCertificate:
 
 def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     """The certificate of `record`. A stored run that does not hold is a `FAILED` certificate, not
-    an exception. Not built yet: `UNVERIFIED`, with every item unsupported."""
-    reason = "not_built"
-    names = ("algebraic_rows", "phase_sets", "start_steps", "ledger_closure", "holdups")
-    items = tuple(
-        CertificateItem(n, "unsupported", reason=reason) for n in (*names, "balance_rows")
+    an exception."""
+    given = record.bind()
+    policy: Any = given.policy
+    numbers = getattr(policy, "certificate", None)
+    sizes = np.asarray(record.norm.atol / record.norm.rtol, dtype=np.float64)
+    checks = Checks(given, sizes, 1e-9 if numbers is None else numbers.balance_row)
+    stored = given.spec.horizon.interval is None
+    checks.run(record.rows, record.groups, record.signature, stored, record.end is not None)
+    ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
+    found = {**checks.found, **ledger}
+    limitations = [Coded("not_rechecked", {"subject": s, "reason": r}) for s, r in checks.left_out]
+    items = tuple(_item(name, worst) for name, worst in found.items())
+    if not stored:
+        reason = Coded("not_rechecked", {"subject": "balance_rows", "reason": _NOT_STORED})
+        limitations.append(reason)
+        items = tuple(
+            CertificateItem(i.id, "unsupported", reason=_NOT_STORED)
+            if i.id in ("balance_rows", "start_steps")
+            else i
+            for i in items
+        )
+    near = {coded.code: coded for _, coded in record.facts if coded.code == _NEAR_SINGULAR}
+    statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
+    return TrajectoryCertificate(
+        _status(items, bool(limitations)),
+        items,
+        (*limitations, *near.values()),
+        tuple(statements if stored else [*statements, NOT_RECHECKED]),
+        floored,
+        checks.defects if stored else None,
+        tuple(record.facts),
     )
-    limitation = Coded("not_rechecked", {"subject": "trajectory", "reason": reason})
-    return TrajectoryCertificate("UNVERIFIED", items, (limitation,), (), facts=tuple(record.facts))
+
+
+def _item(name: str, worst: Worst) -> CertificateItem:
+    outcome: Outcome = "pass" if worst.holds else "fail"
+    return CertificateItem(
+        name, outcome, worst.value, worst.limit, worst.subject, worst.t, worst.checked
+    )
+
+
+def _status(items: Sequence[CertificateItem], left_out: bool) -> Status:
+    outcomes = {item.outcome for item in items}
+    if "fail" in outcomes:
+        return "FAILED"
+    return "UNVERIFIED" if left_out or "unsupported" in outcomes else "VERIFIED"
+
+
+def _ledger(
+    record: StoredRun, sizes: Mapping[str, float]
+) -> tuple[dict[str, Worst], tuple[str, ...]]:
+    """Item 3: the ledger's closure from its own members, and its holdups against the rows. The
+    second member are the columns judged on the floor of their size."""
+    closure, holdups, floored = Worst(_CLOSED), Worst(_CLOSED), []
+    first, last = record.rows[0], record.rows[-1]
+    names = {name: k for k, name in enumerate(sizes)}
+    for entry in record.ledger["balances"]:
+        column, booked = entry["column"], entry["net_inflow"] + entry["sources"]
+        before, after = (float(row.x[names[column]]) for row in (first, last))
+        gross = abs(entry["start"]) + abs(entry["end"]) + entry["throughput"]
+        if gross < sizes[column]:
+            floored.append(column)
+        gross = max(gross, sizes[column]) or 1.0
+        missed = abs((entry["end"] - entry["start"]) - booked) / gross
+        closure.see(max(missed, entry.get("closure_worst", 0.0)), column, last.t)
+        apart = max(abs(before - entry["start"]), abs(after - entry["end"]))
+        holdups.see(max(apart, abs((after - before) - booked)) / gross, column, last.t)
+    return {"ledger_closure": closure, "holdups": holdups}, tuple(floored)

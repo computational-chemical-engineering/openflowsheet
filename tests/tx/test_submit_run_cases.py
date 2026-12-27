@@ -65,6 +65,8 @@ def test_a_registered_case_in_the_worker(case_id: str, workers: None, tmp_path: 
         assert (job.error, job.status) == (None, "completed")
         result = _same(app, job, flowsheet_run(case_id, 1e-6))
         assert result["t_reached"] == 4000.0 and result["notices"] == []
+        certificate = result["certificate"]
+        assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])
 
 
 def test_the_jump_of_a_flooded_vessel(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

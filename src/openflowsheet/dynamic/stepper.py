@@ -13,7 +13,8 @@ the memory of the watch functions and the ledger, and ends the run.
 `event_location_failed`, `event_chattering`, `simultaneous_event_conflict`,
 `discrete_state_not_adjacent`, `holdup_dormancy_unsupported`, `reinitialisation_failed`,
 `time_step_refused`, `outlet_flow_reversal`, `dae_index_unsupported`,
-`balance_source_unexplained` or `construct_unavailable`. What was accepted before it is kept.
+`balance_source_unexplained` or `construct_unavailable`, or the refusal of a point or a unit for
+the set that opened (`run_state.refusal_of`). What was accepted before it is kept.
 
 Every accepted state is handed out (`on_row`): `record.Recorder` makes the scenario's record of
 them.
@@ -49,10 +50,11 @@ from openflowsheet.dynamic.regroup import GroupRecord, Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_rows import first_row, read_history
-from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.run_state import RunEndError, RunState, refusal_of
 from openflowsheet.dynamic.search import StepSearch, location_failed
 from openflowsheet.dynamic.slope import rates_at
 from openflowsheet.dynamic.start import Restart, StartRow, StartSettings
+from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
@@ -111,6 +113,9 @@ class RunResult:
     groups: list[GroupRecord]
     ledger: Ledger
     end: Coded | None = None
+    #: The largest closure of each balance at any accepted step (`Ledger.closures`); `None` where
+    #: the columns have no usual size to judge it on.
+    closure: npt.NDArray[np.float64] | None = None
     underflows: list[Underflow] = field(default_factory=list)
     #: Functions that touched zero from above without an event, with the time (R2, "Touch").
     touched: list[tuple[float, Key]] = field(default_factory=list)
@@ -144,7 +149,7 @@ class RunResult:
         return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     def ledger_document(self) -> dict[str, Any]:
-        return self.ledger.document(self.first, self.rows[-1])
+        return self.ledger.document(self.first, self.rows[-1], self.closure)
 
 
 def run(
@@ -278,6 +283,11 @@ class _Loop:
                 self.advance()
         except RunEndError as error:
             self.result.end = error.coded
+        except (StatePointRefusedError, ValueError) as error:
+            coded = refusal_of(error)
+            if coded is None:
+                raise
+            self.result.end = coded
         self.result.notices += self.state.in_band()
         return self.result
 
@@ -353,6 +363,8 @@ class _Loop:
         state.accept(row, solved.underflow)
         state.began = began
         state.closure = np.maximum(state.closure, ledger.closures(state.opened, state.history[0]))
+        if isinstance(self._settings.corrector, RowCorrectorSettings):
+            self.result.closure = state.closure
         self.result.steps += 1
         self.result.underflows += [Underflow(trial.t, name) for name in solved.underflow]
         state.flowed(row.x)

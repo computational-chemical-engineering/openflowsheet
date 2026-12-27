@@ -1,0 +1,289 @@
+"""Items 1, 2 and 4 of a trajectory's certificate (`docs/design/TX-design.md` section 7): the walk
+over the stored rows, restart by restart.
+
+At a restart whose event opened a phase the stored state was solved in the set before it, and the
+new set is judged at the first state that was solved in it: the start step's, or the first accepted
+step's.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from contextlib import suppress
+from dataclasses import dataclass, field
+from math import isfinite
+from typing import TYPE_CHECKING, Literal
+
+import numpy as np
+
+from openflowsheet.verify.trajectory_state import Evaluated, StoredStates, UnreadableStateError
+from openflowsheet.verify.trajectory_steps import Segment, past_rows, segments, step_formula
+
+if TYPE_CHECKING:
+    import numpy.typing as npt
+
+    from openflowsheet.dynamic.regroup import GroupRecord
+    from openflowsheet.dynamic.stepper import RunProblem
+    from openflowsheet.dynamic.trajectory import TrajectoryRow
+    from openflowsheet.verify.trajectory_state import Signature
+
+__all__ = ["Checks", "Outcome", "Worst"]
+
+type Outcome = Literal["pass", "fail", "unsupported"]
+type Array = npt.NDArray[np.float64]
+
+_SETS = ("phase_set", "phase_routing")
+#: How many of the nearest states an opening leaves out on its way to one (`_read`).
+_SKIPS = (0, 1, 3, 7, 15)
+#: A start step is at most this part of the step that is stored after it.
+_START_PART = 0.5
+
+
+@dataclass
+class Worst:
+    """The largest value that was seen, and where. A value that is not finite does not hold."""
+
+    limit: float
+    value: float = 0.0
+    subject: str | None = None
+    t: float | None = None
+    checked: int = 0
+
+    def see(self, value: float, subject: str | None, t: float) -> None:
+        self.checked += 1
+        if not isfinite(value):
+            value = float("inf")
+        if self.subject is None or value > self.value:
+            self.value, self.subject, self.t = value, subject, t
+
+    @property
+    def holds(self) -> bool:
+        return self.value <= self.limit
+
+
+@dataclass
+class _History:
+    """The rows since a restart that the steps read: at s = 0, of its slope, and the accepted ones,
+    the newest first."""
+
+    restart: Array
+    slope: tuple[float, Array] | None = None
+    accepted: list[Array] = field(default_factory=list)
+    nodes: list[float] = field(default_factory=list)
+
+    def before(self) -> tuple[list[float], Array]:
+        slope = None if self.slope is None else self.slope[1]
+        nodes = [*self.nodes, 0.0, *([] if self.slope is None else [self.slope[0]])]
+        return nodes, past_rows(self.accepted, self.restart, slope)
+
+    def add(self, s: float, held: Array) -> None:
+        self.nodes.insert(0, s)
+        self.accepted.insert(0, held)
+        del self.nodes[8:], self.accepted[8:]
+
+
+class Checks:
+    """`sizes`: the usual size of every column, the floor of a balance row's bracket. `balance_row`
+    is the limit of item 4. `left_out`: (subject, reason) of what could not be checked."""
+
+    def __init__(self, given: RunProblem, sizes: Array, balance_row: float) -> None:
+        self._states = StoredStates(given)
+        self._pairs = [pair.column for pair in given.spec.differential_map]
+        self._sizes = sizes[self._states.columns]
+        self.found = {
+            "algebraic_rows": Worst(1.0),
+            "phase_sets": Worst(0.0),
+            "start_steps": Worst(_START_PART),
+            "balance_rows": Worst(balance_row),
+        }
+        self._defects = np.zeros(len(self._pairs))
+        self.left_out: list[tuple[str, str]] = []
+        #: The rows before the present restart, and those of its segment.
+        self._before: Sequence[TrajectoryRow] = ()
+        self._after: Sequence[TrajectoryRow] = ()
+
+    @property
+    def defects(self) -> dict[str, float]:
+        return {name: float(v) for name, v in zip(self._pairs, self._defects, strict=True)}
+
+    def run(
+        self,
+        rows: Sequence[TrajectoryRow],
+        groups: Sequence[GroupRecord],
+        signature: Sequence[tuple[str, str, str]],
+        stored: bool,
+        ended: bool,
+    ) -> None:
+        """`stored`: every accepted step has its row. `ended`: before the horizon."""
+        parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
+        if parts is None:
+            self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
+            return
+        for part in parts:
+            self._before, self._after = self._after, part.rows
+            if part.group is None and part is not parts[0]:
+                if ended:
+                    self.left_out.append(("last_row", "event_not_recorded"))
+                else:
+                    self.found["phase_sets"].see(1.0, "events", part.first.t)
+                return
+            held = self._segment(part, held, stored)
+        last = parts[-1].rows[-1] if parts[-1].rows else None
+        if last is not None:
+            self._solved(held, last)
+
+    # -- a restart and what follows it ------------------------------------------------------------
+
+    def _segment(self, part: Segment, before: Signature, stored: bool) -> Signature:
+        states, first = self._states, part.first
+        held = dict(before)
+        if part.group is not None:
+            states.after(part.group)
+            held |= {(c, s): value for c, s, _, value in part.group.changes}
+        rates = self._restarted(before, held, first)
+        changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
+        pending = list(part.further)
+        while pending and pending[0].t <= first.t:
+            group = pending.pop(0)
+            held |= {(c, s): value for c, s, _, value in group.changes}
+            changed = True
+        if not stored:
+            for group in pending:
+                held |= {(c, s): value for c, s, _, value in group.changes}
+            return held
+        history = _History(first.x[states.columns])
+        if part.start is not None:
+            solved = self._start_step(held, part, history)
+            rates, changed = None if solved is None else solved.rates, False
+        length = (part.start or first).slope_length
+        if length and rates is not None:
+            history.slope = (-length, history.restart - length * rates)
+        opened = part.start is not None
+        for row in part.rows:
+            while pending and pending[0].t < row.t:
+                group = pending.pop(0)
+                held |= {(c, s): value for c, s, _, value in group.changes}
+                opened, changed = False, True
+            opened = self._step(held, row, history, first.t, opened)
+            if changed:
+                self._stable(held, row)
+                changed = False
+        return held
+
+    def _restarted(self, before: Signature, held: Signature, row: TrajectoryRow) -> Array | None:
+        """The state after a group in the set in which it was solved: that before the group where a
+        phase appears, else the recorded one; the other one where the state does not hold in it.
+        Gives the balance rows' rates there."""
+        old = held | {key: value for key, value in before.items() if key[0] in _SETS}
+        candidates = [held] if old == held else [old, held] if _appears(old, held) else [held, old]
+        tried = []
+        for signature in candidates:
+            around = self._after if signature is held else self._before[::-1]
+            found, unstable = self._read(signature, row, around)
+            if found is not None and unstable is None and found.worst <= 1.0:
+                self._see(found, None, row.t)
+                return found.rates
+            tried.append((found, unstable))
+        self._see(*tried[0], row.t)
+        return None
+
+    def _read(
+        self, held: Signature, row: TrajectoryRow, around: Sequence[TrajectoryRow]
+    ) -> tuple[Evaluated | None, str | None]:
+        """The rows at `row` in `held`, and the point that does not open or is not stable there.
+        `around`: other rows of that signature, the nearest first. A slot of about 1e-12 of the
+        point is there or not by the way the kernel came to it, so the state holds when it does
+        from one of the openings; else the first one's answer is given."""
+        near = [other.x for other in around]
+        found: tuple[Evaluated | None, str | None]
+        first: tuple[Evaluated | None, str | None] = None, None
+        for skip in _SKIPS if near else _SKIPS[:1]:
+            try:
+                self._states.open(held, row.x, row.t, near, skip)
+                rows = self._states.rows(row.x, row.t)
+                found = rows, self._states.unstable(held, row.x)
+            except UnreadableStateError as error:
+                found = None, error.subject
+            if found[0] is not None and found[0].worst <= 1.0 and found[1] is None:
+                return found
+            if first[0] is None:
+                first = found
+        return first
+
+    def _see(self, found: Evaluated | None, unstable: str | None, t: float) -> None:
+        self.found["phase_sets"].see(0.0 if unstable is None else 1.0, unstable, t)
+        if found is not None:
+            self.found["algebraic_rows"].see(found.worst, found.row, t)
+
+    def _solved(self, held: Signature, row: TrajectoryRow) -> Evaluated | None:
+        around = self._after if not row.order else self._after[-2::-1]
+        found, unstable = self._read(held, row, around)
+        self._see(found, unstable, row.t)
+        return found
+
+    def _stable(self, held: Signature, row: TrajectoryRow) -> None:
+        unstable = self._states.unstable(held, row.x)
+        self.found["phase_sets"].see(0.0 if unstable is None else 1.0, unstable, row.t)
+
+    # -- the steps --------------------------------------------------------------------------------
+
+    def _start_step(self, held: Signature, part: Segment, history: _History) -> Evaluated | None:
+        """The start step's row: a solved state of the new set, one step of order 1 from s = 0, and
+        short beside the step that follows it."""
+        row = part.start
+        assert row is not None and row.s is not None
+        found = self._solved(held, row)
+        if found is not None:
+            self._balanced(row, found, 1, row.s, history)
+        if part.rows and part.rows[0].s:
+            self.found["start_steps"].see(row.s / part.rows[0].s, "s", row.t)
+        return found
+
+    def _step(
+        self, held: Signature, row: TrajectoryRow, history: _History, t_r: float, opened: bool
+    ) -> bool:
+        """Item 4 at an accepted step. The points stay open from step to step, and are opened again
+        where the state has left the opening."""
+        states = self._states
+        s = row.t - t_r if row.s is None else row.s
+        found, subject = None, None
+        if opened:
+            with suppress(UnreadableStateError):
+                found = states.rows(row.x, row.t)
+        if found is None:
+            around = [other for other in self._after if other is not row]
+            found, subject = self._read(held, row, around)
+        if found is None:
+            self.found["phase_sets"].see(1.0, subject, row.t)
+        else:
+            self._balanced(row, found, row.order, s, history)
+            states.follow(held, row.x)
+        history.add(s, row.x[states.columns])
+        return found is not None
+
+    def _balanced(
+        self, row: TrajectoryRow, found: Evaluated, order: int, s: float, history: _History
+    ) -> None:
+        nodes, values = history.before()
+        worst = self.found["balance_rows"]
+        if s <= nodes[0] or (order > 1 and len(nodes) <= order):
+            worst.see(float("inf"), "s", row.t)
+            return
+        x, formula = row.x[self._states.columns], step_formula(order, nodes, values, s)
+        defect = formula.a * x + formula.psi - found.rates
+        passing = self._states.passing(row.x, found.rates)
+        bracket = formula.a * np.abs(x) + np.abs(formula.psi) + passing
+        over = np.abs(defect) / np.maximum(bracket, formula.a * self._sizes)
+        k = int(np.argmax(over))
+        worst.see(float(over[k]), self._pairs[k], row.t)
+        if row.order:
+            self._defects += defect / formula.a
+
+
+def _appears(old: Signature, held: Signature) -> bool:
+    """Whether a point has more phases in `held` than in `old`."""
+    return any(
+        len(value.split("+")) > len(old.get(key, "").split("+"))
+        for key, value in held.items()
+        if key[0] == "phase_set" and value != old.get(key)
+    )
