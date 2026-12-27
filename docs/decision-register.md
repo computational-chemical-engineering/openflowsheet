@@ -23270,3 +23270,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A refused step for `reaction_phase_ambiguous`: the phase is there at every shorter step too, and the run would end `step_too_short`, which names nothing. A common base class for the two errors: it changes a source that is in the compiler's hash.
 
 **What would reopen it.** A unit that holds amounts and has rates (X26).
+
+## R-1417: a checkpoint of a run under error control has the control's whole memory by its own names, and the counts of the run (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO7; TX-design sections 2.5 and 7; ADR 0066 D14; closes the refusal of R-1383.) `ErrorControl.memory` and `recall`. Besides the four names of the design (`order`, `steps_at_this_order_and_h`, `starting`, `accepted`, and `h_next`) the step rules read four more: `h_last`, `steps_since_doubling`, `balance_row_not_closed:<row>`, and the refused attempts as counts. `counters` has the location solves, the matrix evaluations and the steps by order, so a resumed job's result has the counts of the whole run. `bdf.variable` keeps 7 rows. A control with imposed steps takes no checkpoint. A result names its job's checkpoints by artifact reference, which `resume_from` takes. The certificate of a resumed run covers the rows from the last restart before the checkpoint, and is `UNVERIFIED` with `not_rechecked(rows_before_checkpoint, resumed)` where that is not the start.
+
+**Rejected.** The design's names alone: a resumed run then changes the length at another step. `VERIFIED` for rows whose events this job does not know. The events of the earlier job as input of the certificate: possible from its decision record, but not ruled.
+
+**What would reopen it.** A ruling that a resumed run's certificate covers the whole run from the decision records; a co-simulated unit's state (WO8b).
+
+## R-1418: the decision record of a run in time is written with its trajectory, and a replay imposes the attempts, not the lengths they ended at (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO7; ADR 0067 D8; TX-design section 7.) `dynamic/decisions.py`, `schemas/decision-record.schema.json`. A part closes with each checkpoint's chunk. A `step` has beside t, h, order and iterations the length that was tried, the least part of it and the start step before it: a step that ends at an event is searched again from the tried length, and a start step is made at its recorded length. An attempt that gave another opening is imposed too. `dynamic/forced_replay.py` repeats a run from its start and names the first entry that differs, `forced_replay_divergence(<seq>)`.
+
+**Rejected.** Imposing the length at which a step ended: the event is then at the end of the step and not in it, and its location is not repeated.
+
+**What would reopen it.** The replay mode of the bundles, which no `run` job has yet; Q9.R8's judgement near a threshold, which is not built.
