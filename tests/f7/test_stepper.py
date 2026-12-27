@@ -25,6 +25,7 @@ from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
 from openflowsheet.dynamic.resume import Checkpoints
+from openflowsheet.dynamic.run_state import RunState
 from openflowsheet.dynamic.search import Found, Reopen, StepSearch
 from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
@@ -346,6 +347,7 @@ def test_a_prescribed_set_is_tested_at_the_end_of_its_first_step(witness: str | 
     model = SimpleNamespace(stability=lambda point, given: SimpleNamespace(witness=witness))
     problem = SimpleNamespace(model=model, point_inputs=lambda point, x: (float(x[0]),))
     state = SimpleNamespace(problem=problem, unproven={"p"})
+    state.witnessed = lambda x: RunState.witnessed(cast(Any, state), x)
     given = cast(Any, state), cast(Any, None), bdf(1), F7_DYNAMIC_V1.locator
     search = StepSearch(*given, FixedControl(1.0, 1, 2.0**-30))
     trial = cast(Any, SimpleNamespace(solved=SimpleNamespace(x=np.array([3.0]))))
