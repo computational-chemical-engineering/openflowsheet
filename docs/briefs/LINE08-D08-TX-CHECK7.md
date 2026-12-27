@@ -1,0 +1,17 @@
+# LINE08-D08-TX-CHECK7: does the new screen of a held solve move no digit, and miss no phase?
+
+Design lane, `derivation-checker`. Worktree `.claude/worktrees/d08tx`, branch `wp/D08-TX9` (11b1f0ce2), read only but for your one file. Do not push. **Budget: 120k tokens planned, 180k hard stop.** Read by `grep` and ranges.
+
+**The claim** (`docs/design/TX-design.md` 15.1, "Three facts", "Ruling", "Why no digit moves", "What stays"; ADR 0064 Proposed Amendment 13). In a held solve, once the present line search has a refused trial whose signature is adjacent to the frozen set S, a later trial of that line search with an indicator iota < -tau (1e-8) is refused without asking the kernel and reports that earlier signature. Then every accepted iterate, the restart state, its set, the patience and cycle counts and the closure's verdict are the same floating-point numbers as with the question, but for one named exception (a kernel whose own search misses the witness W that the tracking holds).
+
+**Re-derive it from the code and the accepted texts, not from the note:** `phase/contract.py` (the solve, the screen, `select_restart`, `phase_wall_patience`, the cycle rule, `opening_check`), `phase/indicators.py`, `phase/trials.py` (`TAU_TM`), `phase/stability.py`, `dynamic/held_state.py` and `dynamic/regroup.py` (`_held_solve`); ADR 0005 D3, ADR 0064 D5. Look hardest at:
+1. Is iota < -tau always a witness that the kernel **with its PH or volume specification at the trial** also refuses S for? iota is at the point's own T and P; the question is a flash at other specifications, so the kernel may settle at another T.
+2. Is a later signature of the same line search really never read (events, records, counters, `limitation`, the restart, the tracked W, the exact store, a message)? With two points at a wall in one line search? With a slot leaving at one point and entering at another?
+3. "Adjacent": can the later question give a non-adjacent signature, or the kernel fail (`FlashError`), and does either change the as-built path?
+4. The side effects of not asking: warm starts, anchors, stores that a later evaluation reads.
+5. The named exception: how can it come about, and what is then the worst outcome?
+Then the cheapest falsifier: `variant.py`, `bat.py`, `scan.py` in `~/.cache/line07/d08tx9/` have the rule as a replacement at run time. Try what the note did not: a start of the held solve far from the event's state, two vessels or two points at a wall if one can be built cheaply (else on the problem level with a stand-in kernel), a kernel that answers with a non-adjacent set or a refusal.
+
+**Runs.** `.venv/bin` of the root checkout first on PATH, `PYTHONPATH=src:.:scripts:tests:tests/f7:tests/tx`, OPENBLAS, OMP and MKL threads 1, one process, through `~/.cache/line07/light.sh`; scratch in `~/.cache/line07/d08txc7/`.
+**Deliver:** `docs/reviews/LINE08-TX-CHECK7.md` in that worktree, committed alone (`--no-verify`, since the ledger hook refuses for merges of other branches; trailers `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`; no em dashes): the verdict per question, a counterexample if there is one, the repair of the rule's text or of its implementation that it needs.
+**Report (at most 180 words):** holds, holds with corrections, or fails; the corrections; what you ran; head; not verified.

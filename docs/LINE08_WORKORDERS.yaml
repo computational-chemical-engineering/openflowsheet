@@ -1441,13 +1441,52 @@ workorders:
     source: 'docs/reviews/LINE08-TX-PROF.md; docs/TX_DECISIONS.md, part TX-WO7'
     closes: ['the phase screen of a held solve; the certificate of a resumed run; findings A, B and C of TX-WO7']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 262
     branch: 'wp/D08-TX9'
     brief: 'docs/briefs/LINE08-D08-TX-R9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:408'
     merge: null
     note: 'before TX-WO9'
+  - id: 'D08-TX-CHECK7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['check of 15.1: the screen moves no digit']
+    lane: derivation-checker
+    status: running
+    order: 263
+    branch: 'wp/D08-TX9'
+    brief: 'docs/briefs/LINE08-D08-TX-CHECK7.md'
+    judgment: null
+    merge: null
+    note: 'before the card ofs-08-resumed-run and TX-WO10'
+  - id: 'TX-WO10'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['the screen of a held solve']
+    lane: Opus
+    status: open
+    order: 264
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-TX-CHECK7; beside anything'
+  - id: 'TX-WO11'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['the certificate of a resumed run; the inputs of a checkpoint by role']
+    lane: Opus
+    status: open
+    order: 265
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after TX-WO6B, before TX-WO6C and TX-WO8b'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
