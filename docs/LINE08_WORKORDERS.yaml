@@ -1389,11 +1389,11 @@ workorders:
     source: 'docs/TX_DECISIONS.md, part TX-WO6: findings A and B (wp/TX-WO6)'
     closes: ['how a user gives a scenario and its programs; the layers of the route and the certificate']
     lane: architect
-    status: running
+    status: judged-pass
     order: 227
     branch: 'wp/D08-TX8'
     brief: 'docs/briefs/LINE08-D08-TX-R8.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:393'
     merge: null
     note: 'before TX-WO9; a card follows; repair orders TX-WO6B and TX-WO6C'
   - id: 'TX-WO7'
@@ -1409,6 +1409,32 @@ workorders:
     judgment: null
     merge: null
     note: 'after TX-WO6A; beside D08-TX-R8'
+  - id: 'TX-WO6B'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
+    closes: ['a scenario in the request; its conditions in the scenario']
+    lane: Opus
+    status: open
+    order: 230
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after TX-WO7; card ofs-08-scenario-request'
+  - id: 'TX-WO6C'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
+    closes: ['the layers of the route and the certificate']
+    lane: Sonnet
+    status: open
+    order: 237
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after TX-WO7, not beside TX-WO6B'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
