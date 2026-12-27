@@ -10,10 +10,10 @@ import pytest
 import test_zero_passing as passing  # type: ignore[import-not-found]
 from cases import tank  # type: ignore[import-not-found]
 from drum_runs import feed  # type: ignore[import-not-found]
-from flow_cases import as_controlled  # type: ignore[import-not-found]
+from flow_cases import as_controlled, gas_into_liquid  # type: ignore[import-not-found]
 from loop_support import loop_problem, opened  # type: ignore[import-not-found]
 
-from openflowsheet.dynamic import row_corrector
+from openflowsheet.dynamic import corrector, row_corrector
 from openflowsheet.dynamic.checkpoint import CheckpointError
 from openflowsheet.dynamic.control import ImposedControl
 from openflowsheet.dynamic.resume import Checkpoints
@@ -67,3 +67,19 @@ def test_a_run_with_a_control_of_its_own_takes_no_checkpoints() -> None:
             control=ImposedControl([(1.0, 1)]),
         )
     assert refused.value.coded.params == {"field": "integrator"} and bodies == []
+
+
+@pytest.mark.parametrize("size", [1e-7, 1.506e-7, 1e-4])
+def test_a_trace_opens_its_bubble_under_error_control(size: float) -> None:
+    """R-1391 is a rule of both correctors: the factorization's rounding of an absent component is
+    no flow. Without it 78 of 188 such feeds were refused (LINE08-F7-FIX-F)."""
+    result = gas_into_liquid(size, 0.0).result
+    assert result.end is None and result.rows[-1].t == 5.0
+    assert [group.t for group in result.groups if group.changes] == [0.0]
+
+
+def test_without_the_released_set_some_trace_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Control."""
+    monkeypatch.setattr(corrector, "_released", lambda *given: ())
+    sizes = [1e-7 * (1.0 + 1e-3 * step) for step in range(-10, 11)]
+    assert any(gas_into_liquid(size, 0.0).result.end is not None for size in sizes)

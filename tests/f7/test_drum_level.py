@@ -82,7 +82,9 @@ def test_a_larger_step_saturates_the_controller_once() -> None:
         ("tracking", "saturated_high"),
         ("saturated_high", "tracking"),
     ]
-    assert [dict(r.solves)["lic"] for r in events] == [6, 6]
+    # The fifth trial of the first event is within a rounding of the limit (1.1e-16 of it here); on
+    # its other side the bracket is still open and takes one trial more, as on macOS and Windows.
+    assert all(dict(r.solves)["lic"] in (6, 7) for r in events)
 
 
 def test_a_drum_that_floods_keeps_its_liquid() -> None:

@@ -39,7 +39,7 @@ from openflowsheet.dynamic.corrector import (
     CorrectorSettings,
     Solved,
     StepRefusedError,
-    fixed_columns,
+    still_columns,
 )
 from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.numerics.linear import KeptFactorization, solve_linear_kept
@@ -115,7 +115,13 @@ class _Step:
 class _Newton:
     """The attempt's matrix at `x`, scaled and factorized at the first use."""
 
-    def __init__(self, corrector: RowCorrector, step: _Step, x: npt.NDArray[np.float64]) -> None:
+    def __init__(
+        self,
+        corrector: RowCorrector,
+        step: _Step,
+        x: npt.NDArray[np.float64],
+        lower: npt.NDArray[np.float64],
+    ) -> None:
         problem, scaling = corrector.problem, corrector.problem.scaling
         declared = sp.csr_matrix(problem.jacobian(x))
         ones = np.ones(len(step.places))
@@ -125,10 +131,14 @@ class _Newton:
         shifted = declared - step.a * selected
         self._matrix = sp.csc_matrix(sp.diags(1.0 / self._rows) @ shifted @ sp.diags(self.columns))
         self._kept: KeptFactorization | None = None
+        self._lower = lower
         #: |dF_r/dx_j| of the differential rows.
         self._sizes = abs(declared[step.places])
 
-    def update(self, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    def update(
+        self, x: npt.NDArray[np.float64], residual: npt.NDArray[np.float64]
+    ) -> npt.NDArray[np.float64]:
+        """Newton's update of the iterate `x`, where F and the defects are `residual`."""
         scaled = residual / self._rows
         if self._kept is None:
             step, _, self._kept = solve_linear_kept(self._matrix, -scaled)
@@ -136,7 +146,8 @@ class _Newton:
             step, _ = self._kept.solve(-scaled)
         if not np.all(np.isfinite(step)):
             raise StepRefusedError("not_converged", "the update is not finite")
-        found = np.where(fixed_columns(self._matrix, scaled), 0.0, step) * self.columns
+        still = still_columns(self._matrix, scaled, x, self._lower)
+        found = np.where(still, 0.0, step) * self.columns
         return np.asarray(found, dtype=np.float64)
 
     def gross(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -170,7 +181,7 @@ class RowCorrector(Corrector):
         point = self._point(step, self._flushed(np.maximum(guess, self._lower)))
         made, open_row = 0, None
         for _ in range(self._numbers.jacobians):
-            newton = _Newton(self, step, point.x)
+            newton = _Newton(self, step, point.x, self._lower)
             found, point, open_row, count = self._iterated(step, newton, point)
             made += count
             if found is not None:
@@ -219,7 +230,7 @@ class RowCorrector(Corrector):
         return found, point
 
     def _updated(self, step: _Step, newton: _Newton, point: _Point) -> tuple[_Point, _Update]:
-        wanted = newton.update(point.residual)
+        wanted = newton.update(point.x, point.residual)
         x, blocked, whole = self._moved(point.x, wanted)
         if np.any(x[self._pressures] <= 0.0):
             raise StepRefusedError("domain", "a pressure is not positive")

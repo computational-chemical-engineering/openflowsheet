@@ -960,3 +960,35 @@ MEASURED: `tests/f7/test_reactor_in_time.py` (new): X13's KC1 `std.cstr` feeds F
 MEASURED, closing runs (put in by the orchestrator; the engineer ended while its list was running): the engineer's list of 293 files at 8b56ca3a4: 8006 passed, 48 skipped, 24 xfailed, 6 files bad. Five of them (`test_perf5_property_cache.py` and four of `tests/f6`) had no `scripts/` on the import path; with it 80 passed, none skipped. The sixth, `test_wo_ledger.py`, read this branch's old ledger; with main merged in 23 passed. The other 115 files at 432335a75 (main efe12d4ff merged in, documents only): 3720 passed, 20 skipped, 3 xfailed; F0 PASS on nine sets.
 
 MEASURED (the engineer, after the list ended): `tests/test_perf5_property_cache.py` run alone has the same 7 failures at 55929000a and at dfebc54eb, so the missing import path is older than the merge.
+
+## F7-FIX-F (a trace gas that enters a full liquid vessel), 2026-12-27, base e305dbf3d
+
+Brief `LINE08-F7-FIX-F`; register R-1391. The run: 1 m3 (3.17e4 mol) of liquid NH3 at 300 K and 30 bar on `composed.pr-c1-v1`, 1 mol/s through it, N2 from t = 0, `bdf.fixed1`, h = 1 s.
+
+- **The cause, MEASURED** at 9.99999997e-8 mol/s (ends `reinitialisation_failed`) and 9.99999994e-8 (runs). Not the flash and not N2. The bubble opens the same way in both. In the first step's first iteration the factorization gives the *absent* Ar the
+  step +2.9e-24 mol/s in the outlet and -2.9e-24 mol in the vessel. The amount stays on its bound, the outlet flow does not, and the next iterate asks for -1e-24 mol of Ar: `below_bound`. The step is halved. At h = 1, 1/2 and 1/4 s the lower feed's neighbour is refused
+  so each time; from 1/8 s on the bubble is legitimately gone (1.25e-8 mol of N2 in 3.17e4 mol, below tau_beta = 1e-12), the slot is taken back (`rejected`) and the liquid does not open at the contents without N2: `reinitialisation_failed(EVALUATION_ERROR)`. At the other
+  feed the rounding of Ar fell the other way in the first step, and the later steps were refused at h = 1 and 1/2 s and held at 1/4 or 1/8 s. The exact step of Ar is 0: its two rows hold exactly and have entries only in its own two columns.
+- **DECISION F7-FIX-F-1 (R-1391): `newton_step` also takes K03 section 5.3's released set `Z*` (R-064) at step 0**, by the core's own function `numerics.newton._released`, as it takes section 5.3 (e)'s columns (R-1193). It is F7-absent's rule 4 ("with no inflow the row is
+  exactly 0.0 and N_c keeps its bits"), which the loop broke. No tolerance, no new number, no second start. `Regroup._outward` reads the same direction. Alternatives: the largest square set of rows that hold exactly, without the bounds (wider than any accepted text);
+  halving no further than the bubble (hides the cause); a flow below some size is 0 (R-1193's rejected one). Reversible: commit 6b7836717.
+- **MEASURED, the sweep**, 194 runs per kernel: 21 feeds within 1 % and 20 within 1e-8 of 1e-7; 21 each at 1.5e-7, 2e-7, 3e-7, 5e-7, 1e-6, 1e-5, 1e-4 mol/s; 6 feeds from 1e-15 to 2.5e-8.
+
+  | Kernel | Ended `reinitialisation_failed` before, of 188 | At 1e-7 (1 %); 1e-7 (1e-8); 1.5e-7; 2e-7; 3e-7; 5e-7; 1e-6; 1e-5 and 1e-4 | After |
+  | --- | --- | --- | --- |
+  | default (Zen) | 28 | 5; 5; 4; 3; 5; 4; 2; 0 | 0 |
+  | Nehalem | 17 | 5; 4; 2; 3; 1; 2; 0; 0 | 0 |
+  | Sandybridge | 20 | 4; 3; 4; 2; 2; 2; 3; 0 | 0 |
+
+  After it each of the 188 runs takes 5 steps of 1 s and 6 solves, on every kernel, with N2 within 1.6e-5 of the closed form; before, a run that went on took 5 to 17 steps and up to 50 solves. The 6 low feeds end `time_step_refused(domain, 0)` before and after.
+- **The edge is sharp now.** From 3.152e-8 mol/s up every feed tried runs (30 feeds up to 9.5e-8), below it every one ends `time_step_refused(domain, 0)` (Q-AB-4). Before, 5 of 8 feeds from 3.166e-8 to 7e-8 ended `reinitialisation_failed`.
+- **The test**, `test_a_gas_that_enters_a_liquid_opens_a_bubble`: 6 feeds, whole steps, the absent components bitwise 0. All 6 fail without the repair, 3 of them typed.
+- **Cost:** 0.38 ms of the 8.3 ms of a Newton iteration here (16 calls). A run takes 5 steps and 6 solves.
+- **For TX, MEASURED in a scratch copy of a36d3565c** (`bdf.variable`, rtol 1e-6, 0 kW, the same sweep, default kernel): 78 of the 188 runs (41 %) are refused: 58 `reinitialisation_failed`, 13 `step_too_short`, 7 `below_bound`; at 1e-5 and 1e-4 mol/s 5 of 42. With the
+  released set in its `newton_step` and in `row_corrector`'s `update` (which gets the iterate and the bounds) all 188 run. Not committed there: the merge must give both places the set, since `update` calls `fixed_columns` itself. Below the edge (6 low feeds) one of the
+  typed ends stays `reinitialisation_failed` there.
+- **MEASURED, `tests/f7` before and after** (e305dbf3d; the same with the repair): 730 passed, 4 skipped in both; of 220 runs 200 are bit-equal. The 20 that move, each by a step that is exactly 0 and was rounding:
+  - 4 of N2 into NH3 (`test_composed_events.py`): 7 -> 5 steps, 11 or 15 -> 6 solves.
+  - `test_a_component_is_washed_out`: 402 -> 400 steps. Three steps (at 0, 924 and 7025 s) were refused `below_bound` on the absent C2H4, whose discarded step is up to 5e-21; now none is.
+  - 15 of `test_zero_passing.py` (feeds that stop): same steps, solves, groups and ends; values within 4.7e-14 of the column's largest. In the one looked into (`one-100.0-1`) the discarded step is that of the stopped inlet flow `Jh1~n[H2O]`, 9.7e-16.
+- **Checks:** `generator_checks.py --affected e305dbf3d` 31 PASS, 0 FAIL; F0 PASS; mypy whole tree; ruff; `codehealth diff` debt 0.00 -> 0.00. The committed test passes on the three kernels, 29 s each.

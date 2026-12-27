@@ -548,3 +548,8 @@ The hash runs of `tests/f7` and `tests/tx` against the base, the touched suites,
 FINDING TX-WO4-D: `tests/x11/test_x11_fit_record_op.py::test_x11_e6_the_served_list_moves_by_fit_record_and_the_http_routes_by_one` fails at the base a36d3565c too: 36 served tools without X11's, pinned 35. TX-WO4 adds no tool. Not changed.
 
 **After the log's first commit.** Two checks outside the list above needed the units: `docs/derivations/scripts/x10g_reference.py` (its lists of later units and of units without a material port; its JSON is unchanged) and the count of `tests/w3/test_w3s1_grammar.py` (18 to 20). Hash runs, one process per file: `tests/f7` 220 of 220 runs equal to the base, `tests/tx` 244 of 244.
+
+## Merge of F7's last repairs (F7-FIX-F, wp/F7-X13 4c3898eca), 2026-12-27, by the orchestrator
+
+- **R-1391 in both correctors.** `corrector.still_columns` has the two sets of columns whose exact step is 0 (`_fixed`, and K03 5.3's released set on the bounds); `newton_step` and `row_corrector._Newton.update` read it, the second at its iterate. A matrix kept from an earlier iterate changes nothing in the reason: the update solves that matrix's linear system, and there the exact step of a closed set with a residual of exactly 0 is 0. No other rule moved.
+- Tests: `tests/tx/test_with_f7.py`, three trace feeds under `bdf.variable`, and the control without the released set. The sweep of F7-FIX-F and the hash comparison with 5ea75d40f: in `docs/LINE08_DECISIONS.md`.

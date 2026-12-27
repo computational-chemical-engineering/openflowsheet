@@ -35,6 +35,7 @@ from openflowsheet.dynamic.operators import step_operator
 from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.material.model import SetChangedError
 from openflowsheet.numerics.linear import LinearSolveFailedError, solve_linear
+from openflowsheet.numerics.newton import _released
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
@@ -48,8 +49,8 @@ __all__ = [
     "CorrectorSettings",
     "Solved",
     "StepRefusedError",
-    "fixed_columns",
     "newton_step",
+    "still_columns",
 ]
 
 type Refusal = Literal[
@@ -176,7 +177,7 @@ class Corrector:
         x, last = self._flushed(np.maximum(guess, self._lower)), np.inf
         for iteration in range(1, self.settings.iterations + 1):
             self._reached = x
-            residual, step = newton_step(operator, x, rows, columns)
+            residual, step = newton_step(operator, x, rows, columns, self._lower)
             x, blocked, whole = self._moved(x, step * columns)
             if np.any(x[self._pressures] <= 0.0):  # an owned pressure has no bound (F7-WO5-C)
                 raise StepRefusedError("domain", "a pressure is not positive")
@@ -276,20 +277,35 @@ def newton_step(
     x: npt.NDArray[np.float64],
     rows: npt.NDArray[np.float64],
     columns: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
 ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-    """The residual at `x` and Newton's step from it, both scaled."""
+    """The residual at `x` and Newton's step from it, both scaled; `still_columns` take no step."""
     residual = np.array(operator.residual(x)) / rows
     jacobian = sp.csc_matrix(operator.jacobian(x))
     matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
     step, _ = solve_linear(matrix, -residual)
     if not np.all(np.isfinite(step)):
         raise StepRefusedError("not_converged", "the update is not finite")
-    return residual, np.where(fixed_columns(matrix, residual), 0.0, step)
+    return residual, np.where(still_columns(matrix, residual, x, lower), 0.0, step)
 
 
-def fixed_columns(
-    matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]
+def still_columns(
+    matrix: sp.csc_matrix,
+    residual: npt.NDArray[np.float64],
+    x: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
 ) -> npt.NDArray[np.bool_]:
+    """The columns whose exact step from `x` is 0: those of `_fixed`, and K03 section 5.3's released
+    set `Z*` of those on their bound `lower`, as the amount and the outlet flow of a component that
+    is absent. There the factorization's rounding, 1e-24 mol, is a flow out of nothing, and the step
+    would end `below_bound` (F7-absent, rule 4). Both hold for a matrix kept from another iterate:
+    the step solves the same linear system."""
+    found = _fixed(matrix, residual)
+    found[list(_released(x, x, lower, list(residual), matrix))] = True
+    return found
+
+
+def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:
     """The columns whose exact step is 0: a row that holds exactly and has one entry fixes its
     column (K03 section 5.3 (e)). The factorization's rounding there is not small for a trace: a
     feed amount given as 0 would carry 1e-31 mol/s, more than what is left of a washed-out

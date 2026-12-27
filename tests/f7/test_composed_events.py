@@ -8,6 +8,7 @@ from __future__ import annotations
 import functools
 from typing import Any
 
+import numpy as np
 import pytest
 from loop_support import over_limit
 from method_runs import MethodRun, state_at
@@ -132,18 +133,27 @@ def test_without_a_gas_the_liquid_rests() -> None:
     assert result.rows[-1].x == pytest.approx(result.rows[0].x, rel=1e-9)
 
 
-@pytest.mark.parametrize("feed", [1e-7, 1e-6])
+@pytest.mark.parametrize("feed", [1e-7, 1.004e-7, 1.506e-7, 3e-7, 1.003e-6, 1e-4])
 def test_a_gas_that_enters_a_liquid_opens_a_bubble(feed: float) -> None:
     """Q-AB-4: the vapour opens before the first step, and holds the N2 that came in less what the
-    outlet, of the contents' composition, took."""
+    outlet, of the contents' composition, took. The components that are absent stay at exactly 0
+    (F7-absent, rule 4). With the factorization's rounding, 1e-24 mol of Ar, as their step a run
+    halved its steps and, by chance, ended `reinitialisation_failed`: 3 of these 6 feeds on one
+    machine (LINE08-F7-FIX-F)."""
     case, result, n2 = _entered(feed)
-    assert result.end is None and result.rows[-1].t == 5.0
+    assert result.end is None and [row.t for row in result.rows] == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     (opened,) = result.groups
     assert opened.t == 0.0
     assert opened.changes == (("phase_set", "V1#cv", "LIQUID", "VAPOR+LIQUID"),)
-    held = result.rows[-1].x[case.problem.variable_ids.index(case.amounts[n2])]
+    column = case.problem.variable_ids.index
+    held = result.rows[-1].x[column(case.amounts[n2])]
     residence = state_residence()
     assert held == pytest.approx(5.0 * feed * (1.0 - 2.5 / residence), rel=2e-5)
+    present = {"N2", "NH3"}
+    absent = [k for k, name in enumerate(composed(AMMONIA).components) if name not in present]
+    names = [(case.amounts[k], case.out.amounts[k]) for k in absent]
+    zeros = [column(name) for pair in names for name in pair]
+    assert len(zeros) == 6 and not any(np.any(row.x[zeros]) for row in result.rows)
 
 
 def test_a_gas_enters_after_a_step(monkeypatch: pytest.MonkeyPatch) -> None:

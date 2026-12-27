@@ -23186,3 +23186,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A refusal of `vessel`: an accepted choice of the parameter. The interval from the inlet to the contents, as `std.flash`: the feed is not what the duty heats.
 
 **What would reopen it.** A certificate of a run in time that judges the direction of the heat.
+
+## R-1391: the step loop gives K03's released set an exact step of 0 (2026-12-27)
+
+(2026-12-27; F7; build lane, LINE08-F7-FIX-F.) Authority: `docs/derivations/F7-absent.md` rule 4; K03 section 5.3 (R-064, R-1193); `docs/F7_DECISIONS.md` F7-FIX-F-1. The columns on their bound that are fixed by as many rows, which hold exactly and have no other entry, take step 0 in every step solve. An absent component got 3e-24 mol of the factorization's rounding, and the step was refused `below_bound`: a trace of gas that enters a full liquid opened its bubble or ended `reinitialisation_failed` by chance.
+
+**Rejected.** A tolerance on small flows. A second start or a limit on the halving: both hide the cause. The set without the bounds: wider than the accepted text.
+
+**What would reopen it.** A component that must leave its bound and has a step of 0 by this rule: its rows would then hold exactly without it.
