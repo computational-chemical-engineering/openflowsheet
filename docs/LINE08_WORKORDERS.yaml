@@ -1648,11 +1648,11 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['CoolProp and LCA on three OSes; G7']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 245
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-5.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:349'
     merge: null
     note: 'needs X07B-4'
   - id: 'X07B-6'
@@ -1908,6 +1908,7 @@ non_wo_briefs:
   - docs/briefs/LINE08-F7-CARDS.md
   - docs/briefs/LINE08-X07B-CASADI-CARD.md
   - docs/briefs/LINE08-TX-A1-CARD.md
+  - docs/briefs/LINE08-X07B-COOLPROP-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
