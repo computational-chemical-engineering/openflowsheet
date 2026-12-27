@@ -1350,11 +1350,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9, TX-FIX-B (wp/TX-WO5)'
     closes: ['which event is located; the state of a held solve; entries that are rounding']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-TX-FIX-B.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:381'
     merge: null
     note: 'before TX-WO6, never beside an order that touches dynamic/'
   - id: 'TX-WO6A'
@@ -1363,7 +1363,7 @@ workorders:
     source: 'docs/design/TX-design.md section 7 and 9, TX-WO6 split'
     closes: ['the stored run and its certificate; numbers of the start in the policy']
     lane: Opus
-    status: briefed
+    status: running
     order: 223
     branch: 'wp/TX-WO6A'
     brief: 'docs/briefs/LINE08-TX-WO6A.md'
@@ -1376,7 +1376,7 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the run kind: route dae-bdf, result, validation, surfaces']
     lane: Opus
-    status: briefed
+    status: running
     order: 227
     branch: 'wp/TX-WO6'
     brief: 'docs/briefs/LINE08-TX-WO6.md'
