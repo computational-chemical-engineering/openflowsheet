@@ -1,0 +1,130 @@
+{
+ "work_package": "X07b",
+ "commit": "0f817d499cc68ee88378135e68140748e56756fe",
+ "requirements": [],
+ "status": "tested",
+ "inputs": {
+  "case_id": "X07b-1 to X07b-6, design docs/design/X07b-environments.md (case_hash is its SHA-256); build decisions docs/X07b_DECISIONS.md",
+  "case_hash": "ca9045b1df8adf6c64b7e02097ec531d9a8ce0536a215978e40a1631f09314c5",
+  "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+ },
+ "commands": [
+  {
+   "cmd": "gh workflow run ci.yml -f environments=true (run 52104444060 at 0f817d499: Linux aarch64, macOS arm64 and Windows x86-64 green on all eight steps)",
+   "cwd": ".claude/worktrees/x07b",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PYTHONPATH=src:.:scripts python -m pytest tests, in two parts (883 files: 28252 passed, 0 failed, 122 skipped), with python scripts/corpus_identity.py --check beside it (F0 PASS, M1 to M9); at 9bcff5912, the merge of main with F7",
+   "cwd": ".claude/worktrees/x07b-gate",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PYTHONPATH=src:scripts python -m pytest tests/test_x07b_environments_leg.py and the test files that read ci.yml (648 passed; at this commit)",
+   "cwd": ".claude/worktrees/x07b",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PYTHONPATH=src:scripts python -m pytest tests/test_t07_server_extra.py tests/test_s07_packaging.py tests/test_s07_registration.py tests/test_x07b_environments_leg.py (232 passed, 1 skipped; at f327a9614)",
+   "cwd": ".claude/worktrees/x07b",
+   "exit_code": 0
+  }
+ ],
+ "checks": [
+  {
+   "id": "X07b.G1",
+   "description": "direct cyipopt adapter against PyNumero: equal status and classification per start, KKT points within 1e-9 (Linux x86-64)",
+   "result": "pass",
+   "value": "MEASURED X07B-1-1: 33 starts of 16 cases; decisions of verified starts within 7.4e-10 scaled"
+  },
+  {
+   "id": "X07b.G2",
+   "description": "m03_nlp_check.sh, default suite, F0 and the licence audit's gates green (Linux x86-64)",
+   "result": "pass",
+   "value": "MEASURED X07B-3a-8: 217 passed, 225 deselected; default suite 157 files, 4325 passed and four files failing on the served digest, which pass with the link (207); F0 PASS; the whole suite at 9bcff5912 (28252 passed, 0 failed) and F0 PASS"
+  },
+  {
+   "id": "X07b.G3",
+   "description": "two builds at two prefixes verify and have equal sets; a flipped lock byte or a removed package gives 1 (Linux x86-64)",
+   "result": "pass",
+   "value": "MEASURED X07B-2-5: 41 conda and 12 pip equal; flipped byte, removed scipy and tzdata give verify 1"
+  },
+  {
+   "id": "X07b.G4",
+   "description": "no extra, no record, wrong lock hash: each NLP_SOLVER_UNAVAILABLE and no Ipopt call (default suite)",
+   "result": "pass",
+   "value": "MEASURED X07B-3a-8: tests/test_x07b_availability.py"
+  },
+  {
+   "id": "X07b.G5",
+   "description": "per platform: NLP-1 and every OPT benchmark KKT_POINT_VERIFIED; four one-thread runs of NLP-1 bitwise equal but for wall time",
+   "result": "pass",
+   "value": "Linux x86-64: MEASURED X07B-4-12, and NLP-1 again in X07B-MRG (21, 16, 17 iterations, KKT_POINT_VERIFIED). Linux aarch64 (56 tests), macOS arm64 and Windows x86-64 (55 each): 0 failed, 0 skipped, steps tests and runs PASS, run 52104444060 at 0f817d499"
+  },
+  {
+   "id": "X07b.G6",
+   "description": "per platform: environment_inventory.py --check 0 and no mkl package or library on Windows",
+   "result": "pass",
+   "value": "Linux x86-64: MEASURED X07B-4-12. Linux aarch64, macOS arm64, Windows x86-64: step inventory PASS, run 52104444060 at 0f817d499, against the platform's nlp-inventory file in benchmarks/x07b/"
+  },
+  {
+   "id": "X07b.G7-linux-x86_64",
+   "description": "CoolProp modules and test_e01_b_brightway.py, 0 failed, 0 skipped, Linux x86-64",
+   "result": "pass",
+   "value": "MEASURED at d666bc2ee: coolprop 35 modules, 4660 tests, 0 failed, 0 skipped; lca 4 passed, 0 skipped"
+  },
+  {
+   "id": "X07b.G7-linux-aarch64",
+   "description": "the same, Linux aarch64",
+   "result": "pass",
+   "value": "run 52104444060 at 0f817d499: coolprop 37 JUnit files, 4700 tests, 0 failed, 0 skipped; lca 4 passed"
+  },
+  {
+   "id": "X07b.G7-macos-arm64",
+   "description": "the same, macOS arm64",
+   "result": "pass",
+   "value": "run 52104444060 at 0f817d499: coolprop 36 JUnit files, 4693 tests, 0 failed, 0 skipped; lca 4 passed"
+  },
+  {
+   "id": "X07b.G7-windows-x86_64",
+   "description": "the same, Windows x86-64",
+   "result": "pass",
+   "value": "run 52104444060 at 0f817d499: coolprop 36 JUnit files, 4693 tests, 0 failed, 0 skipped; lca 4 passed"
+  }
+ ],
+ "artifacts": [
+  {
+   "path": "benchmarks/x07b/nlp-inventory-linux-x86_64.json",
+   "sha256": "4b1dfbd0cdb94614193054b246e7964017f64caa65d4d5684290d8b6cbfe48a0",
+   "description": "nlp environment inventory, linux-x86_64"
+  },
+  {
+   "path": "benchmarks/x07b/nlp-inventory-linux-aarch64.json",
+   "sha256": "955d302783330e7bd9e6f667ea1eb96570328d154c69c197ae21ea73310bfd25",
+   "description": "nlp environment inventory, linux-aarch64"
+  },
+  {
+   "path": "benchmarks/x07b/nlp-inventory-macos-arm64.json",
+   "sha256": "0a9e774659edbea33ce74ea32bf5d60a5481370c7561f96f2721f0270cf64b13",
+   "description": "nlp environment inventory, macos-arm64"
+  },
+  {
+   "path": "benchmarks/x07b/nlp-inventory-windows-x86_64.json",
+   "sha256": "6e21bfd11e32c2d68cf4ad6e0377b00ba542dde411489d69d207051676210cbe",
+   "description": "nlp environment inventory, windows-x86_64"
+  }
+ ],
+ "limitations": [
+  "Scope of admission: AUDITED_PLATFORMS is linux-x86_64, linux-aarch64, macos-arm64 and windows-x86_64 and no other; macOS x86-64 is refused. The three platforms of the `environments` job are shown by run 52104444060 at 0f817d499; Linux x86-64 is measured on one workstation.",
+  "Replay of an optimisation record is claimed on one platform identity only (ADR 0032 Amendment 2, ADR 0025 Amendment 1, both Accepted 2026-12-27). No replay between platforms is promised.",
+  "The trust-region study runs on Linux x86-64 only: Pyomo is locked for that platform alone.",
+  "On Linux x86-64 the gates G1, G3, G4 and G7 were measured at earlier commits of the branch, not at this commit; G1 compared PyNumero, which the branch has since removed.",
+  "On macOS arm64 and Windows x86-64 the tests that compare bits recorded on Linux are left out by name (rows X07a-L14 and the module tests/f6/test_x08_r7_saturated_point.py); CoolProp's values are judged there by the registered cross-platform rule A31b.",
+  "The job `environments` runs only by dispatch: a change that breaks an optional environment on another platform is seen at the release candidate, not at a push.",
+  "No requirement id (D or A) is mapped to X07b: requirements is empty."
+ ],
+ "review": {
+  "numerical": "pending",
+  "process_model": "pending"
+ }
+}

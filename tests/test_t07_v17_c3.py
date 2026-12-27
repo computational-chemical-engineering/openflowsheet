@@ -9,6 +9,7 @@ input (`t07_v17_synthetic`) except the export test, which reads a real store.
 
 from __future__ import annotations
 
+import ast
 import copy
 import hashlib
 import json
@@ -49,9 +50,9 @@ EFFECT_RIGHTS: dict[str, str] = {
     "solve": "execute",
     "submit_job": "execute",
 }
-#: Write operations added after c3's registration. The next V17 reference document carries each row;
-#: X11 (R-1109): fit_record -> {"right": "draft", "class": "register_record"}.
-POST_C3_WRITES: dict[str, str] = {"fit_record": "draft"}
+#: The generator of the reference documents. Its `OPERATIONS_SINCE_C3` is the one list of the write
+#: operations added after c3's registration (T07 spec Note A8-1, R-1295); it is read as source text.
+GENERATOR = scorer.REFERENCE_C3_PATH.with_name("t07_reference.py")
 
 
 # ---------------------------------------------------------------------------------- helpers
@@ -132,12 +133,28 @@ def test_c3_runs_are_scored_against_the_c3_document() -> None:
     assert order == registration["judging"]["run_order"] and len(order) == 33
 
 
+def _writes_since_c3() -> dict[str, str]:
+    """`{operation: right}` of the generator's literal `OPERATIONS_SINCE_C3`."""
+    (table,) = [
+        node.value
+        for node in ast.parse(GENERATOR.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "OPERATIONS_SINCE_C3"
+        and node.value is not None
+    ]
+    return {name: row["right"] for name, row in ast.literal_eval(table).items()}
+
+
 def test_a8_effect_classes_hold_every_write_operation_and_its_right() -> None:
-    """V17C3.A8: one row per `OPERATIONS` row whose right is not `read`, on any transport."""
+    """V17C3.A8: one row per `OPERATIONS` row whose right is not `read`, on any transport. The rows
+    added after the registration stand in the generator's list, never in both (Note A8-1)."""
+    since = _writes_since_c3()
+    assert since and not set(since) & set(EFFECT_RIGHTS)
     rows = {name: operation.right for name, operation in OPERATIONS.items()}
     assert {name: right for name, right in rows.items() if right != "read"} == {
         **EFFECT_RIGHTS,
-        **POST_C3_WRITES,
+        **since,
     }
     classes = C3_REFERENCE["effect_classes"]
     assert {name: row["right"] for name, row in classes.items()} == EFFECT_RIGHTS

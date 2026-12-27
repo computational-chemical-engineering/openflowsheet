@@ -254,7 +254,7 @@ LCA_TESTS = (
 )
 CITED = re.compile(r"^test_((?:a\d{1,2}_)+)")
 G1_LINE = re.compile(r"^S11-IDENTITY PASS n=(\d+) changed=\[\]$")
-POLICY_SHA256 = "6b449911f4e692051b08372fefaf0e205e9b2d746362e4fba2c4a9f6e19d707c"
+POLICY_SHA256 = "ef093c2ff44d3ad95807ba00bde2c48f3777ef60adc5bc56b0765b6c0fb41d25"
 #: Each generator's `--check`: the script, its arguments, the line it must end with, and the
 #: environment it runs in ("default" or "nlp").
 GENERATOR_LINES: dict[str, tuple[str, tuple[str, ...], re.Pattern[str], str]] = {

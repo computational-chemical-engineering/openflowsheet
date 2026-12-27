@@ -52,6 +52,9 @@ given. β is checked before any provider call (−0.0 is +0.0; not finite or out
 refused `invalid_spec`, DECISION F6GAP-5) and a family of amount +0.0 is evaluated at the whole
 amount (edge rule E1); its outlet keeps the +0.0 amount.
 
+**A point with a conserved basis** (`FlashBasis.reacting`; ADR 0082 D2) is at chemical equilibrium:
+`reactive_flash`, TP and PH only (`phase/reactive.py`).
+
 **A claimed state** (ADR 0081 D2, `claimed_flash`) is read on the face without a flash; at a βP
 edge of a `single` face the opening completes the claim with the incipient slot, which the rows
 need and the claim does not carry (W3 rulings §20).
@@ -62,7 +65,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -80,6 +83,7 @@ from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
     TAU_BETA,
     FaceFlash,
+    FaceRows,
     Form,
     Opening,
     Slot,
@@ -89,6 +93,14 @@ from openflowsheet.phase.multiphase import (
     next_slot,
 )
 from openflowsheet.phase.order import TAU_COMP, canonical
+from openflowsheet.phase.reactive import (
+    ReactiveFace,
+    ReactivePoint,
+    claimed,
+    conserved_basis_refusal,
+    implicit_rows_at,
+    solve,
+)
 from openflowsheet.phase.reuse import provider_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.trials import (
@@ -108,6 +120,9 @@ from openflowsheet.phase.types import (
     StabilityReport,
     spec_form,
 )
+from openflowsheet.reaction import FormationDatum
+from openflowsheet.reaction.conserved import ConservedAmounts
+from openflowsheet.reaction.controls import CONTROLS
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo import FlashRequest, PropertyCapabilities
 
@@ -125,6 +140,8 @@ __all__ = [
     "native_report",
     "native_target",
     "provider_opening",
+    "reactive_flash",
+    "reactive_point",
     "saturated_beta",
     "saturated_pair",
 ]
@@ -206,57 +223,83 @@ def flash(
 ) -> EquilibriumResult:
     """The point at `inputs` (amounts in the method's component order, then the spec values in
     spec order). Raises `FlashRefusedError` (typed, not built) or `FlashError` (this state)."""
-    form = spec_form(spec)
-    names = "/".join(name for name, _ in spec)
-    if form is None or (
-        form == "PBETA" and not (isinstance(method, NativeProvider) or saturated_beta(method))
-    ):
-        raise _refusal(f"flash_spec:{names}", "F5-WO1")
-    capabilities = method.describe()
-    components = capabilities.components
-    values = tuple(float(x) for x in inputs)
-    n = values[: len(components)]
-    if len(n) != len(components) or len(values) != len(components) + 2:
-        raise ValueError(f"{len(values)} inputs for {components} and {names}")
-    if len(basis.molar_masses) != len(components):
-        raise ValueError(f"{len(basis.molar_masses)} molar masses for {components}")
-    support = [c for c, amount in zip(components, n, strict=True) if amount > 0.0]
-    if any(not (math.isfinite(amount) and amount >= 0.0) for amount in n):
-        raise FlashError(f"amounts {n} are not finite and non-negative")
-    if not support:
-        raise _refusal("flash:zero_flow", "F6-WO4")
-    if form == "PBETA" and not isinstance(method, NativeProvider):
-        values = _checked_beta(values, spec, len(components))
+    if basis.reacting is not None:
+        return reactive_flash(inputs, spec, candidates, method, basis)[0]
+    values = _checked_inputs(inputs, spec, method, basis)
     if isinstance(method, NativeProvider):
-        result, _ = native_flash(values, spec, candidates, method, basis)
-        return result
-    if len(support) > 1:
+        return native_flash(values, spec, candidates, method, basis)[0]
+    if sum(1 for amount in values[:-2] if amount > 0.0) > 1:
         face = delegated_face(method)
         if face is None:
             raise _refusal("flash:multicomponent", "F5-WO2")
         if context is not None:
             face = DelegatedFace(method, context)
-        result, _ = delegated_flash(values, spec, candidates, DelegatedProvider(face), basis)
-        return result
-    context = context or EvaluationContext(capabilities.provider_id, capabilities.data_sha256)
+        return delegated_flash(values, spec, candidates, DelegatedProvider(face), basis)[0]
+    if context is None:
+        capabilities = method.describe()
+        context = EvaluationContext(capabilities.provider_id, capabilities.data_sha256)
+    return _one_component(values, spec, candidates, method, basis, context)
+
+
+def _checked_inputs(
+    inputs: Sequence[float],
+    spec: Spec,
+    method: ComposedProvider | NativeProvider,
+    basis: FlashBasis,
+) -> tuple[float, ...]:
+    """`flash`'s inputs as floats, their number, amounts and spec checked."""
+    form = spec_form(spec)
+    names = "/".join(name for name, _ in spec)
+    native = isinstance(method, NativeProvider)
+    if form is None or (form == "PBETA" and not (native or saturated_beta(method))):
+        raise _refusal(f"flash_spec:{names}", "F5-WO1")
+    components = method.describe().components
+    values = tuple(float(x) for x in inputs)
+    count = len(components)
+    if len(values) != count + 2:
+        raise ValueError(f"{len(values)} inputs for {components} and {names}")
+    if len(basis.molar_masses) != count:
+        raise ValueError(f"{len(basis.molar_masses)} molar masses for {components}")
+    _check_amounts(values[:count])
+    return _checked_beta(values, spec, count) if form == "PBETA" and not native else values
+
+
+def _check_amounts(n: Sequence[float]) -> None:
+    """The amounts of a point: finite, non-negative and not all zero."""
+    if any(not (math.isfinite(amount) and amount >= 0.0) for amount in n):
+        raise FlashError(f"amounts {n} are not finite and non-negative")
+    if not any(amount > 0.0 for amount in n):
+        raise _refusal("flash:zero_flow", "F6-WO4")
+
+
+def _one_component(
+    values: tuple[float, ...],
+    spec: Spec,
+    candidates: Sequence[PhaseId] | Literal["method"],
+    method: ComposedProvider,
+    basis: FlashBasis,
+    context: EvaluationContext,
+) -> EquilibriumResult:
+    """`flash` of a delegating method at one present component: the active set (`discover`), its
+    fixed-set solve, the scalar stability test and the outlets."""
+    form, n = spec_form(spec), values[:-2]
     allowed = candidates_of(method)
     chosen = allowed if candidates == "method" else canonical(candidates)
     if not set(chosen) <= set(allowed):
         raise ValueError(f"candidates {chosen} are not the method's {allowed}")
     active, records = discover(method, values, spec, chosen, basis, context)
     solution = solve_fixed_set(method, active, values, spec, basis.molar_masses, context)
-    pressure = dict(zip((name for name, _ in spec), values[len(components) :], strict=True))["P"]
-    report = stability(method, n, solution.temperature, pressure, active, chosen, context)
+    pressure = dict(zip((name for name, _ in spec), values[-2:], strict=True))["P"]
+    temperature = solution.temperature
+    report = stability(method, n, temperature, pressure, active, chosen, context)
     outlets = []
     for phase, amount in zip(active, solution.amounts, strict=True):
-        own = tuple(amount if c in support else 0.0 for c in components)
+        own = tuple(amount if a > 0.0 else 0.0 for a in n)
         at = n if form == "PBETA" and amount == 0.0 else own  # E1 (F6GAP rulings §2.2)
-        found = evaluate_state(
-            method, phase.family, at, solution.temperature, pressure, ("v",), context
-        )
+        found = evaluate_state(method, phase.family, at, temperature, pressure, ("v",), context)
         if isinstance(found, str):
             raise FlashError(f"{phase.render()}: {found}")
-        outlets.append(PhaseOutlet(phase, own, solution.temperature, pressure, found.values["v"]))
+        outlets.append(PhaseOutlet(phase, own, temperature, pressure, found.values["v"]))
     route: Literal["tp_flash", "one_phase", "saturation"] = (
         "tp_flash" if form == "TP" else "saturation" if len(active) == 2 else "one_phase"
     )
@@ -265,7 +308,7 @@ def flash(
         active,
         report,
         records,
-        solution.temperature,
+        temperature,
         solution.temperature_row,
         solution.amount_rows,
         solution.residual,
@@ -299,10 +342,7 @@ def native_flash(
     if len(values) != count + 2 or len(basis.molar_masses) != count:
         raise ValueError(f"{len(values)} inputs for {components} and {names}")
     n = values[:count]
-    if any(not (math.isfinite(amount) and amount >= 0.0) for amount in n):
-        raise FlashError(f"amounts {n} are not finite and non-negative")
-    if not any(amount > 0.0 for amount in n):
-        raise _refusal("flash:zero_flow", "F6-WO4")
+    _check_amounts(n)
     allowed = candidates_of(method)
     if candidates != "method" and canonical(candidates) != allowed:
         raise _refusal("flash_candidates:subset", "design-lane")
@@ -319,6 +359,98 @@ def native_flash(
     if screen is not None:
         screen(found, pressure)
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
+
+
+def reactive_flash(
+    inputs: Sequence[float],
+    spec: Spec,
+    candidates: Sequence[PhaseId] | Literal["method"],
+    method: ComposedProvider | NativeProvider,
+    basis: FlashBasis,
+    *,
+    point: str = "point",
+) -> tuple[EquilibriumResult, ReactiveFace]:
+    """The point at chemical equilibrium (`basis.reacting`; ADR 0082 D2, `phase/reactive.py`) and
+    the face's answer it was read from. Raises as `native_flash`."""
+    at = reactive_point(cast(FaceProvider, method), inputs, spec, basis, point)
+    if candidates != "method" and canonical(candidates) != candidates_of(method):
+        raise _refusal("flash_candidates:subset", "design-lane")
+    found = solve(at)
+    return _reactive_result(at, found, len(inputs), spec, basis), found
+
+
+def _reactive_result(
+    at: ReactivePoint, found: ReactiveFace, width: int, spec: Spec, basis: FlashBasis
+) -> EquilibriumResult:
+    """The service's answer at a point with a conserved basis of `width` inputs, from `found`."""
+    rows, record = implicit_rows_at(at, found)
+    count = len(basis.molar_masses)
+    order = [
+        *(j % count for j in range(width - 2)),
+        *(count if name != "P" else count + 1 for name, _ in spec),
+    ]
+    route: Literal["tp_flash", "one_phase", "fixed_set"] = (
+        "tp_flash"
+        if at.temperature is not None
+        else "one_phase"
+        if len(found.slots) == 1
+        else "fixed_set"
+    )
+    return replace(_result(found, rows, order, basis, route), reaction=record)
+
+
+def reactive_point(
+    provider: FaceProvider,
+    inputs: Sequence[float],
+    spec: Spec,
+    basis: FlashBasis,
+    name: str = "point",
+) -> ReactivePoint:
+    """The point with a conserved basis at `inputs` (`phase/reactive.py`: the amounts of every
+    inlet, then the two spec values). Raises `FlashRefusedError` or `FlashError`."""
+    capabilities = provider.describe()
+    refusal = conserved_basis_refusal(provider, spec, capabilities.provider_id, name)
+    if refusal is not None:
+        raise refusal
+    if basis.reacting is None:
+        raise ValueError(f"{name}: no conserved basis")
+    values, components = tuple(float(x) for x in inputs), capabilities.components
+    count = len(components)
+    if len(values) < count + 2 or (len(values) - 2) % count or len(basis.molar_masses) != count:
+        raise ValueError(f"{len(values)} inputs for inlets of {components} and two spec values")
+    flows, by_name = values[:-2], dict(zip((q for q, _ in spec), values[-2:], strict=True))
+    _check_amounts(flows)
+    pressure, temperature = by_name["P"], by_name.get("T")
+    if not (np.isfinite(pressure) and pressure > 0.0):
+        raise FlashError(f"P = {pressure!r} Pa is not positive")
+    (low, high) = capabilities.domain["T"]
+    if temperature is not None and not low <= temperature <= high:
+        raise FlashError(f"T = {temperature!r} K outside the method's domain [{low!r}, {high!r}] K")
+    inlets = [flows[k : k + count] for k in range(0, len(flows), count)]
+    amounts = ConservedAmounts(basis.reacting, inlets, CONTROLS)
+    flow = d_flow = None
+    if temperature is None:
+        flow, d_flow = _enthalpy_flow(amounts, dict(spec)["h"], by_name["h"], basis.molar_masses)
+    description = provider.describe_method()
+    datum = FormationDatum(
+        provider.face,  # type: ignore[arg-type]  # `_missing` asked for its ideal gases
+        tuple(description.shifts[c] for c in components),
+        tuple(description.entropy_shifts[c] for c in components),
+    )
+    return ReactivePoint(
+        name, provider, basis.molar_masses, amounts, datum, pressure, temperature, flow, d_flow
+    )
+
+
+def _enthalpy_flow(
+    amounts: ConservedAmounts, kind: str, value: float, masses: tuple[float, ...]
+) -> tuple[float, tuple[NDArray[np.float64], float]]:
+    """Ḣ of the spec value and its partials in the summed amounts and in the value."""
+    n = tuple(float(a) for a in amounts.feed)
+    mass = sum(m * a for m, a in zip(masses, n, strict=True))
+    flow, d_n = spec_target(kind, value, n, masses, mass)
+    d_value = mass if kind == "specific_enthalpy" else sum(n) if kind == "molar_enthalpy" else 1.0
+    return flow, (np.array(d_n, dtype=float), d_value)
 
 
 def beta_phase(face: PhaseModelEvaluator) -> str | None:
@@ -370,21 +502,6 @@ def _equilibrium(
     rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target,
                          phase=phase, incipient=found.incipient)  # fmt: skip
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
-    masses = np.asarray(basis.molar_masses, dtype=float)
-    outlets = []
-    for slot, v, character, q in zip(found.slots, found.v, found.characters, found.pi, strict=True):
-        x = np.asarray(slot.n) / sum(slot.n)
-        outlets.append(
-            PhaseOutlet(
-                slot.phase,
-                slot.n,
-                found.temperature,
-                pressure,
-                v / float(x @ masses),
-                character,
-                q if character is not None else None,
-            )
-        )
     route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"] = (
         "tp_flash"
         if form == "TP"
@@ -394,7 +511,33 @@ def _equilibrium(
         if len(found.slots) == 1
         else "fixed_set"
     )
-    result = EquilibriumResult(
+    return _result(found, rows, order, basis, route)
+
+
+def _result(
+    found: FaceFlash,
+    rows: FaceRows,
+    order: Sequence[int],
+    basis: FlashBasis,
+    route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"],
+) -> EquilibriumResult:
+    """The service's answer from the face's: `order` is the column of `rows` for each input."""
+    masses = np.asarray(basis.molar_masses, dtype=float)
+    outlets = []
+    for slot, v, character, q in zip(found.slots, found.v, found.characters, found.pi, strict=True):
+        x = np.asarray(slot.n) / sum(slot.n)
+        outlets.append(
+            PhaseOutlet(
+                slot.phase,
+                slot.n,
+                found.temperature,
+                found.pressure,
+                v / float(x @ masses),
+                character,
+                q if character is not None else None,
+            )
+        )
+    return EquilibriumResult(
         tuple(outlets),
         found.signature,
         native_report(found.stability, found.slots, found.residual),
@@ -409,7 +552,6 @@ def _equilibrium(
         found.iterations,
         route,
     )
-    return result
 
 
 def claimed_flash(
@@ -430,10 +572,15 @@ def claimed_flash(
     claim with the incipient slot (`_claimed_incipient`, W3 rulings §20.2); no claimed float
     moves. Raises `FlashError` where a claimed root is absent, the completion refuses
     (`claimed_incipient(<point>: unsolved | trivial)`) or the rows are singular
-    (`claimed_rows(<point>: singular)`, at any form; §20.3)."""
+    (`claimed_rows(<point>: singular)`, at any form; §20.3). At a point with a conserved basis the
+    claimed slots are the state (`reactive.claimed`), with the rows of (2.4) there."""
     form = spec_form(spec)
     if form is None:
         raise _refusal(f"flash_spec:{'/'.join(name for name, _ in spec)}", "F5-WO1")
+    if basis.reacting is not None:
+        at = reactive_point(method, inputs, spec, basis, point)
+        state = claimed(at, slots, temperature)
+        return _reactive_result(at, state, len(inputs), spec, basis), state
     count = len(method.describe().components)
     values = tuple(float(x) for x in inputs)
     n = values[:count]

@@ -5,6 +5,19 @@
  "conversion_id": "display-conversion-v1",
  "note": "Rationals are 'p/q' strings, binary64 values repr strings. SI = a*u + b; a gauge row's b is the declared ambient pressure. Nothing here comes from openflowsheet.",
  "display_kinds": {
+  "amount": {
+   "si_unit": "mol",
+   "dimension": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
   "diffusivity": {
    "si_unit": "m2/s",
    "dimension": [
@@ -53,6 +66,19 @@
     0,
     0,
     1,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "energy": {
+   "si_unit": "J",
+   "dimension": [
+    2,
+    1,
+    -2,
+    0,
+    0,
+    0,
     0
    ],
    "source": "schemas/units.json"
@@ -446,6 +472,45 @@
     0
    ],
    "source": "schemas/units.json"
+  },
+  "time": {
+   "si_unit": "s",
+   "dimension": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "volume": {
+   "si_unit": "m3",
+   "dimension": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
+  },
+  "volumetric_reaction_rate": {
+   "si_unit": "mol/(m3 s)",
+   "dimension": [
+    -3,
+    0,
+    -1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "source": "schemas/units.json"
   }
  },
  "rows": [
@@ -688,6 +753,14 @@
    "b": "0/1",
    "direction": "output",
    "csv_suffix": "pct"
+  },
+  {
+   "kind": "volumetric_reaction_rate",
+   "unit": "kmol/(m3 h)",
+   "a": "5/18",
+   "b": "0/1",
+   "direction": "input and output",
+   "csv_suffix": "kmol_m3h"
   }
  ],
  "presets": {
@@ -6076,12 +6149,44 @@
     "fallbacks": 59,
     "fallbacks_with_a_displayable_preimage": 7,
     "bound_violations": 0
+   },
+   {
+    "kind": "volumetric_reaction_rate",
+    "unit": "kmol/(m3 h)",
+    "inputs_drawn": 1700,
+    "search_round_trip_failures_by_digits": {
+     "16": 17,
+     "17": 28
+    },
+    "plain_rounding_failures_by_digits": {
+     "1": 30,
+     "2": 20,
+     "3": 22,
+     "4": 30,
+     "5": 24,
+     "6": 33,
+     "7": 26,
+     "8": 28,
+     "9": 40,
+     "10": 30,
+     "11": 22,
+     "12": 26,
+     "13": 32,
+     "14": 37,
+     "15": 28,
+     "16": 31,
+     "17": 30
+    },
+    "si_doubles_drawn": 400,
+    "fallbacks": 94,
+    "fallbacks_with_a_displayable_preimage": 25,
+    "bound_violations": 0
    }
   ]
  },
  "generator_claims": {
-  "C01": "30 rows, unique (kind, unit), a > 0, no SI identity row, gauge on pressure only",
-  "C02": "rn (integer arithmetic) equals float(Fraction) on all 869101 roundings",
+  "C01": "31 rows, unique (kind, unit), a > 0, no SI identity row, gauge on pressure only",
+  "C02": "rn (integer arithmetic) equals float(Fraction) on all 898363 roundings",
   "C03": "the 19 non-mass rows of ADR 0016 D3 (read from benchmarks/t06) are exactly the output rows on ADR 0016's kinds, gauge rows (barg, psig) aside; a and b equal",
   "C04": "mass_flow g/s and kg/h scale by ADR 0016's mass-row factors (1/1000, 1/3600)",
   "C05": "51 display states: hand-written values reproduced; every preimage result converts back to X bit for bit; the fallback is RN(q); zeros are +0.0; all three methods occur",

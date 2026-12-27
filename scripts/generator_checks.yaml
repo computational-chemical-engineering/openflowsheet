@@ -140,6 +140,14 @@ checks:
     inputs: [benchmarks/**, schemas/*, src/openflowsheet/**, tests/*]
     cost_s: 3.8
     expect: 0
+  - id: f7_absent
+    argv: [python, docs/derivations/scripts/f7_absent.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/f7_absent.json]
+    inputs: [docs/derivations/scripts/f7_absent.py]
+    cost_s: 33
+    expect: 0
   - id: f7_rulings
     argv: [python, docs/derivations/scripts/f7_rulings.py, "--check"]
     env: {}
@@ -643,6 +651,7 @@ checks:
       - docs/derivations/scripts/t07_reference_f8.json
     inputs:
       - benchmarks/t07/**
+      - docs/decision-register.md
       - docs/derivations/*.md
       - docs/derivations/T07-v17-tasks-spec.md
       - docs/derivations/V17-c3-registration.md
@@ -899,6 +908,37 @@ checks:
     inputs: [benchmarks/x11/tables/*, src/openflowsheet/*]
     cost_s: 2.7
     expect: 0
+  - id: x13_ignition
+    argv: [python, docs/derivations/scripts/x13_ignition.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [docs/derivations/scripts/x13_ignition.json]
+    inputs: [docs/derivations/scripts/x13_kernel.py]
+    cost_s: 60
+    expect: 0
+  - id: x13_records
+    argv: [python, docs/derivations/scripts/x13_records.py, "--check"]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x13/components.yaml]
+    inputs:
+      - benchmarks/l01/components.yaml
+      - benchmarks/m01/components.yaml
+      - benchmarks/s07/components.yaml
+      - docs/derivations/scripts/x13_reference.json
+    cost_s: 0.4
+    expect: 0
+  - id: x13_records_vetting
+    argv: [python, docs/derivations/scripts/x13_records_vetting.py, "--check"]
+    env: {}
+    requires: [cantera, coolprop]
+    outputs: [benchmarks/x13/records-vetting.json]
+    inputs:
+      - benchmarks/l01/components.yaml
+      - benchmarks/m01/components.yaml
+      - benchmarks/x13/components.yaml
+    cost_s: 2.7
+    expect: 0
   - id: x13_reference
     argv: [python, docs/derivations/scripts/x13_reference.py, "--check"]
     env: {}
@@ -906,6 +946,14 @@ checks:
     outputs: [docs/derivations/scripts/x13_reference.json]
     inputs: [docs/derivations/scripts/x13_kernel.py]
     cost_s: 118
+    expect: 0
+  - id: x13_shrink
+    argv: [python, docs/derivations/scripts/x13_shrink.py, "--check"]
+    env: {}
+    requires: []
+    outputs: []
+    inputs: [docs/derivations/scripts/x13_shrink.py]
+    cost_s: 0.6
     expect: 0
   - id: x17_oracle
     argv: [python, docs/derivations/scripts/x17_oracle.py, "--check"]
@@ -1091,6 +1139,60 @@ checks:
     outputs: [benchmarks/m05/trsp-inventory-x86_64.json]
     inputs: [scripts/p03_binary_inventory.py]
     cost_s: 10
+    expect: 0
+  # Judge the committed records without the environment; scripts/m03_nlp_check.sh makes Linux
+  # x86-64's again, and the CI job `environments` those of the other platforms.
+  - id: x07b_environment_inventory
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", linux-x86_64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-linux-x86_64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_linux_aarch64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", linux-aarch64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-linux-aarch64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_macos_arm64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", macos-arm64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-macos-arm64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_windows_x86_64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", windows-x86_64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-windows-x86_64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
     expect: 0
   - id: m06_w27_acquire
     argv: [python, scripts/m06_w27_acquire.py, "--check"]
@@ -1351,6 +1453,7 @@ checks:
       - benchmarks/f2/numerical_policy_external.yaml
       - benchmarks/f3/numerical_policy_external.yaml
       - benchmarks/f6/numerical_policy_external.yaml
+      - benchmarks/f7/numerical_policy_external.yaml
       - benchmarks/f8/numerical_policy_external.yaml
       - benchmarks/k04/reference_values.yaml
       - benchmarks/m02/numerical_policy_external.yaml

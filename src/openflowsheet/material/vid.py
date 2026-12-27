@@ -21,17 +21,19 @@ exactly one `~`, which no legacy id holds.
 **Unit-owned fields** (ADR 0065 D4, appended to the table; the owner is the instance path).
 Without a state point, one index each and no substream: `Q[<energy port>]`, `W[<energy port>]`
 (heat and work through an unconnected energy port; a connection's `Q`, `W` take no index),
-`x[<name>]` (an algebraic internal variable), `xi[<reaction id>]` (an extent rate) and `r[<name>]`
-(a `state_rate` state). At a control volume (`#<cv>`, the point slot): `N` and `A` (material and
-attribute holdup, indexed and on a substream exactly as a connection's `n` and `a`), `U` (energy
-holdup; no index) and `K[<holdup kind id>]` (non-material holdup); a control volume takes no
-phase. **Parameter ids** of v2-compiled problems use the same grammar: `p[<name>]` (a unit
-parameter) and `z[<name>]` (a discrete state held as a pinned input), one index, no point, no
-substream; `p` without an index is a specification's value, owned by the specification id
-(`<S>~p`, ADR 0065 D4 as amended by Amendment 6), and `p[<name>][<c>]` one entry of a
-carried-indexed unit parameter (Amendment 9-3). The field and the number of indices tell a
-connection's `Q` from a unit's `Q[<port>]`, and a specification's `p` from a unit's `p[<name>]`,
-so the rendering stays injective.
+`x[<name>]` (an algebraic internal variable), `xi[<reaction id>]` (an extent rate; both
+take the node k as a second index, `x[<name>][<k>]`, ADR 0082 D3: a decimal from 1 without
+leading zeros; the number of nodes is not known here, so the upper bound K is not checked) and
+`r[<name>]` (a `state_rate` state). At a control volume (`#<cv>`, the point slot): `N` and `A`
+(material and attribute holdup, indexed and on a substream exactly as a connection's `n` and
+`a`), `U` (energy holdup; no index) and `K[<holdup kind id>]` (non-material holdup); a control
+volume takes no phase. **Parameter ids** of v2-compiled problems use the same grammar:
+`p[<name>]` (a unit parameter) and `z[<name>]` (a discrete state held as a pinned input), one
+index, no point, no substream; `p` without an index is a specification's value, owned by the
+specification id (`<S>~p`, ADR 0065 D4 as amended by Amendment 6), and `p[<name>][<c>]` one
+entry of a carried-indexed unit parameter (Amendment 9-3). The field and the number of indices
+tell a connection's `Q` from a unit's `Q[<port>]`, and a specification's `p` from a unit's
+`p[<name>]`, so the rendering stays injective.
 
 Production code renders only; ids stay opaque (R-019). `tests/f2/vid_parse.py` is the test-only
 left inverse that proves the rendering injective (E-F2-5), and the layout (`material.layout`) reads
@@ -62,6 +64,8 @@ __all__ = [
 #: The revision's id alphabet (ADR 0062 D11; `connection-definition.schema.json`'s `uid`), which
 #: also holds every component id, F1 id and decimal class index an `index` can be.
 UID: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]*")
+#: The node k of an `x` or an `xi` (ADR 0082 D3): a decimal from 1 without leading zeros.
+_NODE: Final = re.compile(r"[1-9][0-9]*")
 #: D7's connection fields.
 CONNECTION_FIELDS: Final = ("n", "a", "h", "T", "P", "Q", "W", "s")
 #: D7's state-point fields (ADR-F5, F6).
@@ -87,6 +91,8 @@ _VOLUME_SHAPE: Final = {
 }
 #: A unit-owned or parameter field off any point: one index, no substream.
 _OWNED_SHAPE: Final = (False, 1, 1)
+#: An `x` or an `xi` with a node (ADR 0082 D3): the name or the reaction, then k.
+_NODE_SHAPE: Final = (False, 1, 2)
 #: `p` also without an index, a specification's value (ADR 0065 D4, Amendment 6), and with two,
 #: one entry of a carried-indexed unit parameter (Amendment 9-3).
 _SPECIFICATION_VALUE_SHAPE: Final = (False, 0, 2)
@@ -167,7 +173,8 @@ class VariableId:
                 _shape_problem("connection", self.field, shape, self.substream, len(self.index))
             )
         if self.field in UNIT_FIELDS or self.field in PARAMETER_FIELDS:
-            shape = _SPECIFICATION_VALUE_SHAPE if self.field == "p" else _OWNED_SHAPE
+            shapes = {"p": _SPECIFICATION_VALUE_SHAPE, "x": _NODE_SHAPE, "xi": _NODE_SHAPE}
+            shape = shapes.get(self.field, _OWNED_SHAPE)
             problems.append(
                 _shape_problem("unit-owned", self.field, shape, self.substream, len(self.index))
             )
@@ -175,6 +182,9 @@ class VariableId:
             raise ValueError(f"{self.field!r} is not a connection, unit-owned or parameter field")
         if None not in problems:
             raise ValueError("; ".join(str(problem) for problem in problems))
+        at_node = self.field in ("x", "xi") and len(self.index) == 2
+        if at_node and not _NODE.fullmatch(self.index[1]):
+            raise ValueError(f"node {self.index[1]!r} is not a decimal without leading zeros")
 
     def render(self) -> str:
         """D7's rendering, the variable's id."""

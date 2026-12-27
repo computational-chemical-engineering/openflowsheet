@@ -3,11 +3,11 @@ the report's optional member `environment_record`. Not collected.
 
 X07B-3a adds `environment_record` to `solver.environment` in `optimization-report.schema.json`. A
 job's result embeds that report, so the served MCP tool list carries the member in
-`get_job_result`'s output schema; of the resolved responses the six that embed a job hold it.
+`get_job_result`'s output schema; of the resolved responses the seven that embed a job hold it.
 Nothing else of X07b reaches the served surface: no tool, no description text.
 
 `without_x07b(node)` leaves the member out wherever a (resolved) schema or a served tool list
-declares it. What remains must equal the surface as the previous link (F6-SATB's, c_21) left it.
+declares it. What remains must equal the surface as the previous link (F7-FIX-D's, c_28) left it.
 """
 
 from __future__ import annotations
@@ -19,7 +19,15 @@ X07B_MEMBER: Final = "environment_record"
 X07B_MOVED_TOOL: Final = "get_job_result"
 #: The operations whose resolved response moved (`SNAPSHOT_X07B`).
 X07B_MOVED_OPERATIONS: Final = frozenset(
-    {"submit_job", "get_job", "list_jobs", "wait_job", "cancel_job", "get_job_result"}
+    {
+        "submit_job",
+        "submit_run",
+        "get_job",
+        "list_jobs",
+        "wait_job",
+        "cancel_job",
+        "get_job_result",
+    }
 )
 
 

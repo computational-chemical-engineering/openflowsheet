@@ -70,6 +70,13 @@ numerical_policy:
     gamma_inf:
       floor: '0'
       why: 'ADR 0009 D3 as amended: relative only, inside its comparability window'
+  inverse_norm_comparison:
+    estimate: inverse_one_norm_estimate
+    norm: one_norm
+    reciprocal_condition: rcond_1
+    own_document: estimate = 1/(norm * reciprocal_condition), relative, no floor
+    estimates_compared_from: '9.999999999999999e-06'
+    why: ADR 0025 Amendment 1; the floor of rcond_1 over relative
   self_floored:
     value: tolerance
     sigma_min: tolerance

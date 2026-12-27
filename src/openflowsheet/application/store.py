@@ -647,7 +647,7 @@ class ProjectStore:
         )
 
     @staticmethod
-    def _next_sequence(connection: sqlite3.Connection, job_id: str) -> int:
+    def next_sequence(connection: sqlite3.Connection, job_id: str) -> int:
         row = connection.execute(
             "SELECT COALESCE(MAX(sequence), -1) + 1 FROM events WHERE job_id = ?", (job_id,)
         ).fetchone()
@@ -672,7 +672,7 @@ class ProjectStore:
                 connection,
                 JobEvent(
                     job_id=job_id,
-                    sequence=self._next_sequence(connection, job_id),
+                    sequence=self.next_sequence(connection, job_id),
                     kind="started",
                     ends_job=False,
                     recorded_at=now,
@@ -712,7 +712,7 @@ class ProjectStore:
             connection,
             JobEvent(
                 job_id=job_id,
-                sequence=self._next_sequence(connection, job_id),
+                sequence=self.next_sequence(connection, job_id),
                 kind="ended",
                 ends_job=True,
                 recorded_at=now,
@@ -765,7 +765,7 @@ class ProjectStore:
                 connection,
                 JobEvent(
                     job_id=job_id,
-                    sequence=self._next_sequence(connection, job_id),
+                    sequence=self.next_sequence(connection, job_id),
                     kind=kind,
                     ends_job=False,
                     recorded_at=utc_timestamp(),
@@ -844,7 +844,7 @@ class ProjectStore:
                 connection,
                 JobEvent(
                     job_id=job_id,
-                    sequence=self._next_sequence(connection, job_id),
+                    sequence=self.next_sequence(connection, job_id),
                     kind="cancel_requested",
                     ends_job=False,
                     recorded_at=utc_timestamp(),

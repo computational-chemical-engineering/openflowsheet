@@ -39,6 +39,11 @@ from f3_schema_support import F3_OPERATIONS
 from f4_schema_support import F4_MOVED_OPERATIONS, without_f4
 from f5_schema_support import F5_CONTRACT, F5_MOVED_OPERATIONS, without_f5
 from f6_cycle_schema_support import F6_CYCLE_MOVED_OPERATIONS, without_f6_cycle
+from f7_checkpoint_schema_support import without_f7_checkpoint
+from f7_fixd_schema_support import with_document_sha256
+from f7_runs_schema_support import without_f7_runs
+from f7_schema_support import F7_MOVED_OPERATIONS, without_f7
+from f7_submit_schema_support import F7_SUBMIT_OPERATIONS, without_f7_submit
 from f8_route_schema_support import F8_ROUTE_MOVED_OPERATIONS, without_f8_route
 from f8_schema_support import F8_MOVED_OPERATIONS, F8_REPORT_MEMBERS, without_f8
 from jsonschema import Draft202012Validator
@@ -53,6 +58,7 @@ from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
 from x07b_schema_support import X07B_MOVED_OPERATIONS, without_x07b
 from x11_schema_support import X11_MOVED_OPERATIONS, X11_OPERATIONS, without_x11
+from x13_schema_support import without_x13
 from x17_schema_support import X17_KINDS, X17_MOVED_OPERATIONS, without_x17
 
 from openflowsheet.application.operations import OPERATIONS, Operation
@@ -200,12 +206,29 @@ def _resolved(
     return {**members, "allOf": [target]}
 
 
-def resolved_response(operation: Operation) -> Any:
+def _live_response(operation: Operation) -> Any:
     """The operation's response schema with every `$ref` inlined, recursively: a `$ref` alone is
     replaced by its target, one with siblings becomes `allOf: [target]` beside them."""
     if operation.response_schema is None:
         return None
     return _resolved(dict(operation.response_schema), "", _published(), ())
+
+
+def _f7_response(operation: Any) -> Any:
+    """`_live_response` as F7 left it (`without_x07b`, the newest link)."""
+    return without_x07b(_live_response(operation))
+
+
+def _wo8_response(operation: Any) -> Any:
+    """`_f7_response` as F7-WO8 left it (`with_document_sha256`)."""
+    return with_document_sha256(_f7_response(operation))
+
+
+def resolved_response(operation: Operation) -> Any:
+    """`_wo8_response` without F7-WO8's, F7-WO7b's and F7-WO7a's additions
+    (`without_f7_checkpoint`, `without_f7_submit`, `without_f7_runs`), which every snapshot up to
+    `SNAPSHOT_F7` predates."""
+    return without_f7_runs(without_f7_submit(without_f7_checkpoint(_wo8_response(operation))))
 
 
 def _digest(document: Any) -> str | None:
@@ -471,22 +494,115 @@ SNAPSHOT_X17: dict[str, str | None] = {
 SNAPSHOT_F6_CYCLE: dict[str, str | None] = {
     "get_solve_policy": "ccbdd918817504613b24ccaa5fa0009f172883468845b5ab7c14f2fab871aeb2",
 }
-#: X07b (R-1349): the optimization report's optional `environment_record`, in the six responses that
-#: embed a job. Taken over the snapshots above; without the member (`tests/x07b_schema_support.py`)
-#: each is that value again (`test_x07b_without_the_record_every_response_is_its_snapshot_before`).
-SNAPSHOT_X07B: dict[str, str | None] = {
-    "submit_job": "be301cc1e9e9d8203a7e18b3bbc93964b801b42b7da7614f722719c37d357acc",
-    "get_job": "aedd604b196de3d3e73645380c9f7875a8b52d205934751027ed5c65a3516a2a",
-    "list_jobs": "996d56b6435b6c9355b93a064ea1738a1689c4f244c27db0f016311ac6cc8236",
-    "wait_job": "47dafd33a3dc0ebe20b3674532438364a49f589e071affeb2f73c6f5fcecca32",
-    "cancel_job": "aedd604b196de3d3e73645380c9f7875a8b52d205934751027ed5c65a3516a2a",
-    "get_job_result": "04f632f97fe0910eb6c19634dbfa145cfa1e990988437eafdee8f98e706058e4",
+#: F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): four quantity kinds and their sentence
+#: (`list_models`) and the registry kind `holdup_kind` (`list_capabilities`, and a replay report's
+#: registry comparison in the job operations). With them removed (`tests/f7_schema_support.py`)
+#: each row is its earlier value again, and no other snapshot moves
+#: (`test_f7_without_its_kinds_every_response_is_its_pre_f7_snapshot`).
+SNAPSHOT_F7: dict[str, str | None] = {
+    "cancel_job": "f71568609c321c35f674c2c79ac6c64eda8ac35cb8586d6f40e3bf2f240b3254",
+    "get_job": "f71568609c321c35f674c2c79ac6c64eda8ac35cb8586d6f40e3bf2f240b3254",
+    "get_job_result": "2dccaafe1c1445901d8dd5338dc7bd6c73671c17d7204d0607ed4d4eff4de63f",
+    "list_capabilities": "f233a922a355fe7d57d7f6c4973027a0274003e725d451677f429626d59d026e",
+    "list_jobs": "1aa33b9eb6e41fc761c59a97f84ea31f33a462e37e5d263eabeba2e35277dcf4",
+    "list_models": "7b95289f69aeef48cc22df91aaf411b6e5feca4ba54b9e34e0e35770c0df739f",
+    "reproduce": "6bc51f4e39e85ed92ac277767e3c9412f4875785125607e6b1e4f51f2b6b46c5",
+    "submit_job": "47eaf8062ebac27d6222b19ea5a85521174ea0a7f5780566d695c24dd18086f6",
+    "wait_job": "fee7d90c4014b27c221bb12fc545dcfe05dde5b6bb80521752a4aea52742a728",
 }
-#: The rows later than X04, each with its own snapshot (F1's, F3's, X06's and X11's; F2 adds no
-#: row).
-LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS
-#: Every row as it was before X07b: the snapshots in the order they were taken.
-SNAPSHOT_BEFORE_X07B: dict[str, str | None] = {
+#: X13 (ADR 0082 D5, R-1166): the kind of a reaction rate and its sentence in `list_models`. With
+#: them removed (`tests/x13_schema_support.py`) the row is `SNAPSHOT_F7`'s again, and no other
+#: snapshot moves (`test_x13_without_its_kind_every_response_is_f7s_snapshot`).
+SNAPSHOT_X13: dict[str, str | None] = {
+    "list_models": "468066abf23b16b1d0ac442d9e04427748b0246727bbffd9196a477f1849868a",
+}
+#: F7-WO7a (ADR 0066 D11): the `run` operation and `run_body` (a job's request), the job result's
+#: three members, and the report's four tasks and statuses (`validate` and the transactions). With
+#: them removed (`tests/f7_runs_schema_support.py`) each row is its earlier value again
+#: (`test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot`).
+SNAPSHOT_F7_RUNS: dict[str, str | None] = {
+    "cancel_job": "abf987b1937ba29d434508d05828333490648072d10214bd90aaa97200607016",
+    "commit_change": "0c84052c8abd7886be45e74f11cc51abd0f094265f8dfe7a950d7ffa9591403b",
+    "get_job": "abf987b1937ba29d434508d05828333490648072d10214bd90aaa97200607016",
+    "get_job_result": "723759a63c6d65900fbdd77848f93d515c01158e64c2d03f6b96171507ccda84",
+    "list_jobs": "014a3f879b8ea0e61bfa591eb0c795ed0acd77134216009c472b34ee9d946e22",
+    "preview_change": "0c84052c8abd7886be45e74f11cc51abd0f094265f8dfe7a950d7ffa9591403b",
+    "submit_job": "f4eebf4f9497fdacf768eb9f02b7d9834ab6b72e2f0650465830e5b869313325",
+    "validate": "37426cd27086c697319f44ea90649b2e9b3809d5df9c56bbd14a069b480e990f",
+    "wait_job": "6d071e0cd760abb01d2490ba5861da1ddb2bb3530bf139d4c978bf98cbc6d8c4",
+}
+#: F7-WO7b (ADR 0066 D11, D12): `submit_run` answers the `Job`, and the job's progress gains three
+#: members. With them removed (`tests/f7_submit_schema_support.py`) each row is its earlier value
+#: again (`test_f7_submit_without_its_additions_every_response_is_its_earlier_snapshot`).
+SNAPSHOT_F7_SUBMIT: dict[str, str | None] = {
+    "cancel_job": "e5a7fc40b484c91d66dddf2a6e7255db0abda3e204c9c4fccaf2cd1a3167e802",
+    "get_job": "e5a7fc40b484c91d66dddf2a6e7255db0abda3e204c9c4fccaf2cd1a3167e802",
+    "list_job_events": "add573b1356cedca85a8fb38aedc2f95c6e0454681f07f500fb929b842e04e32",
+    "list_jobs": "c4770c598fc1a9f8c0fc3dad3c17c7ddd429c1a219209a8cd8f66c54fa9b2204",
+    "submit_job": "9f9c759b581751d81c444a7eb1b25fe8feb00a522f0d7f5cb0a20f1cf6219087",
+    "submit_run": "e5a7fc40b484c91d66dddf2a6e7255db0abda3e204c9c4fccaf2cd1a3167e802",
+    "wait_job": "bbdb66eb9154c9a8f7cfe14cc483e9f6b91d395b8163467a7af9e7b64f3781fa",
+}
+#: F7-FIX-D (ADR 0066 Amendment 2, B-5): no `{sha256}` in the `documents` of a `run` body. With it
+#: (`with_document_sha256`) each row is its `SNAPSHOT_F7_CHECKPOINT` value again.
+SNAPSHOT_F7_DOCUMENTS: dict[str, str | None] = {
+    "submit_job": "93e7bd8fd3428263f9e6e41a7fe888de0f0f49620240facc6bf71d7eb60cf760",
+    "submit_run": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+    "get_job": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+    "list_jobs": "78ceacba84bc7edde168945c634e9af00f2d27686e4f2b5facafc7aa401b04d0",
+    "wait_job": "ba55caf5828a938f165ab01772cd418052ada8d7ef5bc053d353d107e870c6de",
+    "cancel_job": "69bcd123cdaf530af799eda2c64344770c82b829332299a7c2c96992444c2384",
+}
+#: F7-WO8 (ADR 0066 D12, D14): D12's seven artifact kinds in every reference to an artifact. Without
+#: them (`tests/f7_checkpoint_schema_support.py`) each row is its earlier value again
+#: (`test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snapshot`).
+SNAPSHOT_F7_CHECKPOINT: dict[str, str | None] = {
+    "cancel_job": "c1ab6304113998073c1db422765ed9051862f671aabb718467300e42cbca5b01",
+    "get_job": "c1ab6304113998073c1db422765ed9051862f671aabb718467300e42cbca5b01",
+    "get_job_result": "a3d5ac5662b1167d9300fa5f2226e71886fbde9adafc2061c9a9afc4d9da29a7",
+    "list_job_events": "2657e8a1846cfeacca2d2379bcc301f4b9ce760304974e5c60285b4e7ccf7cd3",
+    "list_jobs": "c967938347e8854027699d5146738ee12707f6e0b982dc3927aa6fe1f3adc627",
+    "solve": "5d43b412ed7dbc509a19982791fab7609996d771c813f31bc5866d1758a6f2ed",
+    "submit_job": "ff8d79488af52ae8c6d5b2993bfe280f182e5c6460fd6f786f24a955e8c32418",
+    "submit_run": "c1ab6304113998073c1db422765ed9051862f671aabb718467300e42cbca5b01",
+    "wait_job": "0201d3978c7bc3fd1d971cca5dd39d3682a47686857dea4aa10f95601ba7dca5",
+}
+#: X07b (R-1349): the optimization report's optional `environment_record`, in the seven responses
+#: that embed a job. Without the member (`tests/x07b_schema_support.py`) each row is its earlier
+#: value again (`test_x07b_without_the_record_every_response_is_its_snapshot_before`).
+SNAPSHOT_X07B: dict[str, str | None] = {
+    "submit_job": "0355a5b0f0d85f0a2ae878bb526ca1c4c3ea3de83268bab151707d6757aee85f",
+    "submit_run": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "get_job": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "list_jobs": "12e3773e67c39f0f3b4eaca148ed1b901e9393744bf9d9dceb8dfb2bd48664b1",
+    "wait_job": "2f1296349fed5fe7c5671b7bafb283e48bc4061ae223c4ebd7c479226a29c42b",
+    "cancel_job": "059919f3d9ca9b295162573f21ecf7531e6d9933471ad8381e7be015034b0071",
+    "get_job_result": "e6eda04985f4b070d2ede60e3c1a85cb25a6ca2fda761d5be652f07754ac9854",
+}
+#: The rows later than X04, each with its own snapshot (F1's, F3's, X06's, X11's and F7's; F2
+#: adds no row).
+LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS | F7_SUBMIT_OPERATIONS
+#: The rows before F7-WO7b's `submit_run`, which every earlier snapshot covers.
+EARLIER_ROWS = {name: op for name, op in OPERATIONS.items() if name not in F7_SUBMIT_OPERATIONS}
+
+
+def _without_specifications(schema: Any) -> Any:
+    """`schema` with Amendment 2's member taken out of every pin and option: its property and its
+    entry in `required`."""
+    if isinstance(schema, list):
+        return [_without_specifications(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {key: _without_specifications(value) for key, value in schema.items()}
+    properties = out.get("properties")
+    if isinstance(properties, dict) and {"name", "port", "quantity"} <= set(properties):
+        properties.pop("specifications", None)
+        out["required"] = [member for member in out["required"] if member != "specifications"]
+    return out
+
+
+#: Every row as it was before F7-WO1, the later snapshot of a row last.
+SNAPSHOT_BEFORE_F7: dict[str, str | None] = {
     **SNAPSHOT_AT_B13D556,
     **SNAPSHOT_AMENDMENT_2,
     **SNAPSHOT_AMENDMENT_3,
@@ -513,26 +629,21 @@ SNAPSHOT_BEFORE_X07B: dict[str, str | None] = {
 }
 
 
-def _without_specifications(schema: Any) -> Any:
-    """`schema` with Amendment 2's member taken out of every pin and option: its property and its
-    entry in `required`."""
-    if isinstance(schema, list):
-        return [_without_specifications(item) for item in schema]
-    if not isinstance(schema, dict):
-        return schema
-    out = {key: _without_specifications(value) for key, value in schema.items()}
-    properties = out.get("properties")
-    if isinstance(properties, dict) and {"name", "port", "quantity"} <= set(properties):
-        properties.pop("specifications", None)
-        out["required"] = [member for member in out["required"] if member != "specifications"]
-    return out
-
-
 def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
-    measured = {name: _digest(resolved_response(op)) for name, op in OPERATIONS.items()}
-    assert len(measured) == 40
-    assert measured == {**SNAPSHOT_BEFORE_X07B, **SNAPSHOT_X07B}
+    measured = {name: _digest(_live_response(op)) for name, op in OPERATIONS.items()}
+    assert len(measured) == 41
+    assert measured == {
+        **SNAPSHOT_BEFORE_F7,
+        **SNAPSHOT_F7,
+        **SNAPSHOT_X13,
+        **SNAPSHOT_F7_RUNS,
+        **SNAPSHOT_F7_SUBMIT,
+        **SNAPSHOT_F7_CHECKPOINT,
+        **SNAPSHOT_F7_DOCUMENTS,
+        **SNAPSHOT_X07B,
+    }
     assert set(SNAPSHOT_X07B) == X07B_MOVED_OPERATIONS
+    assert set(SNAPSHOT_F7) == F7_MOVED_OPERATIONS
     assert set(SNAPSHOT_F6_CYCLE) == F6_CYCLE_MOVED_OPERATIONS
     assert set(SNAPSHOT_PRISMA) == PRISMA_MOVED_OPERATIONS
     assert set(SNAPSHOT_X17) == X17_MOVED_OPERATIONS
@@ -552,6 +663,67 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     assert SNAPSHOT_ST["get_stream_table"] == SNAPSHOT_AT_B13D556["get_artifact"]
     for operation in OPERATIONS.values():
         assert "$ref" not in canonical_json(resolved_response(operation)).decode("utf-8")
+
+
+def test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot() -> None:
+    earlier = {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7, **SNAPSHOT_X13}
+    rows = EARLIER_ROWS
+    assert {name: _digest(resolved_response(op)) for name, op in rows.items()} == earlier
+    live = {
+        name: _digest(without_f7_submit(without_f7_checkpoint(_wo8_response(op))))
+        for name, op in rows.items()
+    }
+    assert {name for name in live if live[name] != earlier[name]} == set(SNAPSHOT_F7_RUNS)
+
+
+def test_f7_submit_without_its_additions_every_response_is_its_earlier_snapshot() -> None:
+    earlier = {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7, **SNAPSHOT_X13, **SNAPSHOT_F7_RUNS}
+    live = {
+        name: _digest(without_f7_checkpoint(_wo8_response(op))) for name, op in OPERATIONS.items()
+    }
+    stripped = {
+        n: _digest(without_f7_submit(without_f7_checkpoint(_wo8_response(op))))
+        for n, op in OPERATIONS.items()
+    }
+    assert stripped == {**earlier, "submit_run": earlier["get_job"]}
+    assert {n for n in live if live[n] != earlier.get(n)} == set(SNAPSHOT_F7_SUBMIT)
+
+
+def test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snapshot() -> None:
+    earlier = {
+        **SNAPSHOT_BEFORE_F7,
+        **SNAPSHOT_F7,
+        **SNAPSHOT_X13,
+        **SNAPSHOT_F7_RUNS,
+        **SNAPSHOT_F7_SUBMIT,
+    }
+    live = {name: _wo8_response(op) for name, op in OPERATIONS.items()}
+    assert {n: _digest(without_f7_checkpoint(row)) for n, row in live.items()} == earlier
+    assert {n for n in live if _digest(live[n]) != earlier[n]} == set(SNAPSHOT_F7_CHECKPOINT)
+
+
+def test_with_the_document_sha256_every_response_is_f7_checkpoints_snapshot() -> None:
+    moved = {n: _digest(_wo8_response(OPERATIONS[n])) for n in SNAPSHOT_F7_DOCUMENTS}
+    assert moved == {n: SNAPSHOT_F7_CHECKPOINT[n] for n in SNAPSHOT_F7_DOCUMENTS}
+    live = {n: _f7_response(op) for n, op in OPERATIONS.items()}
+    assert {n for n, row in live.items() if with_document_sha256(row) != row} == set(moved)
+
+
+def test_x07b_without_the_record_every_response_is_its_snapshot_before() -> None:
+    """R4-G3 for X07b (R-1349): without the report's optional `environment_record`, the seven
+    responses that embed a job are their snapshots before it, and the strip changes no other."""
+    before = {
+        **SNAPSHOT_BEFORE_F7,
+        **SNAPSHOT_F7,
+        **SNAPSHOT_X13,
+        **SNAPSHOT_F7_RUNS,
+        **SNAPSHOT_F7_SUBMIT,
+        **SNAPSHOT_F7_CHECKPOINT,
+        **SNAPSHOT_F7_DOCUMENTS,
+    }
+    assert {n: _digest(_f7_response(op)) for n, op in OPERATIONS.items()} == before
+    live = {n: _live_response(op) for n, op in OPERATIONS.items()}
+    assert {n for n, row in live.items() if without_x07b(row) != row} == set(SNAPSHOT_X07B)
 
 
 def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> None:
@@ -575,15 +747,17 @@ def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> N
         **SNAPSHOT_X11,
         **SNAPSHOT_F2,  # F2 merges before X06 (R-1072/R-1073)
     }
-    assert set(before) == set(OPERATIONS) - X06_OPERATIONS
+    assert set(before) == set(EARLIER_ROWS) - X06_OPERATIONS
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in X06_OPERATIONS:
             continue
         resolved = without_f8(
             without_f8_route(
                 without_prisma(
-                    without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+                    without_x17(
+                        without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
+                    )
                 )
             )
         )  # F8's additions postdate X06
@@ -608,9 +782,9 @@ def test_x04_without_its_additions_every_response_is_its_pre_x04_snapshot() -> N
         **SNAPSHOT_OPT,
         **SNAPSHOT_ST,
     }
-    assert set(before) == set(OPERATIONS) - LATER_ROWS
+    assert set(before) == set(EARLIER_ROWS) - LATER_ROWS
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in LATER_ROWS:  # F1's (ADR 0060) and F3's (ADR 0061) rows postdate X04
             continue
         # F2's, X06's and F8's additions postdate X04
@@ -620,7 +794,9 @@ def test_x04_without_its_additions_every_response_is_its_pre_x04_snapshot() -> N
                     without_f8_route(
                         without_prisma(
                             without_x17(
-                                without_f6_cycle(without_x07b(resolved_response(operation)))
+                                without_f6_cycle(
+                                    without_f7(without_x13(resolved_response(operation)))
+                                )
                             )
                         )
                     )
@@ -647,7 +823,7 @@ def test_opt_without_its_additions_every_response_is_its_pre_opt_snapshot() -> N
         **SNAPSHOT_X02,
     }
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in ST_OPERATIONS | LATER_ROWS:  # later rows, each with its own snapshot
             continue
         # X04's (ADR 0075), F2's (ADR 0062), X06's (ADR 0078) and F8's (ADR 0067) additions
@@ -659,7 +835,9 @@ def test_opt_without_its_additions_every_response_is_its_pre_opt_snapshot() -> N
                         without_f8_route(
                             without_prisma(
                                 without_x17(
-                                    without_f6_cycle(without_x07b(resolved_response(operation)))
+                                    without_f6_cycle(
+                                        without_f7(without_x13(resolved_response(operation)))
+                                    )
                                 )
                             )
                         )
@@ -685,10 +863,10 @@ def test_msg_g10_without_failure_every_response_is_its_pre_msg_snapshot() -> Non
         **SNAPSHOT_M04,
     }
     # ST's row (ADR 0068) is later than MSG and has its own snapshot (`SNAPSHOT_ST`).
-    assert set(OPERATIONS) - set(before) - ST_OPERATIONS - LATER_ROWS == MSG_OPERATIONS
+    assert set(EARLIER_ROWS) - set(before) - ST_OPERATIONS - LATER_ROWS == MSG_OPERATIONS
     assert MSG_OPERATIONS == set(SNAPSHOT_MSG_EXPLAIN)
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in MSG_OPERATIONS | ST_OPERATIONS | LATER_ROWS:
             continue
         # X02's (ADR 0070) and OPT's (ADR 0071) additions postdate MSG: they are taken out
@@ -703,7 +881,9 @@ def test_msg_g10_without_failure_every_response_is_its_pre_msg_snapshot() -> Non
                                     without_prisma(
                                         without_x17(
                                             without_f6_cycle(
-                                                without_x07b(resolved_response(operation))
+                                                without_f7(
+                                                    without_x13(resolved_response(operation))
+                                                )
                                             )
                                         )
                                     )
@@ -734,7 +914,7 @@ def test_x02_without_warm_start_every_response_is_its_pre_x02_snapshot() -> None
         **SNAPSHOT_MSG_EXPLAIN,
     }
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in ST_OPERATIONS | LATER_ROWS:  # later rows, each with its own snapshot
             continue
         # OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062), X06's (ADR 0078) and F8's (ADR
@@ -747,7 +927,9 @@ def test_x02_without_warm_start_every_response_is_its_pre_x02_snapshot() -> None
                             without_f8_route(
                                 without_prisma(
                                     without_x17(
-                                        without_f6_cycle(without_x07b(resolved_response(operation)))
+                                        without_f6_cycle(
+                                            without_f7(without_x13(resolved_response(operation)))
+                                        )
                                     )
                                 )
                             )
@@ -785,15 +967,17 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,  # F2 and X06 merge before F8 (R-1072/R-1073; F8-FR1)
     }
-    assert set(before) == set(OPERATIONS)  # F8 adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # F8 adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         # F5 (F5-S2a) moved `get_solve_policy` after F8: its additions are taken out first.
         resolved = without_f5(
             without_f4(
                 without_f8_route(
                     without_prisma(
-                        without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+                        without_x17(
+                            without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
+                        )
                     )
                 )
             )
@@ -832,13 +1016,15 @@ def test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot() -> Non
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
     }
-    assert set(before) == set(OPERATIONS)  # F5 adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # F5 adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         resolved = without_f4(
             without_f8_route(
                 without_prisma(
-                    without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+                    without_x17(
+                        without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
+                    )
                 )
             )
         )  # F4's additions postdate F5
@@ -879,12 +1065,12 @@ def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> Non
         **SNAPSHOT_F8,
         **SNAPSHOT_F5,
     }
-    assert set(before) == set(OPERATIONS)  # F4 adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # F4 adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         resolved = without_f8_route(
             without_prisma(
-                without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+                without_x17(without_f6_cycle(without_f7(without_x13(resolved_response(operation)))))
             )
         )
         assert _digest(without_f4(resolved)) == before[name], name
@@ -926,11 +1112,11 @@ def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot
         **SNAPSHOT_F5,
         **SNAPSHOT_F4,
     }
-    assert set(before) == set(OPERATIONS)  # SL-18d adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # SL-18d adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         resolved = without_prisma(
-            without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+            without_x17(without_f6_cycle(without_f7(without_x13(resolved_response(operation)))))
         )  # postdate SL-18d
         assert _digest(without_f8_route(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -975,11 +1161,11 @@ def test_prisma_without_its_additions_every_response_is_its_pre_prisma_snapshot(
         **SNAPSHOT_F4,
         **SNAPSHOT_F8_ROUTE,
     }
-    assert set(before) == set(OPERATIONS)  # PRISMA adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # PRISMA adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         resolved = without_x17(
-            without_f6_cycle(without_x07b(resolved_response(operation)))
+            without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
         )  # X17's c_20 postdates PRISMA
         assert _digest(without_prisma(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -1024,17 +1210,16 @@ def test_x17_without_its_additions_every_response_is_its_pre_x17_snapshot() -> N
         **SNAPSHOT_F8_ROUTE,
         **SNAPSHOT_PRISMA,
     }
-    assert set(before) == set(OPERATIONS)  # X17 adds no operation
+    assert set(before) == set(EARLIER_ROWS)  # X17 adds no operation
     moved = []
-    for name, operation in OPERATIONS.items():
-        resolved = without_f6_cycle(
-            without_x07b(resolved_response(operation))
-        )  # F6-SATB's c_21 postdates X17
+    for name, operation in EARLIER_ROWS.items():
+        # F6-SATB's c_21 and F7's c_22 postdate X17.
+        resolved = without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
         assert _digest(without_x17(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
     assert sorted(moved) == sorted(SNAPSHOT_X17)
-    resolved = resolved_response(OPERATIONS["list_models"])
+    resolved = without_f7(without_x13(resolved_response(OPERATIONS["list_models"])))
     enums = _kind_enums(resolved)
     stripped = _kind_enums(without_x17(resolved))
     assert len(enums) == 2 and sorted(stripped) == sorted(enums)
@@ -1048,24 +1233,33 @@ def test_f6_satb_without_its_value_every_response_is_its_pre_satb_snapshot() -> 
     the one constant again is `SNAPSHOT_F4`'s, and the strip changes no other response, so with
     `test_r4_g3_every_resolved_response_schema_equals_the_snapshot` no other row moved."""
     moved = {}
-    for name, operation in OPERATIONS.items():
-        resolved = resolved_response(operation)
+    for name, operation in EARLIER_ROWS.items():
+        resolved = without_f7(
+            without_x13(resolved_response(operation))
+        )  # F7's c_22 postdates F6-SATB
         stripped = without_f6_cycle(resolved)
         if stripped != resolved:
             moved[name] = _digest(stripped)
     assert moved == {name: SNAPSHOT_F4[name] for name in SNAPSHOT_F6_CYCLE}
 
 
-def test_x07b_without_the_record_every_response_is_its_snapshot_before() -> None:
-    """R4-G3 for X07b (R-1349): without the report's optional `environment_record`, the six
-    responses that embed a job are their snapshots before it, and the strip changes no other."""
-    moved = {}
-    for name, operation in OPERATIONS.items():
-        resolved = resolved_response(operation)
-        stripped = without_x07b(resolved)
-        if stripped != resolved:
-            moved[name] = _digest(stripped)
-    assert moved == {name: SNAPSHOT_BEFORE_X07B[name] for name in SNAPSHOT_X07B}
+def test_f7_without_its_kinds_every_response_is_its_pre_f7_snapshot() -> None:
+    """R4-G3 for F7-WO1 (ADR 0066 D3 and Amendment 1 A-3b): with the four quantity kinds, their
+    sentence and `holdup_kind` removed, every resolved response is its snapshot before F7."""
+    stripped = {
+        name: _digest(without_f7(without_x13(resolved_response(op))))
+        for name, op in EARLIER_ROWS.items()
+    }
+    assert stripped == SNAPSHOT_BEFORE_F7
+
+
+def test_x13_without_its_kind_every_response_is_f7s_snapshot() -> None:
+    """R4-G3 for X13 (ADR 0082 D5): with the kind and its sentence removed, every resolved response
+    is its snapshot at F7."""
+    stripped = {
+        name: _digest(without_x13(resolved_response(op))) for name, op in EARLIER_ROWS.items()
+    }
+    assert stripped == {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7}
 
 
 def _nodes(node: Any) -> Any:
@@ -1098,9 +1292,9 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
         **SNAPSHOT_X11,
     }
     # F2 adds no operation; X06's rows postdate F2 (R-1072/R-1073), each with its own snapshot.
-    assert set(before) == set(OPERATIONS) - X06_OPERATIONS
+    assert set(before) == set(EARLIER_ROWS) - X06_OPERATIONS
     moved = []
-    for name, operation in OPERATIONS.items():
+    for name, operation in EARLIER_ROWS.items():
         if name in X06_OPERATIONS:
             continue
         # X06's and F8's additions postdate F2
@@ -1108,7 +1302,9 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
             without_f8(
                 without_f8_route(
                     without_prisma(
-                        without_x17(without_f6_cycle(without_x07b(resolved_response(operation))))
+                        without_x17(
+                            without_f6_cycle(without_f7(without_x13(resolved_response(operation))))
+                        )
                     )
                 )
             )
@@ -1117,7 +1313,9 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
         if _digest(resolved) != before[name]:
             moved.append(name)
     assert sorted(moved) == sorted(SNAPSHOT_F2)
-    resolved = without_prisma(without_x17(resolved_response(OPERATIONS["list_models"])))
+    resolved = without_prisma(
+        without_x17(without_f7(without_x13(resolved_response(OPERATIONS["list_models"]))))
+    )
     enums = _kind_enums(resolved)
     assert sorted(enums) == [
         "/properties/models/items/properties/choices/items/properties/options/items/properties"
@@ -1169,7 +1367,13 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
                                         without_f8(
                                             without_f8_route(
                                                 without_prisma(
-                                                    without_x17(resolved_response(OPERATIONS[name]))
+                                                    without_x17(
+                                                        without_f7(
+                                                            without_x13(
+                                                                resolved_response(OPERATIONS[name])
+                                                            )
+                                                        )
+                                                    )
                                                 )
                                             )
                                         )
@@ -1191,6 +1395,7 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
         + sorted(F3_OPERATIONS)
         + sorted(X06_OPERATIONS)
         + sorted(X11_OPERATIONS)
+        + sorted(F7_SUBMIT_OPERATIONS)
     )
     # ADR 0019 Amendment 3 (A3.2) moves `diff_revisions` too; its own test below.
     assert moved == ["list_models", "diff_revisions"]

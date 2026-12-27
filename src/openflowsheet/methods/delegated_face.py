@@ -30,6 +30,12 @@ LINE07-F5-WO2b1-R4), the call is split: every other item with the retry's deriva
 (zero-amount columns +0.0), `s` with its T, P derivatives only and its n-columns NaN, so whatever
 reads ds/dn at that state is refused typed (`phase.flash.delegated_flash`).
 
+**`entering`** (F7; `docs/derivations/F7-absent.md` section 2). A face built with it answers the
+n-derivatives of a zero-amount component too, but for `s`: where an amount is zero and `s` is asked
+among other items, those are asked once more without `s`, so that the refusal of ds/dn does not
+take their columns. A zero-amount column no call answers is NaN there (+0.0 without `entering`), so
+that its reader can name it. `DelegatedProvider.entering` is the provider over that face.
+
 **Supports** (Q2, Q4.R8): `SUPPORTS`, by method id, model -> the components it holds; a method
 absent from it has full supports. **Wilson K sources**: the face offers none (`WILSON_SKIPPED`),
 so `phase.trials` skips D2's two Wilson generators and records it; the near-pure trials run.
@@ -39,6 +45,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from functools import cached_property
 from typing import Final, Literal
 
 import numpy as np
@@ -79,8 +86,15 @@ class DelegatedFace:
     """A delegating composed method with C >= 2 as a `PhaseModelEvaluator` (module docstring)."""
 
     def __init__(
-        self, provider: ComposedProvider, context: EvaluationContext | None = None
+        self,
+        provider: ComposedProvider,
+        context: EvaluationContext | None = None,
+        *,
+        entering: bool = False,
     ) -> None:
+        self._entering = entering
+        #: The retry's zero-amount columns: a zero that stands for no answer is not a derivative.
+        self._unanswered = float("nan") if entering else 0.0
         capabilities = provider.describe()
         description = provider.describe_method()
         self.provider = provider
@@ -121,7 +135,27 @@ class DelegatedFace:
         items: Sequence[str],
     ) -> PropertyResult:
         """One delegate call with T, P and n derivatives of `items`, and the
-        `derivative_singular` retry (module docstring)."""
+        `derivative_singular` retry; with `entering` one more (module docstring)."""
+        if not self._entering or all(float(x) != 0.0 for x in n):
+            return self._answered(phase, temperature, pressure, n, items)
+        found = self._answered(phase, temperature, pressure, n, items)
+        rest = tuple(item for item in items if item != "s")
+        if found.status != "ok" or not rest or len(rest) == len(items):
+            return found
+        apart = self._answered(phase, temperature, pressure, n, rest)
+        if apart.status != "ok":
+            return apart
+        return replace(found, derivatives={**found.derivatives, **apart.derivatives})
+
+    def _answered(
+        self,
+        phase: str,
+        temperature: float,
+        pressure: float,
+        n: Sequence[float],
+        items: Sequence[str],
+    ) -> PropertyResult:
+        """`call` without `entering`'s further call."""
         components = self._components
         state = EvaluationState(tuple(float(x) for x in n), temperature, pressure)
         flows = tuple(f"n_{c}" for c in components)
@@ -136,7 +170,7 @@ class DelegatedFace:
             _request(state, phase, items, ("T", "P", *kept)), self.context
         )
         if retried.status == "ok":
-            return _filled(retried, flows, zero)
+            return _filled(retried, flows, zero, self._unanswered)
         rest = tuple(item for item in items if item != "s")
         if len(rest) == len(items) or not rest or not retried.message.startswith(_SINGULAR):
             return retried
@@ -150,7 +184,7 @@ class DelegatedFace:
         )
         if entropy.status != "ok":
             return entropy
-        found = _filled(first, flows, zero)
+        found = _filled(first, flows, zero, self._unanswered)
         row = entropy.derivatives["s"]
         s_row = {"T": row["T"], "P": row["P"], **{flow: float("nan") for flow in flows}}
         return replace(
@@ -215,14 +249,16 @@ def _request(
     )
 
 
-def _filled(result: PropertyResult, flows: tuple[str, ...], zero: set[str]) -> PropertyResult:
-    """`result` with every derivative row over all `flows`, the `zero` columns +0.0 (the
-    retry's omitted n-derivatives), every other float unchanged."""
+def _filled(
+    result: PropertyResult, flows: tuple[str, ...], zero: set[str], unanswered: float
+) -> PropertyResult:
+    """`result` with every derivative row over all `flows`, the `zero` columns `unanswered`
+    (+0.0: the retry's omitted n-derivatives), every other float unchanged."""
     rows = {
         item: {
             "T": row["T"],
             "P": row["P"],
-            **{flow: 0.0 if flow in zero else row[flow] for flow in flows},
+            **{flow: unanswered if flow in zero else row[flow] for flow in flows},
         }
         for item, row in result.derivatives.items()
     }
@@ -255,6 +291,13 @@ class DelegatedProvider:
         self.face = face
         #: One model per family: ordinals never tie on composition (Q4.R3), substream order.
         self.keys: tuple[int, ...] = tuple(range(len(face.components)))
+
+    @cached_property
+    def entering(self) -> DelegatedProvider:
+        """This provider over its face built with `entering` (module docstring)."""
+        return DelegatedProvider(
+            DelegatedFace(self.face.provider, self.face.context, entering=True)
+        )
 
     def describe(self) -> PropertyCapabilities:
         return self.face.provider.describe()

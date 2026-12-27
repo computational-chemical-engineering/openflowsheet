@@ -17,6 +17,8 @@
 # Pinned at 0.6.0's cut commit K3 as `v0.6-envelope-1`, release 0.6.0 (release procedure §7.1, R-1070); returned to the
 # working form by the first D2.4 change after the tag (release procedure §7.4, R-460).
 # Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1`, release 0.7.0 (release procedure §7.1).
+# Pinned at 0.7.1's cut commit K3 as `v0.7-envelope-2`, release 0.7.1, straight from 0.7.0's pin (a patch release on
+# its own branch, R-1200, R-1201; release procedure §17.9).
 #
 # Machine-readable source of `docs/support-matrix.md`, which `scripts/t08_support_matrix.py --emit`
 # renders and `--check` holds to this file byte for byte (T08.A23). `--check` also compares the
@@ -304,9 +306,10 @@ axes:
     title: Interfaces
     statement: >-
       Python (`LocalApplication`), CLI, HTTP (`/v1`), and MCP over stdio and over streamable HTTP at
-      `/mcp` of `serve-http` (ADR 0078 D1); the forty operations
+      `/mcp` of `serve-http` (ADR 0078 D1); the forty-one operations
       of `OPERATIONS`, each on the transports listed (`explain`, ADR 0058 D7, reads the message catalogue
-      only; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
+      only; `submit_run`, ADR 0066 D11, submits a job by its run kind and refuses a kind this build does not
+      run; `get_stream_table`, ADR 0068, computes a finished run's stream table from its bundle and
       stores nothing; `list_capabilities` and `check_admission`, ADR 0060 D11, read the extension
       registry only; the protocol `Records`, ADR 0061 D13 and X11 (`fit_record`), reads and writes the project's record
       store and rights register over the read-only legacy store; the protocol `Branches`, ADR 0078
@@ -357,6 +360,7 @@ axes:
       set_ambient_pressure: [python, cli, http, mcp]
       solve: [python, cli]
       submit_job: [python, cli, http, mcp]
+      submit_run: [python, cli, http, mcp]
       validate: [python, cli, http, mcp]
       validate_record: [python, cli, http, mcp]
       wait_job: [python, cli, http, mcp]
@@ -376,8 +380,9 @@ axes:
       Linux x86-64 and aarch64, Python 3.13, the one lock (L15). The C1 reactor's runs are
       measured on x86-64 only (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a)
       with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
-      the nlp and reactor environments and the coolprop extra are Linux only, and F0's M7 replay
-      verdicts there await a ruling.
+      the reactor environment is not built or tested there, and F0's M7 replay verdicts there await
+      a ruling. The nlp environment is built and tested on all four (X07b), its trust-region study
+      on x86-64 Linux only. The coolprop extra is tested on all four.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4
@@ -385,6 +390,7 @@ axes:
       - check:K05.G05.two_platform_structural_equality
       - doc:.github/workflows/ci.yml
       - doc:requirements.lock
+      - doc:docs/X07b_DECISIONS.md
 
   - id: external_execution
     title: External model execution
@@ -486,11 +492,15 @@ unsupported:
 
   - id: U06
     capability: Dynamics; time-varying specifications as a solve
-    outcome: Not representable (ADR 0008 D1); a profile value or a time member is `SCHEMA-01` INVALID.
+    outcome: >-
+      Not run: the run kind `transient` is listed and refused `run_kind_unavailable` (ADR 0066 D11,
+      L-F7-1). In a revision, a profile value or a time member is `SCHEMA-01` INVALID (ADR 0008 D1).
     evidence:
       - tests/test_t08_w2_unsupported.py::test_u06_a_specification_profile_is_a_schema_refusal
       - tests/test_t08_w2_unsupported.py::test_u06_a_time_member_is_a_schema_refusal
+      - tests/test_f7_submit_run.py::test_a_declared_kind_is_refused_whatever_its_documents
       - doc:docs/adr/0008-transient-extension-readiness.md §D1
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D11
 
   - id: U07
     capability: PTC on a flowsheet whose `holdup_balance` rows lack a registered mapping entry
@@ -506,11 +516,14 @@ unsupported:
 
   - id: U08
     capability: >-
-      Resume, the benchmark-registered solve policies that are not offered, in-band install,
+      Resume of anything but an `optimization` job, the benchmark-registered solve policies that are
+      not offered, in-band install,
       publish, executor settings, the administration switch and project creation
     outcome: >-
-      R-110: a resume request is outside the job-operation enum and refused by the request schema;
-      a registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
+      R-110: the job operation `solve_resume` is outside the enum and refused by the request
+      schema; the one resume is `resume_from` of an `optimization`, by `submit_run` or `submit_job`
+      (L-F7-2). A
+      registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
       operation installs, publishes, creates a project or sets the executor or the administration
       switch, and no request of any operation carries such a member (ADR 0078 does not establish
       them; the switch stays the operator's).
@@ -1313,7 +1326,7 @@ limitations:
   - id: L-OPT-1
     text: >-
       Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp`
-      environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate
+      environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate
       whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase
       side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed
       candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and
@@ -1365,7 +1378,92 @@ limitations:
       - tests/test_x04_messages.py::test_a18_no_kind_no_conversion
       - tests/test_x04_stream_table.py::test_a23_the_jobs_exercise_arrays_absences_and_every_object
       - doc:docs/adr/0075-X04-units-at-the-boundary.md §D4
+  - id: L-X13-1
+    text: >-
+      `std.gibbs_reactor` and `std.equilibrium_reactor` (and reversible kinetics) need, for every
+      reacting component, h with a formation enthalpy, s with an absolute entropy and ln φ from
+      one method: the cubic `cubic.pr-v1`, on records that state s°. No shipped record states an
+      absolute entropy, and the X13 records (`benchmarks/x13/components.yaml`) are a checkout
+      file, not package data. The shipped records' ideal-gas heat capacities hold over
+      200–1000 K; heat capacities above 1000 K are not provided, so a state outside is refused by
+      the method's domain (industrial reforming at 1100–1200 K included). No condensed solid and
+      no equilibrium with ions: a reacting component anchored on a solid form is refused
+      (`condensed_phase_unsupported`), a charged one too (`charged_reaction_unsupported`), and a
+      Gibbs result for CH4 or CO without C(s) in the list can be metastable against carbon. No
+      approach temperatures and no dynamics. No accuracy against plant or laboratory data is
+      claimed; Peng–Robinson with k_ij = 0 is off by 4 % at 100 atm and 8 % at 200 atm for
+      ammonia.
+    evidence:
+      - tests/x13/test_x13_reactor_point.py::test_the_refusals_at_binding
+      - tests/x13/test_x13_unit_refusals.py::test_the_route_refuses
+      - tests/x13/test_x13_flash.py::test_a_temperature_outside_the_domain_names_it
+      - doc:docs/derivations/X13-spec.md §1
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/derivations/X13-spec.md §12
+      - doc:docs/adr/0082-X13-reactors.md §D2
+  - id: L-X13-2
+    text: >-
+      `std.equilibrium_reactor` takes declared, two-sided, independent reactions that conserve a
+      positively weighted amount: dependent ones are refused (`reactions_dependent`), ones with no
+      positive weights `reactions_not_conservative`, one with only products or only reactants
+      `references_invalid(<instance>, one_sided)`. Its domain and phases are those of L-X13-1.
+    evidence:
+      - tests/x13/test_x13_unit_refusals.py::test_the_route_refuses
+      - doc:docs/derivations/X13-spec.md §5
+  - id: L-X13-3
+    text: >-
+      `std.cstr` has one rate law, `power_law` 1.0.0, per reactor volume, in one phase (a point with
+      two phases is refused `reaction_phase_ambiguous`). Every order, and for a reversible reaction
+      every reverse order, is 0 or at least 1: orders between 0 and 1 and negative orders are
+      refused (`rate_order_unsupported`). `reversible` requires `driving: fugacity` and so the data
+      of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or
+      `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched
+      and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large
+      volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
+      `relative`) with a right state. An irreversible reaction at almost full conversion is
+      UNVERIFIED for that relative number alone, and no notice says why.
+    evidence:
+      - tests/x13/test_x13_cstr.py::test_a16_kinetic_codes
+      - tests/x13/test_x13_cstr.py::test_a19_kc3_default_start
+      - tests/x13/test_x13_cstr.py::test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too
+      - doc:docs/derivations/X13-rulings.md §2
+      - doc:docs/derivations/X13-spec.md §3.1
+      - doc:docs/derivations/X13-spec.md §5
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/adr/0082-X13-reactors.md §D6
+  - id: L-X13-4
+    text: >-
+      `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no
+      pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its
+      scheme is judged on three grids; a profile the elements do not resolve is refused or fails
+      `discretisation_unresolved`, and that check does not bound the error unless two doublings
+      gain a factor of 4.
+    evidence:
+      - tests/x13/test_x13_pfr.py::test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate
+      - tests/x13/test_x13_pfr.py::test_a16_a_negative_stage_is_discretisation_unresolved
+      - doc:docs/derivations/X13-spec.md §3.3
+      - doc:docs/derivations/X13-spec.md §10
+      - doc:docs/derivations/X13-spec.md §12
 
+  - id: L-F7-1
+    text: >-
+      `submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed
+      run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their
+      documents: there is no dynamic simulation yet.
+    evidence:
+      - tests/test_f7_submit_run.py::test_a_declared_kind_is_refused_whatever_its_documents
+      - tests/test_f7_submit_run.py::test_simulation_and_optimization_give_submit_jobs_requests
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D11
+  - id: L-F7-2
+    text: >-
+      Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066
+      D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused
+      `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle
+      of a solve.
+    evidence:
+      - tests/test_f7_submit_run.py::test_a_kind_without_checkpoints_refuses_resume_from
+      - tests/test_f7_run_job.py::test_resume_from_reaches_the_route_of_a_kind_with_checkpoints
+      - doc:docs/adr/0066-F7-problem-ir-run-kinds.md §D14
 harvest:
 - manifest: evidence/K01/b44dea0e96eb61f42f34249eee69a20d1ddb6a8a/manifest.json
   item: limitations[0]
@@ -12420,3 +12518,234 @@ harvest:
   class: P
   to: []
   note: "process note: INFRA-1.FULL not met: t07_reference red at main, D08-T07-GC19"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[0]
+  sha256: 2359d881b0e81fd1ee680db770576371698755df1904250f50e894e38604e9e9
+  class: P
+  to: []
+  note: "process note: X13 tested not reviewed, not pushed, CI not run; wide run at 92fe614b7"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[1]
+  sha256: eb29ec9dc5f5f05e83573746a724f66ccb29990c93e16161f7c77c2eb00c7184
+  class: P
+  to: []
+  note: "process note: ADR 0082 Amendment 1 and ADR 0065 notes 14-1, 14-2 Proposed"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[2]
+  sha256: 43b8a6e1d31a88c9aef18b39d1bc6b376c64580146e0ba1107b29fb34db5fdd0
+  class: E
+  to:
+  - L-X13-1
+  note: "the X13 records are a checkout file (X13-Q9 open)"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[3]
+  sha256: c7cca26288b3d081dad14aa91bff88a2213a714dd6b4ec9502f6e3f69789f8ea
+  class: E
+  to:
+  - L-X13-3
+  note: "large or nearly converted tanks can end UNVERIFIED"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[4]
+  sha256: 332581a1ff5e92d5d5dd63b07589d2de1d7970297dd353428173ab048ab9f47f
+  class: P
+  to: []
+  note: "process note: two strict xfail controls of X13"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[5]
+  sha256: c68a08d8fd44b635d97f6f7e0fde6db224633f753ff94b6e22788b535a825bf0
+  class: P
+  to: []
+  note: "process note: review notes of X13 not built"
+- manifest: evidence/X13/c5d223def7b58bcd4452c81e02e2558298af0193/manifest.json
+  item: limitations[6]
+  sha256: 9dab5a42c78affd20aa0e063aef097c9134d7bbcdc246128adfd789adb1d77cf
+  class: E
+  to:
+  - L-X13-1
+  note: "no empirical validation of the reactors"
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL070''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[1]
+  sha256: 3d54acd4263656f047946333e0920c4c2c2810b07bd8695af291cf61bccbc549
+  class: P
+  to: []
+  note: 'process note: REL070''s manifest was not harvested into v0.7-envelope-1 (RP §5.2); this harvest, at 0.7.1''s envelope, takes it'
+- manifest: evidence/REL070/60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d/manifest.json
+  item: limitations[2]
+  sha256: fc5053d8a9bea4e14b202fb19710a95d08314905597db7faa19eb19f091eac50
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.7 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[0]
+  sha256: 9fa0c9b8a1781727093cfe70dfe5eb54761fb3b4043bce77f4bcc5c3a2c3567d
+  class: P
+  to: []
+  note: "process note: exits of ADR 0066 partly met or moved to X26"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[1]
+  sha256: 64c4260a3996188d65056351b0eaefdad58b1f46a4d92c2bcb62a4ab71752f51
+  class: P
+  to: []
+  note: "process note: the description reviews of submit_run are open"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[2]
+  sha256: 72b71cfc70e89b54aaa36cc537a624114e3eb96042d3a2af121a0c71f988d701
+  class: P
+  to: []
+  note: "process note: ADR 0066 Amendment 2 Proposed"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[3]
+  sha256: 9bf408ce28fd0da8f586235428bc823cab58dc4912fcafb9e453918e5ac8bb3c
+  class: P
+  to: []
+  note: "open finding F7-FIX-B-5 in the internal step loop; no public route reaches it"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[4]
+  sha256: ac43103c0fbcc84ba7e48e3d62a63e9682d80c23fe8fe725ae1a202cf74e215c
+  class: P
+  to: []
+  note: "process note: F7 tested not reviewed, not pushed, CI not run"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[5]
+  sha256: db4643f91e3740508c49b88ded5cf00317afb94126ea9443cd80f49ad67470fb
+  class: E
+  to:
+  - L-F7-2
+  note: "optimize resume tests need the NLP environment"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: limitations[6]
+  sha256: 36561cb97a9e6d235475b5e8d9a5a820a8e11cbf4887bd5123a38bde100122ce
+  class: E
+  to:
+  - L-F7-1
+  note: "no dynamic simulation yet"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[0]
+  check_id: F7.EXITS
+  sha256: 6dc4036645b371bc90011b60bc7fcb644003fbda34ff4b6610b3a0ce13557c6f
+  class: P
+  to: []
+  note: "process note: E-F7-1, -5, -11 partly met, E-F7-6 moved to X26"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[1]
+  check_id: F7.CLOSING-RUN
+  sha256: f2c84eb17ff6cd8bb1a6469295394adb981173eb470dbc1e52a0e60a19465dc4
+  class: P
+  to: []
+  note: "process note: the closing run's one failure is the description review"
+- manifest: evidence/F7/7416112931b8d9290123aa17cbeeb74584dda5e3/manifest.json
+  item: checks[3]
+  check_id: F7.GENERATORS
+  sha256: a49cde85f9bd70b981e0ae6dfec8efa81eef3299346c072c4575236dc8173bcb
+  class: P
+  to: []
+  note: "process note: t07_reference red on wp/F7, repaired on wp/D08-T07"
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[0]
+  sha256: cf006840a959344e004438da26261f4586deac7c96e9f8c59e298455025867c4
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the admitted platforms'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[1]
+  sha256: e3c1ec74f569c4abdc14267fadb15b64cddfb0205334743e0e41306458724984
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, tested since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[2]
+  sha256: b3a21e04e4d2d96989ff37d107ec3cae9a5ce44ad281e5a3b09670a404c5a7f1
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the amendments, Accepted since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[3]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[4]
+  sha256: 7338e10162f1bdb8292aa6176f7ca353d820ffd3826e3d45e0f4753df0222f7c
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[8]
+  sha256: a73d6f2c4be7803ce9c490377dcf71f9494e45f3d9135041a5a787fa6575afcb
+  check_id: X07b.G7-macos-arm64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on macOS arm64, passes since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[9]
+  sha256: 84fe6b225aa823d566a5581c1d69d841d5ea7f2ba9c24341adcbbd7e8f217457
+  check_id: X07b.G7-windows-x86_64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, passes since'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[0]
+  sha256: 6fb97dfa3b1fc791426bb7c861138e810d400a4df7e272c19b1e1400154fab93
+  class: E
+  to:
+  - L15
+  - L-OPT-1
+  note: 'user-facing: the admitted platforms (L15, L-OPT-1)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[1]
+  sha256: 1786a71bfd1516c3248ada492efc4b8b31cf23364cc2d9634c56fe0b813bbeb4
+  class: E
+  to:
+  - L15
+  note: 'user-facing: replay on one platform identity (ADR 0007 D3.3)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[2]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[3]
+  sha256: 6e194d932a9d107aeb844a1264653b5a24eb1da8df0cc2408541d39f45992099
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[4]
+  sha256: 5494ebfaeb780abcb35953aecf40949700ad839bc638a7f67e1319aece2f8df9
+  class: P
+  to: []
+  note: 'test note: bits recorded on Linux'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'

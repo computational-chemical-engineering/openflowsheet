@@ -65,7 +65,8 @@ from openflowsheet.application.jobs.interrupt import (
     interruptible,
 )
 from openflowsheet.application.jobs.model import TERMINAL_STATUSES
-from openflowsheet.application.jobs.runner import RunContext, WorkerResult, defect_result, execute
+from openflowsheet.application.jobs.runner import RunContext, execute
+from openflowsheet.application.jobs.worker_result import WorkerResult, defect_result
 from openflowsheet.application.policy_types import ExecutorSettings
 from openflowsheet.application.store import JOBS_DIR
 from openflowsheet.application.store_records import ArtifactRow

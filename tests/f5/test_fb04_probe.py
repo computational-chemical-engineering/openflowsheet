@@ -71,7 +71,7 @@ def _ref(*path: str) -> Decimal:
 def _register(model: MaterialModel, point_id: str, spec: Any) -> None:
     model.state_point(
         point_id,
-        StateInputs((f"{point_id}_n",), (f"{point_id}_a", f"{point_id}_b")),
+        StateInputs(((f"{point_id}_n",),), (f"{point_id}_a", f"{point_id}_b")),
         spec,
         SUBSTREAM,
         METHOD,

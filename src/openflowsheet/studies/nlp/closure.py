@@ -93,9 +93,11 @@ NLP_LICENCES_ACCEPTED: Final = True
 #: The one module allowed to import cyipopt (WO-8), and the library it needs.
 ADAPTER_MODULE: Final = "openflowsheet.studies.nlp.greybox"
 NLP_LIBRARIES: Final = ("cyipopt",)
-#: The platforms the [A10] `PASS` inventory covers (audit §1: linux x86-64; OPT design §2.7), as
-#: `running_platform()` spells them. Everywhere else the solver is unavailable, naming the platform.
-AUDITED_PLATFORMS: Final = ("linux-x86_64",)
+#: The admitted platforms, as `running_platform()` spells them: the [A10] `PASS` inventory's
+#: (audit §1: linux x86-64; OPT design §2.7), and each with a committed `benchmarks/x07b/` record
+#: and a green leg of the CI job `environments` (X07b design §3). Everywhere else the solver is
+#: unavailable, naming the platform.
+AUDITED_PLATFORMS: Final = ("linux-x86_64", "linux-aarch64", "macos-arm64", "windows-x86_64")
 #: What makes the audited environment, from the locks in the package.
 BUILD_COMMAND: Final = "python -m openflowsheet.environments build nlp --prefix <directory>"
 
@@ -232,7 +234,7 @@ def running_platform() -> str:
 
 def audited_solver(platform_id: str | None = None) -> SolverAvailability:
     """The `nlp` extra's state, found without importing it (G6), N1's licence acceptance,
-    whether the [A10] `PASS` covers the running platform (OPT design §2.7: linux x86-64 only), and
+    whether the running platform is admitted (`AUDITED_PLATFORMS`), and
     last whether the running environment is one made from the packaged locks (`_record_problem`).
 
     `platform_id` defaults to `running_platform()`; a test names another to take the

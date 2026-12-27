@@ -77,6 +77,7 @@ TOP_LEVEL: Final = ("envelope_id", "release", "axes", "unsupported", "limitation
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
 #: Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1` (release procedure §7.1);
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
+#: 0.7.1 pinned `v0.7-envelope-2` on its own branch (R-1201); `main` kept this one (A-16 (d)).
 ENVELOPE_ID: Final = "v0.2-envelope-dev"
 #: The CI runners and the architecture each is (`.github/workflows/ci.yml`'s matrix).
 RUNNER_ARCHITECTURE: Final[Mapping[str, str]] = {
@@ -174,7 +175,7 @@ def code_facts() -> dict[str, Any]:
     from openflowsheet.application.revision_binding import SELECTABLE_BASES
     from openflowsheet.orchestrator.policies import APPLICATION_POLICIES
     from openflowsheet.thermo.syn001 import Syn001Provider
-    from openflowsheet.units import CONVERSION_ROWS
+    from openflowsheet.units import CONVERSION_ROWS, LATER_CONVERSION_ROWS
 
     described = Syn001Provider().describe()
     pythons, architectures = _ci()
@@ -183,7 +184,9 @@ def code_facts() -> dict[str, Any]:
         "models": sorted(MODEL_BUILDERS),
         "synthetic_models": _synthetic_models(variants, MODEL_BUILDERS),
         "policies": sorted(APPLICATION_POLICIES),
-        "unit_spellings": sorted([kind, unit] for kind, unit in CONVERSION_ROWS),
+        "unit_spellings": sorted(
+            [kind, unit] for kind, unit in CONVERSION_ROWS.keys() - LATER_CONVERSION_ROWS
+        ),
         "adr_0016_spellings": _adr_0016_spellings(),
         "providers": sorted({basis.provider_id for basis in SELECTABLE_BASES}),
         "scanned_providers": _scanned_providers(),
@@ -270,7 +273,8 @@ def check_a20(envelope: Mapping[str, Any], facts: Mapping[str, Any] | None = Non
     # 0060 D11 (F1, ADR 0019 Amendment 7) `list_capabilities` and `check_admission`, and ADR 0061
     # D13 (F3, ADR 0019 Amendment 8) the five `Records` operations, and ADR 0078 D2.5 (X06, ADR
     # 0019 Amendment 18) the three `Branches` operations, D4.5 the two `SolvePolicies` and D5.2
-    # the four `Administration` operations; this file is v0.2's working
+    # the four `Administration` operations, and ADR 0066 D11 (F7, ADR 0019 Amendment 11)
+    # `submit_run`; this file is v0.2's working
     # envelope (R-193), v0.1's stays as released.
     # M02's join (R-280 (c)) adds the eight C1 models to spec §9's 13 SYN-001 models, and W27
     # Amendment 3 (R-301) M04's `c1.reactor_surrogate`; S11 (ADR 0050, R-810) binds S02's
@@ -279,15 +283,15 @@ def check_a20(envelope: Mapping[str, Any], facts: Mapping[str, Any] | None = Non
     syn001 = [model for model in claimed["models"] if model.startswith("syn001.")]
     thermal = [model for model in claimed["models"] if model.startswith("thermal.")]
     if (
-        len(claimed["operations"]) != 40
+        len(claimed["operations"]) != 41
         or len(syn001) != 14
         or len(thermal) != 7
         or len(claimed["models"]) != 30
     ):
         problems.append(
-            "A20: spec §9 registers 20 operations (40 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
-            "ADR 0060 D11, ADR 0061 D13, ADR 0078 D2.5, D4.5, D5.2 and X11's fit_record) and 13 "
-            "models "
+            "A20: spec §9 registers 20 operations (41 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
+            "ADR 0060 D11, ADR 0061 D13, ADR 0078 D2.5, D4.5, D5.2, X11's fit_record and ADR 0066 "
+            "D11's submit_run) and 13 models "
             "(30 with S11's column and seven "
             "thermal.* models, M02's eight C1 models and M04's surrogate)"
         )
@@ -527,8 +531,9 @@ def text_sha256(item: str | Mapping[str, Any]) -> str:
 #: release line's own package (RP §5.2): 0.4.0 excluded `evidence/REL040/`, 0.5.0 harvests it and
 #: excludes `evidence/REL050/`; 0.5.1 (REL051, R-1069) harvests REL050's and excludes
 #: `evidence/REL051/`; 0.6.0 (REL060, R-1070) harvests REL051's and excludes `evidence/REL060/`;
-#: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`.
-HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL070/",)
+#: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`; 0.7.1 (REL071, R-1201)
+#: harvests REL070's and excludes `evidence/REL071/`.
+HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL071/",)
 
 
 def harvest_items(

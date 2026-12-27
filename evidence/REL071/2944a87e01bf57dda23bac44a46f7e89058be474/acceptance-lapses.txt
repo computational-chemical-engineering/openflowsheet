@@ -1,0 +1,8 @@
+acceptance lapses at C = 2944a87e01bf57dda23bac44a46f7e89058be474, 2026-12-25
+V14 (b): lapsed (src/openflowsheet/__init__.py, src/openflowsheet/application/v2_compiled_run.py, src/openflowsheet/application/v2_instances.py, src/openflowsheet/units_v2/binding.py)
+X31 (c): stands
+Claim set: stands
+V17 carry: stands
+M02 N1: stands
+M03 N1: stands
+coolprop and lca licences: stands

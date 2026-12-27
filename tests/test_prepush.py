@@ -221,6 +221,16 @@ def test_a_skipped_test_is_counted_in_the_steps_line(tmp_path, capsys):
     assert all(s.pytest for s in plan if "pytest" in s.argv)
 
 
+@pytest.mark.parametrize("code", ["", "raise SystemExit(1)"])
+def test_a_steps_test_files_are_removed_and_its_log_stays(tmp_path, code):
+    folder = prepush.scratch(tmp_path, "t")
+    make = f"from pathlib import Path; p = Path({str(folder)!r}) / 'closed'; p.mkdir(parents=True)"
+    body = f"{make}; (p / 'file').write_text('x'); p.chmod(0o500)\n{code}"
+    prepush.run([step("t", body)], tmp_path, tmp_path)
+    assert not folder.exists()
+    assert (tmp_path / "t.log").is_file()
+
+
 def test_changed_tests_are_the_ones_no_other_step_runs(tmp_path):
     git(tmp_path, "init", "-q")
     for name in ("tests/test_old.py", "tests/test_gone.py", "tests/test_same.py"):

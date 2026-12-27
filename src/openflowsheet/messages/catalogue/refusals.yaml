@@ -515,13 +515,6 @@ entries:
     title: Certificate unmapped
     summary: 'Refused: certificate unmapped.'
     review: true
-  - code: checkpoint_incompatible
-    family: refusal
-    kind: input
-    complete: false
-    title: Checkpoint incompatible
-    summary: 'Refused: checkpoint incompatible.'
-    review: true
   - code: closure_route
     family: refusal
     kind: input
@@ -1633,9 +1626,9 @@ entries:
     complete: true
     title: Optimisation without the audited NLP solver
     summary: "This installation cannot optimise: the audited NLP solver is not available here."
-    why: "Optimisation solves with Ipopt, reached through Pyomo and cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment on Linux x86-64. Without it this version refuses to optimise rather than run an unaudited solver."
-    action: "To optimise, use the audited nlp environment on Linux x86-64 (user guide, section \"The nlp extra\"); to check the revision for a solve, validate it with the task \"simulation\"."
-    gap: {limitation: L-OPT-1, capability: "optimisation outside the audited nlp environment on Linux x86-64"}
+    why: "Optimisation solves with Ipopt, reached through cyipopt, in the versions whose licences and binaries were audited: the nlp extra's audited environment, which is built for Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64. Without it this version refuses to optimise rather than run an unaudited solver."
+    action: "To optimise, build the audited nlp environment on one of those platforms (user guide, section \"The nlp extra\"); to check the revision for a solve, validate it with the task \"simulation\"."
+    gap: {limitation: L-OPT-1, capability: "optimisation outside the audited nlp environment"}
     see_also: [unsupported]
     examples:
       - chain: [unsupported, nlp_solver_unavailable]
@@ -2312,16 +2305,19 @@ entries:
     family: refusal
     kind: input
     complete: true
-    title: A specification's kind does not match its target
-    args: [specification]
+    title: A quantity kind does not match its target
+    args: [specification, event, target]
     params:
-      specification: {type: text, label: specification}
-    summary: "The kind of specification {specification!raw} does not match the quantity kind of its target."
+      specification: {type: text, optional: true, label: specification}
+      event: {type: text, optional: true, label: event}
+      target: {type: text, optional: true, label: target}
+    summary: "[The kind of specification {specification!raw} does not match the quantity kind of its target.][The value that event {event!raw} gives {target!raw} is of another quantity kind than that target.]"
     why: "A specification fixes a value of the kind its target has (a temperature for a temperature, a molar flow for a molar flow). Another kind would fix the target in the wrong units."
-    action: "Change the kind of {specification!raw} to the target's, or point it at a target of the kind it states."
+    action: "[Change the kind of {specification!raw} to the target's, or point it at a target of the kind it states.][Let the event {event!raw} take its value from an output of the target's kind, or give a number.]"
     see_also: [amount_basis_mismatch, signal_kind_mismatch]
     examples:
       - params: {specification: SP1}
+      - params: {event: trip, target: "specification:q_drum"}
   # X06 (ADR 0078 D1.5 (b)): MCP over streamable HTTP refuses a request a browser sent from a
   # page of another origin (`forbidden`, before the credential is read).
   - code: origin_refused
@@ -2520,12 +2516,14 @@ entries:
     kind: not_supported
     complete: true
     title: A unit does not run in this mode
-    args: [mode, reason]
+    args: [mode, reason, instance]
     params:
       mode: {type: text, label: mode}
+      # F7-WO5 (ADR 0066 A-3b): the unit that does not run in the mode, when it is one
+      instance: {type: text, optional: true, label: unit}
       # F6-WO7b (ruling Q-F6-WO7b-C): why the unit cannot run in the mode, when it is the unit's
       reason: {type: text, optional: true, label: reason}
-    summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})]."
+    summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})][; unit: {instance!raw}]."
     why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
     action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}. For a controller refused as `proportional_only`, set `law: pi`."
     variants:
@@ -2716,7 +2714,7 @@ entries:
       instance: {type: text, label: unit}
       reason:   {type: text, label: reason}
     summary: "The reactions referenced by unit {instance!raw} cannot be used ({reason!raw})."
-    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided)."
+    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided); and a unit that computes reaction rates takes only sets that state their kinetics (kinetics)."
     action: "Correct the references of {instance!raw}, or the reaction sets they name, so that reason {reason!raw} no longer holds."
     examples:
       - params: {instance: R1, reason: count}
@@ -3066,3 +3064,617 @@ entries:
     action: "Add {id!raw} for {component!raw} in a parameter set matched to its record, or use a source that does not need it."
     examples:
       - params: {source: transport.kinetic-gas-v1, component: NH3, id: x17.dipole_moment}
+
+  # ADR 0066 D4 (F7-WO1): `serialize.check_metadata_document` and `CompiledProblemMetadata`.
+  - code: differential_map_invalid
+    family: refusal
+    kind: bug
+    complete: true
+    title: A unit's map of its rates to its held amounts is wrong
+    args: [reason, instance, row]
+    params:
+      reason:   {type: text, label: reason}
+      # F7-FIX-A (F7-REVIEW-A, A6 note 1): the unit and its row, where one is known
+      instance: {type: text, optional: true, label: unit}
+      row:      {type: text, optional: true, label: equation of the unit}
+    summary: "The differential map[ of unit {instance!raw}] is not valid ({reason!raw}[, equation {row!raw}])."
+    why: "In a dynamic problem the differential map pairs each differential row with the one column whose time derivative it gives. Each row and column must exist and occur once, the column must be what the row holds, and their dimensions must agree. A map that breaks one of these rules describes another system of equations, or none, so the problem is refused. The pairs are part of the unit model's code, not of the flowsheet."
+    action: "If the unit comes from an extension, its author corrects the pair of the row named. If it is one of OpenFlowsheet's own, report it. No value in the flowsheet changes the map; another unit model for this unit does."
+    examples:
+      - params: {reason: column_role, instance: V-101, row: level_rate}
+      - params: {reason: holdup_layout, instance: V-101}
+      - params: {reason: repeated_column}
+
+  # ADR 0066 D7, A-6 (F7-WO3): `dynamic/index.py`.
+  - code: dae_index_unsupported
+    family: refusal
+    kind: input
+    complete: true
+    title: The equations of a run in time do not fix all of its algebraic variables
+    args: [rows]
+    params: {rows: {type: text, optional: true, label: equations}}
+    summary: "The run in time is not possible: with the amounts and energies held given, some equations do not determine a variable of their own[: {rows!raw}]."
+    why: "At each moment the amounts and energies held in the units are known, and every other variable must follow from the remaining equations. Here some of these equations contain too few of the other variables, or depend on them in the same way. They then restrict the held amounts themselves, for example a fluid of fixed density in a closed rigid vessel. This version does not solve such problems (their index is above 1)."
+    action: "Look at the units of the equations named. Usual causes are a specification that fixes a variable which should follow from the contents, such as the pressure in a vessel of fixed volume, and a property method whose density depends on neither temperature nor pressure."
+    see_also: [dae_index_near_singular, initial_state_undetermined]
+    examples:
+      - params: {rows: V1.volume_state}
+      - params: {}
+
+  - code: initial_state_undetermined
+    family: refusal
+    kind: input
+    complete: true
+    title: The steady state asked for as the start is not determined
+    args: [columns]
+    params: {columns: {type: text, optional: true, label: variables}}
+    summary: "The run cannot start at the steady state, because the steady equations do not determine it[; free: {columns!raw}]."
+    why: "At a steady state every inflow equals its outflow, and that alone does not say how much a vessel holds. If nothing relates an outlet flow to the contents, for example a level that no controller holds, any amount held is a steady state. OpenFlowsheet does not choose one."
+    action: "Start from specified contents instead of the steady state, or add what fixes the variables named: a level or pressure controller, or an outlet flow that depends on the pressure or level in the vessel."
+    see_also: [dae_index_unsupported]
+    examples:
+      - params: {columns: "V1@main~N[H2O]#cv"}
+      - params: {}
+
+  # ADR 0082 D8 (X13; X13-spec section 5): the refusals of the reactor units. Emitters:
+  # `units_v2/reacting.py` and `application/v2_kinetics.py` (binding), `phase/reactive.py` (the point),
+  # `reaction/` (the kernel's typed exits), `verify/` (the discretisation check).
+  - code: elements_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A reactor needs the elemental composition of a component that has none
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: the record of component {component!raw} does not state its elements."
+    why: "An equilibrium reactor conserves the atoms of every element, or measures its reactions per atom. Without the elemental composition of a component this balance cannot be written, and treating the component as inert would be a guess."
+    action: "Use a record of the component that states its elements, or take the component out of the reactor."
+    see_also: [component_not_reaction_consistent]
+    examples:
+      - params: {instance: "R-101", component: "X1"}
+
+  - code: charged_reaction_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reactor with a charged component is not supported
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: component {component!raw} carries an electric charge."
+    why: "With ions present, the reaction equilibrium also needs a charge balance and activities of ions in solution. This version has neither, so it does not compute such a reactor."
+    action: "Describe the system with neutral components, or remove {component!raw} from the reactor."
+    gap: {limitation: null, capability: "reactors with charged components"}
+    examples:
+      - params: {instance: "R-101", component: "Na+"}
+
+  - code: reactions_dependent
+    family: refusal
+    kind: input
+    complete: true
+    title: The reactions of an equilibrium reactor are not independent
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The reactions of unit {instance!raw} are not independent: at least one is a combination of the others."
+    why: "At equilibrium only the outlet composition is determined. When one reaction is a sum of others, the same composition follows from many sets of extents, so no single extent per reaction exists."
+    action: "Remove a reaction that is a combination of the others. The outlet composition does not change."
+    see_also: [reactions_not_conservative]
+    examples:
+      - params: {instance: "R-101"}
+
+  - code: reactions_not_conservative
+    family: refusal
+    kind: input
+    complete: true
+    title: The reactions of an equilibrium reactor do not conserve matter
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The reactions of unit {instance!raw} do not conserve matter: together they can make matter out of nothing or let it vanish."
+    why: "Every real reaction conserves mass, so some positive weight per component stays constant in all reactions. No such weights exist for these coefficients. The amounts could then grow without limit, and an equilibrium need not exist."
+    action: "Check the signs and values of the stoichiometric coefficients: reactants are negative and products positive."
+    see_also: [reactions_dependent]
+    examples:
+      - params: {instance: "R-101"}
+
+  - code: condensed_phase_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reacting component is a pure solid
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Unit {instance!raw} cannot be set up: the reacting component {component!raw} is described as a solid."
+    why: "The equilibrium calculation lets every reacting component dissolve in each fluid phase. A pure solid is either there or not there, by a separate condition that this version does not solve. The result could hold a solid that does not form."
+    action: "Leave {component!raw} out of the reactor and judge the formation of the solid separately, or use a record of the component as a gas or liquid."
+    gap: {limitation: null, capability: "reaction equilibrium with the pure solid {component!raw}"}
+    examples:
+      - params: {instance: "R-101", component: "C"}
+
+  - code: rate_order_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A reaction order between zero and one, or below zero, is not supported
+    args: [set, reaction, component]
+    params:
+      set: {type: text, label: reaction set}
+      reaction: {type: text, label: reaction}
+      component: {type: text, label: component}
+    summary: "Reaction {reaction!raw} of set {set!raw} has an unsupported order in component {component!raw}: an order, and for a reversible reaction also the order of the reverse rate, must be 0 or at least 1."
+    why: "With an order between 0 and 1 the rate changes infinitely fast where the component is absent, and with a negative order the rate itself is infinite there. The equations then have no usable derivative at a feed without that component. For a reversible reaction the reverse order is the forward order plus the stoichiometric coefficient."
+    action: "Use orders of 0 or of 1 and above. For a reversible reaction, also check that each order plus the coefficient of that component meets the rule."
+    gap: {limitation: null, capability: "reaction orders below zero or between zero and one"}
+    see_also: [rate_equilibrium_inconsistent]
+    examples:
+      - params: {set: "rx", reaction: "r1", component: "CO"}
+
+  - code: rate_equilibrium_inconsistent
+    family: refusal
+    kind: input
+    complete: true
+    title: A reversible rate must be driven by fugacities
+    args: [set, reaction]
+    params:
+      set: {type: text, label: reaction set}
+      reaction: {type: text, label: reaction}
+    summary: "Reaction {reaction!raw} of set {set!raw} is reversible, but its rate is not written in fugacities."
+    why: "The equilibrium constant follows from the property method, whose equilibrium is a condition on fugacities. A reversible rate in partial pressures or concentrations becomes zero at another composition, so a very long reactor would not reach the equilibrium of the method."
+    action: "Set the driving force of the reaction set to fugacity, or make the reaction irreversible."
+    see_also: [rate_order_unsupported]
+    examples:
+      - params: {set: "rx", reaction: "r1"}
+
+  - code: reaction_phase_ambiguous
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: Two phases in a reactor with reaction rates
+    args: [instance, signature]
+    params:
+      instance: {type: text, label: unit}
+      signature: {type: text, label: phases}
+    summary: "The contents of unit {instance!raw} split into more than one phase ({signature!raw}), and the model does not say in which phase the reactions run."
+    why: "A reaction rate is given per volume of reacting fluid. With a vapour and a liquid present, the result depends on which phase reacts and on the volume it fills. Neither is part of this model."
+    action: "Change the temperature, the pressure or the feed so that one phase remains, or separate the phases before the reactor."
+    gap: {limitation: null, capability: "reaction rates in a reactor with more than one phase"}
+    examples:
+      - params: {instance: "R-101", signature: "liquid_like+vapour_like"}
+
+  - code: discretisation_unresolved
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The tubular reactor needs more elements
+    args: [instance, elements]
+    params:
+      instance: {type: text, label: unit}
+      elements: {type: text, label: number of elements}
+    summary: "Unit {instance!raw} is not resolved with {elements!raw} elements along its length."
+    why: "The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets."
+    action: "Increase the number of elements of the unit, for example by a factor of two to four, and solve again."
+    examples:
+      - params: {instance: "R-101", elements: "8"}
+
+  - code: reaction_equilibrium_not_converged
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The reaction equilibrium of a reactor was not found
+    args: [instance, stage]
+    params:
+      instance: {type: text, label: unit}
+      stage: {type: text, label: stage}
+    summary: "The reaction equilibrium in unit {instance!raw} was not found (the calculation stopped in stage {stage!raw})."
+    why: "The composition, the phases and, for a given heat duty, the temperature are found by steps that lower the Gibbs energy. The steps ended without a state that meets the tolerances. No unfinished state is returned."
+    action: "Change the temperature, the pressure or the feed slightly. A state extremely close to a phase boundary or to a critical point can cause this."
+    examples:
+      - params: {instance: "R-101", stage: "steps"}
+
+  - code: reaction_rows
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The derivatives of a reaction equilibrium do not exist
+    args: [point]
+    params:
+      point: {type: text, label: state point}
+    summary: "At {point!raw} the reaction equilibrium has no derivatives."
+    why: "The solution of the flowsheet needs to know how the equilibrium changes with its inputs. At this state the equations of the equilibrium are singular, as at the limit of stability of a phase or where a mixture reacts and boils at constant composition."
+    action: "Move the pressure or the temperature of the reactor slightly, or give its heat duty instead of its temperature."
+    see_also: [reaction_equilibrium_not_converged]
+    examples:
+      - params: {point: "R-101#rx"}
+
+  - code: reaction_slot_limit
+    family: refusal
+    kind: numerical
+    complete: true
+    title: More phases than a reaction equilibrium can have
+    args: [count]
+    params:
+      count: {type: text, label: phases and limit}
+    summary: "A reaction equilibrium was asked for with more phases than it can have ({count!raw})."
+    why: "By the phase rule, each independent reaction lowers the number of phases that can exist together at a given temperature and pressure. A state with more phases than that is not an equilibrium state."
+    action: "Solve again from the start. If the message returns, report the case."
+    see_also: [reaction_equilibrium_not_converged]
+    examples:
+      - params: {count: "3 > 2"}
+
+  # LINE08-F7-WO5b (FINDING F7-WO5-D): `dynamic/opening.py`.
+  - code: initial_solve_not_converged
+    family: refusal
+    kind: input
+    complete: true
+    title: The solve for the steady start did not converge
+    args: [outcome, columns]
+    params:
+      outcome: {type: code, label: solve outcome}
+      columns: {type: text, optional: true, label: variables}
+    summary: "The steady state asked for as the start was not found: the solve ended {outcome!raw}[; possibly not determined: {columns!raw}]."
+    why: "The solve did not converge, and the equations are close to singular where it stopped. That can be because a steady state does not determine the variables named, or only because the solve stopped at a bad state. The two cannot be told apart from this."
+    action: "Give better start values, or start from specified contents. If it still fails, check whether something fixes the variables named, such as a level or pressure controller."
+    see_also: [initial_state_undetermined]
+    examples:
+      - params: {outcome: LINEAR_SOLVE_FAILED, columns: "V1@main~N[H2O]#cv"}
+      - params: {outcome: MAX_ITERATIONS}
+
+  # LINE08-F7-WO6a (ADR 0066 Amendment 1, A-5, A-12): the typed ends of a run in time (`dynamic/stepper.py`).
+  - code: event_location_failed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The moment of an event could not be found
+    args: [event]
+    params:
+      event: {type: text, label: event}
+    summary: "The moment at which {event!raw} happens could not be found."
+    why: "A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept."
+    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero."
+    examples:
+      - params: {event: "phase_set:V1#cv"}
+
+  - code: event_chattering
+    family: refusal
+    kind: numerical
+    complete: true
+    title: An event happens again and again
+    args: [event]
+    params:
+      event: {type: text, label: event}
+    summary: "The event {event!raw} happens again and again within a very short time."
+    why: "An event that undoes its own condition, or a phase that disappears as fast as it forms, has no next step of a useful length. OpenFlowsheet stops the run there and keeps the results up to that moment."
+    action: "Give the event a dead band: switch back at another value than the one that switches it on. For a phase or a controller limit, check the outlets and the feed at that moment."
+    examples:
+      - params: {event: switch_on}
+
+  - code: balance_source_unexplained
+    family: refusal
+    kind: bug
+    complete: true
+    title: A held amount changed without a cause
+    args: [column]
+    params:
+      column: {type: text, label: held amount}
+    summary: "The amount {column!raw} changed by more than its connections carried."
+    why: "The unit has no reactions, so only the streams that enter and leave it can change what it holds. In this run the balance equation of the unit and its declared connections disagree. That is a fault in the unit model, not in the flowsheet. OpenFlowsheet stops the run and keeps the results up to that moment."
+    action: "Report the fault with the flowsheet and the scenario. Do not use the results of this unit."
+    examples:
+      - params: {column: "drum@mixed#cv~N[H2O]"}
+
+  - code: outlet_flow_reversal
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: An outlet flow turned round
+    args: [unit, port]
+    params:
+      unit: {type: text, label: unit}
+      port: {type: text, label: outlet}
+    summary: "The flow through the outlet {port!raw} of {unit!raw} would run back into the vessel."
+    why: "The pressure in the vessel fell below the pressure behind the outlet while its valve was open. An outlet has no properties of what would flow back. The run ends at the moment the flow turns round, and its results are kept."
+    action: "Lower the pressure behind the outlet, keep the vessel at a higher pressure, or close the valve before this moment."
+    gap: {limitation: null, capability: "flow back through an outlet, or a check valve"}
+    examples:
+      - params: {unit: drum, port: vapor}
+
+  - code: holdup_dormancy_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A vessel became empty
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+    summary: "The unit {unit!raw} became empty, and this version cannot continue a run with an empty vessel."
+    why: "The balances and the temperature of a vessel without contents need other equations, which are not built yet. The run ends at the moment the vessel is empty, and its results are kept."
+    action: "End the run before this moment, or change the feed or the outlet so that something stays in the vessel."
+    gap: {limitation: null, capability: "a run that goes on with an empty vessel"}
+    examples:
+      - params: {unit: V1}
+
+  - code: reinitialisation_failed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The state after an event could not be solved
+    args: [outcome, time]
+    params:
+      outcome: {type: code, label: solve outcome}
+      time: {type: text, label: time}
+    summary: "The state just after the event at {time!raw} s was not found: the solve ended {outcome!raw}."
+    why: "After an event the contents keep their values and everything else is solved again. That solve did not succeed. The results up to the event are kept."
+    action: "Check what the event changes: a value far from the one before it can leave no solution. Make the change smaller, or spread it over time."
+    examples:
+      - params: {outcome: LINE_SEARCH_FAILED, time: "12.5"}
+
+  - code: time_step_refused
+    family: refusal
+    kind: numerical
+    complete: true
+    title: No time step could be solved
+    args: [reason, time]
+    params:
+      reason: {type: code, label: reason}
+      time: {type: text, label: time}
+    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw})."
+    why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
+    action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+    examples:
+      - params: {reason: domain, time: "35.2"}
+
+  # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
+  - code: event_floor_unregistered
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: An event function has a quantity kind without a registered floor
+    args: [quantity_kind]
+    params: {quantity_kind: {type: text, label: quantity kind}}
+    summary: "An event cannot be located on a quantity of kind {quantity_kind!raw}: no smallest meaningful value is registered for it."
+    why: "An event happens when its function passes zero. Rounding makes any computed value uncertain near zero, so each quantity kind an event function may have has a registered smallest meaningful value. Without one, noise could fire the event."
+    action: "Write the event function in a kind that has one, for example a temperature, a pressure, an amount held or a dimensionless ratio."
+    gap: {limitation: null, capability: "an event on a quantity of this kind"}
+    examples:
+      - params: {quantity_kind: diffusivity}
+
+  # LINE08-F7-WO5b: `application/v2_dynamic.py`.
+  - code: event_target_duplicate
+    family: refusal
+    kind: input
+    complete: true
+    title: One event sets one quantity twice
+    args: [event, target]
+    params:
+      event: {type: text, label: event}
+      target: {type: text, label: target}
+    summary: "The event {event!raw} has two actions on {target!raw}."
+    why: "The actions of one event happen together. With two actions on one quantity it is not defined which value holds afterwards. OpenFlowsheet does not choose one, even when both values are equal."
+    action: "Keep one of the two actions on {target!raw}. To change it twice, use two events, ordered by their priority."
+    examples:
+      - params: {event: trip, target: "specification:q_drum"}
+
+  # ADR 0066 D5, D9 (F7-WO5): `dynamic/{events,functional}.py`.
+  - code: simultaneous_event_conflict
+    family: refusal
+    kind: input
+    complete: true
+    title: Two events at one moment set one quantity to different values
+    args: [target, first, second]
+    params:
+      target: {type: text, label: target}
+      first: {type: text, label: first event}
+      second: {type: text, label: second event}
+    summary: "The events {first!raw} and {second!raw} happen at the same moment and set {target!raw} to different values."
+    why: "Events that happen at one moment act together, on the state just before it. If two of them give one quantity different values, the state after them is not defined. OpenFlowsheet does not choose one of the two."
+    action: "Let only one of the events set {target!raw}, give both the same value, or change a condition so that they do not happen together."
+    examples:
+      - params: {target: "V1~p[opening]", first: open, second: close}
+
+  - code: discrete_state_not_adjacent
+    family: refusal
+    kind: input
+    complete: true
+    title: An event sets a state to a value it cannot go to
+    args: [state, value]
+    params:
+      state: {type: text, label: state}
+      value: {type: text, label: value}
+    summary: "An event sets {state!raw} to {value!raw}, which is not possible from its value before the event."
+    why: "A discrete state has a fixed list of values, and its unit can allow only some changes between them. For example, the steps of a recipe follow one another. The value here is not in the list, or the change to it is not allowed."
+    action: "Correct the value the event sets, or let the event happen only when the state has a value from which the change is allowed."
+    examples:
+      - params: {state: "R1~x[segment]", value: "3"}
+
+  - code: functional_program_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A functional program is not valid
+    args: [pointer]
+    params: {pointer: {type: text, label: place in the document}}
+    summary: "The functional program is not valid at {pointer!raw}."
+    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's."
+    action: "Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program."
+    see_also: [expression_invalid]
+    examples:
+      - params: {pointer: /outputs/0/expression}
+
+  # ADR 0066 D5, A-3b, A-4 (F7-WO5): `application/{v2_scenario,v2_dynamic}.py`.
+  - code: scenario_revision_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: The scenario is written for another revision
+    args: [expected, found]
+    params:
+      expected: {type: text, label: hash of the revision given}
+      found: {type: text, label: hash named in the scenario}
+    summary: "The scenario names the revision {found!raw}, but the revision given is {expected!raw}."
+    why: "A scenario holds the start, the inputs and the events of a run in time. It names its flowsheet by the hash of the content, because its targets are that flowsheet's units and specifications. Any change of the flowsheet gives another hash."
+    action: "Give the revision the scenario names. If the change of the flowsheet is intended, write its hash in the scenario after checking that every target is still the one meant."
+    examples:
+      - params: {expected: 3f1c, found: 9ab0}
+
+  - code: parameter_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit does not have this parameter
+    args: [instance, parameter]
+    params:
+      instance: {type: text, label: unit}
+      parameter: {type: text, label: parameter}
+    summary: "Unit {instance!raw} takes no parameter {parameter!raw} here."
+    why: "In a run in time a unit can be replaced by its dynamic variant, which has parameters of its own. The scenario gives only those the steady model does not have; the others stay in the flowsheet. The parameter named is declared by neither model, or the flowsheet already gives it."
+    action: "Correct the name, or remove the parameter. A value the steady model also has is changed in the flowsheet, not in the scenario."
+    see_also: [parameter_missing]
+    examples:
+      - params: {instance: drum, parameter: area}
+
+  - code: time_input_at_start
+    family: refusal
+    kind: input
+    complete: true
+    title: An input changes at the start of the run or before it
+    args: [target]
+    params: {target: {type: text, label: target}}
+    summary: "The input of {target!raw} has a breakpoint at or before the start of the run."
+    why: "The first value of an input holds from the start, and the start state is computed with it. A change at that same moment would leave open which of the two values the start belongs to."
+    action: "Give the value that holds from the start as the first value, and let every breakpoint lie after the start."
+    examples:
+      - params: {target: "specification:n_feed"}
+
+  - code: fill_undetermined
+    family: refusal
+    kind: input
+    complete: true
+    title: The start contents are not determined by temperature and pressure
+    args: [instance]
+    params: {instance: {type: text, label: unit}}
+    summary: "The start contents of {instance!raw} are not determined: one component is at its boiling point at the temperature and pressure given."
+    why: "At its boiling point a pure component can be all liquid, all vapour or any mixture of the two. Temperature and pressure then do not say how much of each the vessel holds."
+    action: "Give a temperature or a pressure away from the boiling point, or give the amount and the energy held as start values instead of a fill."
+    examples:
+      - params: {instance: drum}
+
+  - code: dynamic_variant_ambiguous
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit has more than one dynamic variant
+    args: [instance, variants]
+    params:
+      instance: {type: text, label: unit}
+      variants: {type: text, label: variants}
+    summary: "Unit {instance!raw} has more than one dynamic variant: {variants!raw}."
+    why: "A run in time replaces a steady unit by the variant that holds material or energy. Several models are registered as a variant of this unit's model, and they can describe different equipment, so none is chosen."
+    action: "Name the variant of {instance!raw} in the scenario's `variants`, or name the unit in `quasi_steady` to keep it steady."
+    examples:
+      - params: {instance: drum, variants: "std.flash.dynamic, my.flash.dynamic"}
+
+  # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
+  - code: run_kind_unavailable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This version lists the run kind but does not run it
+    args: [kind, package]
+    params:
+      kind: {type: text, label: run kind id}
+      package: {type: text, label: package}
+    summary: "The run kind \"{kind!raw}\" is not available in this version."
+    why: "OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package {package!raw}."
+    action: "Choose a built run kind: the list_capabilities operation gives each one's status."
+    gap: {limitation: null, capability: "this run kind"}
+    see_also: [model_unsupported]
+    examples:
+      - params: {kind: transient, package: TX}
+
+  # ADR 0066 Amendment 1 A-9 (F7-WO7b): `runs/submit.py`.
+  - code: checkpoint_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This run kind cannot continue from a checkpoint
+    args: [kind]
+    params:
+      kind: {type: text, label: run kind id}
+    summary: "The run kind \"{kind!raw}\" cannot resume from a checkpoint."
+    why: "resume_from continues a run from a checkpoint that an earlier run wrote. This run kind writes no checkpoints in this version, so there is no state it could continue from."
+    action: "Submit the run without resume_from: it starts from the beginning."
+    gap: {limitation: null, capability: "resuming this run kind"}
+    see_also: [run_kind_unavailable, checkpoint_incompatible]
+    examples:
+      - params: {kind: simulation}
+
+  # ADR 0066 D14 (F7-WO8): `dynamic/checkpoint.py`. The phase attempts' checkpoint uses it too.
+  - code: checkpoint_incompatible
+    family: refusal
+    kind: input
+    complete: true
+    title: The checkpoint belongs to another run
+    args: [field]
+    params:
+      field: {type: text, label: field of the checkpoint that differs}
+    summary: "This run cannot continue from the checkpoint: \"{field!raw}\" differs."
+    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems."
+    action: "Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint."
+    see_also: [checkpoint_unsupported]
+    examples:
+      - params: {field: inputs_sha256}
+
+  # ADR 0066 D13 (F7-WO8): `dynamic/trajectory.py`.
+  - code: trajectory_chunk_corrupt
+    family: refusal
+    kind: input
+    complete: true
+    title: A part of the trajectory is damaged
+    args: [index]
+    params:
+      index: {type: text, label: number of the chunk}
+    summary: "Chunk {index!raw} of the trajectory is not the file that the run wrote."
+    why: "The manifest of a trajectory holds the size and the SHA-256 of each chunk. This file does not have them, so its numbers cannot be trusted and none are returned."
+    action: "Restore the file from a copy, or run the job again."
+    see_also: [trajectory_incomplete]
+    examples:
+      - params: {index: "3"}
+
+  - code: trajectory_incomplete
+    family: refusal
+    kind: input
+    complete: true
+    title: A part of the trajectory is missing
+    args: [index]
+    params:
+      index: {type: text, label: number of the chunk}
+    summary: "Chunk {index!raw} of the trajectory is missing."
+    why: "The chunks of a trajectory follow each other in time. Without this one the result has a gap, and none of its numbers are returned."
+    action: "Restore the file from a copy, or run the job again."
+    see_also: [trajectory_chunk_corrupt]
+    examples:
+      - params: {index: "3"}
+
+  # ADR 0066 D10 (F7-WO7a): `runs/registry.py`.
+  - code: solver_route_unavailable
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: This version lists the solver route but does not run it
+    args: [route, package]
+    params:
+      route: {type: text, label: solver route id}
+      package: {type: text, label: package}
+    summary: "The solver route \"{route!raw}\" is not available in this version."
+    why: "OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package {package!raw}."
+    action: "Choose a built solver route: the list_capabilities operation gives each one's status."
+    gap: {limitation: null, capability: "this solver route"}
+    see_also: [model_unsupported]
+    examples:
+      - params: {route: transient, package: TX}

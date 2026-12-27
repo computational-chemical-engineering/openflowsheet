@@ -98,6 +98,9 @@ def ids(layout: ConnectionLayout) -> dict[str, str]:
 class ProbeDrum:
     model_id = "test.probe_drum"
     version = "1.0.0"
+    #: The kinds of a variant's own variables, and the policy that has their nominals.
+    kinds: Mapping[str, str] = {}  # noqa: RUF012
+    policy = POLICY
 
     def __init__(self, routing: Routing) -> None:
         self.routing = routing
@@ -176,7 +179,9 @@ class Drum:
         z: Sequence[float],
         pressure: float,
         t_spec: float,
+        dynamic: ProbeDrum | None = None,
     ) -> None:
+        """`dynamic`: the unit in place of `ProbeDrum`, with its own row for the temperature."""
         feed = connection("F", masses)
         outlets = {p: connection(f"S_{p}", masses) for p in routing.ports}
         connections = [feed, *outlets.values()]
@@ -191,9 +196,9 @@ class Drum:
                 for p, f in ports.items()
             },
             {"main": "m" * 64},
-            "steady",
+            "steady" if dynamic is None else "dynamic",
         )
-        drum = ProbeDrum(routing)
+        drum = dynamic or ProbeDrum(routing)
         unit = UnitToCompile(
             drum,
             binding,
@@ -205,7 +210,8 @@ class Drum:
         self.t = owned(UNIT, "x", "T")
         specs = [pin(f[f"n{k}"], "molar_flow", v) for k, v in enumerate(z)]
         specs += [pin(f["T"], "temperature", t_spec), pin(f["P"], "pressure", pressure)]
-        specs.append(pin(self.t, "temperature", t_spec))
+        if dynamic is None:
+            specs.append(pin(self.t, "temperature", t_spec))
         provider = model._compositions[SUBSTREAM].provider  # noqa: SLF001
         candidates = tuple(p.phase for p in provider.describe_method().phase_models)
         opening = {POINT: PointOpening(candidates, frozenset(candidates), "equilibrium")}
@@ -219,11 +225,11 @@ class Drum:
             specifications=specs,
         )
         kinds = {c.variable_id(s): s.quantity_kind for c in connections for s in c.slots}
-        kinds[self.t] = "temperature"
+        kinds |= {self.t: "temperature", **drum.kinds}
         topology = _Topology(
             {c.connection: c for c in connections}, (unit,), (), {}, kinds, tuple(specs)
         )
-        self.problem = V2Problem(self.compiled, model, topology, POLICY)
+        self.problem = V2Problem(self.compiled, model, topology, drum.policy)
         self.feed, self.outlets, self.z, self.pressure = (
             f,
             {p: ids(c) for p, c in outlets.items()},

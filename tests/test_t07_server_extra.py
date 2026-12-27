@@ -13,7 +13,6 @@ architectures. Two kinds of test live here:
 
 from __future__ import annotations
 
-import hashlib
 import importlib.metadata
 import importlib.util
 import json
@@ -21,7 +20,6 @@ import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
 from types import ModuleType
 from typing import Any
 
@@ -129,9 +127,9 @@ def test_the_windows_lock_pins_pywin32_alone_by_its_wheel_hash() -> None:
 
 
 def test_ci_installs_the_windows_lock_on_the_windows_leg_only() -> None:
-    """R-1063: one step in each job with a Windows leg (`check`, and X07b's `reactor`) installs the
-    lock, `--no-deps --require-hashes`, on Windows only, and before the main lock: after it, pip
-    finds `mcp`'s pywin32 installed and checks no hash (D-30)."""
+    """R-1063: one step in each job with a Windows leg (`check`, and X07b's `environments` and
+    `reactor`) installs the lock, `--no-deps --require-hashes`, on Windows only, and before the
+    main lock: after it, pip finds `mcp`'s pywin32 installed and checks no hash (D-30)."""
     workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     installs = [
         (job, index, step)
@@ -139,7 +137,7 @@ def test_ci_installs_the_windows_lock_on_the_windows_leg_only() -> None:
         for index, step in enumerate(spec.get("steps", []))
         if "requirements-windows.lock" in step.get("run", "")
     ]
-    assert [job for job, _, _ in installs] == ["check", "reactor"]
+    assert [job for job, _, _ in installs] == ["check", "environments", "reactor"]
     for job, index, step in installs:
         assert WINDOWS_INSTALL in step["run"]
         assert step["if"].replace(" ", "") == "${{runner.os=='Windows'}}"
@@ -199,14 +197,13 @@ def _lf_licence_files(name: str) -> dict[str, str]:
     the Windows wheels of pydantic-core 2.46.5 and rpds-py 2026.6.3 ship the licence text of the
     Linux wheels with CRLF line endings (measured from the wheels, D-31)."""
     distribution = importlib.metadata.distribution(name)
-    wanted = SCRIPT._licence_files(distribution)
-    files: dict[str, str] = {}
-    for entry in distribution.files or []:
-        inside = str(entry).split(".dist-info/", 1)[-1]
-        if inside in wanted:
-            data = Path(str(entry.locate())).read_bytes().replace(b"\r\n", b"\n")
-            files[inside] = hashlib.sha256(data).hexdigest()
-    return dict(sorted(files.items()))
+    found: dict[str, str] = SCRIPT._licence_files(distribution, crlf_is_lf=True)
+    return found
+
+
+def test_the_licence_files_are_read_with_lf_line_ends() -> None:
+    """The helper that only the Windows branch below calls, run on every platform."""
+    assert _lf_licence_files("numpy")
 
 
 def test_the_installed_closure_is_the_recorded_one(record: dict[str, Any]) -> None:

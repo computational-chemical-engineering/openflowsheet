@@ -1,0 +1,2818 @@
+{
+ "origin": "CI run 51980807230 (dispatch 2 of the job `environments`, 2026-12-26, commit dea034f61). Per platform the documents test_the_nlp_fixtures_are_what_the_adapter_emits_today emitted (artifact folder emitted/) without their `solver` block, and `openblas_kernels` of probe.json. Data of that run; nothing here was computed since.",
+ "platforms": {
+  "linux-aarch64": {
+   "documents": {
+    "optimization_report/valid/nlp_1_solved.json": {
+     "candidate": {
+      "active_set": [
+       {
+        "kind": "constraint",
+        "name": "recovery_A",
+        "side": "lower",
+        "slack": 2.680078381445128e-12,
+        "target": "recovery_A"
+       }
+      ],
+      "certificate_id": "cert-SYN-001-SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9-SYN-001-K03",
+      "checks": [
+       {
+        "certificate_status": "VERIFIED",
+        "check": "V1",
+        "message": "",
+        "outcome": "pass",
+        "resolve_outcome": "CONVERGED"
+       },
+       {
+        "check": "V2",
+        "outcome": "pass",
+        "scaled_difference_inf": 3.552713678800501e-15,
+        "threshold": 1e-06,
+        "worst_variable": "S5.N"
+       },
+       {
+        "active_set": [
+         "recovery_A"
+        ],
+        "check": "V3",
+        "outcome": "pass",
+        "outside_box": [],
+        "tau_active": 1e-06,
+        "tau_feas": 1e-08,
+        "violated": []
+       },
+       {
+        "check": "V4",
+        "declared": {
+         "U-FLASH": "TWO_PHASE",
+         "U-HEAT": "LIQUID"
+        },
+        "inside_tau_regime": [],
+        "outcome": "pass",
+        "regime_changed": [],
+        "splits": [
+         {
+          "kind": "TP",
+          "margin": 0.2030089116793401,
+          "regime": "LIQUID",
+          "streams": "S3",
+          "unit_id": "U-HEAT"
+         },
+         {
+          "kind": "TP",
+          "margin": 0.08160527266773565,
+          "regime": "TWO_PHASE",
+          "streams": "S4/S5",
+          "unit_id": "U-FLASH"
+         }
+        ],
+        "tau_regime": 0.0001
+       },
+       {
+        "check": "V5",
+        "licq": true,
+        "multipliers_nonnegative": true,
+        "outcome": "pass",
+        "second_order": "not_assessed",
+        "sensitivity_status": "QUALIFIED",
+        "stationarity_residual_inf": 1.3160132387121801e-09,
+        "tau_kkt": 1e-06
+       },
+       {
+        "check": "V6",
+        "constraint_values": {
+         "recovery_A": 2.680078381445128e-12
+        },
+        "objective": 0.6139625070047436,
+        "outcome": "pass"
+       }
+      ],
+      "constraint_values": {
+       "recovery_A": 2.680078381445128e-12
+      },
+      "decisions": {
+       "U-FLASH.T_spec": 361.49964918667564,
+       "U-SPLIT.split_fraction": 0.8977866130139803
+      },
+      "kkt": {
+       "constraint_gradients_scaled": {
+        "recovery_A": [
+         2.8996804604303486e-16,
+         1.0033869306981864
+        ]
+       },
+       "licq": true,
+       "licq_singular_values": [
+        1.0033869306981864
+       ],
+       "multipliers": {
+        "recovery_A": 3.3911548787207653
+       },
+       "multipliers_nonnegative": true,
+       "objective_gradient_scaled": [
+        1.3160142220387341e-09,
+        3.4026404852818093
+       ],
+       "second_order": "not_assessed",
+       "stationarity_residual_inf": 1.3160132387121801e-09,
+       "tau_kkt": 1e-06
+      },
+      "objective": 0.6139625070047436,
+      "slacks": {
+       "recovery_A": {
+        "lower": 2.680078381445128e-12
+       }
+      },
+      "state_sha256": "8e24866e364ef7a35f0393cc0d2a23cc6437dfc5324efc63633c672d9cb1b859"
+     },
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": true,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 1,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.25,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 0.75 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-1",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 2.0724163126336254e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.20300891167946022,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266757955,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.43166306772116e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.6805779818062092e-12
+         },
+         "objective": 0.6139625070047443,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 23,
+        "property_calls": 612,
+        "residual_calls": 22
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130141962
+       },
+       "ipopt_final": {
+        "complementarity": 9.091008091482342e-12,
+        "dual_infeasibility": 1.9830693044187775e-13,
+        "primal_infeasibility": 4.3655745685100555e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 21,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 0.05290919099999769
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 3.552713678800501e-15,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2030089116793401,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266773565,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.3160132387121801e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.680078381445128e-12
+         },
+         "objective": 0.6139625070047436,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 18,
+        "property_calls": 477,
+        "residual_calls": 17
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130139803
+       },
+       "ipopt_final": {
+        "complementarity": 9.090909090909139e-12,
+        "dual_infeasibility": 3.424718167445733e-13,
+        "primal_infeasibility": 8.731149137020111e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 16,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 0.041366768999978376
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 2.1316282072803006e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2030089116788245,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.0816052726684049,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 8.216817605314604e-10,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.680300426050053e-12
+         },
+         "objective": 0.6139625070047438,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 19,
+        "property_calls": 504,
+        "residual_calls": 18
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130130545
+       },
+       "ipopt_final": {
+        "complementarity": 9.091384585023762e-12,
+        "dual_infeasibility": 2.503604826718593e-12,
+        "primal_infeasibility": 7.275957614183426e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 17,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.043900103999988005
+      }
+     ],
+     "status": "KKT_POINT_VERIFIED"
+    },
+    "optimization_report/valid/nlp_inf_solved.json": {
+     "candidate": null,
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": false,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 0,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.35000000000000003,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 1.05 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-INF",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 0"
+      },
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 1"
+      },
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 2"
+      }
+     ],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.8241567263192037,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.27658941976121454,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.1067420514028099,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 52.379343996125044,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.061648418463572
+         },
+         "objective": 1.3151536098596255,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 166,
+        "property_calls": 8316,
+        "residual_calls": 592
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9325617287388495
+       },
+       "ipopt_final": {
+        "complementarity": 15.310631495627364,
+        "dual_infeasibility": 5.5556900764796446e-05,
+        "primal_infeasibility": 0.045931894486909375
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 160,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 0.6455705459999876
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.8213850459312108,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.27636770576519454,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.10705991488195243,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 51.457857347269275,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.061648418463571664
+         },
+         "objective": 1.303339112615189,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 333,
+        "property_calls": 20943,
+        "residual_calls": 1661
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9323341651439483
+       },
+       "ipopt_final": {
+        "complementarity": 14.770510612312783,
+        "dual_infeasibility": 5.4587540126849325e-05,
+        "primal_infeasibility": 0.04431153183696601
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 325,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 1.4938216200000056
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.8304742601928664,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2770898886343037,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.10602454695988683,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 54.513031616298065,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.06164841846357194
+         },
+         "objective": 1.3425687850297927,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 113,
+        "property_calls": 4500,
+        "residual_calls": 274
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9330747411023835
+       },
+       "ipopt_final": {
+        "complementarity": 16.41386303698131,
+        "dual_infeasibility": 6.006399171521468e-05,
+        "primal_infeasibility": 0.04924158911097121
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 106,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.3641236210000045
+      }
+     ],
+     "status": "INFEASIBLE_REPORTED"
+    }
+   },
+   "openblas_kernels": {
+    "libopenblasp-r0.3.34.so": "neoversev2",
+    "libscipy_openblas-9778f98e.so": "armv8sve",
+    "libscipy_openblas64_-48fd33d4.so": "armv8sve"
+   }
+  },
+  "macos-arm64": {
+   "documents": {
+    "optimization_report/valid/nlp_1_solved.json": {
+     "candidate": {
+      "active_set": [
+       {
+        "kind": "constraint",
+        "name": "recovery_A",
+        "side": "lower",
+        "slack": 2.6806890041086717e-12,
+        "target": "recovery_A"
+       }
+      ],
+      "certificate_id": "cert-SYN-001-SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9-SYN-001-K03",
+      "checks": [
+       {
+        "certificate_status": "VERIFIED",
+        "check": "V1",
+        "message": "",
+        "outcome": "pass",
+        "resolve_outcome": "CONVERGED"
+       },
+       {
+        "check": "V2",
+        "outcome": "pass",
+        "scaled_difference_inf": 9.473903143468002e-15,
+        "threshold": 1e-06,
+        "worst_variable": "S5.N"
+       },
+       {
+        "active_set": [
+         "recovery_A"
+        ],
+        "check": "V3",
+        "outcome": "pass",
+        "outside_box": [],
+        "tau_active": 1e-06,
+        "tau_feas": 1e-08,
+        "violated": []
+       },
+       {
+        "check": "V4",
+        "declared": {
+         "U-FLASH": "TWO_PHASE",
+         "U-HEAT": "LIQUID"
+        },
+        "inside_tau_regime": [],
+        "outcome": "pass",
+        "regime_changed": [],
+        "splits": [
+         {
+          "kind": "TP",
+          "margin": 0.2030089116788244,
+          "regime": "LIQUID",
+          "streams": "S3",
+          "unit_id": "U-HEAT"
+         },
+         {
+          "kind": "TP",
+          "margin": 0.0816052726684049,
+          "regime": "TWO_PHASE",
+          "streams": "S4/S5",
+          "unit_id": "U-FLASH"
+         }
+        ],
+        "tau_regime": 0.0001
+       },
+       {
+        "check": "V5",
+        "licq": true,
+        "multipliers_nonnegative": true,
+        "outcome": "pass",
+        "second_order": "not_assessed",
+        "sensitivity_status": "QUALIFIED",
+        "stationarity_residual_inf": 8.216792724151978e-10,
+        "tau_kkt": 1e-06
+       },
+       {
+        "check": "V6",
+        "constraint_values": {
+         "recovery_A": 2.6806890041086717e-12
+        },
+        "objective": 0.613962507004744,
+        "outcome": "pass"
+       }
+      ],
+      "constraint_values": {
+       "recovery_A": 2.6806890041086717e-12
+      },
+      "decisions": {
+       "U-FLASH.T_spec": 361.49964918667564,
+       "U-SPLIT.split_fraction": 0.8977866130130546
+      },
+      "kkt": {
+       "constraint_gradients_scaled": {
+        "recovery_A": [
+         1.4512309909321409e-15,
+         1.0033869306981866
+        ]
+       },
+       "licq": true,
+       "licq_singular_values": [
+        1.0033869306981866
+       ],
+       "multipliers": {
+        "recovery_A": 3.3911548786416197
+       },
+       "multipliers_nonnegative": true,
+       "objective_gradient_scaled": [
+        8.216841937642527e-10,
+        3.4026404852023964
+       ],
+       "second_order": "not_assessed",
+       "stationarity_residual_inf": 8.216792724151978e-10,
+       "tau_kkt": 1e-06
+      },
+      "objective": 0.613962507004744,
+      "slacks": {
+       "recovery_A": {
+        "lower": 2.6806890041086717e-12
+       }
+      },
+      "state_sha256": "58c941a08a588b316071aa22298dec35c941f25b52952a931449ccc45ecefebf"
+     },
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": true,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 1,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.25,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 0.75 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-1",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 1.7763568394002505e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.20300891167946022,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266757955,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.4317100018055971e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.680522470654978e-12
+         },
+         "objective": 0.6139625070047441,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 23,
+        "property_calls": 612,
+        "residual_calls": 22
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.897786613014196
+       },
+       "ipopt_final": {
+        "complementarity": 9.091008091482347e-12,
+        "dual_infeasibility": 1.9841274857411913e-13,
+        "primal_infeasibility": 2.1827872842550278e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 21,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 0.13393141699998523
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 1.5395092608135503e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.20300891167934,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266773565,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.3160121949041317e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.6805779818062092e-12
+         },
+         "objective": 0.6139625070047448,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 18,
+        "property_calls": 477,
+        "residual_calls": 17
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130139802
+       },
+       "ipopt_final": {
+        "complementarity": 9.090909090909142e-12,
+        "dual_infeasibility": 3.42470519703031e-13,
+        "primal_infeasibility": 1.0913936421275139e-10
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 16,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 0.11327079099999082
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 9.473903143468002e-15,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2030089116788244,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.0816052726684049,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 8.216792724151978e-10,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.6806890041086717e-12
+         },
+         "objective": 0.613962507004744,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 19,
+        "property_calls": 504,
+        "residual_calls": 18
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130130546
+       },
+       "ipopt_final": {
+        "complementarity": 9.091384585023744e-12,
+        "dual_infeasibility": 2.5037303502249746e-12,
+        "primal_infeasibility": 2.9103830456733704e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 17,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.08484991599999603
+      }
+     ],
+     "status": "KKT_POINT_VERIFIED"
+    },
+    "optimization_report/valid/nlp_inf_solved.json": {
+     "candidate": null,
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": false,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 0,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.35000000000000003,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 1.05 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-INF",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 0"
+      },
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 1"
+      },
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 2"
+      }
+     ],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 1.7361960176037574,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.31338288084330046,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.05399257343035657,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1070.1268248216218,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.061648418463571886
+         },
+         "objective": 12.267498817561698,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 154,
+        "property_calls": 7893,
+        "residual_calls": 569
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9679876555943695
+       },
+       "ipopt_final": {
+        "complementarity": 16.976752052920254,
+        "dual_infeasibility": 0.0005000954292605803,
+        "primal_infeasibility": 0.0509302561587881
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 149,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 1.1807702499999948
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.7469378647000937,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.26987546221747916,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.11636761380290972,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 29.89716512793345,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.06164841846357194
+         },
+         "objective": 1.0346790590934027,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 346,
+        "property_calls": 21033,
+        "residual_calls": 1645
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9255899218691646
+       },
+       "ipopt_final": {
+        "complementarity": 15.149838119178725,
+        "dual_infeasibility": 1.8086882366776412e-05,
+        "primal_infeasibility": 0.04544951435756461
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 338,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 3.388903499999998
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.8304732602524959,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2770898099523901,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.10602465976335096,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 54.51269021231351,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.061648418463571886
+         },
+         "objective": 1.3425643922699424,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 112,
+        "property_calls": 4482,
+        "residual_calls": 274
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9330746605203019
+       },
+       "ipopt_final": {
+        "complementarity": 16.413078821860168,
+        "dual_infeasibility": 6.0063512971121456e-05,
+        "primal_infeasibility": 0.049239236465607794
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 105,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.8209169170000052
+      }
+     ],
+     "status": "INFEASIBLE_REPORTED"
+    }
+   },
+   "openblas_kernels": {
+    "libopenblas.0.dylib": "VORTEX"
+   }
+  },
+  "windows-x86_64": {
+   "documents": {
+    "optimization_report/valid/nlp_1_solved.json": {
+     "candidate": {
+      "active_set": [
+       {
+        "kind": "constraint",
+        "name": "recovery_A",
+        "side": "lower",
+        "slack": 2.680078381445128e-12,
+        "target": "recovery_A"
+       }
+      ],
+      "certificate_id": "cert-SYN-001-SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9-SYN-001-K03",
+      "checks": [
+       {
+        "certificate_status": "VERIFIED",
+        "check": "V1",
+        "message": "",
+        "outcome": "pass",
+        "resolve_outcome": "CONVERGED"
+       },
+       {
+        "check": "V2",
+        "outcome": "pass",
+        "scaled_difference_inf": 3.552713678800501e-15,
+        "threshold": 1e-06,
+        "worst_variable": "S5.N"
+       },
+       {
+        "active_set": [
+         "recovery_A"
+        ],
+        "check": "V3",
+        "outcome": "pass",
+        "outside_box": [],
+        "tau_active": 1e-06,
+        "tau_feas": 1e-08,
+        "violated": []
+       },
+       {
+        "check": "V4",
+        "declared": {
+         "U-FLASH": "TWO_PHASE",
+         "U-HEAT": "LIQUID"
+        },
+        "inside_tau_regime": [],
+        "outcome": "pass",
+        "regime_changed": [],
+        "splits": [
+         {
+          "kind": "TP",
+          "margin": 0.2030089116793401,
+          "regime": "LIQUID",
+          "streams": "S3",
+          "unit_id": "U-HEAT"
+         },
+         {
+          "kind": "TP",
+          "margin": 0.08160527266773565,
+          "regime": "TWO_PHASE",
+          "streams": "S4/S5",
+          "unit_id": "U-FLASH"
+         }
+        ],
+        "tau_regime": 0.0001
+       },
+       {
+        "check": "V5",
+        "licq": true,
+        "multipliers_nonnegative": true,
+        "outcome": "pass",
+        "second_order": "not_assessed",
+        "sensitivity_status": "QUALIFIED",
+        "stationarity_residual_inf": 1.3160128349882077e-09,
+        "tau_kkt": 1e-06
+       },
+       {
+        "check": "V6",
+        "constraint_values": {
+         "recovery_A": 2.680078381445128e-12
+        },
+        "objective": 0.6139625070047436,
+        "outcome": "pass"
+       }
+      ],
+      "constraint_values": {
+       "recovery_A": 2.680078381445128e-12
+      },
+      "decisions": {
+       "U-FLASH.T_spec": 361.49964918667564,
+       "U-SPLIT.split_fraction": 0.8977866130139803
+      },
+      "kkt": {
+       "constraint_gradients_scaled": {
+        "recovery_A": [
+         3.3306690738754696e-16,
+         1.0033869306981864
+        ]
+       },
+       "licq": true,
+       "licq_singular_values": [
+        1.0033869306981864
+       ],
+       "multipliers": {
+        "recovery_A": 3.391154878720765
+       },
+       "multipliers_nonnegative": true,
+       "objective_gradient_scaled": [
+        1.3160139644696756e-09,
+        3.402640485281809
+       ],
+       "second_order": "not_assessed",
+       "stationarity_residual_inf": 1.3160128349882077e-09,
+       "tau_kkt": 1e-06
+      },
+      "objective": 0.6139625070047436,
+      "slacks": {
+       "recovery_A": {
+        "lower": 2.680078381445128e-12
+       }
+      },
+      "state_sha256": "8e24866e364ef7a35f0393cc0d2a23cc6437dfc5324efc63633c672d9cb1b859"
+     },
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": true,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 1,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.25,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 0.75 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-1",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 1.8947806286936004e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S3.L"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.20300891167946034,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266757933,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.4317068113091854e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.6804114483525154e-12
+         },
+         "objective": 0.6139625070047441,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 23,
+        "property_calls": 612,
+        "residual_calls": 22
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130141962
+       },
+       "ipopt_final": {
+        "complementarity": 9.091008091482342e-12,
+        "dual_infeasibility": 1.9840060550964944e-13,
+        "primal_infeasibility": 5.093170329928398e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 21,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 0.1604570999999737
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 3.552713678800501e-15,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2030089116793401,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.08160527266773565,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1.3160128349882077e-09,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.680078381445128e-12
+         },
+         "objective": 0.6139625070047436,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 18,
+        "property_calls": 477,
+        "residual_calls": 17
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130139803
+       },
+       "ipopt_final": {
+        "complementarity": 9.090909090909136e-12,
+        "dual_infeasibility": 3.423709763910679e-13,
+        "primal_infeasibility": 8.731149137020111e-11
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 16,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 0.11770119999999906
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "pass",
+         "scaled_difference_inf": 1.1842378929335004e-14,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "recovery_A"
+         ],
+         "check": "V3",
+         "outcome": "pass",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": []
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2030089116788245,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.0816052726684049,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "pass",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 8.216789954418864e-10,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": 2.6806334929574405e-12
+         },
+         "objective": 0.6139625070047443,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "KKT_POINT_VERIFIED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 19,
+        "property_calls": 504,
+        "residual_calls": 18
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.49964918667564,
+        "U-SPLIT.split_fraction": 0.8977866130130546
+       },
+       "ipopt_final": {
+        "complementarity": 9.091384585023744e-12,
+        "dual_infeasibility": 2.5036922540716902e-12,
+        "primal_infeasibility": 1.1641532182693481e-10
+       },
+       "ipopt_message": "Algorithm terminated successfully at a locally optimal point, satisfying the convergence tolerances (can be specified by options).",
+       "ipopt_status": 0,
+       "iterations": 17,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.12744789999999284
+      }
+     ],
+     "status": "KKT_POINT_VERIFIED"
+    },
+    "optimization_report/valid/nlp_inf_solved.json": {
+     "candidate": null,
+     "claims": {
+      "global_optimality": false,
+      "local_stationarity": false,
+      "second_order": "not_assessed"
+     },
+     "distinct_local_solutions": 0,
+     "formulation": {
+      "constraints": [
+       {
+        "expression": {
+         "constant": 0.0,
+         "linear": {
+          "S1.n.A": -0.35000000000000003,
+          "S4.n.A": 0.3333333333333333
+         },
+         "quadratic": [],
+         "text": "(S4.n.A - 1.05 S1.n.A)/3"
+        },
+        "id": "recovery_A",
+        "lower": 0.0,
+        "upper": null
+       }
+      ],
+      "decisions": [
+       {
+        "id": "U-SPLIT.split_fraction",
+        "lower": 0.5,
+        "scale": 1.0,
+        "upper": 0.97
+       },
+       {
+        "id": "U-FLASH.T_spec",
+        "lower": 356.0,
+        "scale": 100.0,
+        "upper": 366.0
+       }
+      ],
+      "declared_regimes": {
+       "U-FLASH": "TWO_PHASE",
+       "U-HEAT": "LIQUID"
+      },
+      "hessian": "limited-memory",
+      "kind": "full_space",
+      "objective": {
+       "constant": 0.0,
+       "linear": {
+        "U-FLASH.Q": 1e-05,
+        "U-HEAT.Q": 1e-05
+       },
+       "quadratic": [
+        {
+         "coefficient": 1e-08,
+         "variables": [
+          "U-HEAT.Q",
+          "U-HEAT.Q"
+         ]
+        }
+       ],
+       "sense": "minimize",
+       "text": "(U-HEAT.Q + U-FLASH.Q)/1e5 + 100 (U-HEAT.Q/1e5)^2"
+      },
+      "problem_id": "NLP-INF",
+      "starts": [
+       [
+        0.6,
+        360.0
+       ],
+       [
+        0.85,
+        357.0
+       ],
+       [
+        0.55,
+        365.0
+       ]
+      ]
+     },
+     "hessian_policy": {
+      "approximation": "ipopt-limited-memory",
+      "capability": "absent",
+      "history": 6
+     },
+     "limits": {
+      "hessian": "absent (limited-memory approximation only)",
+      "max_iter": 500,
+      "max_wall_time": 120,
+      "regime_restriction": "every lifted TP split keeps the start's regime with margin >= tau_regime"
+     },
+     "model": {
+      "constants_sha256": "4054a86c0dd9fae56ff0462e137966622a68513bf4ba7d0a84934ffa4a07656d",
+      "model_version": "SYN001-fs1-syn001-4e4c37cc8054-44f894ff62f9@73a8950bc0038a967ddf8cf7f5d1d07695ff6c230e1965ff898fe8e02ef67769"
+     },
+     "reasons": [
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 0"
+      },
+      {
+       "code": "SOLVER_FAILED",
+       "detail": "Ipopt Maximum_Iterations_Exceeded (-1); failing V checks: V2, V3, V5",
+       "subject": "start 1"
+      },
+      {
+       "code": "INFEASIBLE_REPORTED",
+       "detail": "Ipopt Infeasible_Problem_Detected (2); failing V checks: V2, V3, V5",
+       "subject": "start 2"
+      }
+     ],
+     "schema_version": "optimization-report-v1",
+     "starts": [
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 1.77366143842177,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.3141321851571036,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.05291832245659145,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 1152.7213599903232,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.06164841846357255
+         },
+         "objective": 13.018622652238413,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 150,
+        "property_calls": 7578,
+        "residual_calls": 542
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9686638590278727
+       },
+       "ipopt_final": {
+        "complementarity": 17.17733194611052,
+        "dual_infeasibility": 0.0005180949700892546,
+        "primal_infeasibility": 0.0515319958383591
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 145,
+       "start": {
+        "U-FLASH.T_spec": 360.0,
+        "U-SPLIT.split_fraction": 0.6
+       },
+       "wall_time_s": 1.7261761999999976
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 14.05116515855835,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2482028841134465,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.030677332866002605,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 950.1481842203734,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.09710448091188939
+         },
+         "objective": 11.50682133297118,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "SOLVER_FAILED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 510,
+        "property_calls": 27405,
+        "residual_calls": 2025
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 361.79139001235234,
+        "U-SPLIT.split_fraction": 0.9654848446640324
+       },
+       "ipopt_final": {
+        "complementarity": 5.058713054519804,
+        "dual_infeasibility": 0.0005049083261384885,
+        "primal_infeasibility": 0.015176139164126934
+       },
+       "ipopt_message": "Maximum number of iterations exceeded (can be specified by an option).",
+       "ipopt_status": -1,
+       "iterations": 500,
+       "start": {
+        "U-FLASH.T_spec": 357.0,
+        "U-SPLIT.split_fraction": 0.85
+       },
+       "wall_time_s": 5.843154799999979
+      },
+      {
+       "checks": [
+        {
+         "certificate_status": "VERIFIED",
+         "check": "V1",
+         "message": "",
+         "outcome": "pass",
+         "resolve_outcome": "CONVERGED"
+        },
+        {
+         "check": "V2",
+         "outcome": "fail",
+         "scaled_difference_inf": 0.8304724402748853,
+         "threshold": 1e-06,
+         "worst_variable": "S5.N"
+        },
+        {
+         "active_set": [
+          "U-FLASH.T_spec:upper"
+         ],
+         "check": "V3",
+         "outcome": "fail",
+         "outside_box": [],
+         "tau_active": 1e-06,
+         "tau_feas": 1e-08,
+         "violated": [
+          "recovery_A"
+         ]
+        },
+        {
+         "check": "V4",
+         "declared": {
+          "U-FLASH": "TWO_PHASE",
+          "U-HEAT": "LIQUID"
+         },
+         "inside_tau_regime": [],
+         "outcome": "pass",
+         "regime_changed": [],
+         "splits": [
+          {
+           "kind": "TP",
+           "margin": 0.2770897454310046,
+           "regime": "LIQUID",
+           "streams": "S3",
+           "unit_id": "U-HEAT"
+          },
+          {
+           "kind": "TP",
+           "margin": 0.10602475226536923,
+           "regime": "TWO_PHASE",
+           "streams": "S4/S5",
+           "unit_id": "U-FLASH"
+          }
+         ],
+         "tau_regime": 0.0001
+        },
+        {
+         "check": "V5",
+         "licq": true,
+         "multipliers_nonnegative": true,
+         "outcome": "fail",
+         "second_order": "not_assessed",
+         "sensitivity_status": "QUALIFIED",
+         "stationarity_residual_inf": 54.51241025284482,
+         "tau_kkt": 1e-06
+        },
+        {
+         "check": "V6",
+         "constraint_values": {
+          "recovery_A": -0.06164841846357172
+         },
+         "objective": 1.3425607901027563,
+         "outcome": "pass"
+        }
+       ],
+       "classification": "INFEASIBLE_REPORTED",
+       "evaluations": {
+        "evaluation_errors": 0,
+        "jacobian_calls": 105,
+        "property_calls": 4122,
+        "residual_calls": 248
+       },
+       "final_decisions": {
+        "U-FLASH.T_spec": 365.9999999999986,
+        "U-SPLIT.split_fraction": 0.9330745944407074
+       },
+       "ipopt_final": {
+        "complementarity": 16.40960763286397,
+        "dual_infeasibility": 6.007197788708782e-05,
+        "primal_infeasibility": 0.04922882289862107
+       },
+       "ipopt_message": "Algorithm converged to a point of local infeasibility. Problem may be infeasible.",
+       "ipopt_status": 2,
+       "iterations": 98,
+       "start": {
+        "U-FLASH.T_spec": 365.0,
+        "U-SPLIT.split_fraction": 0.55
+       },
+       "wall_time_s": 0.9872996999999941
+      }
+     ],
+     "status": "INFEASIBLE_REPORTED"
+    }
+   },
+   "openblas_kernels": {
+    "libscipy_openblas-f07f5a5d207a3a47104dca54d6d0c86a.dll": "Haswell",
+    "libscipy_openblas64_-43e11ff0749b8cbe0a615c9cf6737e0e.dll": "Haswell",
+    "openblas.dll": "Zen"
+   }
+  }
+ }
+}

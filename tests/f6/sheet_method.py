@@ -46,7 +46,6 @@ from x08_methods import ActivityMethod, syn001  # type: ignore[import-not-found]
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2Problem,
     _claimed,
-    _declared_spec,
     _label_scales,
     _phase_report,
     _signal_kinds,
@@ -55,6 +54,7 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
 )
 from openflowsheet.application.v2_controllers import saturated_rows, signal_ports  # noqa: E402
 from openflowsheet.application.v2_fresh_compile import routed_enthalpy  # noqa: E402
+from openflowsheet.application.v2_run_report import _declared_spec  # noqa: E402
 from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,

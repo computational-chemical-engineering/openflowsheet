@@ -85,10 +85,11 @@ __all__ = [
 
 #: ADR 0008 D3.4, T04 §6.1: σ by row accumulation. A `holdup_balance` row is written inflow −
 #: outflow, so its pseudo-dynamics are `M ẋ = +F` and it enters the step with `−1`; a zero-holdup
-#: balance and an algebraic row have no `M` row and keep their orientation. `absent` has no entry:
+#: balance and an algebraic row have no `M` row and keep their orientation, and so does a
+#: `state_rate` row (ADR 0066 D3: its state is not a holdup). `absent` has no entry:
 #: a row whose accumulation is unknown has no pseudo-dynamics, and the mapping refuses it first.
 PTC_ROW_SIGN: Final[Mapping[str, int]] = MappingProxyType(
-    {"holdup_balance": -1, "zero_holdup_balance": 1, "algebraic": 1}
+    {"holdup_balance": -1, "zero_holdup_balance": 1, "algebraic": 1, "state_rate": 1}
 )
 
 

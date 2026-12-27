@@ -1,0 +1,1016 @@
+{
+ "work_package": "REL071",
+ "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+ "requirements": [],
+ "status": "tested",
+ "inputs": {
+  "case_id": "line 0.7 at C: RP.S01-RP.S22 of docs/derivations/release-procedure.md §11.1 (1b4880d139866146ce007266259611e5660aea8cc539e233bfb5a19ab48562b8) and one check per rc_items entry of release/lines/0.7.json (cb2b0193a0e7b6f7ad34dbf11e4fa5f4af2951b7bab7fbb2c35b987e4ab7021c)",
+  "case_hash": "435732fd9e1e282a58da94d80bd91e99d1997448c4a54553e326c52d771eae25",
+  "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+ },
+ "commands": [
+  {
+   "cmd": "gh run view 51787632555 --json databaseId,headSha,conclusion,event,jobs,workflowName,url",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "bf840e632dffe71092e6e21f8b34959306673751df0b41cf9ea3b7c590951998"
+  },
+  {
+   "cmd": "gh run view 51787649989 --json databaseId,headSha,conclusion,event,jobs,workflowName,url",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "e3e27f72701be891fe76625931a41099fb1ac13b1c05d33c37be0c98bd88af5e"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S01 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S01.junit.xml tests/test_rel_release_gate.py -k 'committed_line_files_load or test_l0 or test_l1 or test_a01_'",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "3171bc98e387e0ca2d5ac232aa50f5570e1667b3116f9f74c1802bb52cb66086"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S03 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S03.junit.xml tests/test_v03_v0_3_gate.py tests/test_m07a_v0_2_gate.py tests/test_m07_v0_2_gate.py tests/test_rel_release_gate.py::test_a02_the_0_3_gate_set_is_v0_3_gate_s_field_by_field",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "1294ae81292d043ec3b258d6aec8c8ceaf3a8dcfe1605c8ae206344e155eb9c2"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S04 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S04.junit.xml tests/test_v03_v0_3_gate.py -k a04_",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "2f36cc74109f554ac35a5f827ddbc77672da89189cdc33bf67c3ecb506066f91"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S06.0 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S06.0.junit.xml tests/test_v03_v0_3_gate.py -k a06_",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "d568c94397d83aed07a52c61d14a8be3698473a982765f678e451e678f924041"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S06.1 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S06.1.junit.xml tests/test_rel_release_gate.py -k a03_",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "1f1740dc0eb5eeb6e6ab13d6705f024ee9282959171f2f8b2385b79507f2c196"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S06.2 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S06.2.junit.xml tests/test_rel_standing_acceptances.py -k s06_",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "8e176fd34f38c5831761b9879c16a5ba66e4db93c9c437ec4fd1354ada6c3dea"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S07 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S07.junit.xml tests/test_rel_standing_acceptances.py",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "e1c58b7e428a103ffeb6c81740467d8ba5f94614b76b7c8545842aed0209b650"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S08.0 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S08.0.junit.xml tests/test_v03_v0_3_gate.py -k a08_",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "028cd787c8e551e0be0535ad85c81d62117b6b9487743d33ec72f2d13d79360d"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S08.1 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S08.1.junit.xml tests/test_rel_release_gate.py -k 'a03_ or a05_'",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "7f17e57a4ac958cf1af6ee31138bd72c1446c01bf5796e6d4b580a7710fc6e98"
+  },
+  {
+   "cmd": "python -m pytest -q -p no:cacheprovider --basetemp=TMP/RP.S22 --junitxml=evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/RP.S22.junit.xml tests/test_m07a_harvest.py -k r911",
+   "cwd": ".",
+   "exit_code": 0,
+   "stdout_sha256": "0e3a2c167b97ad47440297d9d489accc643a5f3b184ba94dd24a331cabb177e9"
+  },
+  {
+   "cmd": "pytest -q -p no:cacheprovider -m 'pymrm or not pymrm' tests/test_m02_*.py (RC step12/rc-step12.json at C, ref-x86-64; a41.m02_tests_with_reactor: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python docs/derivations/scripts/m04_reference.py --check (RC step13/rc-step13.json at C, ref-x86-64; a60.w23.generator_check: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python scripts/m04_schema_fixtures.py (RC step13/rc-step13.json at C, ref-x86-64; a60.w23.schema_fixtures: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "pytest -q -rs -p no:cacheprovider tests/test_m04_*.py tests/test_evidence_manifests.py (RC step13/rc-step13.json at C, ref-x86-64; a60.w23.tests: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "scripts/m03_nlp_check.sh PREFIX CACHE -- -o junit_family=xunit1 --junitxml=... {the mark.nlp modules} (RC step14/rc-step14.json at C, ref-x86-64; a60.w24.nlp_tier_and_inventory: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "nlp env: pytest -q -rs -p no:cacheprovider -m 'nlp or not nlp' tests/test_m05_*.py tests/test_m03_nlp_isolation.py tests/test_m03_nlp_greybox.py (RC step14/rc-step14.json at C, ref-x86-64; a60.w24.m03_m05_all_tiers: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "nlp env: python scripts/m05_wo9_real.py --replay (RC step14/rc-step14.json at C, ref-x86-64; a60.w24.m05_g10_real_replay: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python docs/derivations/scripts/m03_reference.py --check (RC step14/rc-step14.json at C, ref-x86-64; a60.w24.m03_reference_check: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "nlp env: pytest --collect-only -q -p no:cacheprovider -m nlp {the modules}; the same over tests/ (its exit status not judged) (RC step14/rc-step14.json at C, ref-x86-64; a60.w24.nlp_selection: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python scripts/release_gate.py --line 0.7 --rc 2944a87e01bf57dda23bac44a46f7e89058be474 --carry-journey 905fdb06 (RC step15/rc-step15.json at C, ref-x86-64; a21.carry_journey: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python scripts/m07_journey.py check 905fdb06 (RC step15/rc-step15.json at C, ref-x86-64; a21.check: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "nlp env, OMP_NUM_THREADS=1: python scripts/m07_journey.py replay 905fdb06 (RC step15/rc-step15.json at C, ref-x86-64; a21.replay: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "OPENFLOWSHEET_REQUIRE_BROWSER=1 pytest -q -rs -p no:cacheprovider --junitxml={rc}/step16/m06-tests.junit.xml tests/test_m06_*.py (RC step16/rc-step16.json at C, ref-x86-64; a60.w26.m06_tests: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "node --test --test-reporter=spec \"tests/web/*.test.mjs\" (RC step16/rc-step16.json at C, ref-x86-64; a60.w26.web_unit_tests: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python -m benchmarks.m06.w27.dryrun --out evidence/M06/W27/artifacts/dry-run/2944a87 (RC step16/rc-step16.json at C, ref-x86-64; a60.w26.w27_v1_refusal: pass)",
+   "cwd": ".",
+   "exit_code": 1
+  },
+  {
+   "cmd": "python scripts/m07_g11_experiments_audit.py --variant-file benchmarks/m02/variant-v3-provisional.json --runs {rc}/step12/g11-coverage-v3.runs.json --out {rc}/step12/experiments/g11-experiments-audit.json {rc}/step12/experiments/g11-experiments-run1.json {rc}/step12/experiments/g11-experiments-run2.json (RC step12/experiments/rc-step12-experiments.json at C, ref-x86-64; r375.audit: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/e01_evidence_manifest.py --a48-release-check (RC step17/rc-step17-E01-A48.json at C, ref-x86-64; E01-A48: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/cpvenv/bin/python scripts/t07_licence_inventory.py --extra coolprop (RC step17/rc-step17-MR12-coolprop.json at C, ref-x86-64; MR12-coolprop: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/e01_d04_inventory.py --check (RC step17/rc-step17-MR12-lca.json at C, ref-x86-64; MR12-lca: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/venv-lca/bin/python -m pytest -q -rs -p no:cacheprovider tests/test_e01_b_brightway.py tests/test_e01_b_lca.py tests/test_e01_b_tables.py tests/test_e01_b_cost_hand.py (RC step17/rc-step17-E01-G5-lca.json at C, ref-x86-64; E01-G5-lca: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "bash scripts/m03_nlp_check.sh /home/eajfpeters/Code/OpenFlowsheet/.venv-nlp /home/eajfpeters/Code/OpenFlowsheet/.reference-downloads/m03-ipopt -- -m nlp or not nlp tests/test_e01_b_nlp.py tests/test_e01_integration.py (RC step17/rc-step17-E01-G6-nlp.json at C, ref-x86-64; E01-G6-nlp: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/wheel_data_check.py --commit 2944a87e01bf57dda23bac44a46f7e89058be474 (RC step17/rc-step17-WHEEL-DATA.json at C, ref-x86-64; WHEEL-DATA: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/wheel_data_check.py --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --f1-f3 (RC step17/rc-step17-WHEEL-F1-F3.json at C, ref-x86-64; WHEEL-F1-F3: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/wheel_data_check.py --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --f2 (RC step17/rc-step17-WHEEL-F2.json at C, ref-x86-64; WHEEL-F2: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/release_rc.py junit-cases --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --rc /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc --id F2-THREE-OS --legs x86_64,aarch64,Windows-X64,macOS-ARM64 --case tests/test_f2_amendment9.py::test_e_f2_3_raised_run_writes_the_v1_bundle=56 --case tests/test_f2_amendment9.py::test_e_f2_3_run_set_is_47_g8_and_9_basis_cases=1 (RC step17/rc-step17-F2-THREE-OS.json at C, ref-x86-64; F2-THREE-OS: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/slice_e2e.py (RC step17/rc-step17-WHEEL-V2-TURBINE.json at C, ref-x86-64; WHEEL-V2-TURBINE: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/slice_e2e.py --case x08-decanter (RC step17/rc-step17-WHEEL-V2-DECANTER.json at C, ref-x86-64; WHEEL-V2-DECANTER: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/wheel_data_check.py --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --x17 (RC step17/rc-step17-WHEEL-X17.json at C, ref-x86-64; WHEEL-X17: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/release_rc.py junit-cases --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --rc /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc --id L07-TURBINE --legs x86_64,aarch64,Windows-X64,macOS-ARM64 --case tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing=1 --case tests/f6/test_fb04_verified.py::test_fb04_outlet_matches_the_reference_at_s2_tolerances=1 --case tests/f6/test_fb04_verified.py::test_fb04_phase_report_and_solution_state=1 --case tests/f6/test_fb04_verified.py::test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict=1 --case tests/f6/test_fb04_verified.py::test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused=1 --case tests/f6/test_fb04_verified.py::test_mutation_1_a_moved_outlet_fails_its_row=1 --case tests/f6/test_fb04_verified.py::test_e_vs1_2_1_every_id_result_as_the_parent=1 --case tests/f6/test_fb04_verified.py::test_mutation_2_a_recomposed_value_one_ulp_off_fails=1 --case tests/f6/test_fb04_verified.py::test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim=1 --case tests/f6/test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails=2 --case tests/f6/test_fb04_verified.py::test_mutation_3_an_unbalanced_amount_fails_the_material_balance=1 --case tests/f6/test_fb04_verified.py::test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance=1 --case tests/f6/test_fb04_verified.py::test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check=1 --case tests/f6/test_fb04_verified.py::test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out=1 --case tests/f6/test_fb04_verified.py::test_a_policy_without_energy_check_is_refused_before_the_solve=1 --case tests/f6/test_fb04_verified.py::test_the_evidence_type_is_the_route_s=1 --case tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit=1 --case tests/f6/test_fb04_verified.py::test_tb_2_no_phase_is_declared=1 (RC step17/rc-step17-L07-TURBINE.json at C, ref-x86-64; L07-TURBINE: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/rcvenv/bin/python scripts/release_rc.py junit-cases --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --rc /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc --id L07-LINE --legs x86_64,aarch64 --case tests/w3/test_seider_vcm.py::test_the_case_runs_on_the_public_route=1 --case tests/w3/test_seider_vcm.py::test_vcm_a13_table_2_7=1 --case tests/w3/test_seider_vcm.py::test_vcm_a17_negative_control_is_failed_with_a1=1 --case tests/x08/test_decanter.py::test_x08_a22_the_committed_files_are_the_case=1 --case tests/x08/test_decanter.py::test_x08_a22_case_on_the_public_route=1 --case tests/x08/test_decanter.py::test_x08_a23_energy_and_not_alone=1 --case tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry=1 --case tests/f6/test_coverage_ci.py::test_e_f6_4_a_deleted_bases_entry_fails_the_check=1 --case tests/f6/test_coverage_ci.py::test_e_f6_9_gen_on_the_builtin_registry=1 --case tests/f6/test_preview_slots.py::test_fr_property_methods=3 --case tests/f6/test_preview_slots.py::test_fr1_row_2_a_per_instance_override_is_admitted=5 --case tests/f6/test_templates.py::test_the_schema_closes_the_template_slot=6 --case tests/f6/test_templates.py::test_a_two_level_template_flattens_to_the_hand_written_document=1 --case tests/f6/test_preview_slots.py::test_fr2_a_revisions_preview_construct_is_refused=4 --case tests/f6/test_preview_slots.py::test_fr2_a_manifests_preview_member_is_schema_invalid=2 --case tests/f6/test_preview_slots.py::test_fr2_a_derived_quantitys_preview_member_is_refused_at_registration=2 --case tests/f6/test_preview_slots.py::test_fr2_a_built_in_derived_quantity_with_listed_candidates_fails_the_build=1 --case tests/f6/test_preview_slots.py::test_fr2_row_12_no_equipment_is_registered=1 (RC step17/rc-step17-L07-LINE.json at C, ref-x86-64; L07-LINE: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/cpvenv/bin/python scripts/f6_equivalence.py --check (RC step17/rc-step17-L07-EQUIV.json at C, ref-x86-64; L07-EQUIV: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "/home/eajfpeters/.cache/line07/rel071-rc/rc/cpvenv/bin/python scripts/vs1_audit_preflight.py --rc /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-071/evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/artifacts/rc (RC step17/rc-step17-VS1-AUDIT.json at C, ref-x86-64; VS1-AUDIT: pass)",
+   "cwd": ".",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PYTHONPATH=src:. .venv/bin/python scripts/release_evidence_manifest.py --line 0.7 --commit 2944a87e01bf57dda23bac44a46f7e89058be474 --k3 ea2eab989b695a7b81a351503e7991c8261778cf --ci-run 51787632555 --ci-run 51787649989 --tmp /home/eajfpeters/.cache/line07/tmp.JeVwUIOtHT (run at 57a62e93eceea45bfdde6550b6ed3561e4a15b0b)",
+   "cwd": ".",
+   "exit_code": 0
+  }
+ ],
+ "checks": [
+  {
+   "id": "RP.S01",
+   "description": "RP.S01 (D): The line file passes RP.L01–RP.L11, and `scripts/release_gate.py`'s loader refuses each RP.L control. 0.3.0: V03.A01. Changed form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_rel_release_gate.py",
+        "-k",
+        "committed_line_files_load or test_l0 or test_l1 or test_a01_"
+       ],
+       "summary": "30 passed, 32 deselected in 1.44s"
+      }
+     ]
+    },
+    "line": {
+     "line": "release/lines/0.7.json",
+     "chain": [
+      "0.7",
+      "0.6",
+      "0.5",
+      "0.4",
+      "0.3"
+     ],
+     "tree_problems": []
+    }
+   }
+  },
+  {
+   "id": "RP.S02",
+   "description": "RP.S02 (D): `gate_set_of` over the line's version table T-V(M.m). Covered: `M.m.0`, `M.m.0b1`, `M.m.0rc1`, `M.m.0rc12`. Not covered: `M.m.0a1`, `M.m.0b0`, `M.m.0rc0`, `M.m.0rc01`, `M.m.0.dev0`, `M.m.0.post1`, `M.m.1`, `M.m`, `M.m0.0`, `(M+1).m.0`, `M.m.0 ` (trailing space), and, for m ≥ 1, `M.(m-1).0` and `M.(m-1).0rc1`. Each number is written in decimal (`M.m0.0` for 0.3 is `0.30.0`). A post-release form is admitted only by R-922's separate rule (§7.5), never by `covers`. For 0.3 the table is Table T-V3 exactly, 4 covered and 13 not, and the 0.3 and 0.4 `covers` patterns classify their tables correctly (measured 2026-11-06). For a patch release (amendment A-14, §17.7) the table is built around the line's release `M.m.Z` (Z as RP.L11 reads it): every `M.m.0` above reads `M.m.Z`, `M.m.1` reads `M.m.(Z+1)`, `M.m0.0` reads `M.m0.Z` and `(M+1).m.0` reads `(M+1).m.Z`; at Z = 0 it is the table above. 0.3.0: V03.A02. Same form.",
+   "result": "pass",
+   "value": {
+    "version_table": {
+     "covered": 4,
+     "not_covered": 13,
+     "misclassified": []
+    }
+   }
+  },
+  {
+   "id": "RP.S03",
+   "description": "RP.S03 (D): The legacy lines are unchanged: their tests pass with node ids unchanged (REL.A04), and their entries equal their registrations. 0.3.0: V03.A03. Same form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_v03_v0_3_gate.py",
+        "tests/test_m07a_v0_2_gate.py",
+        "tests/test_m07_v0_2_gate.py",
+        "tests/test_rel_release_gate.py::test_a02_the_0_3_gate_set_is_v0_3_gate_s_field_by_field"
+       ],
+       "summary": "386 passed in 8.31s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S04",
+   "description": "RP.S04 (D): `test_a10_…`'s loop tuple is `tagged` plus every release's pin pairs in release order (§7.2). A control with two pairs swapped fails `test_a31_b_…`. 0.3.0: V03.A04. Same form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_v03_v0_3_gate.py",
+        "-k",
+        "a04_"
+       ],
+       "summary": "3 passed, 65 deselected in 1.01s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S05",
+   "description": "RP.S05 (D): The clause grammar: under the line's `clause`, `g (a)` parses for every claimed g, while `g (a)` for every not-claimed g and `{first claimed} (A)` do not. Under the inherited line's grammar, `g (a)` does not parse for any g claimed only by this line. 0.3.0: V03.A05. Changed form (generated from the line, not a fixed list).",
+   "result": "pass",
+   "value": {
+    "clause": {
+     "claimed": 17,
+     "not_claimed": 1,
+     "new_claims": [],
+     "wrong": []
+    }
+   }
+  },
+  {
+   "id": "RP.S06",
+   "description": "RP.S06 (D): Decision items 1–12 with the line's values: one YES fixture, and for each item one NO fixture that flips only it, each with its reason. Item 13 (D2) does not exist while D2 is deferred. 0.3.0: V03.A06. Same form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_v03_v0_3_gate.py",
+        "-k",
+        "a06_"
+       ],
+       "summary": "14 passed, 54 deselected in 0.78s"
+      },
+      {
+       "selection": [
+        "tests/test_rel_release_gate.py",
+        "-k",
+        "a03_"
+       ],
+       "summary": "21 passed, 41 deselected in 1.61s"
+      },
+      {
+       "selection": [
+        "tests/test_rel_standing_acceptances.py",
+        "-k",
+        "s06_"
+       ],
+       "summary": "16 passed, 42 deselected in 0.85s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S07",
+   "description": "RP.S07 (D): The standing acceptances (REL.A06–A10). A failing clause without a standing row gives NO; with a standing row, YES; with a lapsed row, NO; with a row re-dated per §8.4, YES; dated one day early, NO. A verdict document with a row for a not-claimed gate exits 2. 0.3.0: V03.A07. Changed form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_rel_standing_acceptances.py"
+       ],
+       "summary": "58 passed in 1.51s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S08",
+   "description": "RP.S08 (D, R): The gate's output grammar. The first line is `{line name} gates ({gate set}) at C = {C}; candidate {ref}`. One row per gate follows, the claimed in order and then each not-claimed gate as `not claimed ({gate set})`. The last line is `v{version} tag may be proposed: YES` or `… NO (k reasons)`. D: the gate's tests, which the manifest judges. R: step 18's own output, recorded in the build log, which the manifest does not judge (R-914). 0.3.0: V03.A08. Same form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_v03_v0_3_gate.py",
+        "-k",
+        "a08_"
+       ],
+       "summary": "7 passed, 61 deselected in 1.26s"
+      },
+      {
+       "selection": [
+        "tests/test_rel_release_gate.py",
+        "-k",
+        "a03_ or a05_"
+       ],
+       "summary": "27 passed, 35 deselected in 2.00s"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S09",
+   "description": "RP.S09 (R): At K3 and C, the version-carrying files read the version, and the envelope reads `{envelope_id}`/`{version}` (§7.1). 0.3.0: V03.A09. Same form.",
+   "result": "pass",
+   "value": {
+    "versions": {
+     "version": "0.7.1",
+     "K3": {
+      "commit": "ea2eab989b695a7b81a351503e7991c8261778cf",
+      "not_as_stated": []
+     },
+     "C": {
+      "commit": "2944a87e01bf57dda23bac44a46f7e89058be474",
+      "not_as_stated": []
+     }
+    }
+   }
+  },
+  {
+   "id": "RP.S10",
+   "description": "RP.S10 (R): `CHANGELOG.md`'s `## v{version}` holds each registered phrase verbatim, once, and one line per accepted failure clause in force, in §10's form. 0.3.0: V03.A16 and A18. Changed form (the failure lines are new, D3.5).",
+   "result": "pass",
+   "value": {
+    "changelog": {
+     "phrases": 29,
+     "not_once": [],
+     "failure_lines": [
+      "- V14 (b) FAIL, accepted by Frank 2026-12-25 (release/acceptances.md)",
+      "- X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)"
+     ],
+     "not_once_lines": []
+    }
+   }
+  },
+  {
+   "id": "RP.S11",
+   "description": "RP.S11 (R): Every step of `rc_steps` other than 15 and 17 passes at C, and the RC record has a passed row for each step of `rc_steps`. 0.3.0: V03.A20. Same form.",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "identity/rc-identity.json": "passed True, checks {'pass': 3}, at C True",
+      "ensemble/rc-ensemble-ref-x86-64.json": "passed True, checks {'pass': 7}, at C True",
+      "corpus-ref-x86-64.json": "passed True, checks {'pass': 12}, at C True",
+      "surface/rc-alpha-surface.json": "passed True, checks {'pass': 26}, at C True",
+      "a30/t08-a30-x86_64.json": "verdict.pass True",
+      "certificates-ref-x86-64.json": "passed True, checks {'pass': 2}, at C True",
+      "step11/rc-step11.json": "passed True, checks {'pass': 3}, at C True",
+      "step12/rc-step12.json": "passed True, checks {'pass': 6}, at C True",
+      "step13/rc-step13.json": "passed True, checks {'pass': 3}, at C True",
+      "step14/rc-step14.json": "passed True, checks {'pass': 5}, at C True",
+      "step16/rc-step16.json": "passed True, checks {'pass': 4}, at C True"
+     }
+    },
+    "ci": {
+     "ci_runs": [
+      51787632555,
+      51787649989
+     ],
+     "jobs": {
+      "check (ubuntu-latest)": "success",
+      "check (ubuntu-24.04-arm)": "success",
+      "identity": "success",
+      "rc-steps (ubuntu-latest)": "success",
+      "rc-steps (ubuntu-24.04-arm)": "success",
+      "dist": "success",
+      "clean-install (ubuntu-latest)": "success",
+      "clean-install (ubuntu-24.04-arm)": "success",
+      "bundle-set": "success",
+      "bundle-replay (ubuntu-latest)": "success",
+      "bundle-replay (ubuntu-24.04-arm)": "success",
+      "rc-ensemble": "success"
+     }
+    },
+    "rc_record": {
+     "record": "docs/REL071-rc-record.md",
+     "problems": [],
+     "sha256": "c68b58e6a7aba3856b01cda8545201ad86c192e8c2305c85a2a24778a068de7d"
+    }
+   }
+  },
+  {
+   "id": "RP.S12",
+   "description": "RP.S12 (R): Step 15: J's journey record is in C, `--carry-journey J --rc C` reports carried, and `check` and `replay` (bitwise) pass at C. 0.3.0: V03.A21. Same form.",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "step15/rc-step15.json": "passed True, checks {'pass': 3}, at C True"
+     }
+    }
+   }
+  },
+  {
+   "id": "RP.S13",
+   "description": "RP.S13 (R): Every `rc_items` entry passes at C (§6.7). An `unsupported` result is not a pass. 0.3.0: V03.A22. Changed form (one record per item).",
+   "result": "pass",
+   "value": {
+    "items": {
+     "items": {
+      "E01-A48": "pass",
+      "S07-F8": "pass",
+      "MR12-coolprop": "pass",
+      "MR12-lca": "pass",
+      "E01-G5-lca": "pass",
+      "E01-G6-nlp": "pass",
+      "WHEEL-DATA": "pass",
+      "WHEEL-F1-F3": "pass",
+      "WHEEL-F2": "pass",
+      "F2-THREE-OS": "pass",
+      "WHEEL-V2-TURBINE": "pass",
+      "WHEEL-V2-DECANTER": "pass",
+      "WHEEL-X17": "pass",
+      "L07-TURBINE": "pass",
+      "L07-LINE": "pass",
+      "L07-EQUIV": "pass",
+      "VS1-AUDIT": "pass",
+      "PTC-R1": "pass"
+     }
+    }
+   }
+  },
+  {
+   "id": "RP.S14",
+   "description": "RP.S14 (R): Step 8: with `LINKS` at C written c_1 … c_n in its order, the served digest equals D_n, the last link's registered digest, and the chain's rows are exactly `(1,c_n)`, `(2,c_n)`, `(2,c_{n−1})`, …, `(2,c_1)`, `(3,None)`, each passing (§4.4, amendment A-12). Otherwise the RC stops. 0.3.0: V03.A23. Same form.",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "surface/rc-alpha-surface.json": "passed True, checks {'pass': 26}, at C True"
+     }
+    }
+   }
+  },
+  {
+   "id": "RP.S15",
+   "description": "RP.S15 (CI): Step 1's record (§6.2) passes: the push run at C is green on both legs, and junit is present. The step-1 row records the class ratios that the default gate's tests print (S07 A31, R-627; S11 thermal, R-843, R-845). 0.3.0: V03.A24. Changed form (the push run, not a dispatch's `check`; REL.A17).",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "step1/rc-step1.json": "passed True, checks {'pass': 4}, at C True"
+     }
+    },
+    "step1": {
+     "checks": [
+      "s1.check.aarch64",
+      "s1.check.x86_64",
+      "s1.junit",
+      "s1.push_run"
+     ],
+     "push_run": 51787632555
+    }
+   }
+  },
+  {
+   "id": "RP.S16",
+   "description": "RP.S16 (R): Item 12 in two parts. (a) The manifest: the gate's `adr_problems` at the commit the generator runs at returns no problem other than \"ADR {n} is not Accepted\" for a manifest-conditioned ADR whose status line starts `Status: Proposed`. (b) Step 18: every required ADR Accepted, shown by its YES line in the build log. 0.3.0: V03.A25. Same form.",
+   "result": "pass",
+   "value": {
+    "adrs": {
+     "required": 44,
+     "problems": [],
+     "admitted": [],
+     "manifest_adrs": []
+    }
+   }
+  },
+  {
+   "id": "RP.S17",
+   "description": "RP.S17 (R): The verdict document (§4.7): the header names C once and has one `Judged` line; there is one row per claimed gate, in order; every clause parses. `release/acceptances.md` passes the cell rule and the standing rule (§8.3). The ledger's verdicts are written from the verdict document. 0.3.0: V03.A26. Changed form (standing table).",
+   "result": "pass",
+   "value": {
+    "verdict_document": {
+     "rows": 17,
+     "verdicts": {
+      "FAIL": 2,
+      "PASS": 15
+     },
+     "judged": "2026-12-25"
+    },
+    "acceptances": {
+     "acceptances": "release/acceptances.md",
+     "rows": {
+      "Claim set": "stands",
+      "V17 carry": "stands",
+      "M02 N1": "stands",
+      "M03 N1": "stands",
+      "coolprop and lca licences": "stands",
+      "V14 (b)": "stands",
+      "X31 (c)": "stands"
+     },
+     "missing": []
+    }
+   }
+  },
+  {
+   "id": "RP.S18",
+   "description": "RP.S18 (R): The release manifest, in two parts. (a) As its own check: `tested`, listing RP.S01–RP.S22 and the item checks with commands run. That is, every other check passes and commands were run. (b) At §9.2 step 6: step 18's last line is YES, recorded in the build log with the log's SHA-256. 0.3.0: V03.A27. Changed form (its rule (a) quantifies over the catalogue, whose changed-form members cannot pass on 0.3.0's records; amendment A-1, §17.1).",
+   "result": "pass",
+   "value": {
+    "self": {
+     "other_checks": 39,
+     "not_pass": [],
+     "commands": 45
+    }
+   }
+  },
+  {
+   "id": "RP.S19",
+   "description": "RP.S19 (R): Step 16 as §6.6 states it, while W27 is not claimed: 4 of 4 checks pass; the 25 nodes; exit 1 and the exact line. 0.3.0: V03.A32. Same form.",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "step16/rc-step16.json": "passed True, checks {'pass': 4}, at C True"
+     }
+    },
+    "step16": {
+     "checks": [
+      "a60.w26.g15_registered_states",
+      "a60.w26.m06_tests",
+      "a60.w26.w27_v1_refusal",
+      "a60.w26.web_unit_tests"
+     ]
+    }
+   }
+  },
+  {
+   "id": "RP.S20",
+   "description": "RP.S20 (R): Step 14's selection as §6.5 states it: equal sets, and n ≥ 1 recorded. 0.3.0: V03.A33. Changed form (0.3.0 required n = 190).",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "step14/rc-step14.json": "passed True, checks {'pass': 5}, at C True"
+     }
+    },
+    "nlp_selection": {
+     "modules": [
+      "tests/test_e01_b_nlp.py",
+      "tests/test_e01_integration.py",
+      "tests/test_f2_amendment9.py",
+      "tests/test_m03_nlp_greybox.py",
+      "tests/test_m05_basis.py",
+      "tests/test_m05_basis_v2_c1.py",
+      "tests/test_m05_c1_projection.py",
+      "tests/test_m05_g10_replay.py",
+      "tests/test_m05_parent.py",
+      "tests/test_m05_projection.py",
+      "tests/test_m05_readiness.py",
+      "tests/test_m05_surrogate_truth.py",
+      "tests/test_m05_trf.py",
+      "tests/test_m05_zero_flow.py",
+      "tests/test_opt_benchmarks_nlp.py",
+      "tests/test_opt_cost_lca_nlp.py",
+      "tests/test_opt_job_nlp.py",
+      "tests/test_opt_replay_nlp.py",
+      "tests/test_rel_rc_local.py",
+      "tests/test_x06_solve_policies.py"
+     ],
+     "selected_count": 215,
+     "all_count": 215,
+     "equal": true,
+     "selected_exit_code": 0
+    }
+   }
+  },
+  {
+   "id": "RP.S21",
+   "description": "RP.S21 (R): Step 12's experiment record as §6.4 states it: exactly one check, `r375.audit`, with the line. 0.3.0: V03.A34. Changed form (0.3.0's record had the re-run checks (a) and (b)).",
+   "result": "pass",
+   "value": {
+    "records": {
+     "rc_records": {
+      "step12/experiments/rc-step12-experiments.json": "passed True, checks {'pass': 1}, at C True"
+     }
+    },
+    "experiments": {
+     "checks": [
+      "r375.audit"
+     ],
+     "audit_line": "G11 experiments audit: 2 runs, 210 boundary points, 210 results, 210 attempts, 0 without a result, 32 direct points (no records); 6 items + schema: 0 problems; context (job_id): 420 findings: PASS"
+    }
+   }
+  },
+  {
+   "id": "RP.S22",
+   "description": "RP.S22 (D): `HARVEST_EXCLUDED` holds `evidence/{pkg}/` for the release being cut (§5.2). C's tree holds no file under it, every excluded manifest is `evidence/{pkg}/{40 hex}/manifest.json`, and a manifest of a package whose id merely starts with `{pkg}` is still harvested. 0.3.0: the test of V03 §10.5 item 3. Same form.",
+   "result": "pass",
+   "value": {
+    "tests": {
+     "selections": [
+      {
+       "selection": [
+        "tests/test_m07a_harvest.py",
+        "-k",
+        "r911"
+       ],
+       "summary": "1 passed, 4 deselected in 0.83s"
+      }
+     ]
+    },
+    "harvest": {
+     "harvest_excluded": [
+      "evidence/REL071/"
+     ],
+     "at_c": [],
+     "manifests": [],
+     "sibling_excluded": false
+    }
+   }
+  },
+  {
+   "id": "ITEM.E01-A48",
+   "description": "rc_items E01-A48 (§6.7): E01 G10 (E01.A48): a48_release_check() is pass, 0 unverified primary ranges (V03 17a)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-E01-A48.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "E01-A48": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.S07-F8",
+   "description": "rc_items S07-F8 (§6.7): S07 F-8: the CoolProp modules pass with the coolprop lock on both legs (V03 17b, R-906)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-S07-F8.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "S07-F8": "pass"
+    },
+    "where": "ci:rc-coolprop"
+   }
+  },
+  {
+   "id": "ITEM.MR12-coolprop",
+   "description": "rc_items MR12-coolprop (§6.7): MR-12, coolprop extra: G19's inventory of the extra's increment (R-624; V03 17c)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-MR12-coolprop.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "MR12-coolprop": "pass"
+    },
+    "where": "local:coolprop"
+   }
+  },
+  {
+   "id": "ITEM.MR12-lca",
+   "description": "rc_items MR12-lca (§6.7): MR-12, lca extra: WO-B1/D04's licence inventory check, E01.A42 (R-900; V03 17c)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-MR12-lca.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "MR12-lca": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.E01-G5-lca",
+   "description": "rc_items E01-G5-lca (§6.7): E01 G5 (E01.A24, A25) in the lca environment (V03 17d)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-E01-G5-lca.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "E01-G5-lca": "pass"
+    },
+    "where": "local:lca"
+   }
+  },
+  {
+   "id": "ITEM.E01-G6-nlp",
+   "description": "rc_items E01-G6-nlp (§6.7): E01 G6 (E01.A33-A36) in the audited nlp environment (V03 17d)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-E01-G6-nlp.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "E01-G6-nlp": "pass"
+    },
+    "where": "local:nlp"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-DATA",
+   "description": "rc_items WHEEL-DATA (§6.7): the wheel holds the ship set and E01's data; Wilson binds from it (V03.A17, A19)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-DATA.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-DATA": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-F1-F3",
+   "description": "rc_items WHEEL-F1-F3 (§6.7): F1's registry and F3's legacy record store answer from the installed wheel as from C: registry_sha256 equal; the legacy (id, record_sha256) pairs equal legacy_index.json's, all of them in the checkout and those of its package-data files in the wheel (ADR 0061 D8) (0.5 ships package data beyond 0.4.0's, RP 3.6 item 4; WF-1 to WF-5 of docs/briefs/REL050-line-0.5.md)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-F1-F3.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-F1-F3": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-F2",
+   "description": "rc_items WHEEL-F2 (§6.7): F2's v2 route answers from the installed wheel as from C: the raised twins of F0's g8/SYN-001-T06-NET02 and s11-gp/GP-C1 solve as their v1 runs (artifact index equal to the v1 run's, artifact_r0_sha256 F0's registered M3) and a non-expressible variant is refused unsupported(construct_unavailable(specification_target:legacy, design-lane)) (WV-1 to WV-6 of docs/briefs/REL060-line-0.6.md; WV-5 expects the refusal the v2 compiler gives since F8 DECISION CI1-3 and F6WO6-11, docs/briefs/REL070-line-0.7.md D-4)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-F2.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-F2": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.F2-THREE-OS",
+   "description": "rc_items F2-THREE-OS (§6.7): the 0.6 line clause (ADR 0057 Amendment 3, R-1070) at C: in the push run step 1 judged, the check job's junit on the Linux x86-64 and aarch64, Windows x86-64 and macOS arm64 legs holds the same non-empty set of E-F2-3 run-half cases and the run-set count case of tests/test_f2_amendment9.py, every one passed, none skipped, exactly 56 run cases and 1 count case on each leg (ADR 0062 D8, E-F2-3; TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-F2-THREE-OS.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "F2-THREE-OS": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-V2-TURBINE",
+   "description": "rc_items WHEEL-V2-TURBINE (§6.7): the v2 compiled route works from the installed wheel: FB-04 (steam turbine, no declared phases) solves VERIFIED on the wheel and its v2 bundle replays bitwise in both directions; all eight slice checks S-1 to S-8 pass (0.7 has the first src/ writer of a v2 bundle, D-5 of docs/briefs/REL060-line-0.6.md; docs/briefs/REL070-line-0.7.md D-4)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-V2-TURBINE.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-V2-TURBINE": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-V2-DECANTER",
+   "description": "rc_items WHEEL-V2-DECANTER (§6.7): X08.A25 at C: the three-phase decanter solves VERIFIED on the installed wheel and its v2 bundle replays bitwise in both directions (docs/briefs/REL070-line-0.7.md D-4)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-V2-DECANTER.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-V2-DECANTER": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.WHEEL-X17",
+   "description": "rc_items WHEEL-X17 (§6.7): get_stream_table(transport=True) on the installed wheel: a case whose record file the package carries answers as from C, with values present; a case whose record file it does not carry gives a table with the registered data_unavailable refusals, never an error (X17 review M1; WX-1 to WX-6 of docs/briefs/REL070-line-0.7.md)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-WHEEL-X17.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "WHEEL-X17": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.L07-TURBINE",
+   "description": "rc_items L07-TURBINE (§6.7): line acceptance L07-3 at C (TB.1 of docs/derivations/L07-SPEC1-rulings.md): every case of tests/f6/test_fb04_verified.py (with the TB.2 case) passed, none skipped, on the four check legs of the push run step 1 judged (TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md; docs/briefs/REL070-line-0.7.md D-5)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-L07-TURBINE.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "L07-TURBINE": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.L07-LINE",
+   "description": "rc_items L07-LINE (§6.7): line acceptance L07-2, L07-4, L07-5 and L07-7 at C: the named cases of the Seider process, the decanter, the coverage matrix check, the template slot and the preview slots passed, none skipped, with the registered counts, on both Linux legs of the push run step 1 judged (TO-1 to TO-6 of docs/briefs/REL060-line-0.6.md; docs/briefs/REL070-line-0.7.md D-5)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-L07-LINE.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "L07-LINE": "pass"
+    },
+    "where": "local:project"
+   }
+  },
+  {
+   "id": "ITEM.L07-EQUIV",
+   "description": "rc_items L07-EQUIV (§6.7): line acceptance L07-6 at C (G4.1 to G4.5 of docs/derivations/L07-SPEC1-rulings.md): the nine frozen corpus cases run live, 8 equivalent and GP-M2 legacy_refused, none not_equivalent, refused or skipped; the second step holds for 4 of 4, each with a shift that is not vacuous and both of its controls failing (EQ-1 to EQ-5 of docs/briefs/REL070-line-0.7.md)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-L07-EQUIV.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "L07-EQUIV": "pass"
+    },
+    "where": "local:coolprop"
+   }
+  },
+  {
+   "id": "ITEM.VS1-AUDIT",
+   "description": "rc_items VS1-AUDIT (§6.7): RP 6.11 (ADR 0081 D6) at C: every v2 certificate of the corpus and the two registered cases F5 and FB-04 is certified again with audit=True, no audit row fails, and at least the two registered cases are audited, each VERIFIED by default with one audit.rediscovery row passed; the rows are in the record (docs/briefs/REL070-line-0.7.md D-6)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-VS1-AUDIT.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "VS1-AUDIT": "pass"
+    },
+    "where": "local:coolprop"
+   }
+  },
+  {
+   "id": "ITEM.PTC-R1",
+   "description": "rc_items PTC-R1 (§6.7): T08's registered PTC-R1 comparison runs to completion at C on both legs (N-2)",
+   "result": "pass",
+   "value": {
+    "rc_records": {
+     "step17/rc-step17-PTC-R1.json": "passed True, checks {'pass': 1}, at C True"
+    },
+    "checks": {
+     "PTC-R1": "pass"
+    },
+    "where": "ci:ptc-r1"
+   }
+  }
+ ],
+ "artifacts": [
+  {
+   "path": "docs/REL071-rc-record.md",
+   "sha256": "c68b58e6a7aba3856b01cda8545201ad86c192e8c2305c85a2a24778a068de7d",
+   "description": "the RC record"
+  },
+  {
+   "path": "evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/rc/records.json",
+   "sha256": "435732fd9e1e282a58da94d80bd91e99d1997448c4a54553e326c52d771eae25",
+   "description": "the RC records: sha256, size and how each is kept"
+  },
+  {
+   "path": "release/lines/0.7.json",
+   "sha256": "cb2b0193a0e7b6f7ad34dbf11e4fa5f4af2951b7bab7fbb2c35b987e4ab7021c",
+   "description": "the line file"
+  }
+ ],
+ "limitations": [
+  "Evidence class: numerical and software verification at the release candidate C (tests run here; the RC records at C on ref-x86-64; CI on x86-64 and aarch64). Self-generated records are regression evidence, not empirical validation.",
+  "Not harvested into v0.7-envelope-2. This manifest is written after C, and classifying its items would change benchmarks/t08/support_envelope.yaml, a D2.4 path. scripts/t08_support_matrix.py excludes evidence/REL071/, as R-485 and R-911 excluded M07's and S13's manifests from their releases' harvests; the next envelope's package harvests it.",
+  "Step 18 (scripts/release_gate.py --line 0.7 --rc C) is not run or judged here (R-914, RP §6.8): RP.S08's R part, RP.S16 (b) and RP.S18 (b) are judged from its output in the build log."
+ ],
+ "review": {
+  "numerical": "pending",
+  "process_model": "pending"
+ }
+}

@@ -370,6 +370,18 @@
           ],
           "minimum": 1,
           "default": null
+        },
+        "resume_from": {
+          "oneOf": [
+            {
+              "$ref": "https://github.com/frankp/process-runtime/schemas/job.schema.json#/$defs/artifact_ref"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ADR 0066 Amendment 1 (A-9): the `run_checkpoint` of an earlier `optimize` job of the same project to go on from. Absent from the stored request when null."
         }
       }
     }

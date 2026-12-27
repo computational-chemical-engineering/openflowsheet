@@ -269,6 +269,20 @@ def test_p10_the_alias_runs_without_ipopt_on_path(monkeypatch: pytest.MonkeyPatc
     assert result.outcome == "TRF_CONVERGED"
 
 
+def test_an_options_file_in_the_working_directory_is_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X07b review M1: the Ipopt executable reads `ipopt.opt` by itself, and its lines would win
+    over `M05-trsp-ipopt-v1`."""
+    _, without = run()
+    (tmp_path / "ipopt.opt").write_text("max_iter 1\ntol 1e-2\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _, beside = run()
+    assert beside.outcome == without.outcome == "TRF_CONVERGED"
+    assert beside.iterations == without.iterations
+    assert beside.final == without.final
+
+
 def test_p9_a_repeat_run_is_bitwise_identical() -> None:
     _, first = run()
     _, second = run()

@@ -240,7 +240,7 @@ def _fresh_h(registry: Registry, method: str) -> float:
     names = tuple(f"g_n{i}" for i in range(len(bs.N)))
     model.state_point(
         "g",
-        StateInputs(names, ("g_T", "g_P")),
+        StateInputs((names,), ("g_T", "g_P")),
         TP,
         bs.SUBSTREAM,
         PhasePolicy("method", "equilibrium"),
@@ -288,7 +288,7 @@ def test_wo_a_5_stale_bare_key_raises(runs: tuple[V2CompiledRun, V2CompiledRun])
     with pytest.raises(ValueError, match="no single composition for 'mixed': 2 on substream"):
         model.state_point(
             "stale",
-            StateInputs(names, ("z_T", "z_P")),
+            StateInputs((names,), ("z_T", "z_P")),
             TP,
             bs.SUBSTREAM,
             PhasePolicy(("FLUID",)),

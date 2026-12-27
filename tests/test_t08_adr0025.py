@@ -9,6 +9,9 @@ frozen: F2's pairs), A13 (labels) and the schema half of A15. A2 is K04 A32, par
 The comparator cases test presence or absence of a difference, exactly: every "none" pair sits at
 least 10× inside its v2 tolerance and every "difference" pair at least 10× outside it (§9), so no
 outcome depends on rounding. A difference is asserted by its path; its text is A13's.
+
+R11-1 to R11-3, R11-5 and R11-6 are Amendment 1's (X07b ruling 1, section 11.5): the estimate of
+the inverse's norm on a nearly singular matrix. R11-4 is `tests/test_opt_replay_nlp.py`'s.
 """
 
 from __future__ import annotations
@@ -17,12 +20,13 @@ import json
 import math
 import subprocess
 import sys
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import REPO_ROOT, load_json
+from conftest import PLATFORM_DIFFERENCES, REPO_ROOT, load_json
 from jsonschema import Draft202012Validator
 
 from openflowsheet.run.compare import CURRENT_POLICY_ID, V1_POLICY_ID, differences
@@ -518,6 +522,224 @@ def test_a12_b_the_f2_pairs_differ_under_v1_and_not_under_v2() -> None:
         assert under_v1 and all(label in entry for entry in under_v1), (label, under_v1)
         assert v2(emitted, committed, **kwargs) == [], label
     assert len(differences(limitations(0), limitations(1), policy_id=V1)) == 3
+
+
+# --------------------------------------------------------------------- Amendment 1 (R11-1 to -6)
+
+ESTIMATE = "inverse_one_norm_estimate"
+BOUND = "solution_error_bound_scaled"
+OWN = {side: f"<root>.{ESTIMATE} (the {side} document's own)" for side in ("emitted", "committed")}
+B1 = "study/sensitivity_result/valid/b1_forward_phase_boundary.json"
+
+#: OPT-A3's certificate, recorded with `OPENBLAS_CORETYPE` unset and with `Sandybridge` on one
+#: machine (X07B-14-1): the members of its regularity object that differ, and its `one_norm`.
+OPT_A3_UNSET: dict[str, Any] = {
+    "one_norm": 4.192323545941593,
+    ESTIMATE: 385348684086.948,
+    "rcond_1": 6.190009669479697e-13,
+    BOUND: 2.1028355190734947e-05,
+}
+OPT_A3_SANDYBRIDGE: dict[str, Any] = {
+    "one_norm": 4.192323545941593,
+    ESTIMATE: 385348641695.8855,
+    "rcond_1": 6.190010350424323e-13,
+    BOUND: 2.102835287746814e-05,
+}
+
+
+def regularity(base: str) -> dict[str, Any]:
+    """A regularity object by how near its matrix is to a singular one."""
+    if base == "SYN-001":  # rcond_1 1.2e-3
+        bundle = REPO_ROOT / "tests/fixtures/f0/v0.3.0-bundles/g8/SYN-001-nominal"
+        return dict(load_json(bundle / "artifacts" / "solution-certificate.json")["regularity"])
+    b1 = load_json(REPO_ROOT / "tests/fixtures/schemas" / B1)["qualification"]["regularity"]
+    return dict(b1) if base == "B1" else {**b1, **OPT_A3_UNSET}  # 2.9e-7, 6.2e-13
+
+
+def committed_triples(document: Any) -> Iterator[dict[str, Any]]:
+    """Every object in `document` that holds the three members as numbers (canonical JSON writes
+    a whole float as an integer: five of the committed ones)."""
+    if isinstance(document, dict):
+        members = [document.get(key) for key in ("one_norm", ESTIMATE, "rcond_1")]
+        if all(isinstance(value, int | float) for value in members):
+            yield document
+    elif not isinstance(document, list):
+        return
+    for child in document.values() if isinstance(document, dict) else document:
+        yield from committed_triples(child)
+
+
+def before_the_amendment(emitted: dict[str, Any], committed: dict[str, Any]) -> list[str]:
+    """The comparison without Amendment 1: an estimate on its own has no triple (E4)."""
+    alone = v2({ESTIMATE: emitted[ESTIMATE]}, {ESTIMATE: committed[ESTIMATE]})
+    without = [{k: v for k, v in side.items() if k != ESTIMATE} for side in (emitted, committed)]
+    return alone + v2(*without)
+
+
+@pytest.fixture(scope="module")
+def triples() -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for path in sorted((REPO_ROOT / "tests" / "fixtures").rglob("*.json")):
+        if ESTIMATE in (text := path.read_text(encoding="utf-8")):
+            found += committed_triples(json.loads(text))
+    return found
+
+
+def test_r11_1_every_committed_estimate_is_its_own_documents_reciprocal(
+    triples: list[dict[str, Any]],
+) -> None:
+    assert len(triples) >= 85
+    assert [entry for triple in triples for entry in v2(triple, triple)] == []
+    for triple in triples:  # and the check is made: two equal documents, both altered
+        halved = {**triple, "one_norm": triple["one_norm"] / 2}
+        assert paths(v2(halved, halved)) == list(OWN.values())
+
+
+def consistently_moved(rcond: float, move: float) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A document at `rcond_1` = `rcond`, and one whose estimate is relatively `move` greater with
+    its `rcond_1` moved to agree."""
+    norm = 4.0
+    recorded = {"one_norm": norm, "rcond_1": rcond, ESTIMATE: 1 / (norm * rcond)}
+    moved = {**recorded, "rcond_1": rcond / (1 + move)}
+    return recorded, {**moved, ESTIMATE: 1 / (norm * moved["rcond_1"])}
+
+
+def test_r11_2_the_estimates_are_compared_from_an_rcond_of_1e_5() -> None:
+    for left, right in (consistently_moved(1e-4, 1e-6), consistently_moved(1e-4, 1e-6)[::-1]):
+        assert paths(v2(left, right)) == [f"<root>.{ESTIMATE}", "<root>.rcond_1"]
+    for left, right in (consistently_moved(1e-6, 5e-9), consistently_moved(1e-6, 5e-9)[::-1]):
+        assert v2(left, right) == []
+    for left, right in (consistently_moved(1e-6, 2e-8), consistently_moved(1e-6, 2e-8)[::-1]):
+        assert paths(v2(left, right)) == ["<root>.rcond_1"]
+
+
+@pytest.mark.parametrize("member", [ESTIMATE, "rcond_1"])
+def test_r11_3_a_number_altered_alone_names_its_document(member: str) -> None:
+    recorded = regularity("OPT-A3")
+    altered = {**recorded, member: recorded[member] * (1 + 1e-6)}
+    assert paths(v2(altered, recorded)) == [OWN["emitted"]]
+    assert paths(v2(recorded, altered)) == [OWN["committed"]]
+    # Without the amendment an altered `rcond_1` is inside its own floor and passes.
+    assert bool(before_the_amendment(altered, recorded)) is (member == ESTIMATE)
+
+
+def test_r11_3_a_product_of_0_is_refused_and_does_not_raise() -> None:
+    recorded = regularity("OPT-A3")
+    altered = {**recorded, "one_norm": 0.1, "rcond_1": 5e-324}
+    assert altered["one_norm"] * altered["rcond_1"] == 0
+    assert OWN["emitted"] in paths(v2(altered, recorded))
+    assert OWN["committed"] in paths(v2(recorded, altered))
+
+
+def times(**factors: float) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    return lambda base: {**base, **{key: base[key] * factor for key, factor in factors.items()}}
+
+
+def put(**values: Any) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    return lambda base: {**base, **values}
+
+
+#: 11.5's table of faults, one altered copy of a regularity object each.
+UP, DOWN = 1 + 1e-6, 1 / (1 + 1e-6)
+SMALL_CONSISTENT = "both consistently, 1e-6"
+FAULTS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "the estimate alone, 1e-6": times(inverse_one_norm_estimate=UP),
+    "the estimate alone, twice": times(inverse_one_norm_estimate=2.0),
+    "rcond_1 alone, 1e-6": times(rcond_1=UP),
+    SMALL_CONSISTENT: times(inverse_one_norm_estimate=UP, rcond_1=DOWN),
+    "both consistently, 10 %": times(inverse_one_norm_estimate=1.1, rcond_1=1 / 1.1),
+    "one_norm alone": times(one_norm=UP),
+    "one_norm with the estimate": times(one_norm=UP, inverse_one_norm_estimate=DOWN),
+    "one_norm with rcond_1": times(one_norm=UP, rcond_1=DOWN),
+    "the estimate a string": put(inverse_one_norm_estimate="x"),
+    "the estimate null": put(inverse_one_norm_estimate=None),
+    "the estimate negative": times(inverse_one_norm_estimate=-1.0),
+    "the estimate infinite": put(inverse_one_norm_estimate=math.inf),
+    "rcond_1 null": put(rcond_1=None),
+    "the status word": put(status="RANK_DEFICIENT"),
+}
+
+
+def test_r11_the_table_of_faults() -> None:
+    """Every fault is refused at each of the three matrices, in both orders, but the one that the
+    amendment loses: a move that the floor of `rcond_1` calls no difference."""
+    accepted = set()
+    for base in ("OPT-A3", "B1", "SYN-001"):
+        recorded = regularity(base)
+        for fault, alter in FAULTS.items():
+            altered = alter(recorded)
+            for order, pair in (("new", (altered, recorded)), ("old", (recorded, altered))):
+                if not v2(*pair):
+                    accepted.add((base, fault, order))
+    assert accepted == {("OPT-A3", SMALL_CONSISTENT, order) for order in ("new", "old")}
+
+
+def test_r11_the_sound_pair_of_opt_a3_agrees_and_v1_is_as_it_was() -> None:
+    pair = [{**regularity("OPT-A3"), **side} for side in (OPT_A3_UNSET, OPT_A3_SANDYBRIDGE)]
+    for left, right in (pair, pair[::-1]):
+        assert v2(left, right) == []
+        assert paths(before_the_amendment(left, right)) == [f"<root>.{ESTIMATE}"]
+        assert differences(left, right, policy_id=V1) == [
+            f"<root>.{ESTIMATE}: {left[ESTIMATE]!r} against {right[ESTIMATE]!r}, outside the "
+            "interim 1e-09 relative / 0 absolute"
+        ]
+
+
+def test_r11_5_from_the_limit_on_every_verdict_is_what_it_was(
+    triples: list[dict[str, Any]],
+) -> None:
+    ordinary = [triple for triple in triples if triple["rcond_1"] >= 1e-5]
+    assert len(ordinary) >= 50
+    for recorded in ordinary:
+        for fault, alter in FAULTS.items():
+            altered = alter(recorded)
+            for left, right in ((altered, recorded), (recorded, altered)):
+                was = bool(before_the_amendment(left, right))
+                assert bool(v2(left, right)) is was, (fault, recorded["rcond_1"])
+    nearly_singular = regularity("OPT-A3")  # below the limit one verdict is another
+    altered = FAULTS[SMALL_CONSISTENT](nearly_singular)
+    assert before_the_amendment(altered, nearly_singular) and not v2(altered, nearly_singular)
+
+
+def test_r11_6_the_policy_holds_the_limit_and_its_check_refuses_another() -> None:
+    import copy
+
+    import yaml
+
+    from openflowsheet.run.compare import ESTIMATES_COMPARED_FROM
+
+    policy = yaml.safe_load(t08_numerical_policy.V2.read_text(encoding="utf-8"))["numerical_policy"]
+    limit = float(policy["inverse_norm_comparison"]["estimates_compared_from"])
+    assert limit == 1e-14 / 1e-9 == ESTIMATES_COMPARED_FROM
+
+    def found(**changed: Any) -> list[str]:
+        copied = copy.deepcopy(policy)
+        copied["inverse_norm_comparison"].update(changed)
+        declared = t08_numerical_policy.schema_sha256_names()
+        return t08_numerical_policy.audit(copied, t08_numerical_policy.v1_policy(), declared)
+
+    assert found() == []
+    for changed in ({"estimates_compared_from": "1e-08"}, {"norm": "sigma_max"}):
+        problems = found(**changed)
+        assert len(problems) == 1 and problems[0].startswith("(e)"), problems
+
+
+def test_r11_the_macos_row_x07a_l3_keeps_the_bound_and_drops_the_estimate() -> None:
+    """`docs/X07a_DECISIONS.md` row X07a-L3: macOS arm64's two numbers of this object against the
+    fixture's. That run's `rcond_1` was within the policy and is not in the row, so it is formed as
+    the program forms it, from the fixture's `one_norm` and macOS's estimate."""
+    linux = regularity("B1")
+    assert (linux[ESTIMATE], linux[BOUND]) == (563097.6769593855, 1.7963045774504667e-08)
+    macos = {**linux, ESTIMATE: 563097.6782451527, BOUND: 5.5097787861064925e-08}
+    macos["rcond_1"] = 1 / (macos["one_norm"] * macos[ESTIMATE])
+    for left, right in ((macos, linux), (linux, macos)):
+        assert paths(before_the_amendment(left, right)) == [f"<root>.{ESTIMATE}", f"<root>.{BOUND}"]
+        assert paths(v2(left, right)) == [f"<root>.{BOUND}"]
+    node = "tests/test_m03_schemas.py::test_the_fixtures_are_what_real_runs_emit_today"
+    row, registered = PLATFORM_DIFFERENCES["arm64", "Darwin"][node]
+    prefix = f"{B1}: <root>.qualification.regularity."
+    assert row == "X07a-L3" and len(registered) == 4
+    assert {path for path in registered if path.startswith(prefix)} == {f"{prefix}{BOUND}"}
 
 
 # ----------------------------------------------------------------------------------------- A13

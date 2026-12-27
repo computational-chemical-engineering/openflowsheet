@@ -34,8 +34,34 @@ document at the compiler's admission: it reports one check, `SCHEMA-01`, and no 
 | `std.flash` | `duty` | `pressure_drop`, and one specification |
 | `std.decanter` | `duty` | `pressure_drop`, and one specification; outlets `vapor`, `light`, `heavy` |
 | `std.conversion_reactor` | `duty` | `key`, `conversion`, `p_spec`, and one specification |
+| `std.gibbs_reactor` | `duty` | `p_spec`, and one specification: the duty or the outlet temperature |
+| `std.equilibrium_reactor` | `duty` | the same, and the reactions: one reaction set, named in `references` |
+| `std.cstr` | `duty` | `volume`, `p_spec`, and one specification; one reaction set with `kinetics`, named in `references` |
+| `std.pfr` | `duty` | `volume`, `p_spec`, `elements`, `thermal`, and one specification; one reaction set with `kinetics`, named in `references` |
 | `std.component_separator` | `duty` | `split_top`, `p_top`, `p_bottom`, and its outlet specifications |
 | `std.pid` | signals `pv`, `out` | `sp`, `out_min`, `out_max`, `action`, `law`, `gain` |
+
+The two equilibrium reactors give an outlet at chemical and phase equilibrium. `std.gibbs_reactor` lets every
+component form that the elements of its inlets allow; `std.equilibrium_reactor` lets only the reactions you name run,
+so a component outside them passes unchanged. Both need `cubic.pr-v1` and, for each reacting component, a data record
+with a standard entropy (those of `benchmarks/x13` have one). An equilibrium amount below about 2e-308 mol/s is
+reported as zero with the notice `trace_underflow`. The repository's `examples/gibbs-reactor.changeset.json` and
+`examples/equilibrium-reactor.changeset.json` are complete documents for the water-gas shift.
+
+`std.cstr` is an ideally mixed tank whose reactions have rates: the `power_law` kinetics of the reaction set, per
+volume of the reactor, driven by partial pressures, concentrations or fugacities. A `reversible` rate needs `fugacity`,
+so that its rest is the equilibrium of the method. The tank holds one phase; two are refused
+(`reaction_phase_ambiguous`). A reactor can have several steady states. Every result says so with the notice
+`steady_state_not_unique_checked`; an `initialization_hint` on the outlet selects the start. See
+`examples/stirred-tank-reactor.changeset.json`.
+
+`std.pfr` is a plug-flow reactor at constant pressure with the same rate laws. `thermal` is `uniform_flux` (the duty is
+spread evenly along the reactor; 0 is adiabatic) or `isothermal` (one temperature, the variable `x[t_reactor]`, and the duty that this needs).
+`elements` (1 to 256) is the number of parts the reactor is divided into. It is never changed for you: the verification
+repeats the calculation with two and four times as many elements, and the check `discretisation.<unit>` fails with the
+number to try when the outlet is not resolved to 1e-6. For `isothermal`, the check `isothermal.<unit>` ties `t_reactor`
+to the outlet's enthalpy. A single element that is too long for the reaction is refused
+(`discretisation_unresolved`). See `examples/plug-flow-reactor.changeset.json`.
 
 `list_models` does not list these units. The registry does, and it also says whether a unit goes with a method:
 
@@ -88,16 +114,22 @@ such a run needs the template revision in the project: the bundle names it and d
 ## Recycles
 
 A recycle needs a starting guess: give one connection of the loop an `initialization_hint` with values for its
-state. A loop without one is refused.
+state. A loop without one is refused. With a `std.cstr` in the loop, give the hint on the recycle, not on the mixed
+feed of the reactor, with the flows and the temperature that you expect after the reaction. If the run does not
+converge from the hint, it is started again as a plant is: with the recycle empty, so that the reactor ignites on its
+own feed and the recycle fills from it. With the hint on the mixed feed there is no such start: empty, it would leave
+the reactor without a feed. The run can then converge or fail, and a small change of a value can decide which. A run
+that fails says so with the notice [`steady_state_not_found`](../messages/notices.md#steady_state_not_found); a run
+that converges is checked by its certificate as every other.
 
 ## What is not available
 
 - Dynamics: every `std.*` unit runs in steady mode only.
-- A distillation column or a kinetic reactor. Use the version 1 units for those.
+- A distillation column. Use the version 1 unit for it.
 - The energy summary and [optimisation](optimisation.md) for these runs. The [stream table](stream-table.md) gives the
   temperatures and phases; the bundle's `solution-state.json` holds enthalpies.
-- Phase assertions on a connection, expressions, kinetics in reaction sets, and custom sections. Each is refused
-  with [`construct_unavailable`](../messages/refusals.md#construct_unavailable).
+- Phase assertions on a connection, expressions, kinetics of a kind other than `power_law`, and custom sections. Each
+  is refused with [`construct_unavailable`](../messages/refusals.md#construct_unavailable).
 
 The registry marks these units and methods `preview`, and each run says so with the notice
 [`preview_kind`](../messages/notices.md#preview_kind). A `VERIFIED` run is numerical verification of the stated equations, as

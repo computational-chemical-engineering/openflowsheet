@@ -8,6 +8,8 @@ record replays to `MATCH`, and the controls fail as they must.
 - A verification float (V6's objective) moved beyond the registered comparison policy, with the
   manifest's hash re-made so that integrity passes → `MISMATCH` naming that member; on OPT-A3 the
   boundary form's rcond₁ likewise.
+- OPT-A3's record written under one OpenBLAS kernel replays to `MATCH` in a process with another,
+  both ways (X07b ruling 1, R11-4; ADR 0025 Amendment 1).
 - Without `rerun`: `inspected_archived_results`, `NOT_RUN`.
 
 The committed fixture that the default environment (and the aarch64 CI leg) replays without Ipopt
@@ -20,12 +22,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import shutil
+import subprocess
+import sys
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 import pytest
+from m03_fixture_compare import Machine
 
 from openflowsheet.application.revision_routes import REVISION_ROUTES
 from openflowsheet.canonical import canonical_json
@@ -164,3 +170,53 @@ def test_g13_opt_a3_an_edited_boundary_rcond_is_a_mismatch(records: Path, tmp_pa
     assert report.integrity.ok
     assert report.verdict == "MISMATCH"
     assert [d for d in report.differences if d.startswith(relative)], report.differences
+
+
+#: Two OpenBLAS kernels per architecture, for `OPENBLAS_CORETYPE`: one is not this process's.
+X86_64_KERNELS = ("Sandybridge", "Haswell")
+ARM64_KERNELS = ("ARMV8", "NEOVERSEN1")
+X86_64 = platform.machine().lower() in {"x86_64", "amd64"}
+
+
+def other_kernel_child(record: str, directory: str) -> None:
+    """In a process of its own: write OPT-A3's record under this kernel, replay the caller's."""
+    written = _run("OPT-A3", Path(directory)).record_dir
+    report = replay_optimization(
+        Path(record), rerun=True, rerun_directory=Path(directory) / "rerun", routes=REVISION_ROUTES
+    )
+    answer = {
+        "kernels": sorted({str(kernel) for kernel in Machine.this().kernels.values()}),
+        "record": str(written),
+        "verdict": report.verdict,
+        "differences": list(report.differences),
+    }
+    Path(directory, "answer.json").write_text(json.dumps(answer), encoding="utf-8")
+
+
+def test_r11_4_opt_a3_replays_to_match_under_another_kernel(records: Path, tmp_path: Path) -> None:
+    record = _copy("OPT-A3", records, "other-kernel")
+    own = {str(kernel) for kernel in Machine.this().kernels.values()}
+    other = next(name for name in (X86_64_KERNELS if X86_64 else ARM64_KERNELS) if name not in own)
+    directory = tmp_path / "child"
+    directory.mkdir()
+    code = "import sys, test_opt_replay_nlp as t; t.other_kernel_child(*sys.argv[1:])"
+    search = os.pathsep.join((str(Path(__file__).parent), os.environ.get("PYTHONPATH", "")))
+    child = subprocess.run(
+        [sys.executable, "-c", code, str(record), str(directory)],
+        env={**os.environ, "OPENBLAS_CORETYPE": other, "PYTHONPATH": search},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert child.returncode == 0, child.stderr
+    answer = json.loads((directory / "answer.json").read_text(encoding="utf-8"))
+    if X86_64:  # elsewhere the build may hold one kernel only, and the replay is then a plain one
+        assert answer["kernels"] == [other], (answer["kernels"], own)
+    assert (answer["verdict"], answer["differences"]) == ("MATCH", [])
+    report = replay_optimization(
+        Path(answer["record"]),
+        rerun=True,
+        rerun_directory=tmp_path / "rerun",
+        routes=REVISION_ROUTES,
+    )
+    assert (report.verdict, report.differences) == ("MATCH", ()), report.differences

@@ -32,6 +32,10 @@ ALLOWED = {
         "/home/frankp/.cache/openflowsheet/external",
         "its data are the leaves of old records that name the former host",
     ),
+    "benchmarks/x07b/nlp-inventory-windows-x86_64.json": (
+        "C:\\Windows\\System32\\",
+        "the system's own libraries that the solver loads; every Windows has them there",
+    ),
 }
 
 

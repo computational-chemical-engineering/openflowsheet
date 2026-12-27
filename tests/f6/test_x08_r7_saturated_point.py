@@ -157,7 +157,7 @@ def _point(case: dict[str, Any], connection: str, k: int) -> tuple[Any, ...] | B
     try:
         model.state_point(
             point,
-            StateInputs(tuple(f"{point}.n{i}" for i in range(len(stream.n))), ("h", "P")),
+            StateInputs((tuple(f"{point}.n{i}" for i in range(len(stream.n))),), ("h", "P")),
             sp._PH,  # noqa: SLF001 - the check's own spec
             stream.substream,
             PhasePolicy("method", "equilibrium"),

@@ -70,6 +70,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues, held_root
+from openflowsheet.methods.wilson_k import wilson_k
 from openflowsheet.phase.exclusion import omits
 from openflowsheet.phase.types import FlashError
 
@@ -138,8 +139,6 @@ NEWTON_STEPS: Final = 60
 WILSON_SKIPPED: Final = "wilson generators skipped: no K source"
 #: The record of a trial a model does not answer (module docstring, "Unanswered trials").
 UNANSWERED: Final = "trial_unanswered"
-#: Wilson's constant.
-_WILSON: Final = 5.373
 
 #: `F5-trials-v1`'s descriptor payload (`scripts/registry_builtin.py` reads it; ADR 0064 D2).
 DESCRIPTOR_PAYLOAD_V1: Final[dict[str, Any]] = {
@@ -349,13 +348,8 @@ def k_values(
         liquid = evaluate_point(evaluator, "LIQUID", temperature, pressure, z)
         vapour = evaluate_point(evaluator, "VAPOR", temperature, pressure, z)
         return np.exp(liquid.ln_phi - vapour.ln_phi), "composition_free_k"
-    critical = getattr(evaluator, "critical_constants", None)
-    if critical is not None:
-        tc, pc, omega = (np.asarray(part, dtype=float) for part in critical)
-        return (pc / pressure) * np.exp(_WILSON * (1.0 + omega) * (1.0 - tc / temperature)), (
-            "wilson"
-        )
-    return None, WILSON_SKIPPED
+    k = wilson_k(evaluator, temperature, pressure)
+    return (None, WILSON_SKIPPED) if k is None else (k, "wilson")
 
 
 def _starts(

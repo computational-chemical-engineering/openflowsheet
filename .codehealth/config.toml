@@ -253,10 +253,18 @@ name = "repo-layers"
 # (A4, A5, A6, A11, A12, A13, A14, A15, B3); none is open at the W4 lane tip.
 order = [
     "openflowsheet.application",
+    # ADR 0066 D10, D11 (F7-WO7a): the run-kind and solver-route lookups, started by `application`;
+    # they raise its `api_error` and read its `Task`, so those two modules sit just below.
+    "openflowsheet.runs",
+    "openflowsheet.application.errors",
+    "openflowsheet.application.validation_report",
     "openflowsheet.studies",
     "openflowsheet.assessment",
     "openflowsheet.studies.nlp.tolerances",
     "openflowsheet.adapters",
+    # ADR 0066 (F7-WO3, DECISION F7-WO3-7): runs in time; reads `verify`'s rcond1 estimate (D7),
+    # `graph`'s matching and `registry`'s `Coded`; `application` starts it.
+    "openflowsheet.dynamic",
     "openflowsheet.verify",
     "openflowsheet.run",
     "openflowsheet.models.syn001.column_unit",
@@ -284,6 +292,8 @@ order = [
     "openflowsheet.units_v2.templates",
     # ADR 0062 D2 (F2-WO1): the provider-level state types, re-exported by `thermo`.
     "openflowsheet.material",
+    # ADR 0082 (X13): the reaction equilibrium kernel; reads `methods` only, and `phase` reads it.
+    "openflowsheet.reaction",
     "openflowsheet.graph",
     "openflowsheet.numerics",
     "openflowsheet.compile",

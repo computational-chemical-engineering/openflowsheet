@@ -1,0 +1,441 @@
+{
+ "schema_version": 1,
+ "what": "T08.A32 (iv) for benchmarks/x13/components.yaml: fourteen equalities per record against closed forms of the NASA-7 literals and of the InChI, the vetted records of benchmarks/m01 and benchmarks/l01 (CO: CoolProp 8.0.0), and constants registered in X13-spec section 13.5. Vetting of these bytes; it validates no value against measurement and decides no rights question and no shipping.",
+ "generator": "docs/derivations/scripts/x13_records_vetting.py",
+ "specification": "docs/derivations/X13-spec.md section 13.5 (R-1175)",
+ "datum": "NASA-7 polynomial at 298.15 K, 1 bar; the file states no reference convention",
+ "records_sha256": "1424565472c7bff62a0ca5ebfb5cba9bc0b3e14f0f26d8cd2af699dea217e090",
+ "inputs_sha256": {
+  "benchmarks/m01/components.yaml": "6f154f7fbc3f4bef9fe3cb2048983cc19ad13c6b43f40d29fa944e9b719f05b9",
+  "benchmarks/l01/components.yaml": "2e01ade0bc00799563fc60032099dee865f951300fca1c7822b4bb1d23f4183a"
+ },
+ "constants": {
+  "R_J_per_mol_K": "8.31446261815324",
+  "T0_K": "298.15",
+  "iupac_atomic_weights_g_per_mol": {
+   "H": [
+    "1.00784",
+    "1.00811"
+   ],
+   "C": [
+    "12.0096",
+    "12.0116"
+   ],
+   "N": [
+    "14.00643",
+    "14.00728"
+   ],
+   "O": [
+    "15.99903",
+    "15.99977"
+   ],
+   "Ar": [
+    "39.792",
+    "39.963"
+   ]
+  }
+ },
+ "carbon_monoxide": {
+  "identifiers": {
+   "inchi": "InChI=1S/CO/c1-2",
+   "inchikey": "UGFAIRIUMAVXCW-UHFFFAOYSA-N",
+   "source": "https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080",
+   "read": "2026-12-25"
+  },
+  "constants": "CoolProp 8.0.0, fluid CarbonMonoxide, EOS Lemmon-JCED-2006"
+ },
+ "nasa7_retrieval": {
+  "source_file": "cantera/data/nasa_gas.yaml (Cantera 3.2.0)",
+  "source_sha256": "4de6199d65d2d3db782e30573720c723130953707336add59713b02d8667e4db",
+  "species": {
+   "H2": {
+    "composition": {
+     "H": 2
+    },
+    "note": "TPIS78",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "2.34433112",
+     "7.98052075e-03",
+     "-1.9478151e-05",
+     "2.01572094e-08",
+     "-7.37611761e-12",
+     "-917.935173",
+     "0.683010238"
+    ]
+   },
+   "N2": {
+    "composition": {
+     "N": 2
+    },
+    "note": "TPIS78",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "3.53100528",
+     "-1.23660987e-04",
+     "-5.02999437e-07",
+     "2.43530612e-09",
+     "-1.40881235e-12",
+     "-1046.97628",
+     "2.96747468"
+    ]
+   },
+   "NH3": {
+    "composition": {
+     "N": 1,
+     "H": 3
+    },
+    "note": "TPIS89",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "4.30177808",
+     "-4.7712733e-03",
+     "2.19341619e-05",
+     "-2.29856489e-08",
+     "8.28992268e-12",
+     "-6748.06394",
+     "-0.690644393"
+    ]
+   },
+   "CO": {
+    "composition": {
+     "C": 1,
+     "O": 1
+    },
+    "note": "TPIS79",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "3.57953347",
+     "-6.1035368e-04",
+     "1.01681433e-06",
+     "9.07005884e-10",
+     "-9.04424499e-13",
+     "-1.4344086e+04",
+     "3.50840928"
+    ]
+   },
+   "CO2": {
+    "composition": {
+     "C": 1,
+     "O": 2
+    },
+    "note": "L 7/88",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "2.35677352",
+     "8.98459677e-03",
+     "-7.12356269e-06",
+     "2.45919022e-09",
+     "-1.43699548e-13",
+     "-4.83719697e+04",
+     "9.90105222"
+    ]
+   },
+   "H2O": {
+    "composition": {
+     "H": 2,
+     "O": 1
+    },
+    "note": "L 8/89",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "4.19864056",
+     "-2.0364341e-03",
+     "6.52040211e-06",
+     "-5.48797062e-09",
+     "1.77197817e-12",
+     "-3.02937267e+04",
+     "-0.849032208"
+    ]
+   },
+   "CH4": {
+    "composition": {
+     "C": 1,
+     "H": 4
+    },
+    "note": "L 8/88",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "5.14987613",
+     "-0.0136709788",
+     "4.91800599e-05",
+     "-4.84743026e-08",
+     "1.66693956e-11",
+     "-1.02466476e+04",
+     "-4.64130376"
+    ]
+   },
+   "O2": {
+    "composition": {
+     "O": 2
+    },
+    "note": "TPIS89",
+    "temperature_ranges_K": [
+     "200.0",
+     "1000.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "3.78245636",
+     "-2.99673415e-03",
+     "9.847302e-06",
+     "-9.68129508e-09",
+     "3.24372836e-12",
+     "-1063.94356",
+     "3.65767573"
+    ]
+   },
+   "Ar": {
+    "composition": {
+     "Ar": 1
+    },
+    "note": "L 6/88",
+    "temperature_ranges_K": [
+     "200.0",
+     "6000.0"
+    ],
+    "low_range_a1_a7": [
+     "2.5",
+     "0.0",
+     "0.0",
+     "0.0",
+     "0.0",
+     "-745.375",
+     "4.37967491"
+    ]
+   }
+  }
+ },
+ "polynomial_at_298_15_K": {
+  "H2": {
+   "h_J_per_mol": "0.000013282",
+   "s_J_per_mol_K": "130.680269779"
+  },
+  "N2": {
+   "h_J_per_mol": "0.000004560",
+   "s_J_per_mol_K": "191.608655311"
+  },
+  "NH3": {
+   "h_J_per_mol": "-45939.738174059",
+   "s_J_per_mol_K": "192.769219737"
+  },
+  "CO": {
+   "h_J_per_mol": "-110529.369762715",
+   "s_J_per_mol_K": "197.656317470"
+  },
+  "CO2": {
+   "h_J_per_mol": "-393507.757670411",
+   "s_J_per_mol_K": "213.786266740"
+  },
+  "H2O": {
+   "h_J_per_mol": "-241824.621625365",
+   "s_J_per_mol_K": "188.828039499"
+  },
+  "CH4": {
+   "h_J_per_mol": "-74599.574474974",
+   "s_J_per_mol_K": "186.370228534"
+  },
+  "O2": {
+   "h_J_per_mol": "0.000019429",
+   "s_J_per_mol_K": "205.148298084"
+  },
+  "Ar": {
+   "h_J_per_mol": "0.000000000",
+   "s_J_per_mol_K": "154.845780581"
+  }
+ },
+ "retrieval": {
+  "H2": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "N2": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "NH3": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "CO": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "CO2": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "H2O": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "CH4": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "O2": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  },
+  "Ar": {
+   "equal": {
+    "name": true,
+    "elemental_composition": true,
+    "identifiers_source": true,
+    "inchikey_of_inchi": true,
+    "parameter_keys_units": true,
+    "critical_constants_source": true,
+    "molar_mass_source": true,
+    "molar_mass_iupac_interval": true,
+    "nasa7_low_range_decimal": true,
+    "nasa7_range_200_1000": true,
+    "nasa7_source_quoted": true,
+    "formation_enthalpy_h298": true,
+    "standard_entropy_s298": true,
+    "rights_statement": true
+   }
+  }
+ },
+ "retrieval_all_equal": true,
+ "retrieval_failures": []
+}

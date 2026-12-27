@@ -183,6 +183,8 @@ def test_c_each_operation_has_exactly_one_request_branch() -> None:
         # OPT (ADR 0071, ADR 0019 Amendment 16): the `optimize` body lives with its request.
         "optimize": "https://github.com/frankp/process-runtime/schemas/"
         "optimization-request.schema.json#/$defs/optimize_body",
+        # ADR 0066 D11 (ADR 0019 Amendment 11): the `run` body is the job schema's own.
+        "run": "#/$defs/run_body",
     }
 
 

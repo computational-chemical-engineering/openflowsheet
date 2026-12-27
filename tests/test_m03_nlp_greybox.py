@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 from collections.abc import Iterator
 from functools import cache
@@ -23,7 +25,13 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT, load_json
-from m03_fixture_compare import fixture_differences, measurement_differences
+from m03_fixture_compare import Machine
+from m03_nlp_assertions import (
+    candidate_problems,
+    fixture_problems,
+    infeasible_problems,
+    measurement_problems,
+)
 from m03_support import flowsheet, nlp_formulation, number, record_measurement, reference
 from test_m03_schemas import FIXTURES, REPORT, report_violations
 
@@ -228,6 +236,20 @@ def test_a37_an_infeasible_problem_is_never_a_verified_point(nlp_inf: Optimizati
     assert report_violations(document) == []
 
 
+def test_each_start_of_the_infeasible_problem_is_right_at_its_own_decisions(
+    nlp_inf: OptimizationReport,
+) -> None:
+    """X07b ruling 1, B1 to B7: beside A37, on every machine."""
+    assert infeasible_problems(json.loads(json.dumps(nlp_inf.as_document()))) == []
+
+
+def test_the_candidate_is_the_first_verified_start_of_least_objective(
+    nlp_1: OptimizationReport,
+) -> None:
+    """X07b ruling 1, B8 and B9, on every machine."""
+    assert candidate_problems(json.loads(json.dumps(nlp_1.as_document()))) == []
+
+
 # -- A38: the exact Hessian -----------------------------------------------------------------------
 
 
@@ -295,24 +317,25 @@ def test_a39_no_casadi_metis_closure_object_is_mapped_and_nlpsol_is_never_called
     assert nlp_1.status == "KKT_POINT_VERIFIED"
     assert spy.nlpsol_calls == []
     assert loaded_stack.forbidden_loaded_libraries() == []
-    # G2 by the audit's own derivation: every ELF of the CasADi wheel that reaches a METIS 4
-    # carrier through DT_NEEDED, none of which may be mapped.
+    # G2 by the audit's own derivation, on Linux: every ELF of the CasADi wheel that reaches a
+    # METIS 4 carrier through DT_NEEDED, none of which may be mapped. The other wheels hold no ELF:
+    # there it is every file named after Ipopt, MUMPS or METIS. Each platform's wheel is another
+    # one, so the recorded count is Linux x86-64's only.
     import casadi
     import m03_ipopt_inventory
 
     site = Path(casadi.__file__).resolve().parent.parent
-    closure = {
-        os.path.realpath(site / key) for key in m03_ipopt_inventory.casadi_metis_closure(site)
-    }
-    inventory = load_json(REPO_ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json")
-    assert len(closure) == inventory["gates"]["G2"]["casadi_metis_closure_size"] > 0
-    assert not closure & {os.path.realpath(path) for path in mapped_paths()}
-
-
-def mapped_paths() -> set[str]:
-    with open("/proc/self/maps", encoding="utf-8") as handle:
-        rows = [line.rstrip("\n").split(None, 5) for line in handle]
-    return {row[5] for row in rows if len(row) == 6 and row[5].startswith("/")}
+    if sys.platform.startswith("linux"):
+        keys = m03_ipopt_inventory.casadi_metis_closure(site)
+    else:
+        named = loaded_stack.SOLVER_LIBRARY
+        keys = [path for path in (site / "casadi").rglob("*") if named.search(path.name)]
+    closure = {os.path.realpath(site / key) for key in keys}
+    assert closure
+    if _platform.platform_id() == "linux-x86_64":
+        inventory = load_json(REPO_ROOT / "benchmarks" / "m03" / "ipopt-inventory-x86_64.json")
+        assert len(closure) == inventory["gates"]["G2"]["casadi_metis_closure_size"]
+    assert not closure & set(loaded_stack.loaded_paths())
 
 
 # -- A40: the start records -----------------------------------------------------------------------
@@ -516,6 +539,55 @@ def test_a_forbidden_mapped_object_is_refused_before_any_solve(
     assert schema_errors(REPORT, report.as_document()) == []
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LD_PRELOAD is Linux's")
+def test_an_ipopt_from_outside_the_environment_is_refused(tmp_path: Path) -> None:
+    """Review S1: a copy of the environment's own library in another folder, put first."""
+    library = Path(sys.prefix, "lib")
+    copy = tmp_path / "libipopt.so.3"
+    shutil.copy(library / copy.name, copy)
+    program = (
+        "import json\n"
+        "from m03_support import flowsheet, nlp_formulation\n"
+        "from openflowsheet.studies.nlp.closure import optimize\n"
+        "print(json.dumps(optimize(nlp_formulation(), flowsheet({})).as_document()))\n"
+    )
+    environ = os.environ | {
+        "LD_PRELOAD": str(copy),
+        "LD_LIBRARY_PATH": str(library),
+        "PYTHONPATH": os.pathsep.join([str(REPO_ROOT / "src"), str(REPO_ROOT / "tests")]),
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", program], env=environ, capture_output=True, text=True, check=True
+    )
+    report = json.loads(result.stdout)
+    assert report["status"] == "UNSUPPORTED" and report["starts"] == []
+    (reason,) = report["reasons"]
+    assert reason["code"] == "NLP_SOLVER_UNAVAILABLE"
+    outside = f"solver libraries from outside the environment {sys.prefix}: ['{copy.resolve()}']"
+    assert outside in reason["detail"]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    ["max_iter 3\ntol 1e-2\n", "linear_solver ma57\nhsllib {folder}/libhsl_other.so\n"],
+    ids=["limits", "another-linear-solver"],
+)
+def test_an_options_file_in_the_working_directory_is_not_read(
+    nlp_1: OptimizationReport, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lines: str
+) -> None:
+    """Review M1: Ipopt reads `ipopt.opt` by itself, and its lines would win over the options the
+    report records."""
+    (tmp_path / "ipopt.opt").write_text(lines.format(folder=tmp_path), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    report = optimize(nlp_formulation(), flowsheet({}))  # not `_solved`, which keeps its report
+    assert report.status == "KKT_POINT_VERIFIED"
+    expected, found = (
+        [(start["ipopt_status"], start["iterations"]) for start in made.as_document()["starts"]]
+        for made in (nlp_1, report)
+    )
+    assert found == expected
+
+
 def test_an_adapter_exception_is_a_solver_failed_start_never_a_raise(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -541,25 +613,53 @@ def test_an_adapter_exception_is_a_solver_failed_start_never_a_raise(
 # -- reproducibility: the fixtures and the measurements -------------------------------------------
 
 
-def test_the_nlp_fixtures_are_what_the_adapter_emits_today() -> None:
+def _leave(folder: Path, name: str, text: str) -> None:
+    """Keep what was emitted beside the verdict: the CI job `environments` uploads this folder."""
+    target = folder / "emitted" / name
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _say_the_comparison(machine: Machine, record_property: Any) -> None:
+    """B11: the comparison made and the kernels, in this test's own report and, for
+    `scripts/m03_nlp_check.sh`, in the file it names."""
+    kernels = json.dumps(machine.kernels, sort_keys=True)
+    record_property("X07b.comparison", machine.comparison)
+    record_property("X07b.openblas_kernels", kernels)
+    if path := os.environ.get("M03_NLP_COMPARISON"):
+        line = f"{machine.comparison}: {machine.platform_id} {kernels}\n"
+        Path(path).write_text(line, encoding="utf-8", newline="\n")
+
+
+def test_the_nlp_fixtures_are_what_the_adapter_emits_today(
+    tmp_path: Path, record_property: Any
+) -> None:
     """R-015 for the audited environment's fixtures: regenerated, what the committed ones record
     under the numerical policy and M03's rules (`m03_fixture_compare`; M03 review F1 and ruling
-    Q3.3), with the measured wall times checked for kind only."""
+    Q3.3), with the measured wall times checked for kind only. On a machine that is not of the
+    recorded class, what X07b ruling 1 compares there; its assertions hold on every machine."""
     emitted = m03_schema_fixtures.nlp_documents()
     assert sorted(emitted) == sorted(m03_schema_fixtures.NLP_FIXTURES)
+    machine = Machine.this()
+    _say_the_comparison(machine, record_property)
+    found = []
     for name, document in emitted.items():
         committed = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
-        fresh = json.loads(m03_schema_fixtures.serialize(document))
-        found = fixture_differences(fresh, committed)
-        assert not found, (name, found)
+        text = m03_schema_fixtures.serialize(document)
+        _leave(tmp_path, Path(name).name, text)
+        problems = fixture_problems(name, json.loads(text), committed, machine)
+        found += [f"{name}: {line}" for line in problems]
+    assert found == [], "\n".join(found)
 
 
-def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin() -> None:
+def test_the_q_f2_and_q_f4_measurements_reproduce_and_keep_their_margin(tmp_path: Path) -> None:
     """Spec §14 Q-F2: no measured value within 10x of its registered tolerance; and the committed
-    record is what the adapter measures now, for structure and margin (M03 review F1)."""
+    record is what the adapter measures now, for structure and margin (M03 review F1), with B12
+    and B13 of X07b ruling 1 on every machine."""
     measured = m03_nlp_measurements.measure()
+    _leave(tmp_path, "nlp-measurements.json", m03_nlp_measurements.serialize(measured))
     assert measured["q_f2"]["within_margin_factor"] == []
     assert measured["q_f2"]["closest"]["ratio"] >= m03_nlp_measurements.MARGIN_FACTOR
     committed = json.loads(m03_nlp_measurements.OUT.read_text(encoding="utf-8"))
     fresh = json.loads(m03_nlp_measurements.serialize(measured))
-    assert measurement_differences(fresh, committed) == []
+    assert measurement_problems(fresh, committed, Machine.this()) == []

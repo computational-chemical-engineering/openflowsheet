@@ -1,0 +1,401 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "dynamic"
+  ],
+  "variant_of": "std.flash",
+  "parameters": [
+    {
+      "name": "volume",
+      "quantity_kind": "volume",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "shape",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "vertical"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "inlet_pressure",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "upstream",
+          "vessel"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "vapor_outlet",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "valve",
+          "valve_void",
+          "pump"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "vapor_capacity",
+      "quantity_kind": "molar_flow",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "vapor_opening",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "manipulable": true
+    },
+    {
+      "name": "liquid_outlet",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "valve",
+          "valve_void",
+          "pump"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "liquid_capacity",
+      "quantity_kind": "molar_flow",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "liquid_opening",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "manipulable": true
+    },
+    {
+      "name": "dp_nominal",
+      "quantity_kind": "pressure",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": false
+    }
+  ],
+  "internal_variables": [
+    {
+      "name": "h",
+      "field": "x",
+      "quantity_kind": "specific_enthalpy"
+    },
+    {
+      "name": "p",
+      "field": "x",
+      "quantity_kind": "pressure"
+    },
+    {
+      "name": "level",
+      "field": "x",
+      "quantity_kind": "dimensionless"
+    },
+    {
+      "name": "flow_vapor",
+      "field": "x",
+      "quantity_kind": "molar_flow"
+    },
+    {
+      "name": "flow_liquid",
+      "field": "x",
+      "quantity_kind": "molar_flow"
+    }
+  ],
+  "state_points": [
+    {
+      "id": "contents",
+      "side": "main",
+      "amounts": {
+        "holdup": "cv"
+      },
+      "spec": [
+        [
+          "h",
+          "specific"
+        ],
+        [
+          "P",
+          "specific"
+        ]
+      ],
+      "inputs": [
+        {
+          "variable": "h"
+        },
+        {
+          "variable": "p"
+        }
+      ],
+      "candidates": "method",
+      "outputs": [
+        "h",
+        "v"
+      ],
+      "formulation": "procedural"
+    }
+  ],
+  "control_volumes": [
+    {
+      "id": "cv",
+      "side": "main",
+      "holds": "side_definition",
+      "energy": true,
+      "non_material": [],
+      "zero_holdup_form": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "level_state",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "dimensionless",
+      "dimension": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    },
+    {
+      "id": "flow_vapor",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    },
+    {
+      "id": "h_vapor",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "specific_enthalpy",
+      "dimension": [
+        2,
+        0,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    },
+    {
+      "id": "flow_liquid",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    },
+    {
+      "id": "h_liquid",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "specific_enthalpy",
+      "dimension": [
+        2,
+        0,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "note 3.7"
+    }
+  ],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {},
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [
+    {
+      "point": "contents",
+      "vapor": "vapor",
+      "light_to_heavy": [
+        "liquid"
+      ],
+      "solids": null
+    }
+  ],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  },
+  "ports": [
+    {
+      "name": "inlet",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "vapor",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "liquid",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "duty",
+      "kind": "energy",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false
+    }
+  ],
+  "separated_contents": {
+    "point": "contents",
+    "volume": "volume",
+    "dp_nominal": "dp_nominal",
+    "pressure": "x[p]",
+    "level": {
+      "column": "x[level]",
+      "row": "level_state"
+    },
+    "outlets": {
+      "vapor": {
+        "law": "vapor_outlet",
+        "capacity": "vapor_capacity",
+        "opening": "vapor_opening",
+        "flow": "x[flow_vapor]",
+        "flow_row": "flow_vapor",
+        "enthalpy_row": "h_vapor"
+      },
+      "liquid": {
+        "law": "liquid_outlet",
+        "capacity": "liquid_capacity",
+        "opening": "liquid_opening",
+        "flow": "x[flow_liquid]",
+        "flow_row": "flow_liquid",
+        "enthalpy_row": "h_liquid"
+      }
+    }
+  },
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "none: a test manifest"
+  },
+  "causal_evaluation": false,
+  "semantic_roles": [
+    "flash"
+  ],
+  "coverage": {
+    "parameters": {},
+    "specifications": []
+  }
+}

@@ -298,13 +298,18 @@ export PYTHONPATH=src    # in a checkout; an installed package needs neither thi
 .venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp \
     --cache .reference-downloads/m03-ipopt --project none
 .venv/bin/python -m openflowsheet.environments build lca --prefix .venv-lca --project none
-.venv/bin/python -m openflowsheet.environments verify .venv-nlp     # 0: exactly the packaged locks
+.venv/bin/python -m openflowsheet.environments verify .venv-nlp     # 0: as locked
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp --check
 ```
 
 `--project` installs openflowsheet itself: `pypi` (the default: the running version), a wheel file, or
 `none`. A development version is not on PyPI, so it needs a wheel or `none`. A prefix that exists is
-refused, never overwritten; a build that fails removes what it made. Without `--cache` the downloads
+refused, never overwritten; a build that fails removes what it made. `verify` compares the conda and pip
+package sets with the locks, and each file of the conda packages (without `.pyc`) with the SHA-256 that
+`conda-meta` holds for it as installed; pip's files are compared by package and version only. `build` ends
+with the same comparison. It also compares the unpacked packages in the cache with their own file lists,
+because the environment's files are links to them: a file changed in one environment is changed in the
+cache. The build then stops with `environment_cache_changed`; delete the cache and build again. Without `--cache` the downloads
 are removed at the end; the inventory reads the packages' own notices from the cache, so the audited
 environment keeps it.
 
@@ -316,9 +321,8 @@ environment keeps it.
 | `<prefix>/share/openflowsheet/environment.json` | the record: environment, platform, SHA-256 of each lock, project mode |
 | `<cache>/` | micromamba and its package cache (git-ignored) |
 
-The `nlp` environment is built and audited on Linux x86-64. The locks for Linux aarch64, Windows and
-macOS arm64 are solved and their files checked at the source, but no environment has been built from
-them yet, and the solver refuses there. `python -m openflowsheet.environments lock nlp --platform <id>`
+The `nlp` environment is built and audited on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64
+(audit sections 1 to 14); on any other platform the solver refuses. `python -m openflowsheet.environments lock nlp --platform <id>`
 solves a new conda lock and prints it; committing one means a new licence record.
 
 No root, no system package, nothing written outside the prefix, the cache and the temporary directory; the project `.venv` is

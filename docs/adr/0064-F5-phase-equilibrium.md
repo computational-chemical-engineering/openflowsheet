@@ -1168,3 +1168,13 @@ verifier would forgive a set the solver got wrong). *Affected:* E-F6-6, L07-6, A
 `docs/interfaces-frozen.md` section 2.2 (`solve-policy`). *Migration:* no released policy carries the new value and no
 released digest moves (v0.6.0 has neither `F6-compiled-v1` nor contract v3); `policy_sha256(F6-compiled-v1)` moves.
 *Acceptance evidence:* SAT.A1 to A11 (`tests/f6/test_saturated_inlet.py`, `tests/f5/test_recurrence.py`).
+
+## Amendment 12 (Accepted, 2026-12-24, LINE08-X13): the conserved-basis slot is filled
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D8** (ADR 0082 D2). `FlashBasis` gains `reacting`; `None` is the service as before, bit for bit. With it set, `flash` and the opened-point route take TP and PH only and answer
+  by `docs/derivations/X13-spec.md` 2.2 to 2.6. This replaces "refuses R != ∅ until X13".
+- **D1** (ADR 0082 D2). For such a point the slot limits are E at TP and E + 1 otherwise, E the rank of the conserved basis over the species that can be present. They limit the
+  result, not the search. Signature, phase ids, screens and closure are unchanged.

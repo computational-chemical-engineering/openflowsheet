@@ -21,6 +21,8 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -202,7 +204,7 @@ def plan(root: Path, base: str, workers: int, logs: Path) -> list[Step]:
     python = sys.executable
 
     def pytest(name: str, args: Sequence[str], note: Callable[[], str] | None = None) -> Step:
-        temp = f"--basetemp={logs / f'tmp-{name}'}"
+        temp = f"--basetemp={scratch(logs, name)}"
         argv = (python, "-m", "pytest", "-q", "-rsfE", temp, *args)
         return Step(name, argv, pytest=True, note=note)
 
@@ -242,6 +244,19 @@ def plan(root: Path, base: str, workers: int, logs: Path) -> list[Step]:
     return steps
 
 
+def scratch(logs: Path, name: str) -> Path:
+    """Where the tests of a pytest step write; removed when the step ends."""
+    return logs / f"tmp-{name}"
+
+
+def remove_scratch(folder: Path) -> None:
+    """Remove a step's test files, read-only folders too: about 41,000 files a run, which filled
+    `/tmp`. The log says what failed; what cannot be removed stays and fails nothing."""
+    for path, _, _ in os.walk(folder):
+        os.chmod(path, stat.S_IRWXU)
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def execute(step: Step, root: Path, logs: Path, env: Mapping[str, str]) -> Result:
     log = logs / f"{step.name}.log"
     started = time.monotonic()
@@ -258,6 +273,8 @@ def execute(step: Step, root: Path, logs: Path, env: Mapping[str, str]) -> Resul
         except OSError as error:
             out.write(f"cannot run {step.argv[0]}: {error}\n".encode())
             code = 127
+        finally:
+            remove_scratch(scratch(logs, step.name))
     seconds = time.monotonic() - started
     text = log.read_text(encoding="utf-8", errors="replace")
     checks: list[tuple[str, str]] = []

@@ -1,0 +1,29 @@
+# LINE08-TX-WO6: the run kind `transient`, from the request to the result
+
+Build lane, `opus-engineer`. Worktree `.claude/worktrees/tx`, new branch `wp/TX-WO6` from the head of `wp/TX-WO5` (TX-FIX-B is in it). Do not spawn sub-agents, do not push. **Budget: 260k tokens planned, 340k hard stop** (then commit what is complete, write where you stopped, end; HTTP and MCP are the part to hand on). Read by `grep` and ranges. Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`, newest text in worktree d08f7c. Registers: R-1415, R-1416.
+
+**Why it matters.** Everything that runs in time so far is reached by tests only. This order gives it the one public door that ADR 0066 designed: `submit_run`. The design's TX-WO6 is split: **TX-WO6A** (beside you, worktree txwo4, branch wp/TX-WO6A) owns `dynamic/`, `verify/` and `orchestrator/dynamic_policy.py` and builds the certificate; you own `runs/`, `application/`, `schemas/transient-*` and the bindings. If you need a change in its files, write it down for the join and go on. Its first commit is the interface `verify/trajectory.py: certify_trajectory(StoredRun) -> TrajectoryCertificate`: take that commit in by a merge when it is there, and take the finished one in at the end if it is ready. Until then the result carries its explicit unsupported status and is never a success of verification.
+
+**Authority.** `docs/design/TX-design.md` section 7 (Operation, Result, Checkpoint, "What TX needs from F7"), section 4 (options and their refusals), section 11 (rows R7: the guide's sentence on the start step), section 9's row WO6; ADR 0066 with its amendments; ADR 0083 with Amendment 1; `docs/design/F7-refresh.md` 3.7. `docs/TX_DECISIONS.md`: "For TX-WO6" under TX-WO4 and TX-WO5, parts D08-TX-R7 and TX-FIX-B.
+
+**Build.**
+1. `runs/transient.py`, route `dae-bdf` 1.0.0 (`certificate_class: trajectory`, `decision_records: true`): documents `revision` and `scenario`, policy `TX-dynamic-v1`, the options of section 4 with their typed refusals. The start is made from the scenario (`fills`, `steady_at_t0`, given columns) by the product's own code: what `tests/tx/documents.py` does in `_start`, `opened` and `flowsheet` moves into `application/`, and those tests use it from there.
+2. `schemas/transient-result.schema.json` and the result document of section 7: R0 is the event ids with their assignments and `end`; times and counts are not. A typed end is a **completed** job with its result.
+3. `validate(revision, transient)` gives `READY_FOR_TRANSIENT` without a scenario and does not go through `v2_admission`, which refuses such a revision at once (TX-WO4).
+4. Progress, cancel, trajectory chunks as job outputs, process isolation as for the other kinds. Resume and `forced_replay` are TX-WO7's: until then an explicit unsupported answer. C-16: a chunk of the job before the last is TX-WO7's test. C-13: `run_kind` has one form in the request and another in the job result; both stand in accepted texts, so leave them and give the guide's page one sentence.
+5. Notices with plain words in the catalogue: `state_jump` as D08-TX-R7 has them (a fact of the record, with its size in the column's unit), `event_in_band`, `dae_index_near_singular`.
+6. Python, CLI, HTTP and MCP through `submit_run` alone, no new operation. **The kind stays `declared`**: a public request still gets `run_kind_unavailable`; the tests open it through a registry of their own. So `submit_run.md`, the sentences of `mode_unsupported`, the guide's "What is not available", `examples/README.md` and CHANGELOG do not change here; write their new texts into the log for TX-WO9, `submit_run.md` with its SHA-256 (it needs a card).
+
+**Acceptance, fixed now.**
+- TX-4 and TX-9B at rtol 1e-6 through `submit_run` in the job worker: every stored row, event, end and count is bit-equal to the direct run of `tests/tx/test_flowsheet.py`.
+- A typed end (the drum that floods with a rigid liquid, or TX-5's drain) is a completed job with its code and the trajectory up to it. A cancelled job keeps the closed chunks and says that it is not complete. A kernel refusal in the start is a typed refusal and not an exception.
+- Each option out of range, an unknown member and an unknown `atol` target give the code of section 4 with its pointer; a revision without a holdup, and a unit without dynamics, give the note's codes.
+- The same request twice in one process gives the same bits. The same request over Python, CLI, HTTP and MCP gives the same result document.
+- With the kind `declared`, all four surfaces give `run_kind_unavailable`, and the surface pins of today do not move but for what 2 and 5 add, each with its reason and through the chain in `m07a_rc.py` if it is one.
+- `tests/f7`, `tests/tx`, the changed files once in `~/.cache/line07/default-venv`; ruff; mypy; `generator_checks.py --affected <base>`; F0. A steady run's documents and hashes do not move. A miss is reported as a miss.
+
+**Stop:** an accepted text contradicts another or the code; a frozen interface would have to change. Then the smallest case, both texts, your proposal; the independent rest first.
+
+**Runs.** `.venv/bin` of the root checkout first on PATH, `PYTHONPATH=src:scripts` (tests/tx and tests/f7: `src:.:scripts:tests:tests/f7:tests/tx`), OPENBLAS, OMP and MKL threads 1, at most 2 processes, each through `~/.cache/line07/light.sh` (never nested; the slots are shared). Logs by `grep` and `tail`; scripts and logs in `~/.cache/line07/txwo6/`.
+**Log:** part TX-WO6 in `docs/TX_DECISIONS.md`, committed before the last long run. Commits by named path, trailers `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`. No em dashes.
+**Report (at most 220 words):** per item done or not; the acceptance with numbers; what the join with TX-WO6A must do; what TX-WO7, WO8b and WO9 must know; findings; head; not verified.

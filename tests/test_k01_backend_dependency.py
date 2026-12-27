@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import platform
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -131,16 +132,19 @@ def test_no_object_in_the_metis_closure_is_loaded_by_importing_the_backend(
     """ADR 0006 D1.5: a use restriction, not only a redistribution one.
 
     Importing CasADi must not pull in anything reachable to `libcoinmetis`. This is checked against
-    the process's actually-loaded shared objects, not against the recorded `DT_NEEDED` closure,
-    because the restriction is about what runs — a plugin `dlopen`ed at import time would satisfy
-    the static closure and still violate D1.5.
+    the actually-loaded shared objects of a fresh process that imports it and does nothing else,
+    not against the recorded `DT_NEEDED` closure, because the restriction is about what runs — a
+    plugin `dlopen`ed at import time would satisfy the static closure and still violate D1.5. (In
+    this process an earlier test may have loaded a plugin on purpose: `tests/f7` uses IDAS.)
     """
-    import casadi  # noqa: PLC0415,F401 - importing it is the action under test
-
     maps = Path("/proc/self/maps")
     if not maps.is_file():  # pragma: no cover - non-Linux host
         pytest.skip("this check reads /proc/self/maps")
-    loaded = maps.read_text(encoding="utf-8", errors="replace")
+    program = "import casadi, pathlib; print(pathlib.Path('/proc/self/maps').read_text())"
+    fresh = subprocess.run(
+        [sys.executable, "-c", program], capture_output=True, text=True, check=True, timeout=120
+    )
+    loaded = fresh.stdout
     mapped = sorted(
         {line.rsplit("/", 1)[-1] for line in loaded.split() if "/casadi/" in line and ".so" in line}
     )
@@ -164,9 +168,10 @@ def test_no_object_in_the_metis_closure_is_loaded_by_importing_the_backend(
     forbidden = [
         name
         for name in ("libcoinmetis", "libcoinmumps", "libipopt", "libsipopt", "libuno", "libbonmin")
-        if name in loaded
+        if name in loaded or name in maps.read_text(encoding="utf-8", errors="replace")
     ]
     assert not forbidden, (
-        f"importing casadi loaded {forbidden}, which is in the METIS 4.0 closure. "
+        f"importing casadi, or a test before this one, loaded {forbidden}, which is in the METIS "
+        "4.0 closure. "
         "ADR 0006 D1.5 forbids any default path from loading it."
     )

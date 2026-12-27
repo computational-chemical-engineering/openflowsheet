@@ -149,3 +149,55 @@ entries:
     see_also: [READY_FOR_SIMULATION, task_unsupported]
     examples:
       - params: {}
+
+  # ADR 0066 D11 (F7-WO7a): in the vocabulary; no validator of this version reports it.
+  - code: READY_FOR_TRANSIENT
+    family: status
+    kind: notice
+    complete: true
+    title: The revision passes validation for transient
+    summary: "The revision[ {revision}] is ready for transient: it passes validation for that task."
+    why: "The status of a validation for the task 'transient'. This version does not offer that task, so no report carries it yet."
+    action: "Run the transient run kind."
+    see_also: [DRAFT, INVALID]
+    examples:
+      - params: {}
+
+  # ADR 0066 D11 (F7-WO7a): in the vocabulary; no validator of this version reports it.
+  - code: READY_FOR_SYNTHESIS
+    family: status
+    kind: notice
+    complete: true
+    title: The revision passes validation for synthesis
+    summary: "The revision[ {revision}] is ready for synthesis: it passes validation for that task."
+    why: "The status of a validation for the task 'synthesis'. This version does not offer that task, so no report carries it yet."
+    action: "Run the synthesis run kind."
+    see_also: [DRAFT, INVALID]
+    examples:
+      - params: {}
+
+  # ADR 0066 D11 (F7-WO7a): in the vocabulary; no validator of this version reports it.
+  - code: READY_FOR_BATCH
+    family: status
+    kind: notice
+    complete: true
+    title: The revision passes validation for batch
+    summary: "The revision[ {revision}] is ready for batch: it passes validation for that task."
+    why: "The status of a validation for the task 'batch'. This version does not offer that task, so no report carries it yet."
+    action: "Run the batch run kind."
+    see_also: [DRAFT, INVALID]
+    examples:
+      - params: {}
+
+  # ADR 0066 D11 (F7-WO7a): in the vocabulary; no validator of this version reports it.
+  - code: READY_FOR_ANALYSIS
+    family: status
+    kind: notice
+    complete: true
+    title: The revision passes validation for analysis
+    summary: "The revision[ {revision}] is ready for analysis: it passes validation for that task."
+    why: "The status of a validation for the task 'analysis'. This version does not offer that task, so no report carries it yet."
+    action: "Run the analysis run kind."
+    see_also: [DRAFT, INVALID]
+    examples:
+      - params: {}

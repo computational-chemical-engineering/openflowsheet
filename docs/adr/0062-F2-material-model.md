@@ -474,3 +474,13 @@ R-1133. Built on `wp/F6-INT`.
 
 D11: "`h_mass` admits `std.*` units only" becomes "`h_mass` admits `std.*` units and every unit whose registered payload is a v2 manifest that
 solves in `h_mass` (`ModelFacts.h_mass`)". Every built-in v2 manifest is `std.*`, so no built-in changes side.
+
+## Amendment X13-A1 (Accepted, 2026-12-24, LINE08-X13): a reaction-rate quantity kind and the `power_law` kinetics
+
+**Status: Accepted, 2026-12-24** (the user, card `ofs-08-x13-adr-0082` A, no note, signed 2026-12-24T19:42:44Z; ADR 0082, which has the full text, the rejected alternatives and the
+exit tests). It changes no result of an existing unit.
+
+- **D1** (ADR 0082 D5). One quantity kind is added: `volumetric_reaction_rate`, `mol/(m3 s)`, dimension (-3, 0, -1, 0, 1, 0, 0). `volume` comes from ADR 0066 Amendment 1.
+- **D5** (ADR 0082 D6). `kinetics_kind` `power_law` 1.0.0 is registered, its body closed by `schemas/kinetics-power-law-v1.schema.json`. A unit that does not declare kinetics
+  refuses a set that has them; orders between 0 and 1 and negative orders are refused `rate_order_unsupported`.
+- **D13** (ADR 0082 D6). "Kinetics bodies" leaves the preview list for `power_law` 1.0.0 only; `expression` bodies stay refused.

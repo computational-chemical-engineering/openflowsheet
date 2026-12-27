@@ -136,6 +136,50 @@ def test_ipopt_mumps_and_metis_are_forbidden_only_from_casadi(
     assert loaded_stack.forbidden_libraries(own + bundled, None) == []
 
 
+@pytest.mark.parametrize(
+    ("prefix", "own", "others"),
+    [
+        (
+            "/env",
+            ["/env/lib/libipopt.so.3.14.20", "/env/lib/libmetis.so", "/usr/lib/libc.so.6"],
+            ["/opt/libipopt.so.3", "/env2/lib/libdmumps_seq.so", "/usr/lib/libmetis.so.5"],
+        ),
+        (
+            "/Users/a b/env",
+            ["/Users/a b/env/lib/libipopt.3.dylib", "/usr/lib/libSystem.B.dylib"],
+            ["/opt/homebrew/lib/libipopt.3.dylib", "/usr/local/lib/libdmumps.dylib"],
+        ),
+        (
+            r"C:\env",
+            [r"c:\ENV\Library\bin\ipopt-3.dll", r"C:\Windows\System32\kernel32.dll"],
+            [r"C:\idaes\bin\ipopt-3.dll", r"D:\env\Library\bin\dmumps.dll", r"C:\m\METIS.DLL"],
+        ),
+    ],
+    ids=["linux", "macos", "windows"],
+)
+def test_the_solvers_libraries_are_the_environments_own(
+    prefix: str, own: list[str], others: list[str]
+) -> None:
+    """Review S1."""
+    assert loaded_stack.solver_libraries_outside(own + others, prefix) == sorted(others)
+
+
+@pytest.mark.parametrize("platform_id", sorted(_platform.PLATFORM_IDS.values()))
+def test_no_library_of_an_audited_environment_is_refused(platform_id: str) -> None:
+    """Every library a solve loaded there, as the inventory of its platform records it."""
+    record = REPO_ROOT / f"benchmarks/x07b/nlp-inventory-{platform_id}.json"
+    rows = json.loads(record.read_text(encoding="utf-8"))["loaded_libraries"]
+    paths = [str(row["path"]) for row in rows]
+    prefix, casadi = "/env", "/env/lib/python3.13/site-packages/casadi"
+    if platform_id.startswith("windows-"):
+        prefix, casadi = r"C:\env", r"C:\env\Lib\site-packages\casadi"
+        paths = [path.replace("/", "\\") for path in paths]
+    paths = [path.replace("$ENV", prefix) for path in paths]
+    assert any("ipopt" in path for path in paths)
+    assert loaded_stack.solver_libraries_outside(paths, prefix) == []
+    assert loaded_stack.forbidden_libraries(paths, casadi) == []
+
+
 def test_a_windows_directory_is_the_same_in_another_case() -> None:
     path = r"c:\ENV\lib\SITE-PACKAGES\casadi\ipopt.dll"
     assert loaded_stack.forbidden_libraries([path], _ENVIRONMENTS["windows"][0]) == [path]
@@ -190,10 +234,13 @@ def test_this_process_is_judged_by_what_it_loaded(monkeypatch: pytest.MonkeyPatc
     is outside another prefix."""
     monkeypatch.setattr(_platform, "loaded_libraries", lambda: ["[heap]", sys.executable])
     assert loaded_stack.loaded_paths() == [str(Path(sys.executable).resolve())]
-    monkeypatch.setattr(loaded_stack, "loaded_paths", lambda: ["/opt/lib/libhsl.so"])
+    loaded = ["/opt/lib/libhsl.so", "/opt/lib/libipopt.so.3"]
+    monkeypatch.setattr(loaded_stack, "loaded_paths", lambda: loaded)
     monkeypatch.setattr(sys, "prefix", str(REPO_ROOT / "no-such-environment"))
-    forbidden, foreign = loaded_stack.environment_problems()
+    forbidden, outside, foreign = loaded_stack.environment_problems()
     assert forbidden == "objects the audit forbids are mapped: ['/opt/lib/libhsl.so']"
+    assert outside.startswith("solver libraries from outside the environment")
+    assert outside.endswith(": ['/opt/lib/libipopt.so.3']")
     assert foreign.startswith("modules loaded from outside the environment") and "numpy" in foreign
 
 

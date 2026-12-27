@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,10 @@ LINUX = "linux-x86_64"
 SHA = "0" * 64
 URL = "https://conda.anaconda.org/conda-forge/linux-64/ipopt-3.14.20-h1_0.conda"
 CONDA = {name: lock for name, (lock, *_) in LOCKS["nlp"].items()}
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 # -- the locks ----------------------------------------------------------------------------------
@@ -162,13 +167,16 @@ class Installers:
 
     def __init__(self) -> None:
         self.fail_on: str | None = None
+        self.change_cache: Callable[[Path], object] = lambda package: None
         self.commands: list[list[str]] = []
 
     def __call__(self, argv: Sequence[str | Path], extra: Mapping[str, str] | None = None) -> None:
         words = [str(word) for word in argv]
         self.commands.append(words)
         if "create" in words:
-            self._conda(Path(words[words.index("-p") + 1]), Path(words[-1]))
+            assert extra is not None
+            packages = Path(extra["MAMBA_ROOT_PREFIX"], "pkgs")
+            self._conda(Path(words[words.index("-p") + 1]), Path(words[-1]), packages)
         elif "venv" in words:
             self._distribution(Path(words[-1]), "pip", "26.0", "pip")
         elif words[-2] == "-r":
@@ -185,11 +193,43 @@ class Installers:
     def _prefix(words: Sequence[str]) -> Path:
         return Path(words[0]).parent.parent
 
-    def _conda(self, prefix: Path, lock: Path) -> None:
+    def _conda(self, prefix: Path, lock: Path, packages: Path) -> None:
+        """Each package with a library, a link to it and a file that conda rewrites, unpacked in
+        the cache (unless it is there already) and from there in the prefix."""
         (prefix / "conda-meta").mkdir(parents=True)
         for package in parse_conda(lock.read_text(encoding="utf-8"), lock.name).values():
-            meta = {"name": package.name, "sha256": package.sha256}
-            path = prefix / "conda-meta" / f"{package.name}.json"
+            name, unpacked = package.name, packages / package.name
+            library, link, text = f"lib/{name}.so.1", f"lib/{name}.so", f"lib/{name}.pc"
+            cached = {library: f"{name} library".encode(), text: b"prefix=PLACEHOLDER"}
+            listed = [
+                {"_path": path, "path_type": "hardlink", "sha256": _sha(data)}
+                for path, data in cached.items()
+            ]
+            listed.append({"_path": link, "path_type": "softlink", "sha256": listed[0]["sha256"]})
+            if not unpacked.exists():
+                (unpacked / "info").mkdir(parents=True)
+                (unpacked / "lib").mkdir()
+                for path, data in cached.items():
+                    (unpacked / path).write_bytes(data)
+                paths = unpacked / "info" / "paths.json"
+                paths.write_text(json.dumps({"paths": listed}), encoding="utf-8")
+            if name == "ipopt":
+                self.change_cache(unpacked)
+            (prefix / "lib").mkdir(exist_ok=True)
+            os.symlink(f"{name}.so.1", prefix / link)
+            shutil.copy(unpacked / library, prefix / library)
+            rewritten = (unpacked / text).read_bytes().replace(b"PLACEHOLDER", b"/the/prefix")
+            (prefix / text).write_bytes(rewritten)
+            installed = {library: listed[0]["sha256"], text: _sha(rewritten), link: _sha(b"")}
+            entries = [entry | {"sha256_in_prefix": installed[entry["_path"]]} for entry in listed]
+            entries.append({"_path": f"lib/{name}.pyc", "path_type": "pyc_file"})
+            meta = {
+                "name": name,
+                "sha256": package.sha256,
+                "extracted_package_dir": str(unpacked),
+                "paths_data": {"paths": entries},
+            }
+            path = prefix / "conda-meta" / f"{name}.json"
             path.write_text(json.dumps(meta), encoding="utf-8")
         self._distribution(prefix, "cyipopt", "1.7.0", "conda")
 
@@ -261,6 +301,71 @@ def test_a_failed_build_leaves_no_prefix(
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize(
+    ("file", "change", "problem"),
+    [
+        ("lib/ipopt.so.1", lambda path: path.write_bytes(b"other library"), "is not the package's"),
+        (
+            "lib/ipopt.pc",
+            lambda path: path.write_bytes(b"PREFIX=PLACEHOLDER"),
+            "is not the package",
+        ),
+        ("lib/ipopt.pc", lambda path: path.write_bytes(b""), "is not the package's file"),
+    ],
+    ids=["library", "file-conda-rewrites", "cut"],
+)
+def test_a_changed_cache_is_named_and_builds_nothing(
+    installers: Installers,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    file: str,
+    change: Callable[[Path], object],
+    problem: str,
+) -> None:
+    """Review S2 and N2: micromamba installs it without a word."""
+    cache = tmp_path / "cache"
+    argv = ["build", "nlp", "--cache", str(cache), "--project", "none", "--prefix"]
+    assert main([*argv, str(tmp_path / "first")]) == 0
+    installers.change_cache = lambda package: change(package / file)
+    capsys.readouterr()
+    assert main([*argv, str(tmp_path / "second")]) == 1
+    message = capsys.readouterr().err
+    assert message.startswith(f"environment_cache_changed: ipopt: {file} {problem}")
+    assert f"The package cache {cache} is at fault: delete it and build again" in message
+    assert not (tmp_path / "second").exists()
+    assert not any("pip" in words for words in installers.commands[-1:])
+
+
+def test_a_build_ends_with_verify(
+    installers: Installers, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A file that pip, say, wrote over a conda package's."""
+    original = installers._distribution
+
+    def over(prefix: Path, name: str, version: str, installer: str) -> None:
+        original(prefix, name, version, installer)
+        if installer == "pip":
+            _other_library(prefix)
+
+    installers._distribution = over  # type: ignore[method-assign]
+    assert _build("nlp", tmp_path / "env") == 1
+    assert capsys.readouterr().err.startswith("environment_not_as_locked: ipopt: lib/ipopt.so.1")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_callers_pip_and_python_variables_do_not_reach_an_installer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review N4."""
+    for name in ("PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PYTHONPATH"):
+        monkeypatch.setenv(name, "elsewhere")
+    program = (
+        "import os, sys; "
+        "sys.exit(any(n.startswith('PIP_') or n == 'PYTHONPATH' for n in os.environ))"
+    )
+    build.run([sys.executable, "-c", program])
+
+
 def test_an_interrupted_build_leaves_no_prefix(
     installers: Installers, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -323,7 +428,30 @@ def _remove_conda(prefix: Path) -> None:
 
 def _other_conda(prefix: Path) -> None:
     path = prefix / "conda-meta" / "ipopt.json"
-    path.write_text(json.dumps({"name": "ipopt", "sha256": SHA}), encoding="utf-8")
+    meta = json.loads(path.read_text(encoding="utf-8")) | {"sha256": SHA}
+    path.write_text(json.dumps(meta), encoding="utf-8")
+
+
+def _other_library(prefix: Path) -> None:
+    (prefix / "lib" / "ipopt.so.1").write_bytes(b"other library")  # of the same size
+
+
+def _other_rewritten_file(prefix: Path) -> None:
+    (prefix / "lib" / "ipopt.pc").write_bytes(b"prefix=/elsewhere")
+
+
+def _no_library(prefix: Path) -> None:
+    (prefix / "lib" / "ipopt.so.1").unlink()
+
+
+def _other_link(prefix: Path) -> None:
+    (prefix / "lib" / "ipopt.so").unlink()
+    (prefix / "lib" / "ipopt.so").symlink_to(prefix.parent / "ipopt.so.1")
+
+
+def _library_for_link(prefix: Path) -> None:
+    (prefix / "lib" / "ipopt.so").unlink()
+    (prefix / "lib" / "ipopt.so").write_bytes(b"other library")
 
 
 def _remove_pip(prefix: Path) -> None:
@@ -353,6 +481,11 @@ def _other_platform(prefix: Path) -> None:
     [
         (_remove_conda, "conda package not in the environment: ipopt sha256:"),
         (_other_conda, f"conda package not in the locks: ipopt sha256:{SHA}"),
+        (_other_library, "ipopt: lib/ipopt.so.1 is not the package's file (SHA-256)"),
+        (_other_rewritten_file, "ipopt: lib/ipopt.pc is not the package's file (SHA-256)"),
+        (_no_library, "ipopt: lib/ipopt.so.1 is missing"),
+        (_other_link, "ipopt: lib/ipopt.so is not the package's link"),
+        (_library_for_link, "ipopt: lib/ipopt.so is not the package's link"),
         (_remove_pip, "distribution not in the environment: scipy==1.15.3"),
         (_extra_pip, "distribution not in the locks: mkl==2026.0"),
         (_project, "openflowsheet is installed, and the record says 'none'"),

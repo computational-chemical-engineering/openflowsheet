@@ -36,6 +36,7 @@ from typing import Any
 import pytest
 from conftest import REPO_ROOT
 from f3_schema_support import records_requests, user_record_sha256
+from f7_submit_support import as_run
 from jsonschema import Draft202012Validator
 from t07_corpus import CORPUS
 from t07_mcp_support import (
@@ -315,6 +316,7 @@ async def _scenario(session: Session, direct: LocalApplication, record: Transcri
         if waited["ended"]:
             break
     await pair("submit replayed", "submit_job", solve)
+    await pair("submit replayed by its run kind", "submit_run", as_run(solve))  # ADR 0066 D11
     outputs = (await pair("job", "get_job", {"job_id": job_id}))["outputs"]
     await pair("result", "get_job_result", {"job_id": job_id})
     await pair("wait ended", "wait_job", {"job_id": job_id, "timeout_s": 0})

@@ -79,7 +79,7 @@ def points() -> dict[str, tuple[PhasePoint, PointPhaseReport]]:
     for point_id, spec in (("feed", TP), ("in", PH), ("isen", PS_FLOW)):
         model.state_point(
             point_id,
-            StateInputs((f"{point_id}_n",), (f"{point_id}_a", f"{point_id}_b")),
+            StateInputs(((f"{point_id}_n",),), (f"{point_id}_a", f"{point_id}_b")),
             spec,
             SUBSTREAM,
             PhasePolicy("method", "equilibrium"),
