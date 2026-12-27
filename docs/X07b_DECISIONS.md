@@ -1011,3 +1011,9 @@ Merge commit b742209fb of 6444a8a77 (`wp/D08-F7-CHECK`) into 328f7a61d; 14 confl
 | ruff; mypy; `t08_support_matrix.py --check` | clean; 664 files, no issue; 0 problems |
 
 No other CoolProp module was changed or run. Not shown: any run on Windows.
+
+## The IDAS reference of F7's level loop on macOS, 2026-12-27, by the orchestrator
+
+Environments run 52097008164: macOS arm64 red on `test_drum_level.py::test_the_reference_is_what_idas_gives` alone (its first run on macOS). IDAS gave up at every one of the eight first steps on the span 60 to 180 s with the valve open. That regime ends at 78.727 s; beyond it the rows break down at 133 to 143 s. On Linux x86-64 two of the eight get through the span, so the reference hung on luck there too. No code of the product is concerned.
+
+DECISION: a span that IDAS refuses is integrated over the first half of the same grid, again down to 5 of its 40 steps. Tolerances, first steps, the committed numbers and the test's bounds stay. On Linux x86-64 the result is bit-equal; with every span over 100 s refused by force (macOS' case) the events move by at most 2.9e-10 s (bound 1e-7) and the end by 3.1e-11 relative (bound 1e-9). With every span over 50 s and 25 s refused, 2.0e-10 and 1.0e-9. Rejected: the test left out on macOS (it is the independent reference); halving with a new grid (1.3e-9 at 50 s, over the bound).
