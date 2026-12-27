@@ -842,3 +842,40 @@ Not run: macOS, Windows, aarch64. Row X07a-L3 is shown on its recorded numbers; 
 
 - **Linux aarch64: every step passes,** `coolprop` and `lca` included. **macOS arm64:** all but one test of `coolprop`: `test_x17_exposure.py`'s digest of a solved document, whose bits are Linux's. It is a P2 test without its marker, since no macOS leg had CoolProp before. Split: the digest under `bitwise_baseline(row="X07a-L14")`, the rest on every platform; the step leaves the digest out off Linux. **Windows x86-64:** build, verify, probe, tests, runs, inventory and `lca` pass; `coolprop` stops at pip's hash check, as X07B-5 forecast (card `ofs-08-coolprop-windows`).
 - *Inferred, not shown:* that the macOS document differs in last digits only. The report has the digest and not the document.
+
+## X07B-6: what users and the evidence say of the optional environments (2026-12-27)
+
+**Statements changed, with their sources** (runs: 52013540335 at 52a898a65, 52048769117 at c9ac53607).
+
+| Statement, and where | Source |
+| --- | --- |
+| `nlp` is built for the four platforms of `AUDITED_PLATFORMS`, no other: install (extras), optimisation (twice), limitations, refusal `nlp_solver_unavailable`, L-OPT-1, README, CHANGELOG | `studies/nlp/closure.py:100`, `environments/__init__.py:38`, run 52048769117 |
+| `nlp` built and tested in CI on Windows x86-64 and on macOS arm64: install (the two platform sections) | run 52048769117, steps `build` to `inventory` |
+| the adapter needs cyipopt, not Pyomo; Pyomo only on Linux x86-64 for the trust-region study: install, optimisation, studies, index, README, refusal | X07B-1; X07B-12-8 (pip against x86-64); the locks `nlp.pip.lock` and `trust-region.pip.lock` |
+| the trust-region study is Linux x86-64 only: install, studies, envelope, CHANGELOG | design section 3.1, X07B-12-8 |
+| replay of an optimisation record is claimed on one platform identity: optimisation, CHANGELOG | design section 5; ADR 0032 Amendment 2 and ADR 0025 Amendment 1, Proposed |
+| CoolProp tested on Linux x86-64, aarch64 and macOS arm64: install, CHANGELOG | X07B-5 runs; run 52048769117 (macOS: one bitwise test, row X07a-L14, not run there since) |
+| `lca` tests pass on the four: CHANGELOG | X07B-5 runs; run 52048769117 |
+| reactor environment not built or tested on Windows or macOS (unchanged in sense): install, envelope | design section 3.1 |
+| build commands, `--prefix`, `--cache`, `--project`, `verify` | `python -m openflowsheet.environments build --help`; `environments/build.py` `project_requirement` |
+| `Install Certificates` on python.org's macOS Python | FINDING X07B-2-7 (not reproduced here) |
+
+**Where CoolProp's Windows statement stands** (card `ofs-08-coolprop-windows`): `docs-site/getting-started/install.md` (section Windows), `benchmarks/t08/support_envelope.yaml` (platforms row, rendered into `docs/support-matrix.md`), and the CHANGELOG's "Unreleased". Beside these, the manifest and R-1402 record it.
+
+**Release procedure.** RP amendment A-16 (§17.9, R-1401) adds `environments` to §6.10's `release_rc` jobs. No line file names it.
+
+**MEASURED X07B-6-1 (the build as the install page gives it, Linux x86-64).** `build nlp --prefix <scratch> --project none` at a5958441e: exit 0; `verify`: "as locked". `--project pypi` was not run: 0.8.0.dev0 is not on PyPI.
+
+**Pins re-taken with the message's new text** (their own generators): `tests/fixtures/msg/corpus.yaml` (C12, `--msg-update`), `tests/fixtures/t07/cli-existing-commands.json` (`--write-pins`; only the refused `validate --task optimization` record, which `u05_reversed` replaces whole, so `PINS_T07_SHA256` holds). `HARVEST_SIZE` (153, 1506, 208).
+
+**Checks (Linux x86-64).** `t08_support_matrix.py --check`, `msg_catalogue.py check` and `sync-limitations --check`, `doc_pages.py --check`: clean. F0 PASS (M1 to M9, M9 42/42). mypy clean. The 65 test files that read the pages, the catalogue, the envelope or the release procedure: 3456 passed, 4 failed (the two pins, C12 and the manifest's angle brackets), then the re-run of `test_evidence_manifests`, `test_msg_corpus`, `test_t07_w5b_cli`, `test_m07a_harvest` and `test_t08_w2_*`: 1134 passed, 19 skipped, 3 xfailed in 152.75s (0:02:32).
+`generator_checks.py --affected a5958441e`: 30 pass, 2 fail (`wo_ledger` on 810a7315 and `t07_reference` GC-19, both known before; X07B-5).
+
+**Statements about platforms checked:** about 25 (the rows above, each place), against the sources named; not decided or reproduced: the macOS certificate note.
+
+**Findings.** (1) Studies, install, README, index and the refusal still named Pyomo and `libpynumero_ASL` as the optimiser's need, gone since X07B-1: corrected. (2) At the next `release_rc` dispatch the Windows leg of `environments` is red at `coolprop` until the card is signed.
+(3) RP A-16 records the job and names no `rc_items` entry: whether 0.8's line file judges it is that file's.
+
+**Not verified.** The pages' build commands on a platform other than Linux x86-64 (only CI's `--project none` runs there); `--project pypi` and a wheel; the macOS certificate note; the rendered documentation site.
+
+**X07B-6-HOOK.** The second commit uses `--no-verify`, as the pre-commit hook allows with a logged reason: all 34 problems it names are `merge without ledger row`, merges of other branches that this branch's `docs/LINE08_WORKORDERS.yaml` does not carry (the same as `wo_ledger` in the generator checks). The ledger is the orchestrator's and is not edited here.
