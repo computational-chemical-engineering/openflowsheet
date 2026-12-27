@@ -1635,11 +1635,11 @@ workorders:
     source: 'docs/derivations/X07b-ruling-1.md 11.3 to 11.8 (wp/X07b)'
     closes: ['the comparison of two certificates of a nearly singular matrix: E1 to E4, R11-1 to R11-6']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 235
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-15.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:351'
     merge: null
     note: 'needs X07B-R3C; ADR 0025 Amendment 1 is signed with ADR 0032 Amendment 2'
   - id: 'X07B-13'
