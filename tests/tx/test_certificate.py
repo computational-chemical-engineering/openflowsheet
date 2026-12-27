@@ -25,6 +25,7 @@ from openflowsheet.dynamic.decisions import DecisionLog, groups_in
 from openflowsheet.dynamic.formula import BDF_VARIABLE, StepFormula
 from openflowsheet.dynamic.spec import Horizon
 from openflowsheet.dynamic.weights import WeightedNorm
+from openflowsheet.material.model import MaterialModel
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import validate_document
@@ -34,6 +35,7 @@ from openflowsheet.verify.trajectory import (
     TrajectoryCertificate,
     certify_trajectory,
 )
+from openflowsheet.verify.trajectory_state import StoredStates
 from openflowsheet.verify.trajectory_steps import polynomial, step_formula
 
 HOLDUP = "drum@mixed#cv~N[A]"
@@ -326,6 +328,28 @@ def test_a_run_made_second_on_a_binding() -> None:
     assert [row.x.tobytes() for row in first] == [row.x.tobytes() for row in second]
     found = certify_trajectory(runs[1].stored)
     assert found.clean and found == certify_trajectory(stored_runs.drum(1e-6, 0.2, 60.0).stored)
+
+
+def test_the_verifier_s_own_flashes_are_made_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """By exact inputs; without the store some are made again, and the document has the same
+    bytes."""
+    stored, asked = tx4().stored, list[Any]()
+    flash = MaterialModel._flash
+
+    def counted(self: MaterialModel, point: str, inputs: Any) -> Any:
+        asked.append((point, tuple(float(value).hex() for value in inputs)))
+        return flash(self, point, inputs)
+
+    monkeypatch.setattr(MaterialModel, "_flash", counted)
+    found = []
+    for repeats in (False, True):
+        asked.clear()
+        found.append(canonical_json(certify_trajectory(stored).as_document()))
+        assert (len(asked) > len(set(asked))) == repeats
+        monkeypatch.setattr(
+            StoredStates, "_flashed", lambda self, *point: self.problem.model.open(*point)
+        )
+    assert found[0] == found[1]
 
 
 def test_the_verifier_takes_nothing_from_the_integrator_s_formula() -> None:

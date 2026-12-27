@@ -70,6 +70,8 @@ class StoredStates:
         terms = {balance.column: balance.terms for balance in given.balances}
         self._terms: list[Sequence[ConnectionTerm]] = [terms.get(p.column, ()) for p in pairs]
         self._segments = segments_at(given.spec.time_inputs, given.spec.horizon.t0)
+        #: What an opening by the flash leaves at a point, by its exact inputs (`_flashed`).
+        self._flashes: dict[tuple[str, bytes], Any] = {}
         self._real = {s.id for s in given.spec.discrete_states if s.values is None}
 
     # -- the inputs and what events wrote ---------------------------------------------------------
@@ -129,21 +131,32 @@ class StoredStates:
         that is claimed at the state itself keeps the claimed amount, 1e-9 of the total, where the
         solution has less."""
         model, inputs = self.problem.model, self.problem.point_inputs(point, x)
-        model.open(point, inputs)
+        self._flashed(point, inputs)
         wanted = tuple(label(name) for name in held.split("+")) if held else ()
         now = tuple(label(name) for name in model.signature(point) or ())
         if model.opened_dormant(point) or now == wanted:
             return now
         for k in _places(len(near)):
             try:
-                model.open(point, self.problem.point_inputs(point, near[k]))
+                self._flashed(point, self.problem.point_inputs(point, near[k]))
             except _REFUSALS:
                 continue
             if tuple(label(name) for name in model.signature(point) or ()) == wanted:
                 self._followed(point, near[skip:k][::-1])
                 return wanted
-        model.open(point, inputs)
+        self._flashed(point, inputs)
         return model.open_at(point, inputs, wanted)
+
+    def _flashed(self, point: str, inputs: Sequence[float]) -> None:
+        """`point` opened by its flash at `inputs`. The flash is a function of its inputs alone, so
+        one that was made here before is not made again; the run's own are not known here."""
+        model: Any = self.problem.model
+        key = point, np.array(inputs, dtype=np.float64).tobytes()
+        if key in self._flashes:
+            model.restore_openings(self._flashes[key])
+        else:
+            model.open(point, inputs)
+            self._flashes[key] = model.openings([point])
 
     def _followed(self, point: str, states: Sequence[Array]) -> None:
         """The opening of `point` taken along `states`; one where the set has no solution is left
