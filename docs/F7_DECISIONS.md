@@ -987,3 +987,8 @@ Brief `LINE08-F7-FIX-F`; register R-1391. The run: 1 m3 (3.17e4 mol) of liquid N
 - **For TX, MEASURED in a scratch copy of a36d3565c** (`bdf.variable`, rtol 1e-6, 0 kW, the same sweep, default kernel): 78 of the 188 runs (41 %) are refused: 58 `reinitialisation_failed`, 13 `step_too_short`, 7 `below_bound`; at 1e-5 and 1e-4 mol/s 5 of 42. With the
   released set in its `newton_step` and in `row_corrector`'s `update` (which gets the iterate and the bounds) all 188 run. Not committed there: the merge must give both places the set, since `update` calls `fixed_columns` itself. Below the edge (6 low feeds) one of the
   typed ends stays `reinitialisation_failed` there.
+- **MEASURED, `tests/f7` before and after** (e305dbf3d; the same with the repair): 730 passed, 4 skipped in both; of 220 runs 200 are bit-equal. The 20 that move, each by a step that is exactly 0 and was rounding:
+  - 4 of N2 into NH3 (`test_composed_events.py`): 7 -> 5 steps, 11 or 15 -> 6 solves.
+  - `test_a_component_is_washed_out`: 402 -> 400 steps. Three steps (at 0, 924 and 7025 s) were refused `below_bound` on the absent C2H4, whose discarded step is up to 5e-21; now none is.
+  - 15 of `test_zero_passing.py` (feeds that stop): same steps, solves, groups and ends; values within 4.7e-14 of the column's largest. In the one looked into (`one-100.0-1`) the discarded step is that of the stopped inlet flow `Jh1~n[H2O]`, 9.7e-16.
+- **Checks:** `generator_checks.py --affected e305dbf3d` 31 PASS, 0 FAIL; F0 PASS; mypy whole tree; ruff; `codehealth diff` debt 0.00 -> 0.00. The committed test passes on the three kernels, 29 s each.
