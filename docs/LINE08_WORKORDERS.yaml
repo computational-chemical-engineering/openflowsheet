@@ -1753,11 +1753,11 @@ workorders:
     source: 'docs/LINE08_STATE.md, X07b'
     closes: ['main with F7 taken into wp/X07b; pins and the surface chain re-taken']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 248
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-MRG.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:373'
     merge: null
     note: 'before the package CI run'
   - id: 'X07B-16'
@@ -1766,7 +1766,7 @@ workorders:
     source: 'cards ofs-08-coolprop-windows and ofs-08-x07b-amendments, both A'
     closes: ['CoolProp locked, recorded and tested on Windows; the two amendments Accepted']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 246
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-16.md'
