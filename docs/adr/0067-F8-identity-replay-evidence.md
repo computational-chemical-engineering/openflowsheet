@@ -368,7 +368,7 @@ gains one sentence recording that Amendment 4 and the sheet ruled the batched qu
 
 ## Amendment 1: the decision record of a run in time, and when it is replayed (2026-12-27)
 
-**Status: Proposed, 2026-12-27**, design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design: `docs/design/TX-design.md`, 15.2 and 15.3 C. Register R-1429, R-1431.
+**Status: Accepted, 2026-12-27**, by the user (Decision Desk card `ofs-08-resumed-run`, option A, signed 2026-12-27T20:40:43Z, verified; the text as at 5fe153ae6). Design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design: `docs/design/TX-design.md`, 15.2 and 15.3 C. Register R-1429, R-1431.
 
 **E-1 (D8). An entry kind more.** `group`, one per group of events, before its `event` entries: `r0` `{instant, breakpoint, located, recorded}`, `numeric` `{t}`; class R0 sequence, t numerical. Without it a breakpoint that has no event is not in the record, and the record cannot say which events started the integrator again.
 **E-2 (D8, "TX builds"; the WO7 row). `forced_replay` in two parts.** TX builds the decision records and the replay of a bound run from its record (`dynamic/forced_replay.py`). The replay bundle of a `run` job, the choice of the mode for it, Q9.R8's judgement near a threshold, E-F8-9 and Q9.A9 come in a package after 0.8, with these exits unchanged. Until then the mode is refused `construct_unavailable(forced_replay, <that package>)`, and the documentation says that a run in time cannot be packed into a replay bundle.

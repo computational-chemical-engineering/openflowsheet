@@ -557,7 +557,7 @@ The id of an output stays `<program SHA-256>:<output id>`.
 
 ## Amendment 4: what a checkpoint pins (2026-12-27)
 
-**Status: Proposed, 2026-12-27**, design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design, rejected alternatives: `docs/design/TX-design.md`, 15.2 and 15.3. Register R-1429, R-1430. Where an item differs from D14, the item governs.
+**Status: Accepted, 2026-12-27**, by the user (Decision Desk card `ofs-08-resumed-run`, option A, signed 2026-12-27T20:40:43Z, verified; the text as at 5fe153ae6). Design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design, rejected alternatives: `docs/design/TX-design.md`, 15.2 and 15.3. Register R-1429, R-1430. Where an item differs from D14, the item governs.
 
 **D-1 (D14). The inputs by role.** The envelope has `inputs`, `{<role>: <SHA-256>}`, in place of `inputs_sha256`. A resume whose inputs differ is refused `checkpoint_incompatible(<role>)`, the first in the order of the envelope. The route `dae-bdf` has the roles `revision`, `dynamic_scenario`, `options`, `policy`, `data_lock`, `program`, `time_files`.
 **D-2 (D14). The program.** `program` is the SHA-256 of the distribution's version and its modules. A checkpoint of another version of the program is refused.
