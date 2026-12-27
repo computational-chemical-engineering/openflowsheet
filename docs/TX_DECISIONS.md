@@ -544,3 +544,7 @@ FINDING TX-WO4-C: no steady route judges a quantity against its `domain`: `press
 **Pins that moved.** `tables.sha256`, `builtin-sha256.txt` (two descriptors, 127 to 129), `coverage-matrix.json` (24 rows added, none changed or removed), the counts and unit lists of the tests on both, and the message catalogue's digest (59db6bd4 to 5f742516, the `why` of `mode_unsupported`). No compiler module is edited.
 
 The hash runs of `tests/f7` and `tests/tx` against the base, the touched suites, `generator_checks.py --affected a36d3565c` and F0 ran after this commit; their verdicts are in the work order's report. Commit 41946092f alone was not hashed, only the head.
+
+FINDING TX-WO4-D: `tests/x11/test_x11_fit_record_op.py::test_x11_e6_the_served_list_moves_by_fit_record_and_the_http_routes_by_one` fails at the base a36d3565c too: 36 served tools without X11's, pinned 35. TX-WO4 adds no tool. Not changed.
+
+**After the log's first commit.** Two checks outside the list above needed the units: `docs/derivations/scripts/x10g_reference.py` (its lists of later units and of units without a material port; its JSON is unchanged) and the count of `tests/w3/test_w3s1_grammar.py` (18 to 20). Hash runs, one process per file: `tests/f7` 220 of 220 runs equal to the base, `tests/tx` 244 of 244.
