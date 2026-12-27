@@ -119,6 +119,7 @@ def test_a_step_without_the_rows_before_it_fails_and_can_be_written() -> None:
     found = certify_trajectory(dataclasses.replace(tx4().stored, rows=rows))
     item = items(found)["balance_rows"]
     assert (item.outcome, item.value, item.subject, item.t) == ("fail", None, "s", rows[at].t)
+    assert [i.reason for i in found.items if i.reason] == [item.reason] == ["not_finite"]
     assert [i.id for i in found.items if i.outcome == "fail"] == ["balance_rows"]
     document = found.as_document()
     assert document["status"] == "FAILED"

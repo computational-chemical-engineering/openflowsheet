@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": [
     "result_format",
+    "program",
     "t_reached",
     "end",
     "events",
@@ -20,6 +21,25 @@
   "properties": {
     "result_format": {
       "const": "openflowsheet-transient-result-v1"
+    },
+    "program": {
+      "description": "The program that made and certified the run: the version of the distribution, and the SHA-256 of that and its modules. A resumed run goes on under the same program only, so it is that of every part.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
     },
     "t_reached": {
       "description": "The time of the last accepted state, s.",
@@ -276,10 +296,29 @@
       }
     },
     "checkpoints": {
-      "description": "Artifact references of the checkpoints that this job wrote, oldest first: each may be the `resume_from` of another job.",
+      "description": "The checkpoints that this job wrote, oldest first. `name` is the output's path; its reference in the job's list of outputs may be the `resume_from` of another job.",
       "type": "array",
       "items": {
-        "$ref": "job.schema.json#/$defs/artifact_ref"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "t",
+          "accepted_steps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "t": {
+            "type": "number"
+          },
+          "accepted_steps": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       }
     },
     "notices": {

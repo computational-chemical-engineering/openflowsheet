@@ -2,9 +2,11 @@
 TX-design section 7).
 
 The event ids with their assignments and `end` are the run's R0 facts, which a second run of the
-same request repeats exactly on any platform; times and counts are not. The
-trajectory's files are named by their path among the job's outputs; only the references of the
-checkpoints are of the job that made it, since another job resumes from them by reference.
+same request repeats exactly on any platform; times and counts are not. The document has nothing of
+the job that made it, so that the same request gives the same bytes again: the trajectory's files
+and the checkpoints are named by their path among the job's outputs, whose list has the reference
+that another job resumes from. `program` is the version that made and certified the run, every part
+of a resumed one (ADR 0066 Amendment 4 D-2).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
+from openflowsheet import __version__
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KIND_SI_UNITS
 
@@ -45,6 +48,7 @@ def result_document(
     end = None if result.end is None else result.end.as_document()
     return {
         "result_format": RESULT_FORMAT,
+        "program": {"version": __version__, "sha256": files.program},
         "t_reached": result.rows[-1].t,
         "end": end,
         "events": files.events(),
@@ -52,7 +56,7 @@ def result_document(
         "trajectory": files.described(),
         "ledger": result.ledger_document(),
         "certificate": certificate.as_document(),
-        "checkpoints": [dict(ref) for ref in files.written],
+        "checkpoints": [dict(one) for one in files.written],
         "notices": [{"t": t, **coded.as_document()} for t, coded in notices],
     }
 

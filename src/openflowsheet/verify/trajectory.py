@@ -42,6 +42,8 @@ _CLOSED: Final = 1e-10
 _NEAR_SINGULAR: Final = "dae_index_near_singular"
 #: What a run's record cannot be judged without.
 _NOT_STORED: Final = "steps_not_stored"
+#: Why a failed item has no value.
+_NOT_FINITE: Final = "not_finite"
 
 #: The typed ends that an event gives, whose step it ended.
 _AT_AN_EVENT: Final = frozenset(
@@ -108,8 +110,8 @@ class CertificateItem:
     `balance_rows`. `value` is the worst one over what it may be, so `limit` is the item's;
     `subject` names the column, row or point it belongs to and `t` its instant. `checked` counts
     what was read; an item with nothing to read passes with 0. `reason` is given where the
-    outcome is `unsupported`. A failed item without a value met what has none: a step without the
-    rows before it, or a state at which a row does not evaluate."""
+    outcome is `unsupported`, and is `not_finite` of a failed item without a value: a step without
+    the rows before it, or a state at which a row does not evaluate."""
 
     id: str
     outcome: Outcome
@@ -204,7 +206,9 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
 def _item(name: str, worst: Worst) -> CertificateItem:
     outcome: Outcome = "pass" if worst.holds else "fail"
     value = finite(worst.value)
-    return CertificateItem(name, outcome, value, worst.limit, worst.subject, worst.t, worst.checked)
+    reason = _NOT_FINITE if value is None else None
+    found = (name, outcome, value, worst.limit, worst.subject, worst.t, worst.checked, reason)
+    return CertificateItem(*found)
 
 
 def _status(items: Sequence[CertificateItem], left_out: bool) -> Status:

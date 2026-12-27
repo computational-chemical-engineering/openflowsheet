@@ -4,6 +4,7 @@ request, its refusals and the documents of a job. The registered cases are in
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -13,11 +14,14 @@ import pytest
 import transient_support as support  # type: ignore[import-not-found]
 from documents import bound, scenario  # type: ignore[import-not-found]
 
+from openflowsheet import __version__
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.dynamic.checkpoint import program_sha256
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.runs import transient
+from openflowsheet.runs.time_files import TimeFiles
 from openflowsheet.schema_check import validate_document
 
 SHORT = 30.0
@@ -62,14 +66,55 @@ def test_a_run_from_the_request_to_the_result(app: LocalApplication) -> None:
 
 
 def test_the_same_request_twice_has_the_same_bits(app: LocalApplication) -> None:
-    given = support.case(app, "TX-4", t_end=SHORT, inputs=[])
-    first, second = (support.submitted(app, support.request(given, key)) for key in ("a", "b"))
+    """The result too, with checkpoints: what has the job's id are the files that name a run or
+    another file."""
+    given, options = support.case(app, "TX-4", t_end=SHORT, inputs=[]), {"checkpoint_every": 5}
+    asked = [support.request(given, key, options=options) for key in ("a", "b")]
+    first, second = (support.submitted(app, one) for one in asked)
     assert first.job_id != second.job_id
     one, other = support.files(app, first), support.files(app, second)
     assert one.keys() == other.keys()
-    own = {n for n in one if one[n] != other[n]}  # those with its run id
-    records = {"decision-records/index.json", "decision-records/part-0000.json"}
-    assert own == {"trajectory/manifest.json", *records}
+    assert one["result.json"] == other["result.json"]
+    own = {n for n in one if one[n] != other[n]}
+    named = ("trajectory/manifest", "decision-records/", "checkpoints/")
+    assert own == {n for n in one if n.startswith(named)}
+
+
+def test_the_result_names_its_program_and_its_checkpoints(app: LocalApplication) -> None:
+    given, options = support.case(app, "TX-4", t_end=SHORT, inputs=[]), {"checkpoint_every": 5}
+    job = support.submitted(app, support.request(given, options=options))
+    result, made = support.result_of(app, job), support.files(app, job)
+    validate_document("transient-result.schema.json", result)
+    assert result["program"] == {"version": __version__, "sha256": program_sha256()}
+    assert len(result["checkpoints"]) > 1
+    for one in result["checkpoints"]:
+        document = json.loads(made[one["name"]])
+        body = document["body"]
+        assert document["inputs"]["program"] == result["program"]["sha256"]
+        assert one["accepted_steps"] == body["counters"]["accepted_steps"]
+        assert one["t"] == body["t_r"] + body["history"][0]["s"]
+
+
+def test_an_item_without_a_finite_value_is_a_failed_certificate(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stored row says an order that the rows before it do not give: the job ends completed."""
+    rows = TimeFiles.rows
+
+    def changed(self: TimeFiles) -> Any:
+        found = rows(self)
+        at = next(k for k, row in enumerate(found) if row.order == 2)
+        found[at] = dataclasses.replace(found[at], order=5)
+        return found
+
+    monkeypatch.setattr(TimeFiles, "rows", changed)
+    given = support.case(app, "TX-4", t_end=SHORT, inputs=[])
+    job = support.submitted(app, support.request(given))
+    assert (job.error, job.status) == (None, "completed")
+    certificate = support.result_of(app, job)["certificate"]
+    assert certificate["status"] == "FAILED"
+    (item,) = [item for item in certificate["items"] if item["outcome"] == "fail"]
+    assert (item["id"], item["value"], item["reason"]) == ("balance_rows", None, "not_finite")
 
 
 def test_the_default_policy_is_the_kinds_one(app: LocalApplication) -> None:
@@ -87,7 +132,7 @@ def test_the_default_policy_is_the_kinds_one(app: LocalApplication) -> None:
 
 def test_a_chunk_closes_at_the_cadence(app: LocalApplication) -> None:
     given = support.case(app, "TX-4", t_end=SHORT, inputs=[])
-    job = support.submitted(app, support.request(given, options={"checkpoint_every": 10}))
+    job = support.submitted(app, support.request(given, options={"checkpoint_every": 5}))
     result = support.result_of(app, job)
     chunks = result["trajectory"]["chunks"]
     assert len(chunks) == -(-result["statistics"]["steps"] // 10) and chunks[1]["rows"] == 10

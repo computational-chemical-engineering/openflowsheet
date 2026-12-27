@@ -90,10 +90,10 @@ class TimeFiles:
         #: The last chunk that a manifest has, and the files that a checkpoint pins.
         self._named: int | None = None
         self._pins: dict[str, str | None] = {"trajectory": None, "decisions": None}
-        #: References of this job's checkpoints, oldest first.
+        #: This job's checkpoints as a result document lists them, oldest first.
         self.written: list[dict[str, Any]] = []
         #: The time of the checkpoint that the job resumes from: its state is the last row before.
-        self.resumed_at: float | None = earlier[-1]["t_last"] if earlier else None
+        self.resumed_at = self._writer.last_time
         self._variable_ids = tuple(variable_ids)
         self._earlier: list[dict[str, Any]] = []
         #: What the run decides (`ErrorControl.log`), and the entries before the checkpoint.
@@ -103,6 +103,11 @@ class TimeFiles:
         self._decisions = DecisionParts(self.log, self._decision, *run, parts)
         self.recorder = Recorder(self._writer.append, policy, optional)
         self.checkpoints = Checkpoints(self._checkpoint, every)
+
+    @property
+    def program(self) -> str:
+        """`program_sha256()` as the checkpoints have it: read once, when the run began."""
+        return self._envelope.inputs["program"]
 
     def finish(self) -> str:
         """Closes the trajectory; the artifact id of its manifest."""
@@ -215,13 +220,6 @@ class TimeFiles:
         document = self._envelope.document(body, upto, self._host.events(), self._pins)
         name = f"checkpoints/checkpoint-{upto:06d}.json"
         data = canonical_json(document)
-        found = self._host.output("run_checkpoint", name, data)
-        self.written.append(
-            {
-                "kind": "run_checkpoint",
-                "artifact_id": found,
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "size_bytes": len(data),
-                "name": name.rpartition("/")[2],
-            }
-        )
+        self._host.output("run_checkpoint", name, data)
+        t, steps = self._writer.last_time, body["counters"]["accepted_steps"]
+        self.written.append({"name": name, "t": t, "accepted_steps": steps})

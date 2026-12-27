@@ -72,7 +72,7 @@ def test_a_registered_case_goes_on_in_a_worker(
         whole = support.submitted(app, support.request(given, "whole", options=EVERY))
         assert (whole.error, whole.status) == (None, "completed")
         listed = support.result_of(app, whole)["checkpoints"]
-        assert len(listed) > 10 and listed[-1]["kind"] == "run_checkpoint"
+        assert len(listed) > 10 and listed[-1]["name"].startswith("checkpoints/checkpoint-")
         reference, _ = _reference(app, whole, len(listed) // 2)
         asked = support.request(given, "rest", options=EVERY, resume_from=reference)
         rest = support.submitted(app, asked)

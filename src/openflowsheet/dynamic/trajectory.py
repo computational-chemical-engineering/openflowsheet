@@ -110,6 +110,11 @@ class TrajectoryWriter:
         """The index of the last closed chunk."""
         return self._chunks[-1]["index"] if self._chunks else None
 
+    @property
+    def last_time(self) -> float | None:
+        """The time of the last row of the last closed chunk."""
+        return self._chunks[-1]["t_last"] if self._chunks else None
+
     def append(self, row: TrajectoryRow) -> None:
         given = {name for name in _OPTIONAL if getattr(row, name) is not None}
         if given - set(self._optional) or ("s" in self._optional and row.s is None):
