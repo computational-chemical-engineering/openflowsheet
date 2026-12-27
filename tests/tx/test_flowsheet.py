@@ -154,6 +154,21 @@ def test_the_algebraic_block_of_the_flowsheet(case_id: str, rtol: float) -> None
     assert made.result.limitations == []
 
 
+def test_a_second_run_on_one_binding_is_the_first_again() -> None:
+    """A run ends with the duty of its last segment, and with what its events wrote, in the problem
+    of the binding: its start solved with those ended the run `step_too_short` at 0 s."""
+    found = bound("TX-9B")
+    at_first = dict(found.problem.values)
+    first = flowsheet(found, "TX-9B", 1e-6).result
+    assert found.problem.values != at_first
+    second = flowsheet(found, "TX-9B", 1e-6).result
+    assert second.end is None
+    assert [(row.t, row.x.tobytes()) for row in second.rows] == [
+        (row.t, row.x.tobytes()) for row in first.rows
+    ]
+    assert [(g.t, g.changes) for g in second.groups] == [(g.t, g.changes) for g in first.groups]
+
+
 # -- faults that must fail -------------------------------------------------------------------------
 
 
