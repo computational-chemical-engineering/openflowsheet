@@ -23273,7 +23273,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1419: the scenario of a run in time comes in the request of `submit_run`, and the job names it by its hash (2026-12-27)
 
-(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.1; ADR 0066 Proposed Amendment 3, C-1 and C-4; answers finding TX-WO6-A; waits for the user.) `documents.dynamic_scenario` is `{document}` or `{artifact_id}`. Submission stores the document as `dynamic-scenario:<document_sha256>`, without a job, and puts the id in its place before the request is hashed. `job.schema.json` does not change; one tool moves. No other role takes `{document}`. `policy_id: "default"` is `TX-dynamic-v1` for this kind.
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.1; ADR 0066 Amendment 3, C-1 and C-4; answers finding TX-WO6-A; Accepted 2026-12-27, card `ofs-08-scenario-request` A.) `documents.dynamic_scenario` is `{document}` or `{artifact_id}`. Submission stores the document as `dynamic-scenario:<document_sha256>`, without a job, and puts the id in its place before the request is hashed. `job.schema.json` does not change; one tool moves. No other role takes `{document}`. `policy_id: "default"` is `TX-dynamic-v1` for this kind.
 
 **Rejected.** The document kept in the job's request (it comes back at every look at the job, up to 1 MiB, moves the schema of every job tool, and one scenario has two hashes); an operation that stores a document; `{document}` for a revision, past `commit_change`; the scenario's schema in the tool list (13,700 characters, and a recursive grammar that cannot be inlined).
 
@@ -23281,7 +23281,7 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 ## R-1420: a scenario holds its conditions, by name, with limits that have a kind (2026-12-27)
 
-(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.2; ADR 0066 Proposed Amendment 3, C-2 and C-3; answers finding TX-WO6-B, shown by a run, and finding D08-TX-R8-1; waits for the user.) `programs` in the scenario; an event names a program in it; an output has its expression in place; `names.parameters` takes `{kind, value}` beside a parameter id. No role and no new kind of document.
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.2; ADR 0066 Amendment 3, C-2 and C-3; answers finding TX-WO6-B, shown by a run, and finding D08-TX-R8-1; Accepted 2026-12-27, card `ofs-08-scenario-request` A.) `programs` in the scenario; an event names a program in it; an output has its expression in place; `names.parameters` takes `{kind, value}` beside a parameter id. No role and no new kind of document.
 
 **Rejected.** References by SHA-256 with the documents beside them: a client of the tools alone cannot make a canonical form and hash it. A role for programs: one role names one document. Refusing such events in 0.8: the binder, the location and the certificate for them are built, only the door is missing. A constant with a unit in the expression grammar, which kinetics use too.
 

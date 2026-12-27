@@ -560,7 +560,7 @@ Other limitations: rcond_1 below tau_idx (`dae_index_near_singular`), section 6'
 | **WO7** Opus | Checkpoint names, resume, decision records, `forced_replay` | `dynamic/{checkpoint,control}.py`, new `dynamic/decisions.py`, replay modules | A12 (four places), ADR 0067 D8 | dropping one history row, X (resume with X = x), a counter, or `starting` changes a digit; **R3:** on the cubic drum a checkpoint due at the appearance is written one accepted step later and resumes bit for bit, with an event on the pressure armed; a record with one step altered gives `forced_replay_divergence` | 260k | WO2, WO8 |
 | **WO8a** Opus | Co-simulation in the loop: exchange, interface ledger, child protocol | new `dynamic/exchange.py`, `dynamic/ledger.py` (new member), `tests/tx/test_exchange.py` | A1, A5's exception, A6, A14 on TX-8; H, H/2, H/4: 1.396e-3, 6.917e-4, 3.442e-4 | flux sampled at the start of the interval: 2.4e-3 and A14 at 1.2e-2; a child called again in a rejected step is caught by its call count (100); a set-point step at an exchange: the child gets the value after the step; a breakpoint at 0.3 s with H = 0.1 s is exchange 3; a horizon of 10 H with H = 0.1 s gives 10 calls | 190k | WO2 |
 | **WO8b** Opus | Co-simulation as a unit: class admitted, scenario member, certificate words, R3, cache bypass, state export, exchange record | `units_v2/manifest.py`, `application/v2_dynamic.py`, scenario schema, `runs/transient.py`, catalogue | A15; A12 at a TX-8 exchange | a child without export: the code, no checkpoint, resume refused; a clean `VERIFIED` fails | 220k | WO6, WO7, WO8a |
-| **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all, TX-WO6B and TX-WO6C (R8) too, and the card for ADR 0066's Proposed Amendment 3; then one `reviewer` pass |
+| **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all, TX-WO6B and TX-WO6C (R8) too, and the card for ADR 0066's Amendment 3; then one `reviewer` pass |
 
 **TX-FIX-B** (Opus, one order, about 170k; R7; on `wp/TX-WO5`, before WO6, never beside an order that touches `dynamic/`). Three commits, each with its tests; reference for "equal" is the run hash plugin of TX-WO4 at fced87ad7.
 
@@ -575,7 +575,7 @@ Exit for the package: the two acceptance flowsheets at rtol 1e-8 (1 + j/1000), j
 
 **TX-WO6B and TX-WO6C** (R8, section 14; on `wp/TX`'s line after TX-WO7 has landed, since both touch files that WO7 changes). WO6B first or WO6C first, not beside each other: both change `application/v2_dynamic.py`. TX-WO9 needs both.
 
-**TX-WO6B** (Opus, about 150k): a scenario in the request, and its conditions in the scenario (14.1, 14.2; ADR 0066, Proposed Amendment 3).
+**TX-WO6B** (Opus, about 150k): a scenario in the request, and its conditions in the scenario (14.1, 14.2; ADR 0066, Amendment 3).
 
 | Commit | Files | Tests: what must fail without the rule | Pass |
 | --- | --- | --- | --- |
@@ -682,7 +682,7 @@ Not run: a start step at a resumed run, two units whose sets open at one instant
 
 ## 14. The rulings of LINE08-D08-TX-R8 (2026-12-27)
 
-Three questions that TX-WO6 left (`docs/TX_DECISIONS.md`, findings TX-WO6-A and -B, "MISS, code health"). 14.1 and 14.2 change ADR 0066 (its Proposed Amendment 3); 14.3 changes no text that is accepted.
+Three questions that TX-WO6 left (`docs/TX_DECISIONS.md`, findings TX-WO6-A and -B, "MISS, code health"). 14.1 and 14.2 change ADR 0066 (its Amendment 3); 14.3 changes no text that is accepted.
 Work orders: TX-WO6B (14.1, 14.2) and TX-WO6C (14.3) in section 9. Registers R-1419 to R-1421. "The trial": scratch copies of 1eca90be6, removed; the scripts, the logs and the patch of 14.3 (`moves.patch`) are in `~/.cache/line07/d08tx8` on TR09. The patch of 14.2 was not kept.
 
 ### 14.1 How a user gives a scenario (TX-WO6-A; R-1419)

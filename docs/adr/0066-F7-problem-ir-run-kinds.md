@@ -536,9 +536,9 @@ stay. E-F7-11 follows: no integer state of a unit is in a signature in 0.8, and 
 **B-5 (D11). Documents of a run.** A member of `documents` is `{revision_id}` or `{artifact_id}`. `{sha256}` is taken out of
 `submit_run`'s request and of `run_body`: every built kind refused it, and nothing said what it names. Adding it later is additive.
 
-## Proposed Amendment 3: how a scenario and its conditions are given (2026-12-27)
+## Amendment 3: how a scenario and its conditions are given (2026-12-27)
 
-**Status: Proposed, 2026-12-27.** Design lane (`architect`, LINE08-D08-TX-R8). It waits for the user's signature (draft of the card: `docs/briefs/TX-R8-card.md`) and is built on as Proposed.
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-scenario-request`, choice A, signed 2026-12-27T15:56:45Z, key 50ad2f710ab1ebe8, VERIFIED), C-1 to C-4 as at de4e0ab56. Proposed 2026-12-27, design lane (`architect`, LINE08-D08-TX-R8; the card's text: `docs/briefs/TX-R8-card.md`).
 Design, refusals, rejected alternatives: `docs/design/TX-design.md`, 14.1 and 14.2. Register R-1419, R-1420. Where an item differs from D5, D9, D11 or B-5, the item governs. In the changes C-1 is an addition; C-2 and C-3 replace a form that no released operation accepts.
 
 **C-1 (D11, B-5). A scenario in the request.** In `submit_run`, `documents.dynamic_scenario` is `{artifact_id}` or `{document}`, the scenario itself. A document is judged against `dynamic-scenario.schema.json` at submission and stored in the project under
