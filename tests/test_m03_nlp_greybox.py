@@ -537,6 +537,27 @@ def test_a_forbidden_mapped_object_is_refused_before_any_solve(
     assert schema_errors(REPORT, report.as_document()) == []
 
 
+@pytest.mark.parametrize(
+    "lines",
+    ["max_iter 3\ntol 1e-2\n", "linear_solver ma57\nhsllib {folder}/libhsl_other.so\n"],
+    ids=["limits", "another-linear-solver"],
+)
+def test_an_options_file_in_the_working_directory_is_not_read(
+    nlp_1: OptimizationReport, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lines: str
+) -> None:
+    """Review M1: Ipopt reads `ipopt.opt` by itself, and its lines would win over the options the
+    report records."""
+    (tmp_path / "ipopt.opt").write_text(lines.format(folder=tmp_path), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    report = optimize(nlp_formulation(), flowsheet({}))  # not `_solved`, which keeps its report
+    assert report.status == "KKT_POINT_VERIFIED"
+    expected, found = (
+        [(start["ipopt_status"], start["iterations"]) for start in made.as_document()["starts"]]
+        for made in (nlp_1, report)
+    )
+    assert found == expected
+
+
 def test_an_adapter_exception_is_a_solver_failed_start_never_a_raise(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

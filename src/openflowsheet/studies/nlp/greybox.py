@@ -304,6 +304,9 @@ class IpoptProblem:
         )
         try:
             problem.set_problem_scaling(1.0, *self.scaling())
+            # Or Ipopt reads `ipopt.opt` in the working directory, whose lines win over these. Not
+            # among `IPOPT_OPTIONS`: the recorded options are the problem's, and stay.
+            problem.add_option("option_file_name", "")
             for name, value in options.items():
                 problem.add_option(name, value)
             self._problem, self._iterations = problem, iterations
