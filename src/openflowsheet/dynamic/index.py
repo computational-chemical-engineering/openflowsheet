@@ -40,7 +40,7 @@ the signature at which the problem is open; the pattern is read only for a new o
 from __future__ import annotations
 
 from collections.abc import Hashable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 import numpy as np
@@ -151,12 +151,12 @@ class IndexGuard:
 
     def algebraic_condition(self, x: npt.NDArray[np.float64]) -> BlockCondition:
         """Q5.R11's estimates at `x`, without a verdict."""
-        return _condition(*self._block(x)[:2])
+        return _without_rounding(*self._block(x)[:2])
 
     def check_algebraic(self, x: npt.NDArray[np.float64]) -> BlockCondition:
         """Q5.R11 at the consistent state `x`. Raises `IndexRefusedError`."""
         block, sure, rows = self._block(x)
-        condition = _condition(block, sure)
+        condition = _without_rounding(block, sure)
         if condition.singular:
             found = ", ".join(_dependent(sure, rows))
             coded = Coded("dae_index_unsupported", {"rows": found} if found else {})
@@ -227,13 +227,24 @@ def _sure(scaled: sp.csr_matrix, sizes: npt.NDArray[np.float64]) -> sp.csr_matri
     return found
 
 
-def _condition(block: sp.csc_matrix, sure: sp.csc_matrix) -> BlockCondition:
+def _condition(block: sp.csc_matrix) -> BlockCondition:
     if block.shape[0] == 0:
         return BlockCondition(1.0, 1.0)  # nothing to solve for
-    own = own_scales(sure)
-    return BlockCondition(
-        _estimate(block), None if own is None else _estimate(own[0], "own_scales")
-    )
+    return BlockCondition(_estimate(block), _own_estimate(block))
+
+
+def _without_rounding(block: sp.csc_matrix, sure: sp.csc_matrix) -> BlockCondition:
+    """The condition of `block`, in its own scales that of `sure`, the same without the entries that
+    are only rounding."""
+    found = _condition(block)
+    if sure.count_nonzero() == block.count_nonzero():
+        return found
+    return replace(found, own_rcond_1=_own_estimate(sure))
+
+
+def _own_estimate(block: sp.csc_matrix) -> float | None:
+    own = own_scales(block)
+    return None if own is None else _estimate(own[0], "own_scales")
 
 
 def _estimate(matrix: sp.csc_matrix, scales: str = "CompiledProblem.scaling") -> float | None:
