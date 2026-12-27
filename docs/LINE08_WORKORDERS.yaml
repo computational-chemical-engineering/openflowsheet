@@ -1402,11 +1402,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['checkpoint, resume, forced_replay']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 228
     branch: 'wp/TX-WO7'
     brief: 'docs/briefs/LINE08-TX-WO7.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:418'
     merge: null
     note: 'after TX-WO6A; beside D08-TX-R8'
   - id: 'TX-WO6B'
@@ -1434,7 +1434,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after TX-WO7, not beside TX-WO6B'
+    note: 'after TX-WO11; also item 6 of TX-WO7 (one object for the settings of a run) and its rise of code health'
   - id: 'D08-TX-R9'
     aliases: []
     package: 'TX'
@@ -1467,10 +1467,10 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the screen of a held solve']
     lane: Opus
-    status: open
+    status: running
     order: 264
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO10'
+    brief: 'docs/briefs/LINE08-TX-WO10.md'
     judgment: null
     merge: null
     note: 'after D08-TX-CHECK7; beside anything'
