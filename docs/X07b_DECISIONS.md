@@ -1024,3 +1024,9 @@ Environments run 52097008164, Windows x86-64: the wheel is admitted by its hash 
 - the IDAS reference, as on macOS (the section above);
 - `test_a41_the_server_path_is_unchanged`: X07B-16 gave `_licence_files` a second argument without a default, and the helper of `test_t07_server_extra.py` that calls it runs on Windows only. It has a default now, the helper uses it, and one test calls the helper on every platform;
 - `test_a31_the_digest_file_is_the_scripts_output` asked bitwise equality of every x86-64 machine. The file was recorded on Linux. DECISION: the bitwise comparison is Linux x86-64's, as A31a next to it has it (`x86_64` and not Windows' `AMD64`); on Windows A31b judges the same rows by the registered classes of S07's section 20 and passes with no failure (this run). No tolerance is new.
+
+## The time limits of the job `environments`, 2026-12-27, by the orchestrator
+
+Environments run 52100073685 at c5bd8b739: Linux aarch64 and macOS arm64 green on all eight steps (`coolprop` 4700 and 4693 tests, 0 failed, 0 skipped). Windows: seven steps pass; `coolprop` was stopped by the step's limit of 25 minutes in its last module, after 35 modules with 4673 tests, 0 failed, 0 skipped. No test hung: the last module had run for about a minute and its first six tests had passed, the IDAS reference among them. The runner was slower than that of run 52097008164, where the step took 18 minutes (the first two modules, side by side: 11 min 17 s against 7 min 30 s).
+
+DECISION: the step's limit is 45 minutes and the job's 75 (design section 7's 45 was set before CoolProp's modules ran on Windows). A limit is there for a hang; each module still has its own of 20 minutes. Rejected: modules left out on Windows.

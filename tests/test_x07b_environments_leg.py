@@ -87,7 +87,7 @@ def test_the_job_has_three_legs_of_45_minutes() -> None:
         "windows-latest",
         "macos-latest",
     ]
-    assert (JOB["timeout-minutes"], JOB["strategy"]["fail-fast"]) == (45, False)
+    assert (JOB["timeout-minutes"], JOB["strategy"]["fail-fast"]) == (75, False)
 
 
 # -- the script -----------------------------------------------------------------------------------

@@ -701,7 +701,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04-arm, windows-latest, macos-latest]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
@@ -761,7 +761,7 @@ jobs:
 
       - name: Run the CoolProp modules (G7)
         if: ${{ !cancelled() }}
-        timeout-minutes: 25
+        timeout-minutes: 45
         run: python scripts/environments_leg.py coolprop --work "$RUNNER_TEMP/e" --report environments-report
 
       - name: Build `lca` and run its test (G7)
