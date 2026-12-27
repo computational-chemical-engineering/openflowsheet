@@ -23186,3 +23186,19 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** A refusal of `vessel`: an accepted choice of the parameter. The interval from the inlet to the contents, as `std.flash`: the feed is not what the duty heats.
 
 **What would reopen it.** A certificate of a run in time that judges the direction of the heat.
+
+## R-1397: a start step that ends in a phase set the stability test refuses counts as refused, and its length grows (2026-12-27)
+
+(2026-12-27; TX-WO5; build lane; ADR 0083, Amendment 1; TX-design 2.5 b; `Restart._solved`; `docs/TX_DECISIONS.md` "TX-WO5".) An event is located one-sided, about tau_loc before a leaving vapour is gone. The liquid that then fills a vessel is below its bubble point for up to that long. A method that answers stable states only refuses a start step that ends there; one that answers metastable states did not, and the run cycled between the two sets. MEASURED: TX-4 as a document at rtol 1e-6 ended `event_chattering` at 2490.8246 s; with the rule it meets the reference, E = 4.2 rtol. The 220 runs of `tests/f7` are equal bit for bit.
+
+**Rejected.** A wider band of the stability test: it would move judgements elsewhere.
+
+**What would reopen it.** A metastable start that lasts longer than the longest start step: there the behaviour is the old one.
+
+## R-1398: a flooded rigid vessel of a liquid without compressibility fails with a notice at the start and a coded end; that it is not refused there is an open finding (2026-12-27)
+
+(2026-12-27; TX-WO5; build lane; F7 rulings R4, 1.1 and 1.3; `docs/TX_DECISIONS.md` "TX-WO5", finding A.) Nothing determines its pressure. The derivative of the volume's row to P is rounding, -1.1e-23, and `own_scales` takes it for an entry: `own_rcond_1` is 0.022, so `dae_index_unsupported` is not given. `rcond_1` is 5.5e-21, so `dae_index_near_singular` is, and the run ends coded at 2490.84 s. The code depends on the BLAS kernel.
+
+**Rejected.** A rule in this order for which entries count as zero: a numerical policy, for the design lane.
+
+**What would reopen it.** A ruling on that rule.
