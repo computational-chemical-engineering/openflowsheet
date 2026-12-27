@@ -1363,11 +1363,11 @@ workorders:
     source: 'docs/design/TX-design.md section 7 and 9, TX-WO6 split'
     closes: ['the stored run and its certificate; numbers of the start in the policy']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 223
     branch: 'wp/TX-WO6A'
     brief: 'docs/briefs/LINE08-TX-WO6A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:397'
     merge: null
     note: 'after TX-FIX-B; beside TX-WO6'
   - id: 'TX-WO6'
