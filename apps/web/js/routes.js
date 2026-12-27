@@ -430,6 +430,20 @@ export const ROUTES = freeze({
     "right": "execute",
     "verb": "POST"
   },
+  "submit_run": {
+    "members": [
+      "documents",
+      "idempotency_key",
+      "options",
+      "policy_id",
+      "resume_from",
+      "run_kind"
+    ],
+    "path": "/v1/runs",
+    "path_params": [],
+    "right": "execute",
+    "verb": "POST"
+  },
   "validate": {
     "members": [
       "optimization",

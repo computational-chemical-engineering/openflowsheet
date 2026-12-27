@@ -1,0 +1,11 @@
+{
+  "base": "drum-contents-point",
+  "set": {
+    "/control_volumes/0/non_material": []
+  },
+  "rule": "a non-material holdup is one its volume lists",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/2/accumulation/holdup/kind"
+  }
+}

@@ -24,11 +24,12 @@ if TYPE_CHECKING:
 
 #: J3's closed discriminator (§5.3). A later operation is an added value and an added `oneOf`
 #: branch in `job.schema.json#/$defs/job_request`. Resume is not an operation: it is a new job
-#: whose request has the member `resume_from` (ADR 0066 D14 and A-9; not built yet).
+#: whose request has the member `resume_from` (ADR 0066 D14 and A-9; an `optimization` has it).
 #: `experiment` is ADR 0033 D9's (ADR 0019 Amendment 4, part 1; M02 design note §3.5);
 #: `surrogate_study` is ADR 0037 D6's (ADR 0019 Amendment 5; M04 spec §10.3); `optimize` is
-#: ADR 0071's (ADR 0019 Amendment 16; OPT design §4.10).
-JobOperation = Literal["solve", "reproduce", "experiment", "surrogate_study", "optimize"]
+#: ADR 0071's (ADR 0019 Amendment 16; OPT design §4.10). `run` is ADR 0066 D11's (ADR 0019
+#: Amendment 11).
+JobOperation = Literal["solve", "reproduce", "experiment", "surrogate_study", "optimize", "run"]
 JobStatus = Literal["queued", "running", "completed", "failed", "cancelled", "timed_out"]
 TerminalStatus = Literal["completed", "failed", "cancelled", "timed_out"]
 EventKind = Literal["accepted", "started", "progress", "output", "cancel_requested", "ended"]
@@ -88,6 +89,13 @@ ArtifactKind = Literal[
     "run_evidence",
     "decision_record",
     "exchange_record",
+    "run_result",
+    "dynamic_scenario",
+    "trajectory_manifest",
+    "trajectory_chunk",
+    "run_checkpoint",
+    "conservation_ledger",
+    "incumbent",
 ]
 
 JOB_OPERATIONS: Final[tuple[str, ...]] = get_args(JobOperation)
@@ -180,6 +188,15 @@ ARTIFACT_FILE_NAMES: Final[Mapping[str, str | None]] = {
     "run_evidence": "run-evidence.json",
     "decision_record": None,
     "exchange_record": None,
+    #: ADR 0066 D12: a `run` job's outputs, `<job_id>:run/<path>`, named by its route
+    #: (`runs.time_files` for those of a trajectory); an `optimize` job's checkpoints.
+    "run_result": None,
+    "dynamic_scenario": None,
+    "trajectory_manifest": None,
+    "trajectory_chunk": None,
+    "run_checkpoint": None,
+    "conservation_ledger": None,
+    "incumbent": None,
 }
 
 

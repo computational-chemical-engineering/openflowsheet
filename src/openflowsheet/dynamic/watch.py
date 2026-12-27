@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from openflowsheet.units_v2.routing import Assignment
 
 __all__ = [
+    "Direction",
     "Watch",
     "band",
     "empty_watch",
@@ -70,6 +71,17 @@ class Watch:
     total: float | None = None
     #: A declared crossing (R2), not a state condition.
     crossing: bool = False
+    #: A leaving slot's part of its point's volume, where the point has volumes.
+    volume_fraction: float | None = None
+
+    @property
+    def fraction(self) -> float:
+        """What the one-sided location brings to nothing: the value over `total`, or the volume
+        fraction when that is larger. A slot of little matter can hold much of a volume, and a
+        volume row then sees it go (FINDING F7-WO4-3)."""
+        if self.value is None or not self.total:
+            raise ValueError(f"{self.coordinate} {self.subject}: no total")
+        return max(self.value / self.total, self.volume_fraction or 0.0)
 
     @property
     def state(self) -> str:
@@ -96,9 +108,8 @@ def phase_watches(
     iota's band, then, of two slots or more, each that may leave. None for a point without
     amounts. The point's trial phases are continued to this state (`MaterialModel.indicators`)."""
     count = len(inputs) - 2
-    total = sum(inputs[:count])
     signature = model.signature(point) or ()
-    if total == 0.0:
+    if sum(inputs[:count]) == 0.0:
         return ()
     found = model.indicators(point, inputs)
     watches = [
@@ -113,15 +124,37 @@ def phase_watches(
     ]
     full = len(signature) > sum(1 for n in inputs[:count] if n)
     if model.phase_face(point) is not None and not found.tracked and not full:
-        # the face's test ran in full: its witness, when it has one, is the only iota
-        watches.append(Watch("phase_set", point, "+", "bisection", holds=not found.iota))
+        # the face's test ran in full, and a witness has an iota <= 0; or one component is present
+        # and the method answers in closed form, where the iota of a stable set is positive
+        stable = all(value > 0.0 for _, value in found.iota)
+        watches.append(Watch("phase_set", point, "+", "bisection", holds=stable))
     if len(signature) > 1:
-        amounts = model.evaluate(point, inputs).amounts
-        watches += [
-            Watch("phase_set", point, f"-{name}", "one_sided", float(n), n > 0.0, total=total)
-            for name, n in zip(signature, amounts, strict=True)
-        ]
+        watches += _leaving(model, point, inputs, signature)
     return tuple(watches)
+
+
+def _leaving(
+    model: MaterialModel, point: str, inputs: Sequence[float], signature: Sequence[str]
+) -> list[Watch]:
+    """Each of the slots `signature` that may leave: its amount, small against the point's."""
+    at = model.evaluate(point, inputs)
+    total = sum(inputs[: len(inputs) - 2])
+    volumes = [n * v for n, v in zip(at.amounts, at.phase_volumes, strict=False)]
+    parts: list[float | None] = [v / sum(volumes) for v in volumes]
+    parts = parts or [None] * len(at.amounts)
+    return [
+        Watch(
+            "phase_set",
+            point,
+            f"-{name}",
+            "one_sided",
+            float(n),
+            n > 0.0,
+            total=total,
+            volume_fraction=part,
+        )
+        for name, n, part in zip(signature, at.amounts, parts, strict=True)
+    ]
 
 
 def routing_watch(instance: str, recomputed: Assignment, held: Assignment) -> Watch:

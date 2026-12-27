@@ -13,8 +13,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-Task = Literal["simulation", "optimization"]
-ValidationStatus = Literal["DRAFT", "READY_FOR_SIMULATION", "READY_FOR_OPTIMIZATION", "INVALID"]
+#: ADR 0066 D11 adds the last four tasks and statuses; no run kind that checks them is built.
+Task = Literal["simulation", "optimization", "transient", "synthesis", "batch", "analysis"]
+ValidationStatus = Literal[
+    "DRAFT",
+    "READY_FOR_SIMULATION",
+    "READY_FOR_OPTIMIZATION",
+    "INVALID",
+    "READY_FOR_TRANSIENT",
+    "READY_FOR_SYNTHESIS",
+    "READY_FOR_BATCH",
+    "READY_FOR_ANALYSIS",
+]
 
 
 def utc_timestamp() -> str:

@@ -180,17 +180,18 @@ $ openflowsheet explain demo.feed_too_wet
 A plugin cannot declare a `holdup_kind`: the holdup kinds are built in, and a package with one is refused with
 [this error](../messages/refusals.md#holdup_kind_builtin_only) (ADR 0066 D3).
 
-Eleven kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
+Thirteen kinds have a payload schema for plugins in this release: `message_entries`, `record_type`,
 `correlation_form`, `data_source`, `attribute_kind`, `derived_quantity`, `kinetics_kind`,
-`phase_family`, `revision_section`, `semantic_role` and `equipment_class` (ADR 0061 installs
+`phase_family`, `revision_section`, `semantic_role`, `equipment_class`, `run_kind` and
+`solver_route` (ADR 0061 installs
 `record_type`, `correlation_form` and `data_source`; ADR 0062 the next five; ADR
-0065 the last two). A plugin descriptor of one of the first
+0065 the next two; ADR 0066 the last two). A plugin descriptor of one of the first
 four is registered as `core`, with one exception: a `record_type` whose payload has
 `payload_schema: null` is `preview`; a `record_type` naming a `payload_schema` (`{package, path,
 sha256}`) is `core`, and a `sha256` that is wrong, or names a file that cannot be read, quarantines
 the package with [`extension_invalid`](../messages/refusals.md#extension_invalid) at
 `/payload/payload_schema/sha256`. Registered `record_type` and `correlation_form` descriptors are
-read by record validation. A plugin descriptor of one of the last seven must satisfy its payload
+read by record validation. A plugin descriptor of one of the last nine must satisfy its payload
 schema (a payload it refuses quarantines the package with
 [`extension_invalid`](../messages/refusals.md#extension_invalid)) and is registered `preview` in
 this release. One exception: a `derived_quantity` whose auxiliary point lists its phase

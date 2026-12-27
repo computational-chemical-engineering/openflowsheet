@@ -165,6 +165,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/units_v2/forms.py",
     "openflowsheet/units_v2/holdups.py",
     "openflowsheet/units_v2/manifest.py",
+    "openflowsheet/units_v2/manifest_holdups.py",
     "openflowsheet/units_v2/nodes.py",
     "openflowsheet/units_v2/points.py",
     "openflowsheet/units_v2/rates.py",

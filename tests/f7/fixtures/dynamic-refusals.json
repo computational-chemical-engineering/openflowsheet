@@ -1,0 +1,528 @@
+{
+ "program": {
+  "program_format": "openflowsheet-functional-v1",
+  "names": {
+   "variables": {},
+   "parameters": {}
+  },
+  "outputs": [
+   {
+    "id": "clock",
+    "role": "event",
+    "quantity_kind": "time",
+    "expression": {
+     "builtin": "time"
+    }
+   }
+  ],
+  "parameters_from": []
+ },
+ "cases": [
+  {
+   "name": "a parameter is missing",
+   "code": "parameter_missing",
+   "document": "revision",
+   "pointer": "/instances/1/parameters",
+   "params": {
+    "instance": "drum",
+    "parameter": "volume"
+   },
+   "revision": [
+    [
+     "/instances/1/parameters/volume",
+     null
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a parameter the unit does not declare",
+   "code": "parameter_unknown",
+   "document": "revision",
+   "pointer": "/instances/1/parameters/area",
+   "params": {
+    "instance": "drum",
+    "parameter": "area"
+   },
+   "revision": [
+    [
+     "/instances/1/parameters/area",
+     {
+      "kind": "volume",
+      "unit": "m3",
+      "value": 1.0,
+      "dimension": [
+       3,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "meaning": "test",
+      "role": "fixed"
+     }
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a choice that is not one of the values",
+   "code": "parameter_quantity_invalid",
+   "document": "revision",
+   "pointer": "/instances/1/parameters/shape",
+   "params": {
+    "instance": "drum",
+    "parameter": "shape"
+   },
+   "revision": [
+    [
+     "/instances/1/parameters/shape",
+     "horizontal"
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a unit of another kind",
+   "code": "schema_invalid",
+   "document": "revision",
+   "pointer": "/instances/1/parameters/volume/unit",
+   "params": {
+    "pointer": "/instances/1/parameters/volume/unit"
+   },
+   "revision": [
+    [
+     "/instances/1/parameters/volume/unit",
+     "kg"
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a probe of a steady unit without the variable",
+   "code": "specification_target_unknown",
+   "document": "revision",
+   "pointer": "/connections/3",
+   "params": {
+    "specification": "LT"
+   },
+   "revision": [
+    [
+     "/connections/3/from/probe/variable",
+     "feed~x[level]"
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a probe of the dynamic unit without the variable",
+   "code": "specification_target_unknown",
+   "document": "revision",
+   "pointer": "/connections/3",
+   "params": {
+    "specification": "LT"
+   },
+   "revision": [
+    [
+     "/connections/3/from/probe/variable",
+     "drum~x[depth]"
+    ]
+   ],
+   "scenario": []
+  },
+  {
+   "name": "a time input on what a signal binds",
+   "code": "parameter_binding_conflict",
+   "document": "scenario",
+   "pointer": "/inputs/0/target",
+   "params": {
+    "target": "drum.liquid_opening"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/target",
+     {
+      "instance": "drum",
+      "parameter": "liquid_opening"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a time input on a parameter that is not manipulable",
+   "code": "parameter_not_manipulable",
+   "document": "scenario",
+   "pointer": "/inputs/0/target",
+   "params": {
+    "instance": "drum",
+    "parameter": "volume"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/target",
+     {
+      "instance": "drum",
+      "parameter": "volume"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a time input on an unknown specification",
+   "code": "specification_target_unknown",
+   "document": "scenario",
+   "pointer": "/inputs/0/target",
+   "params": {
+    "specification": "n_fed"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/target",
+     {
+      "specification": "n_fed"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a breakpoint at the start",
+   "code": "time_input_at_start",
+   "document": "scenario",
+   "pointer": "/inputs/0/trajectory/times/0",
+   "params": {
+    "target": "specification:n_feed"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/trajectory/times",
+     [
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a breakpoint at the end",
+   "code": "schema_invalid",
+   "document": "scenario",
+   "pointer": "/inputs/0/trajectory/times/0",
+   "params": {
+    "pointer": "/inputs/0/trajectory/times/0"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/trajectory/times",
+     [
+      1800.0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a trajectory with a value too few",
+   "code": "schema_invalid",
+   "document": "scenario",
+   "pointer": "/inputs/0/trajectory/values",
+   "params": {
+    "pointer": "/inputs/0/trajectory/values"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/inputs/0/trajectory/values",
+     [
+      100.0
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a fill of one component at saturation",
+   "code": "fill_undetermined",
+   "document": "scenario",
+   "pointer": "/initial_condition/fills/0",
+   "params": {
+    "instance": "drum"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/initial_condition",
+     "SATURATED"
+    ]
+   ]
+  },
+  {
+   "name": "a start without every held value",
+   "code": "initial_state_undetermined",
+   "document": "scenario",
+   "pointer": "/initial_condition",
+   "params": {
+    "columns": "lic~r[i]"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/initial_condition",
+     {
+      "kind": "specified",
+      "fills": [
+       {
+        "instance": "drum",
+        "cv": "cv",
+        "T": 420.0,
+        "P": 1000000.0,
+        "composition": {
+         "H2O": 1.0
+        }
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a start value of what is not held",
+   "code": "schema_invalid",
+   "document": "scenario",
+   "pointer": "/initial_condition/values/0/vid",
+   "params": {
+    "pointer": "/initial_condition/values/0/vid"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/initial_condition",
+     {
+      "kind": "specified",
+      "values": [
+       {
+        "vid": "drum~x[p]",
+        "value": 1.0
+       }
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a scenario of another revision",
+   "code": "scenario_revision_mismatch",
+   "document": "scenario",
+   "pointer": "/revision",
+   "params": {
+    "found": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/revision",
+     "0000000000000000000000000000000000000000000000000000000000000000"
+    ]
+   ]
+  },
+  {
+   "name": "an unknown member",
+   "code": "schema_invalid",
+   "document": "scenario",
+   "pointer": "",
+   "params": {
+    "pointer": ""
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/code",
+     "print()"
+    ]
+   ]
+  },
+  {
+   "name": "an unknown instance",
+   "code": "instance_missing",
+   "document": "scenario",
+   "pointer": "/quasi_steady/0",
+   "params": {
+    "instance": "dram"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/quasi_steady",
+     [
+      "dram"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a dynamic unit kept steady",
+   "code": "mode_unsupported",
+   "document": "scenario",
+   "pointer": "/quasi_steady",
+   "params": {
+    "mode": "steady",
+    "instance": "drum"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/quasi_steady",
+     [
+      "drum"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a variant that is none",
+   "code": "mode_unsupported",
+   "document": "scenario",
+   "pointer": "/variants/feed",
+   "params": {
+    "mode": "dynamic",
+    "instance": "feed"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/variants",
+     {
+      "feed": "std.sink"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "an output no program has",
+   "code": "functional_program_invalid",
+   "document": "scenario",
+   "pointer": "/events/0/function",
+   "params": {
+    "pointer": "/events/0/function"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/events",
+     [
+      {
+       "id": "e1",
+       "function": {
+        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "output": "watch"
+       },
+       "direction": "rising",
+       "priority": 0,
+       "actions": []
+      }
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "an event that empties a volume",
+   "code": "construct_unavailable",
+   "document": "scenario",
+   "pointer": "/events/0/actions/0/empty",
+   "params": {
+    "foundation": "X26"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/events",
+     [
+      {
+       "id": "e1",
+       "function": {
+        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "output": "clock"
+       },
+       "direction": "rising",
+       "priority": 0,
+       "actions": [
+        {
+         "empty": "drum#cv"
+        }
+       ]
+      }
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "an event that sets what a time input gives",
+   "code": "parameter_binding_conflict",
+   "document": "scenario",
+   "pointer": "/events/0/actions/0/set",
+   "params": {
+    "target": "specification:n_feed"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/events",
+     [
+      {
+       "id": "e1",
+       "function": {
+        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "output": "clock"
+       },
+       "direction": "rising",
+       "priority": 0,
+       "actions": [
+        {
+         "set": {
+          "specification": "n_feed"
+         },
+         "value": 1.0
+        }
+       ]
+      }
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "an event that assigns an unknown state",
+   "code": "schema_invalid",
+   "document": "scenario",
+   "pointer": "/events/0/actions/0/assign",
+   "params": {
+    "pointer": "/events/0/actions/0/assign"
+   },
+   "revision": [],
+   "scenario": [
+    [
+     "/events",
+     [
+      {
+       "id": "e1",
+       "function": {
+        "program": "9e64d6f51fc2d3f41a940c666f77249db419b5c1bc463812b24e3adba2ed8b69",
+        "output": "clock"
+       },
+       "direction": "rising",
+       "priority": 0,
+       "actions": [
+        {
+         "assign": "mode",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    ]
+   ]
+  }
+ ]
+}

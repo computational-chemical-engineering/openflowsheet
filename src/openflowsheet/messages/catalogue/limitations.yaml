@@ -769,3 +769,19 @@ entries:
     drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on
     three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`,
     and that check does not bound the error unless two doublings gain a factor of 4.'
+- code: L-F7-1
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-F7-1
+  summary: '`submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed
+    run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their documents: there
+    is no dynamic simulation yet.'
+- code: L-F7-2
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-F7-2
+  summary: 'Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066
+    D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`:
+    a plain `simulation` job does not resume in the middle of a solve.'

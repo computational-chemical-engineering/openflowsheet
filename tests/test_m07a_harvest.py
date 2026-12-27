@@ -192,7 +192,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: 2026-12-25) moves it.
 #: X13's manifest (c5d223def, 7 limitations, no non-pass check; LINE08 X13-CLOSE, 2026-12-25)
 #: and REL070's (`60a3cd7…`, `tested`, 3 and 0; with wp/REL071) move it.
-HARVEST_SIZE = (154, 1509, 206)
+#: F7's manifest (741611293, 7 limitations, 3 non-pass checks: F7.EXITS, F7.CLOSING-RUN,
+#: F7.GENERATORS; LINE08 F7-WO9, 2026-12-26) moves it.
+HARVEST_SIZE = (155, 1516, 209)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

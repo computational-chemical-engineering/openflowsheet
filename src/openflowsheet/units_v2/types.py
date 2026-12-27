@@ -298,7 +298,8 @@ def algebraic_row(
 
 @dataclass(frozen=True)
 class OwnedVariable:
-    """A variable the unit owns (D4's id), its quantity kind and its role."""
+    """A variable the unit owns (D4's id), its quantity kind and its role. A column of the
+    differential map (ADR 0066 D4) has its pair's kind as its role: `holdup` or `rate_state`."""
 
     vid: str
     quantity_kind: str
@@ -328,13 +329,15 @@ class SpecificationRow:
 class HoldupDecl:
     """A control volume of the instance in dynamic mode (ADR 0066 D4, from the manifest's
     `control_volumes`): its id, the side whose method set its contents use, their substream, its
-    `~N` variable ids in the carried order, and its zero-holdup form's id or `None`."""
+    `~N` variable ids in the carried order, its zero-holdup form's id or `None`, and the id of the
+    parameter that is its volume, in m3 (`None`: the volume takes no `fills` start)."""
 
     cv: str
     side: str
     substream: str
     amounts: tuple[str, ...]
     zero_holdup_form: str | None = None
+    volume: str | None = None
 
 
 @dataclass(frozen=True)
@@ -349,15 +352,64 @@ class TransferDecl:
 
 
 @dataclass(frozen=True)
+class DiscreteState:
+    """An assigned state (ADR 0066 D5, A-4): constant between events, changed only by an event's
+    action. With `values` it is integer-valued, a `discrete_state` coordinate of the signature;
+    `adjacent` are the changes (from, to) its owner allows, `None` for any. With `values` `None` it
+    is real-valued: the parameter of the problem whose id is `id` (`z[<name>]`, ADR 0065 D4), of
+    the kind `quantity_kind`."""
+
+    id: str
+    owner: str
+    values: tuple[int, ...] | None
+    initial: float
+    adjacent: tuple[tuple[int, int], ...] | None = None
+    quantity_kind: str = "dimensionless"
+
+    def __post_init__(self) -> None:
+        if self.values is not None and self.initial not in self.values:
+            raise ValueError(f"discrete state {self.id!r}: {self.initial} is not one of its values")
+
+
+@dataclass(frozen=True)
+class EventAction:
+    """One write of an event (D5): `assign` a discrete state, `set` a parameter, or `empty` a
+    control volume. `value` is a number, or the id of the functional output that gives it on the
+    state before the event group; `None` for `empty`."""
+
+    kind: Literal["assign", "set", "empty"]
+    target: str
+    value: float | str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.value is None) != (self.kind == "empty"):
+            raise ValueError(f"action {self.kind!r} on {self.target!r}: value {self.value!r}")
+
+
+@dataclass(frozen=True)
+class EventFunctional:
+    """An event a dynamic unit declares: a built-in program of its own (D5, D9). `build` is a row
+    builder over the problem's variables and parameters; it reads no state-point output (`o` is
+    empty). `quantity_kind` is the function's kind, whose floor the policy document registers."""
+
+    id: str
+    quantity_kind: str
+    build: Any
+    direction: Literal["rising", "falling", "either"]
+    priority: int = 0
+    actions: tuple[EventAction, ...] = ()
+
+
+@dataclass(frozen=True)
 class ContributionV2:
     """D1: what one instance adds in its mode. `parameters` are (parameter id, value) in
     declaration order; `blocks` are opaque unit blocks (D14 only); `routing` the manifest's
     `phase_routing` entries (D9): the compiler adds each routed port's per-component amount rows,
     so the unit's rows hold none (DECISION F6-W4b2b-3).
 
-    The last three are dynamic mode's (ADR 0066 D4, D8), `()` in steady mode: the control volumes,
-    each differential row (its declared id) with the owned variable it gives the rate of, and the
-    transfers between rows."""
+    The last five are dynamic mode's (ADR 0066 D4, D5, D8), `()` in steady mode: the control
+    volumes, each differential row (its declared id) with the owned variable it gives the rate of,
+    the transfers between rows, the assigned states and the events of the unit's own."""
 
     rows: tuple[RowSpecV2, ...] = ()
     owned_variables: tuple[OwnedVariable, ...] = ()
@@ -369,6 +421,8 @@ class ContributionV2:
     holdups: tuple[HoldupDecl, ...] = ()
     differential_pairs: tuple[DifferentialPair, ...] = ()
     transfers: tuple[TransferDecl, ...] = ()
+    discrete_states: tuple[DiscreteState, ...] = ()
+    event_functionals: tuple[EventFunctional, ...] = ()
 
 
 @dataclass(frozen=True)

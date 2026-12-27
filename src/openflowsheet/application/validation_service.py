@@ -10,10 +10,12 @@ with the job service above.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, get_args
 
 from openflowsheet.application import capabilities, validation
 from openflowsheet.application.admission import (
+    admit_budgets,
     admit_experiment,
     admit_optimize,
     admit_reproduce,
@@ -22,7 +24,7 @@ from openflowsheet.application.admission import (
     stored_surrogate_manifests,
 )
 from openflowsheet.application.contract import Projection
-from openflowsheet.application.errors import ApiError, ApplicationError
+from openflowsheet.application.errors import ApiError, ApplicationError, api_error
 from openflowsheet.application.inspection_types import AdmissionReport
 from openflowsheet.application.job_records import EffectiveBudgets
 from openflowsheet.application.job_requests import (
@@ -30,8 +32,14 @@ from openflowsheet.application.job_requests import (
     JobRequest,
     OptimizeBody,
     ReproduceBody,
+    RunBody,
     SolveBody,
     SurrogateStudyBody,
+)
+from openflowsheet.application.jobs.run_host import (
+    CheckpointReferenceError,
+    stored_checkpoint,
+    stored_document,
 )
 from openflowsheet.application.policy_types import CapabilityReference
 from openflowsheet.application.revision_service import RevisionService
@@ -41,6 +49,8 @@ from openflowsheet.application.structure_inspection import route_structure
 from openflowsheet.application.validation_report import Task, ValidationReport
 from openflowsheet.canonical import document_sha256
 from openflowsheet.registry import default_registry
+from openflowsheet.runs.registry import check_task
+from openflowsheet.runs.submit import admit_run_body
 
 TASKS: tuple[str, ...] = get_args(Task)
 
@@ -89,6 +99,10 @@ class ValidationService:
                     operation="validate",
                     pointer="/optimization",
                 )
+        try:
+            check_task(task)  # ADR 0066 D11: at U05's place, before the revision is read
+        except ApplicationError as refused:
+            self._core.refuse_error(refused.error, "validate", None)
         with self._core.store.reading() as connection:
             revision = self._core.store.get_revision(connection, revision_id)
         if revision is None:
@@ -122,8 +136,8 @@ class ValidationService:
         audited. The effective budgets the job will run under.
 
         One admission per job family: `_solve_admission`, `_experiment_admission`,
-        `_surrogate_study_admission`, `_optimize_admission` and `_reproduce_admission`. Raised: the
-        family's refusal (`ServiceCore.refuse_error`)."""
+        `_surrogate_study_admission`, `_optimize_admission`, `_run_admission` and
+        `_reproduce_admission`. Raised: the family's refusal (`ServiceCore.refuse_error`)."""
         active = self._core.store.active_job_count(caller.principal_id)
         body = request.body
         budgets: EffectiveBudgets | ApiError
@@ -135,6 +149,8 @@ class ValidationService:
             budgets = self._surrogate_study_admission(body, request, caller, active)
         elif isinstance(body, OptimizeBody):
             budgets = self._optimize_admission(body, request, caller, active)
+        elif isinstance(body, RunBody):
+            budgets = self._run_admission(body, request, caller, active)
         else:
             budgets = self._reproduce_admission(body, request, caller, active)
         if isinstance(budgets, ApiError):
@@ -214,6 +230,7 @@ class ValidationService:
         self, body: OptimizeBody, request: JobRequest, caller: CapabilityReference, active: int
     ) -> EffectiveBudgets | ApiError:
         """`admit_optimize`: the optimization's budgets, or the refusal."""
+        self._check_checkpoint(body.resume_from, "/body/resume_from")
         optimize = admit_optimize(
             body, budgets=request.budgets, limits=caller.limits, active_jobs=active
         )
@@ -222,6 +239,51 @@ class ValidationService:
         # OPT §4.10: the property-call budget is each production solve's (its policy's), as
         # requested; the policies resolve in the job.
         return EffectiveBudgets(wall_time_s=optimize, max_property_calls=body.max_property_calls)
+
+    def _run_admission(
+        self, body: RunBody, request: JobRequest, caller: CapabilityReference, active: int
+    ) -> EffectiveBudgets | ApiError:
+        """ADR 0066 D11: the run kind, its inputs and its route, then the documents as the project
+        holds them, then the budgets every job has; or the refusal."""
+        try:
+            admit_run_body(body.as_document())
+            for role, reference in body.documents.items():
+                self._check_document(f"/documents/{role}", reference)
+            self._check_checkpoint(body.resume_from)
+        except ApplicationError as refused:
+            error = refused.error
+            pointer = error.detail.get("pointer")
+            if pointer is None:
+                return error
+            return replace(error, detail={**error.detail, "pointer": f"/body{pointer}"})
+        wall_time_s = admit_budgets(request.budgets, caller.limits, active)
+        if isinstance(wall_time_s, ApiError):
+            return wall_time_s
+        return EffectiveBudgets(wall_time_s=wall_time_s, max_property_calls=None)
+
+    def _check_checkpoint(
+        self, reference: Mapping[str, Any] | None, pointer: str = "/resume_from"
+    ) -> None:
+        """Raise unless `resume_from`, when given, names a checkpoint of this project."""
+        if reference is None:
+            return
+        try:
+            stored_checkpoint(self._core.store, self._core.files_root, reference)
+        except CheckpointReferenceError as error:
+            raise api_error(error.code, str(error), pointer=pointer) from None
+
+    def _check_document(self, pointer: str, reference: Mapping[str, str]) -> None:
+        """Raise unless the project stores the JSON document `reference` names."""
+        try:
+            found = stored_document(self._core.store, self._core.files_root, reference)
+        except CheckpointReferenceError as error:
+            raise api_error(error.code, str(error), pointer=pointer) from None
+        except (OSError, ValueError):
+            raise api_error(
+                "invalid_request", "the artifact is not a JSON document", pointer=pointer
+            ) from None
+        if found is None:
+            raise api_error("not_found", "no such document", pointer=pointer)
 
     def _reproduce_admission(
         self, body: ReproduceBody, request: JobRequest, caller: CapabilityReference, active: int
