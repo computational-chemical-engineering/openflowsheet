@@ -335,17 +335,17 @@ To be appended to ADR 0025 when signed, with one line in ADR 0007 that points to
 >
 > **Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. Derivation, falsifiers and what is lost: `docs/derivations/X07b-ruling-1.md`, section 11. Register R-1393, R-1394.
 >
-> **Reason and measurement.** Roundoff moves `rcond_1` by about n eps on every matrix and moves `inverse_one_norm_estimate` relatively by n eps over `rcond_1`, without bound. A sound record of an optimum on a phase boundary (`rcond_1` 6.19e-13) differs by 1.1e-7 relative between two processor kernels of one platform, where 1e-9 is allowed, and replays to `MISMATCH`.
+> **Reason and measurement.** Roundoff in a matrix moves the reciprocal condition number by at most about n eps, and the norm of the inverse relatively by that over the reciprocal, without bound. The recorded numbers come from an estimate and follow this only while the estimator takes the same path. A sound record of an optimum on a phase boundary (`rcond_1` 6.19e-13) differs by 1.1e-7 relative between two processor kernels of one platform, where 1e-9 is allowed, and replays to `MISMATCH`. A second case: at `rcond_1` 2.87e-7 the estimate differs by 2.28e-9 between macOS arm64 and Linux (`docs/X07a_DECISIONS.md`, row X07a-L3).
 >
 > **Row 13, `inverse_one_norm_estimate`.** Where both objects hold `one_norm`, the estimate and `rcond_1` as finite numbers above 0: each document's estimate agrees with the reciprocal of its own `one_norm` times `rcond_1` within the relative tolerance, without a floor; and the two estimates are compared with each other, as before, only where the greater `rcond_1` is at least the floor of `rcond_1` over the relative tolerance (1e-14/1e-9 = 1e-5). In every other case as before.
 >
 > **ADR 0007.** D2.2's floor of 1e-14 is that of `rcond_1`; for `one_norm` and the estimate the policy's data had none, and the text now says so. **D2.6 ("a policy change is a new `id`") is set aside this once:** the id stays `T08-numerical-policy-v2`. Between two records that the program wrote, the amendment can turn a `MISMATCH` into a `MATCH` and never the reverse, and no stored verdict changes. ADR 0025 Q1's default (a difference becomes an ADR, never a relaxed floor) is met by this text; Q1 itself stays open.
 >
-> **Limitation.** Where the least singular value lies within a factor 10 of its rank tolerance, or a split's margin is at roundoff, the rank, the regularity status or the regime of a sound record may differ between processors; and where the estimate exceeds `inverse_one_norm_threshold`, so may `solution_error_bound_scaled`. The replay then reports `MISMATCH`.
+> **Limitation.** Where the least singular value lies within a factor 10 of its rank tolerance, or a split's margin is at roundoff, the rank, the regularity status or the regime of a sound record may differ between processors; and where the estimate is near or above `inverse_one_norm_threshold`, so may `solution_error_bound_scaled` (seen at 0.59 of the threshold, row X07a-L3, which stays a `MISMATCH`). The rule does not cover (a) an estimator that takes another path: 42 % apart on two processor kernels for a constructed matrix, not seen on a flowsheet's; (b) two states whose difference moves `rcond_1` by more than its tolerance; (c) a matrix singular to roundoff, where `rcond_1` may be null on one processor and a number on the other. The replay then reports `MISMATCH`.
 >
 > **Affected requirements.** D20, A08, as this ADR. **Migration:** no schema, no recorded id, no digest of a record. The policy's data file gains one key, so the inventory of packaged files is taken again. **Acceptance evidence:** R11-1 to R11-6, on the four legs of CI.
 
-**Records that name v2** are compared by the amended rows from the build on. **Stored verdicts:** none changes. No committed JSON, YAML or text file holds a reported difference on the estimate; a stored report is never judged again.
+**Records that name v2** are compared by the amended rows from the build on. **Stored verdicts:** none changes. The one committed difference on the estimate is the platform row X07a-L3 (`docs/X07a_DECISIONS.md`, `tests/conftest.py`), which is no replay report; a stored report is never judged again.
 **The cost of keeping the id:** a release before the amendment still says `MISMATCH` for a record like OPT-A3's, and a replay report has no member of its own for the build that made it, so only who ran it tells the two apart.
 
 **Why not a new id, v3.** It is what D2.6 says by its letter. The id is part of what `structural_sha256` covers, so every new bundle's structural digest and the pins that hold it would move (ADR 0025, Correction, item 1); 301 tracked files name the id, 162 of them fixtures and benchmarks; the 0.8 rules forbid a moved steady digest; and every record made under v2 would keep the false mismatch.
@@ -360,6 +360,7 @@ To be appended to ADR 0025 when signed, with one line in ADR 0007 that points to
 | `scripts/t08_numerical_policy.py`, `benchmarks/t08/numerical_policy_v2.yaml` | one key with the rule; R11-6 |
 | `tests/test_t08_adr0025.py` | R11-1 to R11-3, R11-5 and the faults of 11.5 |
 | `tests/test_opt_replay_nlp.py` | R11-4: the record written with one kernel, replayed in a process with the other |
+| `tests/conftest.py`, `docs/X07a_DECISIONS.md` row X07a-L3 | the estimate's path leaves the macOS row; the other four stay |
 | ADR 0025, ADR 0007 | the text of 11.7; the pointer |
 
 One engineer's order of ordinary size and one CI run, which wp/X07b needs in any case.
@@ -372,3 +373,12 @@ One engineer's order of ordinary size and one CI run, which wp/X07b needs in any
 - That a replay on macOS, Windows or aarch64 matches: not run. The floor of 11.2 is one matrix's, n = 18, and entrywise roundoff only.
 - Anything about the correctness of a certificate. This is agreement of two computations.
 - That b, the rank and the regime agree on a processor that was not run (11.6).
+
+### 11.10 Corrections after the independent check (X07B-R3C, 2026-12-27)
+`X07b-ruling-1-check.md` confirms the rule and the limit of 1e-5. 11.7 and 11.8 are corrected in place. Of the rest, the check's text replaces this section's:
+- 11.2: the bounds hold for the norm, not for the estimate, whose path can jump. "No sound record was seen to fail between 1e-8 and 1e-5" is false: row X07a-L3, `rcond_1` 2.87e-7, 2.28e-9 apart. It supports 1e-5 and refutes 1e-8. The margin at 1e-5 is about 15 on that pair, not 1000.
+- 11.2, 11.6 and FINDING X07B-R3-1: `b` was seen to fail, at e/L = 0.59 (5.51e-8 against 1.80e-8). It stays a named limitation.
+- 11.4: the consistent move that is lost is up to 1e-14/(r - 1e-14) + 3e-9; below r = 1e-14, any raise.
+- 11.5: the two records of OPT-A3 hold bit for bit one state, so no difference of states was tested.
+- 11.3, E1, for the builder: refuse where `one_norm` times `rcond_1` is 0.
+- ADR 0025 Q1: the estimator's path can differ between two kernels of one processor, for constructed matrices.
