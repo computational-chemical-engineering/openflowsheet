@@ -120,6 +120,7 @@ class Checks:
         #: The rows before the present restart, and those of its segment.
         self._before: Sequence[TrajectoryRow] = ()
         self._after: Sequence[TrajectoryRow] = ()
+        self._joined = False
 
     @property
     def defects(self) -> dict[str, float]:
@@ -133,9 +134,12 @@ class Checks:
         stored: bool,
         ended: bool,
         by_event: bool = False,
+        joined: bool = False,
     ) -> None:
         """`stored`: every accepted step has its row. `ended`: before the horizon, `by_event`: at
-        an event, which the record need not have as a group."""
+        an event, which the record need not have as a group. `joined`: `rows` begin at a restart
+        whose group is not in the record."""
+        self._joined = joined
         parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
         if parts is None:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
@@ -163,7 +167,10 @@ class Checks:
         if part.group is not None:
             states.after(part.group)
             held |= {(c, s): value for c, s, _, value in part.group.changes}
-        rates = self._restarted(before, held, first)
+        if self._joined and part.group is None:
+            rates = self._rates(held, first)
+        else:
+            rates = self._restarted(before, held, first)
         changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
         pending = list(part.further)
         while pending and pending[0].t <= first.t:
@@ -209,6 +216,16 @@ class Checks:
             tried.append((found, unstable))
         self._see(*tried[0], row.t)
         return None
+
+    def _rates(self, held: Signature, row: TrajectoryRow) -> Array | None:
+        """The balance rows' rates at the restart before a checkpoint, where its state holds in the
+        set of the checkpoint. It need not: the set before the restart is not known, and a start
+        step's row, which is judged, has the rates then."""
+        found, unstable = self._read(held, row, self._after)
+        if found is None or unstable is not None or found.worst > 1.0:
+            return None
+        self._see(found, None, row.t)
+        return found.rates
 
     def _read(
         self, held: Signature, row: TrajectoryRow, around: Sequence[TrajectoryRow]
