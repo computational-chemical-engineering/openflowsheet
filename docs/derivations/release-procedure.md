@@ -641,7 +641,8 @@ As alpha §8.3, with R7 1 and R8 1:
 - `ci.yml`'s `check` writes junit for pytest (`--junitxml`) and for node (`--test-reporter=junit`) on both legs and
   uploads them as `junit-<arch>` (D4.4).
 - The dispatch input `release_rc` runs the RC jobs only: `rc-steps`, `rc-coolprop`, `rc-ensemble`, `dist`,
-  `clean-install`, `bundle-set`, `bundle-replay`, and `ptc-r1` while the `PTC-R1` item stands (N-2). `check` gains
+  `clean-install`, `bundle-set`, `bundle-replay`, `environments` (amendment A-16, §17.9), and `ptc-r1` while the `PTC-R1`
+  item stands (N-2). `check` gains
   `if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}`, so the dispatch never re-runs the
   suite (D4.2). The `release_rc` dispatch at C is the one with the greatest run id, at its latest attempt (amendment
   A-4, §17.1). The RC runner's `ci` and `items` refuse any other run, and the manifest reads exactly that dispatch and
@@ -1451,3 +1452,16 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   V17, the `V17 carry` row; no assertion number changes. Migration: none for 0.3 to 0.6 (same record, b = 0). Evidence:
   `tests/test_rel_v17_record.py`. If c_14 on had been judged to change what an agent does, the alternative is a campaign
   `v17-c4` at C (billed; the user's).
+
+### 17.9 Amendment A-16 (X07b, 2026-12-27; R-1401)
+
+- **A-16 (§6.10; the job `environments`; R-1401; `docs/design/X07b-environments.md` section 7).** The jobs of the
+  `release_rc` dispatch gain `environments` (`ci.yml`): on Linux aarch64, Windows x86-64 and macOS arm64 it builds the
+  `nlp` and `lca` environments, runs their tests and the CoolProp modules, and takes the `nlp` inventory. Linux x86-64
+  has the same checks in the local runs at C. It is read once per release candidate.
+
+  Why: an optional environment is not built on a push, so a change that breaks one is seen at the release candidate.
+  No step, record, check id or assertion number changes, and no line file names the job. Affected: §6.10's job list.
+  Migration: none; a line without the environments is judged as before. Evidence: `ci.yml`'s job `environments`;
+  `docs/X07b_DECISIONS.md`, the fifth environments run (52048769117). If a line is to claim a gate on the job, its line
+  file names an `rc_items` entry.

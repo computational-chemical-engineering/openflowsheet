@@ -30,7 +30,7 @@ reports `SCHEMA-01` alone.) The status is one of:
 
 `solve` refuses a revision that is not ready (`revision_not_ready`). Validation for the
 `optimization` task takes an optimisation request, runs static checks and never solves; it needs
-the audited `nlp` environment on Linux x86-64 and is otherwise refused `unsupported`
+the audited `nlp` environment and is otherwise refused `unsupported`
 (`nlp_solver_unavailable`). See [Optimising a revision](optimisation.md).
 
 ## Solving, and what a run returns

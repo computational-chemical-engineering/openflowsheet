@@ -182,7 +182,7 @@ One section per row of the support matrix's limitations: what this version does 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp` environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and candidates in the rank-limited-but-inactive gap are NOT_VERIFIED; the zero-flow subsystem is held or unresolved per start, all or nothing. KKT_POINT_VERIFIED is numerically verified local stationarity, not optimality.
+- **Summary:** Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp` environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and candidates in the rank-limited-but-inactive gap are NOT_VERIFIED; the zero-flow subsystem is held or unresolved per start, all or nothing. KKT_POINT_VERIFIED is numerically verified local stationarity, not optimality.
 
 <a id="L-OPT-2"></a>
 

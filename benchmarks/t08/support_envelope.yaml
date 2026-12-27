@@ -376,8 +376,9 @@ axes:
       Linux x86-64 and aarch64, Python 3.13, the one lock (L15). The C1 reactor's runs are
       measured on x86-64 only (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a)
       with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
-      the nlp and reactor environments and the coolprop extra are Linux only, and F0's M7 replay
-      verdicts there await a ruling.
+      the reactor environment is not built or tested there, and F0's M7 replay verdicts there await
+      a ruling. The nlp environment is built and tested on all four (X07b), its trust-region study
+      on x86-64 Linux only. The coolprop extra is not tested on Windows.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4
@@ -385,6 +386,7 @@ axes:
       - check:K05.G05.two_platform_structural_equality
       - doc:.github/workflows/ci.yml
       - doc:requirements.lock
+      - doc:docs/X07b_DECISIONS.md
 
   - id: external_execution
     title: External model execution
@@ -1313,7 +1315,7 @@ limitations:
   - id: L-OPT-1
     text: >-
       Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp`
-      environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate
+      environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate
       whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase
       side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed
       candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and

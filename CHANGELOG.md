@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Optional environments on four platforms (X07b)
+
+- **Optimisation** (`optimize`, the NLP bridge) is available on Linux x86-64, Linux aarch64, macOS arm64 and Windows
+  x86-64: `python -m openflowsheet.environments build nlp --prefix DIR` builds the audited environment from locks the
+  package carries, and `verify DIR` checks it. The trust-region study stays on Linux x86-64.
+- The NLP adapter calls cyipopt directly; PyNumero and `libpynumero_ASL` are gone, and Pyomo is installed only on Linux
+  x86-64.
+- An optimisation record names the environment it was made in; its replay is claimed on the same platform identity.
+- **CoolProp** is tested on Linux x86-64, Linux aarch64 and macOS arm64. On Windows it installs from PyPI and is not
+  tested by us.
+- **LCA** (`lca`): the Brightway tests pass on the four platforms.
+
 ## v0.7.0 — released 2026-12-24
 
 *Notes at the release candidate C2 = `60a3cd7a2c38dda6e1eac4b5b536e5802bdf6b3d` (RP §9.2 step 3; line `0.7`, gate set

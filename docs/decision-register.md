@@ -21813,3 +21813,14 @@ The comparator computes the limit from the data's floor of `rcond_1` over the re
 
 (2026-12-27; LINE08-X07B-15; build lane.) Under R-1395 `qualification.regularity.inverse_one_norm_estimate` of `b1_forward_phase_boundary.json` no longer differs beyond the policy on macOS (`rcond_1` 2.87e-7, below the limit), and P3c asks for the exact set of paths, so it leaves `tests/conftest.py`. The other four paths and the row's measured numbers stay.
 Shown by the rule on the row's own numbers, not by a run on macOS. It goes back with a revert of R-1395.
+
+## R-1401: the release_rc dispatch holds the job `environments` (RP amendment A-16) (2026-12-27; X07B-6)
+
+(2026-12-27; LINE08-X07B-6; build lane, on design section 7.) RP §6.10's list of `release_rc` jobs gains `environments`, which `ci.yml` already runs under that input. No step, record, check id or line file changes. Rejected: a line file entry now (0.8 has no line
+file yet, and which clause would claim it is its author's). Evidence: `docs/derivations/release-procedure.md` §17.9.
+
+## R-1402: what users read of the optional environments; CoolProp on Windows stays "not tested" until the card is signed (2026-12-27; X07B-6)
+
+(2026-12-27; LINE08-X07B-6; build lane.) The user pages, the message `nlp_solver_unavailable`, the support envelope (platforms, L-OPT-1) and the README now name the four platforms of `AUDITED_PLATFORMS`; the trust-region study stays Linux x86-64; replay of an
+optimisation record is claimed on one platform identity (ADR 0032 Amendment 2 and ADR 0025 Amendment 1 stay Proposed). CoolProp on Windows is stated as not tested in two sources, `docs-site/getting-started/install.md` and the platforms row of the envelope
+(card `ofs-08-coolprop-windows` open). Rejected: stating nothing for Windows (the extra installs there). Reversible by: the commit of X07B-6. Evidence: `docs/X07b_DECISIONS.md`, part X07B-6.
