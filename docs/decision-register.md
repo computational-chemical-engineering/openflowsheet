@@ -22966,3 +22966,11 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** Optional members with a meaning for their absence: a run that differs silently. The time of the last firing: no checkpoint is written while a slide is open, which delays it by some 16 steps at most.
 
 **What would reopen it.** An integrator that must stop inside a slide, or notices so many that the body is large.
+
+## R-1391: the step loop gives K03's released set an exact step of 0 (2026-12-27)
+
+(2026-12-27; F7; build lane, LINE08-F7-FIX-F.) Authority: `docs/derivations/F7-absent.md` rule 4; K03 section 5.3 (R-064, R-1193); `docs/F7_DECISIONS.md` F7-FIX-F-1. The columns on their bound that are fixed by as many rows, which hold exactly and have no other entry, take step 0 in every step solve. An absent component got 3e-24 mol of the factorization's rounding, and the step was refused `below_bound`: a trace of gas that enters a full liquid opened its bubble or ended `reinitialisation_failed` by chance.
+
+**Rejected.** A tolerance on small flows. A second start or a limit on the halving: both hide the cause. The set without the bounds: wider than the accepted text.
+
+**What would reopen it.** A component that must leave its bound and has a step of 0 by this rule: its rows would then hold exactly without it.
