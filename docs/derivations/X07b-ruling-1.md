@@ -219,3 +219,156 @@ header of `m03_fixture_compare` say so. (3) The faults and the reports that must
 - That the measurements are right: B12 ties `closest` to them and no more. Nor anything for a kernel that was not run (AVX-512; `Prescott` and `Core2` for Q-F2). A report that fails B13 there is a stop, not a reason to leave B13 out.
 - That no other document of the repository has such a name: 10.4 says what was searched.
 - Open, *needs a preference:* when X07B-R2-1 is mended. Default: in 0.8, as a small order of its own after X07B-13, because the aarch64 CI leg replays the committed record.
+
+## 11. Addition of 2026-12-27: the estimate of the inverse's norm when two certificates are compared (order LINE08-X07B-R3, registers R-1393, R-1394)
+It answers FINDINGS X07B-14-1 and X07B-14-2. **Authority:** this section rules what the comparison must ask; the text that makes it a rule is the amendment in 11.7, which is **Proposed** and changes nothing until the user signs it. ADR 0025 and ADR 0007 are not edited here.
+**Scope:** comparisons under `T08-numerical-policy-v2`. `K04-numerical-policy-v1` stays frozen. **The rule was formed knowing the results it must judge.** Its one limit is a quotient of two registered numbers; it was not chosen from a result.
+Scripts, none a test of the repository, in `~/.cache/line07/x07b-r3/`: `proto.py` (the rule as a patch of `run/compare.py`), `faults.py`, `kern.py`, `sing.py`, `noise.py`.
+
+**Names.** On one regularity object: `N` = `one_norm`, `e` = `inverse_one_norm_estimate`, `r` = `rcond_1` = 1/(N e), `L` = `inverse_one_norm_threshold` = 1e-8/(n eps), `b` = `solution_error_bound_scaled` = e times the greatest scaled residual, n = `dimension`, eps = 2^-52.
+
+### 11.1 Facts
+| What | Number |
+| --- | --- |
+| OPT-A3's optimum, n = 18: e with `OPENBLAS_CORETYPE` unset; `Sandybridge` | 385348684086.948; 385348641695.8855: 1.10e-7 relative, 1e-9 allowed |
+| the same two, r | 6.190009669e-13; 6.190010350e-13: 6.8e-20 apart, 1e-14 allowed |
+| the same two, b | 2.10283552e-5; 2.10283529e-5: 2.3e-12 apart, 1e-8 allowed. The greatest scaled residual is 5.457e-17 on both |
+| the same, L | 2.50e6, so e is 1.5e5 times over it |
+| 1/(N e) against r in every committed object with the three members | 305 objects (85 in 72 files under `tests/fixtures`, 220 elsewhere): equal bit for bit, **no exception** |
+| committed certificates with r under 1e-5 | two cases: `b1_forward_phase_boundary.json` (2.87e-7) and task V17-T08's first revision, in nine stores (2.71e-19, `RANK_DEFICIENT`) |
+| V17-T08's revision solved again here under the five kernels of 11.5 | e = 5.926e17, r and b = 441.96 are bit for bit the same on all five and in the nine stores. **So no ordinary certificate was seen to fail**; only OPT-A3 |
+
+- ADR 0007 D2.2 gives e the floor 1e-14, which means nothing for a number of 4e11; the policy's data give it 0. So e is compared at 1e-9 relative, whatever the matrix.
+- ADR 0025 section 12 already says that 1e-9 relative is not established beyond a condition number of 1.6e4 (its kappa). OPT-A3's is 1.6e12.
+
+### 11.2 Why the reciprocal is the number to compare
+For a nonsingular A, 1/||A^-1|| is the distance to the nearest singular matrix, the least ||E|| for which A + E is singular (Gastinel and Kahan; any subordinate norm). A distance to a set moves by at most the step taken:
+
+    | 1/||(A+E)^-1|| - 1/||A^-1|| | <= ||E||.
+
+With ||E|| <= h ||A|| and h < 1, dividing by the norms (each moves by at most h ||A||) gives
+
+    |r' - r| <= h (1 + r)/(1 - h),        |e' - e|/e' <= h/r.
+
+So roundoff moves `r` by about h **whatever the matrix**, and moves `e` relatively by up to h/r, without bound as r goes to 0. One floor fits r; no tolerance fits e. The floor of `rcond_1`, 1e-14, is h = n eps at n = 47 (K04 7.2).
+- The move of e reaches 1e-9 where r = 1e-14/1e-9 = **1e-5**. Above it, r's own tolerance is the relative 1e-9 and e can be held to the same. Below it, r's floor already grants e the relative move 1e-14/r. Today's text asks 1e-9 of the same number under another name.
+- **Measured floor** (`noise.py`): OPT-A3's matrix with its slack raised to give a wanted r, every stored entry moved by at most one rounding, 200 draws each. The greatest move of r is 0.95e-17 to 1.3e-17 at every r, so e moves by about 1.1e-17/r:
+
+| r | 6.2e-13 | 1e-10 | 1e-9 | 1e-8 | 1e-7 | 1e-6 | 1e-5 | 1e-4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| greatest relative move of e | 1.8e-5 | 1.1e-7 | 9.5e-9 | 9.5e-10 | 1.3e-10 | 1.3e-11 | 9.5e-13 | 1.5e-13 |
+| share of draws over 1e-9 | 0.70 | 0.79 | 0.74 | 0 | 0 | 0 | 0 | 0 |
+
+- **The engineer's limit `tau_ill` = 1e-8 has no margin:** there the floor is 9.5e-10 and the tolerance 1e-9. At 1e-5 the margin is a factor 1000. **No sound record was seen to fail between 1e-8 and 1e-5**; the reason for 1e-5 is the margin, for greater matrices and for states a few roundings apart, and that it follows from the policy's own two numbers.
+- `b` = e times a residual. Roundoff in a scaled residual is about n eps, so b moves by up to n eps e = 1e-8 e/L. Where e <= L that is inside b's floor of 1e-8: this is what the limit L is for (K04 7.4). Where e > L it is not.
+  OPT-A3's b passes because the greatest residual, 5.457e-17, is the same number on the five kernels; one rounding there (1.1e-16) would move b by 4e-5. See 11.6.
+
+Checked by hand: A = diag(1, d), E = diag(0, x): r = d, r' = d + x, so |r' - r| = x = ||E||, and e'/e = d/(d + x). With d = 6.19e-13 and x = 6.8e-20, e moves by 1.10e-7 relative, as measured.
+
+### 11.3 Ruling 1: the rule (R-1393)
+**The proposal is accepted in its principle and corrected in two points:** the limit is 1e-5 and not 1e-8; and the estimate is tied to its own document, not checked for kind, so that it is always judged.
+
+It holds in **every comparison under v2**, not in the optimisation replay only. The cause is a nearly singular matrix and not an optimiser (11.2), though an optimum on a phase boundary is the only case seen; `resolve/` is an ordinary bundle, whose own replay must give the verdict that the record's replay gives it; and ADR 0007 D2.5 wants one policy.
+
+For two regularity objects that both hold N, e and r as finite numbers above 0:
+- E1. In each of the two documents, `e` agrees with 1/(N r) **of that same document**, within 1e-9 relative and with no absolute floor.
+- E2. Where the greater of the two r is at least 1e-5, the two e agree within 1e-9 relative, as today. Otherwise the two e are not compared with each other.
+- E3. `one_norm` and `rcond_1` are compared as today, on every matrix.
+- E4. In every other case (`rcond_1` null, an estimate that is null, infinite or not a number, a member missing, an object with the estimate alone) nothing changes.
+
+The limit is computed from the policy's data (`floors.rcond_1` over `relative`), never typed in.
+**Trap for the builder:** `comparability_windows` in the policy's data must not be used for E2. A member named there as a window's sibling is compared for kind only (row 6), so `rcond_1` would lose its comparison.
+
+### 11.4 What is lost
+| What the estimate's comparison catches today | Under the rule |
+| --- | --- |
+| an estimate altered while `rcond_1` was not | **E1**, on every matrix |
+| `rcond_1` altered alone | E1; today it passes on a nearly singular matrix, inside its floor |
+| `one_norm` altered, alone or with the estimate so that `rcond_1` holds | E3 (`one_norm`); alone also E1 |
+| both altered consistently, r at least 1e-5 | E2 and E3, as today |
+| both altered consistently, r under 1e-5 | E3 as far as r moves by more than 1e-14. **Lost:** a consistent relative move of e between 1e-9 and 1e-14/r: at r = 2.87e-7 up to 3.5e-8; at OPT-A3 up to 1.6e-2; below r = 1e-14 any |
+| the decision "e over L" (`ill_conditioned_reason`, `status`) | exact, as today |
+| the bound b, altered in any way | as today; the rule does not touch it |
+
+What is lost is a difference that r's own floor calls no difference. On the measured floor alone the limit could be lower and less would be lost; 11.2 says why it is not.
+
+### 11.5 Assertions and falsifiers
+| Id | Assertion | Tolerance, and why it is there |
+| --- | --- | --- |
+| R11-1 | E1 on each document | 1e-9 relative: the policy's own. Floor: three roundings, 3.3e-16; measured 0 in 305 objects for 1/(N e). The least error worth catching is what e's comparison catches today, 1e-9. `rcond_1`'s floor must not be used: at OPT-A3 it would allow 1.6e-2 |
+| R11-2 | E2: at r = 1e-4, e and r moved consistently by 1e-6: refused. At r = 1e-6, e moved by 5e-9 and r consistently: accepted; by 2e-8: refused by `rcond_1` | the limit is 1e-14/1e-9 = 1e-5; the allowed move at 1e-6 is 1e-8, and the two cases lie a factor 2 to each side |
+| R11-3 | at OPT-A3's certificate: e altered alone by 1e-6: refused, naming that document; `rcond_1` altered alone by 1e-6: refused, where today it passes | E1's 1e-9; both faults are 1000 times over it |
+| R11-4 | both records of OPT-A3 replay to `MATCH` under every kernel | the two e are 1.10e-7 apart, r 6.8e-20 against 1e-14 |
+| R11-5 | every comparison in the suite whose documents have r at least 1e-5 gives the verdict it gives today | exact: E2 is today's row there; E1 adds a check that every record passes |
+| R11-6 | the policy's data hold the rule, and `scripts/t08_numerical_policy.py --check` refuses if its limit is not the quotient above | exact |
+
+**The faults, by the prototype** (each pair in both orders; "today" is the comparator as it is):
+
+| Fault | On OPT-A3 (r = 6.2e-13) | On `b1_forward_phase_boundary` (2.9e-7) | On SYN-001 nominal (1.2e-3) |
+| --- | --- | --- | --- |
+| the estimate alone, by 1e-6; by a factor 2 | refused | refused | refused |
+| `rcond_1` alone, by 1e-6 | refused; **today it passes** | refused | refused |
+| both consistently, by 1e-6 | **passes; today refused.** This is what is lost: roundoff's own kind of difference | refused | refused |
+| both consistently, by 10 % | refused | refused | refused |
+| `one_norm` alone; with the estimate, `rcond_1` kept; with `rcond_1`, the estimate kept | refused | refused | refused |
+| the estimate a string, null, negative, infinite; `rcond_1` null; the status word | refused | refused | refused |
+
+The sound pair (OPT-A3 unset and `Sandybridge`): one difference today, none by the rule.
+
+**The kernels** (`Haswell`, `Nehalem`, `Prescott`, `Sandybridge` and unset, both records of OPT-A3): ten replays. Today 5 `MATCH` and 5 `MISMATCH` (three differences each, all from the estimate); by the rule **10 of 10 `MATCH`**.
+
+### 11.6 Ruling 2: words that roundoff could give at such an optimum (X07B-14-2, R-1394)
+**A named limitation, no rule now.** The words are the rank and what follows from it (`status`, `ill_conditioned_reason`) and the regime of a split with its signature. A sound record can fail on them only where
+- the least singular value lies within a factor 10 of its tolerance, n eps times the greatest (`escalation.sigma_min` over `escalation.tolerance` between 0.1 and 10, ADR 0007 D2.4's band). In OPT-A3 the ratio is 230. The least singular value goes as the slack, so the band begins at a slack of about 1.1e-12, a scaled multiplier of about 9 against 0.374 now; or
+- the split's margin is of the size of the difference between the two states, about 1e-16 scaled. In OPT-A3 the margin is 2.43e-11, about 1e5 times that. At a matrix of this size the rank goes long before the regime.
+
+Why no rule: no such record is known, so a rule would be fitted to nothing; ADR 0007 D2.4 promises a regularity status only away from its threshold, so the promise is not broken; and the error can only be a false mismatch, never a false match. What a reader gets: `MISMATCH`, naming `escalation.rank` or `regime`, with both numbers of the ratio in the document.
+**What reopens it:** the first sound record with that ratio under 10. The remedy is then D2.4's (reported as `verdict_changed_near_threshold`), by an amendment.
+
+**FINDING X07B-R3-1, a second number of the same kind: the bound b.** Its floor of 1e-8 is enough where e <= L and not above. Where e > L, a sound record fails if the greatest scaled residual moves by more than 1e-8/e: in OPT-A3 by 2.6e-20, so by any change of its last bits. It was not seen: that residual is the same number on five kernels.
+Not ruled, for the same reason as above: a rule would relax a comparison that no sound record has failed. *Needs a fact:* the replay of an OPT-A3 record between Linux x86-64 and aarch64, or on a processor with AVX-512. Default until then: a named limitation. If it fails, the floor to propose is 1e-8 times the greater of 1 and e/L, which is n eps e.
+
+### 11.7 The amendment, as a proposal
+To be appended to ADR 0025 when signed, with one line in ADR 0007 that points to it.
+
+> **Amendment 1 (X07b, LINE08-X07B-R3): the inverse's norm on a nearly singular matrix**
+>
+> **Status: Proposed.** Not accepted by the user yet; nothing built on it merges into `main` before that. Derivation, falsifiers and what is lost: `docs/derivations/X07b-ruling-1.md`, section 11. Register R-1393, R-1394.
+>
+> **Reason and measurement.** Roundoff moves `rcond_1` by about n eps on every matrix and moves `inverse_one_norm_estimate` relatively by n eps over `rcond_1`, without bound. A sound record of an optimum on a phase boundary (`rcond_1` 6.19e-13) differs by 1.1e-7 relative between two processor kernels of one platform, where 1e-9 is allowed, and replays to `MISMATCH`.
+>
+> **Row 13, `inverse_one_norm_estimate`.** Where both objects hold `one_norm`, the estimate and `rcond_1` as finite numbers above 0: each document's estimate agrees with the reciprocal of its own `one_norm` times `rcond_1` within the relative tolerance, without a floor; and the two estimates are compared with each other, as before, only where the greater `rcond_1` is at least the floor of `rcond_1` over the relative tolerance (1e-14/1e-9 = 1e-5). In every other case as before.
+>
+> **ADR 0007.** D2.2's floor of 1e-14 is that of `rcond_1`; for `one_norm` and the estimate the policy's data had none, and the text now says so. **D2.6 ("a policy change is a new `id`") is set aside this once:** the id stays `T08-numerical-policy-v2`. Between two records that the program wrote, the amendment can turn a `MISMATCH` into a `MATCH` and never the reverse, and no stored verdict changes. ADR 0025 Q1's default (a difference becomes an ADR, never a relaxed floor) is met by this text; Q1 itself stays open.
+>
+> **Limitation.** Where the least singular value lies within a factor 10 of its rank tolerance, or a split's margin is at roundoff, the rank, the regularity status or the regime of a sound record may differ between processors; and where the estimate exceeds `inverse_one_norm_threshold`, so may `solution_error_bound_scaled`. The replay then reports `MISMATCH`.
+>
+> **Affected requirements.** D20, A08, as this ADR. **Migration:** no schema, no recorded id, no digest of a record. The policy's data file gains one key, so the inventory of packaged files is taken again. **Acceptance evidence:** R11-1 to R11-6, on the four legs of CI.
+
+**Records that name v2** are compared by the amended rows from the build on. **Stored verdicts:** none changes. No committed JSON, YAML or text file holds a reported difference on the estimate; a stored report is never judged again.
+**The cost of keeping the id:** a release before the amendment still says `MISMATCH` for a record like OPT-A3's, and a replay report has no member of its own for the build that made it, so only who ran it tells the two apart.
+
+**Why not a new id, v3.** It is what D2.6 says by its letter. The id is part of what `structural_sha256` covers, so every new bundle's structural digest and the pins that hold it would move (ADR 0025, Correction, item 1); 301 tracked files name the id, 162 of them fixtures and benchmarks; the 0.8 rules forbid a moved steady digest; and every record made under v2 would keep the false mismatch.
+**Why not the optimisation replay only.** 11.3. **Why not a looser tolerance on the estimate.** No number holds as r goes to 0; it would be fitted to 1.1e-7. **Why not `tau_ill` as the limit.** It is registered too and loses less, but it stands on the measured floor (11.2).
+
+**The user's signature is needed,** by three texts: ADR 0007, "Changing this ADR" (a change to what replay reports needs a new ADR with its reason and measurement) and D2.6, which the amendment sets aside; ADR 0025, Q1's default ("a difference becomes a new ADR"); and `docs/LINE07_RULES.md`, "The user" ("every ADR acceptance"). ADR 0007's Amendment 3 was accepted in that way.
+
+### 11.8 Cost, and whether 0.8.0 waits
+| File | Change |
+| --- | --- |
+| `src/openflowsheet/run/compare.py` | the rule in `_key_rule`, about 25 lines; v1's path untouched |
+| `scripts/t08_numerical_policy.py`, `benchmarks/t08/numerical_policy_v2.yaml` | one key with the rule; R11-6 |
+| `tests/test_t08_adr0025.py` | R11-1 to R11-3, R11-5 and the faults of 11.5 |
+| `tests/test_opt_replay_nlp.py` | R11-4: the record written with one kernel, replayed in a process with the other |
+| ADR 0025, ADR 0007 | the text of 11.7; the pointer |
+
+One engineer's order of ordinary size and one CI run, which wp/X07b needs in any case.
+**Default, needs the user's preference:** build it on wp/X07b in 0.8, and put the amendment on the card that already must carry ADR 0032 Amendment 2, whose part (c) claims this very replay. So it adds no wait of its own. **0.8.0 does not wait for it alone:** if it is not signed when the release candidate is cut, the build stays off `main` and part (c) and the support envelope get the sentence
+"the record of an optimum on a phase boundary may replay to `MISMATCH` on another processor of the same platform".
+
+### 11.9 What this does not establish, and what is open
+- That the estimator takes the same path on every processor (ADR 0025 Q1). 11.2 is about the norm; the estimate is a lower bound of it. A changed path moves r by a part of itself, so it passes only below r = 1e-14 or so and is refused above. Q1 keeps its default.
+- That two sound states agree so well that r moves by less than 1e-14. That holds for the last bits of one solve, measured on five kernels of one machine; not for AVX-512, not between platforms.
+- That a replay on macOS, Windows or aarch64 matches: not run. The floor of 11.2 is one matrix's, n = 18, and entrywise roundoff only.
+- Anything about the correctness of a certificate. This is agreement of two computations.
+- That b, the rank and the regime agree on a processor that was not run (11.6).

@@ -21776,3 +21776,24 @@ no schema and no recorded file changes.
 **Rejected.** Node ids of the CoolProp tests alone (a long list that new tests would silently miss); allowing skips by their reason text.
 
 **Evidence.** `docs/X07b_DECISIONS.md`, X07B-5.
+
+## R-1393: on a nearly singular matrix two certificates are compared by `rcond_1`, and the estimate of the inverse's norm by its own document (2026-12-27; Proposed, waits for the user's signature)
+
+(2026-12-27; LINE08-X07B-R3; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 11; the normative text is Amendment 1 to ADR 0025 as proposed in 11.7, which is not in force and not in the ADR until it is signed. In every comparison under `T08-numerical-policy-v2`: each document's
+`inverse_one_norm_estimate` must be 1/(`one_norm` times `rcond_1`) of the same document within 1e-9 relative, without a floor; the two estimates are compared with each other, as today, only where the greater `rcond_1` is at least 1e-14/1e-9 = 1e-5. `one_norm` and `rcond_1` are compared as today. The policy keeps its id.
+
+**Why.** Roundoff moves `rcond_1` by about n eps on every matrix and moves the estimate relatively by n eps over `rcond_1`. A sound record of OPT-A3 differs by 1.1e-7 relative between two processor kernels and replays to a mismatch (X07B-14-1). By the rule ten of ten replays match, and every injected fault is refused but a consistent move of both numbers inside
+the floor of `rcond_1`, which is what is lost.
+
+**Rejected.** The limit `tau_ill` = 1e-8 (the measured roundoff there is 9.5e-10 against 1e-9: no margin); the estimate checked for kind only (its alteration would pass); the optimisation replay only (`resolve/` is an ordinary bundle); a new policy id (it moves every new bundle's structural digest and leaves v2's records with the false mismatch); a looser tolerance.
+
+**What would reopen it.** A committed certificate whose `rcond_1` is not that reciprocal (none in 305 objects); the estimator taking another path on another processor (ADR 0025 Q1).
+
+## R-1394: at an optimum on a phase boundary the rank, the regime and the error bound may be decided by roundoff: a named limitation, no rule (2026-12-27)
+
+(2026-12-27; LINE08-X07B-R3; design lane.) Authority: `docs/derivations/X07b-ruling-1.md` section 11.6. A sound record can replay to a mismatch where `escalation.sigma_min` over `escalation.tolerance` is between 0.1 and 10 (OPT-A3: 230), where a split's margin is at roundoff, or, for `solution_error_bound_scaled`, where the estimate exceeds
+`inverse_one_norm_threshold` and the greatest scaled residual changes in its last bits (FINDING X07B-R3-1). None was seen. The error is a false mismatch, never a false match.
+
+**Rejected.** A rule now: no record shows the case, so it would be fitted to nothing.
+
+**What would reopen it.** The first sound record that fails on one of them; for the bound, the replay of an OPT-A3 record between the two Linux platforms or on a processor with AVX-512.
