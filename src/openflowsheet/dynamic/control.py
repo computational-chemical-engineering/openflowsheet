@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.corrector import StepRefusedError
+    from openflowsheet.dynamic.decisions import DecisionLog
     from openflowsheet.dynamic.formula import HistoryRow
     from openflowsheet.dynamic.slope import Slope
     from openflowsheet.dynamic.trials import Trial
@@ -32,6 +33,7 @@ __all__ = [
     "ErrorControl",
     "Estimates",
     "FixedControl",
+    "Imposed",
     "ImposedControl",
     "NoStepError",
     "Proposal",
@@ -108,20 +110,52 @@ class FixedControl(_Unjudged):
         pass
 
 
-class ImposedControl(_Unjudged):
-    """The (length, order) of every step is given. A step that is refused is not made shorter: the
-    run ends there."""
+@dataclass(frozen=True, slots=True)
+class Imposed:
+    """A recorded attempt that gave a step or another opening: its length and the least part of it,
+    and the length of the start step before it."""
 
-    def __init__(self, steps: Sequence[tuple[float, int]]) -> None:
-        self._steps, self._made = tuple(steps), 0
+    h: float
+    order: int
+    smallest: float
+    start: float | None = None
+
+
+class ImposedControl(_Unjudged):
+    """Every step is given. Of (length, order) one that is refused is not made shorter: the run ends
+    there. `Imposed` attempts of a run with error control, with the `settings` of that one, repeat
+    it: its start steps are made at their lengths, and nothing is tested."""
+
+    def __init__(
+        self,
+        steps: Sequence[tuple[float, int] | Imposed],
+        settings: ControlSettings | None = None,
+        log: DecisionLog | None = None,
+    ) -> None:
+        self._steps = [
+            step if isinstance(step, Imposed) else Imposed(*step, smallest=step[0])
+            for step in steps
+        ]
+        self._made, self.settings, self.log = 0, settings, log
+        self.by_error = settings is not None
+
+    @property
+    def next(self) -> Imposed:
+        if self._made < len(self._steps):
+            return self._steps[self._made]
+        if self.settings is not None:
+            raise NoStepError("recorded_steps_end")
+        raise ValueError(f"the {self._made} imposed steps end before the horizon")
 
     def ahead(self, s: float, left: float) -> Proposal:
-        if self._made == len(self._steps):
-            raise ValueError(f"the {self._made} imposed steps end before the horizon")
-        h, order = self._steps[self._made]
-        return Proposal(h, order, h)
+        step = self.next
+        return Proposal(step.h, step.order, step.smallest)
 
     def accepted(self, trial: Trial, past: Sequence[HistoryRow]) -> None:
+        self._made += 1
+
+    def reopened(self) -> None:
+        """The present attempt gave another opening and no step."""
         self._made += 1
 
 
@@ -247,6 +281,10 @@ class ErrorControl:
     #: The smallest h/s of any attempt with s > 0.
     shortest: float = math.inf
     _judged: tuple[Trial, Estimates] | None = field(default=None, repr=False)
+    #: Gets what the run decides, where one is given.
+    log: DecisionLog | None = field(default=None, repr=False)
+    #: Why the last attempt that was refused gave no step.
+    why: str = ""
 
     by_error = True
 
@@ -289,6 +327,7 @@ class ErrorControl:
         numbers = self.settings.numbers
         self.rejected += 1
         self.failures += 1
+        self.why = "error_test"
         self.starting = False
         if self.failures >= numbers.failures:
             self.order, self.h = 1, numbers.shortening * trial.h
@@ -313,6 +352,7 @@ class ErrorControl:
         if why.reason in ("domain", "below_bound") or shorter < numbers.refused_part * self._first:
             return False
         self.unsolved += 1
+        self.why = why.reason
         self.h = shorter
         return True
 

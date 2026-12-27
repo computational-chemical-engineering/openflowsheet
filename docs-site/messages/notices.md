@@ -337,6 +337,28 @@ The value at /entries/1 was fitted or generated, but its input data are not iden
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#fit_inputs_unhashed
 ```
 
+<a id="forced_replay_divergence"></a>
+
+## `forced_replay_divergence`: The repeated run does not follow the recorded decisions
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The repetition of a run in time differs from its decision record at entry &lt;seq&gt;.
+- **Why:** A run in time records the length and the order of every step, and its events. A repetition takes the recorded steps and looks for the events again. At this entry the step did not end where the record has it, or another event or phase set was found. The record may have been changed, or an event is so close to its limit that rounding decides it.
+- **Do:** Check that the decision record is the one of the run. If it is, run the flowsheet again without the record and compare the events.
+- **Parameters:** `seq` (number)
+
+Example:
+
+```text
+The repetition of a run in time differs from its decision record at entry 175.0.
+  Why:     A run in time records the length and the order of every step, and its events. A repetition takes the recorded steps and looks for the events again. At this entry the step did not end where the record has it, or another event or phase set was found. The record may have been changed, or an event is so close to its limit that rounding decides it.
+  Do:      Check that the decision record is the one of the run. If it is, run the flowsheet again without the record and compare the events.
+  Kind:    Notice: not a failure.
+  Code:    forced_replay_divergence (openflowsheet explain forced_replay_divergence)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#forced_replay_divergence
+```
+
 <a id="indicator_untracked"></a>
 
 ## `indicator_untracked`: A phase indicator could not be followed at a state point
@@ -454,16 +476,16 @@ The molar masses do not balance to within the rounding of the stored values: spe
 **Kind:** Notice: not a failure.
 
 - **Summary:** The check after the run did not cover &lt;subject&gt; (&lt;reason&gt;).
-- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check yet. The result is then not verified.
-- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The subject 'rows_before_checkpoint' means that the run went on from a checkpoint of another job: the stored rows before the last restart ahead of that checkpoint were not checked, because the events of that part are in the other job. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'resumed', run again from the start if the whole run has to be checked. For 'not_built', compare the result with an independent calculation.
 - **Parameters:** `subject` (code), `reason` (code)
 
 Example:
 
 ```text
 The check after the run did not cover balance_rows (steps_not_stored).
-  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check yet. The result is then not verified.
-  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The subject 'rows_before_checkpoint' means that the run went on from a checkpoint of another job: the stored rows before the last restart ahead of that checkpoint were not checked, because the events of that part are in the other job. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'resumed', run again from the start if the whole run has to be checked. For 'not_built', compare the result with an independent calculation.
   Kind:    Notice: not a failure.
   Code:    not_rechecked (openflowsheet explain not_rechecked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#not_rechecked

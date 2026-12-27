@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from openflowsheet.dynamic.control import NoStepError, Proposal
+from openflowsheet.dynamic.control import ErrorControl, NoStepError, Proposal
 from openflowsheet.dynamic.entering import entered
 from openflowsheet.dynamic.slope import Slope, rates_at, slope_at
 from openflowsheet.orchestrator.dynamic_policy import StartSettings
@@ -25,13 +25,13 @@ from openflowsheet.orchestrator.dynamic_policy import StartSettings
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.control import ErrorControl
+    from openflowsheet.dynamic.control import ImposedControl
     from openflowsheet.dynamic.formula import HistoryRow
     from openflowsheet.dynamic.ledger import Ledger
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.dynamic.trials import Trial, Trials
 
-__all__ = ["Origin", "Restart", "Start", "StartRow", "StartSettings"]
+__all__ = ["ImposedRestart", "Origin", "Restart", "Start", "StartRow", "StartSettings"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +82,7 @@ class Restart:
     ) -> None:
         self._state, self._ledger, self._control = state, ledger, control
         self._trials, self._settings = trials, settings
+        self._norm = control.settings.norm
         self.solves = 0
 
     def ahead(self, left: float) -> Proposal:
@@ -101,6 +102,18 @@ class Restart:
     def _begun(self, left: float) -> None:
         state, control, settings = self._state, self._control, self._settings
         state.write_inputs(state.t)
+        moved = self._sloped()
+        assert state.slope is not None
+        h = control.restarted(state.history[0], state.slope, left)
+        longest = min(0.25 * left, control.settings.h_max / settings.least)
+        if moved and self._made(h, longest):
+            assert state.start is not None
+            least = settings.least * state.start.delta
+            control.restarted(state.history[0], state.slope, left, least)
+
+    def _sloped(self) -> bool:
+        """Lays the slope at the restart; whether the sets are not those of its solve."""
+        state = self._state
         moved = state.sets() != state.origin.sets
         rates = None if moved else rates_at(state.problem, state.spec.differential_map, state.x)
         if rates is None:
@@ -108,12 +121,7 @@ class Restart:
         if rates is None:
             raise NoStepError("domain")
         state.slope = self._slope(state.x, rates)
-        h = control.restarted(state.history[0], state.slope, left)
-        longest = min(0.25 * left, control.settings.h_max / settings.least)
-        if moved and self._made(h, longest):
-            assert state.start is not None
-            least = settings.least * state.start.delta
-            control.restarted(state.history[0], state.slope, left, least)
+        return moved
 
     def _slope(self, x: npt.NDArray[np.float64], rates: npt.NDArray[np.float64]) -> Slope:
         state = self._state
@@ -122,12 +130,19 @@ class Restart:
     def _made(self, h: float, longest: float) -> bool:
         """The start step of a first step of about `h`, at most `longest` itself; whether one is
         solved. Without one the state is the origin's again."""
-        state, origin, earlier = self._state, self._state.origin, self._state.start
+        state, earlier = self._state, self._state.start
         assert state.slope is not None
         slope, beyond = state.slope, state.beyond
         if earlier is not None:
             slope, beyond = earlier.slope, earlier.beyond
-        solved = self._solved(self._settings.part * h, longest, slope, beyond)
+        return self._made_from(self._settings.part * h, longest, slope, beyond)
+
+    def _made_from(
+        self, least: float, longest: float, slope: Slope, beyond: npt.NDArray[np.float64] | None
+    ) -> bool:
+        """The same for a start step of the length `least` or more."""
+        state, origin = self._state, self._state.origin
+        solved = self._solved(least, longest, slope, beyond)
         state.history, state.slope, state.beyond = [origin.row], slope, beyond
         if solved is None:
             state.start = None
@@ -171,7 +186,7 @@ class Restart:
         """(point, weights): how far the restart state is from the origin, in the columns that each
         point whose set changed is specified by."""
         state, origin = self._state, self._state.origin
-        weights = self._control.settings.norm.weights(origin.row.x)
+        weights = self._norm.weights(origin.row.x)
         apart = np.abs(state.x - origin.row.x) / weights
         at, points = state.problem.variable_ids.index, state.problem.compiled.points
         return tuple(
@@ -179,3 +194,30 @@ class Restart:
             for (coordinate, point), held in origin.sets.items()
             if coordinate == "phase_set" and state.held[coordinate, point] != held
         )
+
+
+class ImposedRestart(Restart):
+    """The restarts of a recorded run: each start step has its recorded length."""
+
+    def __init__(
+        self,
+        state: RunState,
+        ledger: Ledger,
+        control: ImposedControl,
+        trials: Callable[[int], Trials],
+        settings: StartSettings,
+    ) -> None:
+        assert control.settings is not None
+        super().__init__(state, ledger, ErrorControl(control.settings), trials, settings)
+        self._imposed = control
+
+    def ahead(self, left: float) -> Proposal:
+        state, delta = self._state, self._imposed.next.start
+        if state.slope is None and len(state.history) == 1:
+            state.write_inputs(state.t)
+            self._sloped()
+            slope = self._state.slope
+            assert slope is not None
+            if delta is not None and not self._made_from(delta, delta, slope, state.beyond):
+                raise NoStepError("domain")
+        return self._imposed.ahead(state.history[0].s, left)

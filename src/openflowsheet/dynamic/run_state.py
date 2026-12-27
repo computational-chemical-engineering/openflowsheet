@@ -20,6 +20,7 @@ from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
+from openflowsheet.dynamic.reopening import rendered
 from openflowsheet.dynamic.start import Origin, Start, StartRow
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
@@ -130,6 +131,10 @@ class RunState:
         """The first breakpoint after `t`, or the horizon."""
         end = self.spec.horizon.t_end
         return min(end, min((stop for stop in self.stops if stop > t), default=end))
+
+    def rendered(self) -> list[tuple[str, str, str]]:
+        """The held signature, as documents have it."""
+        return [(*key, rendered(key[0], value)) for key, value in self.held.items()]
 
     def sets(self) -> dict[tuple[str, str], Any]:
         """The phase sets and the routings that are open."""

@@ -478,10 +478,25 @@ entries:
       subject: {type: code, label: what was not checked}
       reason: {type: code, label: reason}
     summary: "The check after the run did not cover {subject!raw} ({reason!raw})."
-    why: "After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check yet. The result is then not verified."
-    action: "For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation."
+    why: "After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The subject 'rows_before_checkpoint' means that the run went on from a checkpoint of another job: the stored rows before the last restart ahead of that checkpoint were not checked, because the events of that part are in the other job. The reason 'not_built' means that this version does not have the check. The result is then not verified."
+    action: "For 'steps_not_stored', set record to every_step in the scenario and run again. For 'resumed', run again from the start if the whole run has to be checked. For 'not_built', compare the result with an independent calculation."
     examples:
       - params: {subject: balance_rows, reason: steps_not_stored}
+
+  # ADR 0067, D8 (TX-WO7). Emitter: `dynamic/forced_replay.py`.
+  - code: forced_replay_divergence
+    family: notice
+    kind: notice
+    complete: true
+    title: The repeated run does not follow the recorded decisions
+    args: [seq]
+    params:
+      seq: {type: number, label: number of the entry}
+    summary: "The repetition of a run in time differs from its decision record at entry {seq}."
+    why: "A run in time records the length and the order of every step, and its events. A repetition takes the recorded steps and looks for the events again. At this entry the step did not end where the record has it, or another event or phase set was found. The record may have been changed, or an event is so close to its limit that rounding decides it."
+    action: "Check that the decision record is the one of the run. If it is, run the flowsheet again without the record and compare the events."
+    examples:
+      - params: {seq: "175"}
 
   # ADR 0083, A1-1 (TX-WO6). Emitter: `runs/transient_result.py`.
   - code: event_not_located

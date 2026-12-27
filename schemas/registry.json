@@ -13,6 +13,7 @@
   "component-record.schema.json",
   "connection-definition.schema.json",
   "data-lock.schema.json",
+  "decision-record.schema.json",
   "dynamic-scenario.schema.json",
   "evaluation-result.schema.json",
   "evidence-manifest.schema.json",

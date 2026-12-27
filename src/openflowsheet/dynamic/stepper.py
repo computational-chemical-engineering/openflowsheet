@@ -33,6 +33,7 @@ from openflowsheet.dynamic.checkpoint import CheckpointError, decoded
 from openflowsheet.dynamic.control import (
     ErrorControl,
     FixedControl,
+    ImposedControl,
     NoStepError,
     Proposal,
     StepControl,
@@ -54,7 +55,7 @@ from openflowsheet.dynamic.run_rows import first_row, read_history
 from openflowsheet.dynamic.run_state import RunEndError, RunState, refusal_of
 from openflowsheet.dynamic.search import StepSearch, location_failed
 from openflowsheet.dynamic.slope import rates_at
-from openflowsheet.dynamic.start import Restart, StartRow, StartSettings
+from openflowsheet.dynamic.start import ImposedRestart, Restart, StartRow, StartSettings
 from openflowsheet.material.model import StatePointRefusedError
 from openflowsheet.registry.tokens import Coded
 
@@ -209,6 +210,7 @@ def run(
     if opening.record.algebraic is not None:
         loop.result.opened_near_singular = opening.record.algebraic.notice
     loop.on_row(loop.state)
+    loop._again = True  # the first segment
 
     def begin() -> None:
         if loop.state.x is not opening.x:  # `refined`: the opening's notice is not of this state
@@ -321,15 +323,22 @@ class _Loop:
         #: The attempt at the present step, as the control proposed it.
         self._proposed = Proposal(settings.h, settings.integrator.order, 0.0)
         self._restart: Restart | None = None
+        self._log = getattr(control, "log", None)
+        #: The groups that the log has, and whether the integrator started again since.
+        self._logged, self._again = 0, False
+        trials = self.search.trials
         if isinstance(control, ErrorControl):
-            self._restart = Restart(self.state, ledger, control, self.search.trials, settings.start)
-            if beginning.solved:
-                self._rated()
+            self._restart = Restart(self.state, ledger, control, trials, settings.start)
+        elif isinstance(control, ImposedControl) and control.settings is not None:
+            self._restart = ImposedRestart(self.state, ledger, control, trials, settings.start)
+        if self._restart is not None and beginning.solved:
+            self._rated()
 
     def run(self, begin: Callable[[], None] = lambda: None) -> RunResult:
         """`begin`, then steps to the horizon or the typed end."""
         try:
             begin()
+            self._decided()
             while self.state.t < self._horizon.t_end:
                 self.advance()
         except RunEndError as error:
@@ -339,16 +348,39 @@ class _Loop:
             if coded is None:
                 raise
             self.result.end = coded
+        self._decided()
         self.result.notices += self.state.in_band()
         self._count()
         return self.result
 
+    def _decided(self) -> None:
+        """Gives the log the groups since the last call, and the restart after them."""
+        if self._log is None:
+            return
+        for group in self.result.groups[self._logged :]:
+            self._log.group(group)
+        self._logged = len(self.result.groups)
+        if self._again:
+            self._log.began(self.state.t, self.state.rendered())
+            self._again = False
+
     def advance(self) -> None:
         """One attempt at a step, and what happens at its end when it is accepted."""
+        self._advanced()
+        self._decided()
+
+    def _advanced(self) -> None:
         found = self._attempted()
         self.result.solves += found.solves
         if found.trial is None:
+            if self._log is not None:
+                why = getattr(self._control, "why", "")
+                reason = why if found.reopen is None else found.reopen.why
+                start = None if self.state.start is None else self.state.start.delta
+                self._log.rejected(self.state.t, self._proposed, reason, start)
             if found.reopen is not None:  # the opening at t was not the step's: a further group
+                if isinstance(self._control, ImposedControl):
+                    self._control.reopened()
                 self.state.drop_slope()
                 self.regroup.reopened(found.reopen)
             return
@@ -356,6 +388,7 @@ class _Loop:
             self.result.unlocated += found.failed
             raise location_failed(found.failed[0].key)
         self._accept(found.trial, found)
+        self._decided()
         if found.turned is not None:
             raise self.state.reversal(found.turned)
         at_break = self.state.at_break(found.trial.t)
@@ -418,6 +451,9 @@ class _Loop:
         column = ledger.unexplained(q)
         if column is not None:
             raise RunEndError(Coded("balance_source_unexplained", {"column": column}))
+        if self._log is not None:
+            start = state.start
+            self._log.step(trial, self._proposed, None if start is None else start.delta)
         began = self._started(trial)
         row = HistoryRow(trial.s, trial.formula.order, solved.x, solved.own, q)
         self._control.accepted(trial, state.history)
@@ -469,6 +505,7 @@ class _Loop:
         """A re-initialised state at the present instant: the history is that one row."""
         if self._checkpoints is not None:
             self._checkpoints.restarted()
+        self._again = True
         row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)
         self.state.restart(row)
         self.state.flowed(x)

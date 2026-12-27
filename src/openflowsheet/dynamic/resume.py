@@ -34,7 +34,7 @@ import numpy as np
 from openflowsheet.dynamic.checkpoint import CheckpointError, encoded
 from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.location import Memory
-from openflowsheet.dynamic.reopening import rendered, reopened
+from openflowsheet.dynamic.reopening import reopened
 from openflowsheet.dynamic.run_rows import read_history, stored_history
 
 if TYPE_CHECKING:
@@ -162,7 +162,7 @@ def restored(state: RunState, body: Mapping[str, Any]) -> None:
 
 
 def _rendered(state: RunState) -> dict[tuple[str, str], str]:
-    return {key: rendered(key[0], value) for key, value in state.held.items()}
+    return {(coordinate, subject): value for coordinate, subject, value in state.rendered()}
 
 
 def _reopen(state: RunState, signature: Mapping[tuple[str, str], str]) -> bool:
