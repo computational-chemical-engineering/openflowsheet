@@ -67,7 +67,7 @@ def opened(binding: DynamicBinding, given: RunProblem) -> Opening:
     except OpeningFailedError as error:
         raise _not_converged(error.record.outcome) from error
     except (DomainError, FlashError) as error:
-        raise _not_converged("DOMAIN_ERROR") from error
+        raise _not_converged("EVALUATION_ERROR") from error
 
 
 def _not_converged(outcome: str) -> StartRefusedError:

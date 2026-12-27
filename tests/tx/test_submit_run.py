@@ -198,6 +198,7 @@ def test_a_start_that_the_kernel_refuses_is_a_refusal(
     monkeypatch.setattr(v2_time_start, "open_run", refused)
     error = _error(app, support.request(support.case(app, "TX-4")))
     assert (error.code, error.detail["code"]) == ("unsupported", "initial_solve_not_converged")
+    assert error.detail["outcome"] == "EVALUATION_ERROR"
 
 
 def test_a_validation_needs_no_scenario(app: LocalApplication) -> None:
