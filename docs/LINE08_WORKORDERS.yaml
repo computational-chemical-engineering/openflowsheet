@@ -1402,7 +1402,7 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['checkpoint, resume, forced_replay']
     lane: Opus
-    status: briefed
+    status: running
     order: 228
     branch: 'wp/TX-WO7'
     brief: 'docs/briefs/LINE08-TX-WO7.md'
