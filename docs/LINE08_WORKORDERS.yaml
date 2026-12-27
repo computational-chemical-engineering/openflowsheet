@@ -1284,11 +1284,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['std.flash.dynamic and std.pid.dynamic']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 225
     branch: null
     brief: 'docs/briefs/LINE08-TX-WO4.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:344'
     merge: null
     note: 'needs wp/F7'
   - id: 'TX-WO5'
@@ -1297,10 +1297,10 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
     lane: Opus
-    status: open
+    status: running
     order: 226
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-TX-WO5.md'
     judgment: null
     merge: null
     note: 'needs WO2, WO2b, WO3, WO4'
