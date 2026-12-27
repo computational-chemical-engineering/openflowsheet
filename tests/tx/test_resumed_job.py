@@ -170,10 +170,12 @@ def test_a_condition_of_the_scenario_goes_on(app: LocalApplication) -> None:
 def test_a_checkpoint_of_another_run_is_refused_by_field(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The envelope has one hash for the documents, the options, the policy and the data lock."""
+    """Each input by its role, and of two that differ the first."""
     given = support.case(app, "TX-4", t_end=20.0, inputs=[])
     made = support.submitted(app, support.request(given, "a", options=FIVE))
-    reference, _ = _reference(app, made, 0)
+    reference, document = _reference(app, made, 0)
+    roles = ["revision", "dynamic_scenario", "options", "policy", "data_lock", "program"]
+    assert document["inputs"].keys() == {*roles, "time_files"}
 
     def refused(key: str, documents: Any, options: Any) -> Any:
         asked = support.request(documents, key, options=options, resume_from=reference)
@@ -186,15 +188,16 @@ def test_a_checkpoint_of_another_run_is_refused_by_field(
     other = support.case(app, "TX-9B", t_end=20.0, inputs=[])
     scenario = {**given["dynamic_scenario"]["document"], "t_end": 21.0}
     longer = {**given, "dynamic_scenario": {"document": scenario}}
-    assert refused("b", given, {**FIVE, "rtol": 1e-5}) == "inputs_sha256"
-    assert refused("c", longer, FIVE) == "inputs_sha256"
-    assert refused("d", other, FIVE) == "inputs_sha256"
+    assert refused("b", given, {**FIVE, "rtol": 1e-5}) == "options"
+    assert refused("c", longer, FIVE) == "dynamic_scenario"
+    assert refused("d", other, FIVE) == "revision"
+    assert refused("e", longer, {**FIVE, "rtol": 1e-5}) == "dynamic_scenario"
     envelope = transient._envelope
-    for role in ("policy", "data_lock"):
+    for places in (["policy"], ["data_lock"], ["program"], ["program", "policy"]):
 
-        def of_another(*host: Any, role: str = role) -> Envelope:
+        def of_another(*host: Any, places: Any = places) -> Envelope:
             found = envelope(*host)
-            return replace(found, inputs={**found.inputs, role: "0" * 64})
+            return replace(found, inputs={**found.inputs, **dict.fromkeys(places, "0" * 64)})
 
         monkeypatch.setattr(transient, "_envelope", of_another)
-        assert refused(role, given, FIVE) == "inputs_sha256"
+        assert refused("-".join(places), given, FIVE) == places[-1]

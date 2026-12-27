@@ -200,7 +200,10 @@ def test_the_envelope_comes_back(whole: Any) -> None:
 @pytest.mark.parametrize(
     ("member", "value", "field"),
     [
-        ("inputs", {**OWN["inputs"], "dynamic_scenario": "c" * 64}, "inputs_sha256"),
+        ("inputs", {**OWN["inputs"], "dynamic_scenario": "c" * 64}, "dynamic_scenario"),
+        ("inputs", dict.fromkeys(OWN["inputs"], "c" * 64), "revision"),
+        ("inputs", {**OWN["inputs"], "program": "c" * 64}, "program"),
+        ("inputs", {"dynamic_scenario": "b" * 64}, "revision"),
         ("model_version", "m-2", "model_version"),
         ("extensions", [("run_kind", "transient", "1.0.1")], "extensions_used_sha256"),
         ("run_kind", ("transient", "1.1.0"), "run_kind"),
@@ -223,6 +226,7 @@ def test_another_format_and_a_broken_body_are_refused(whole: Any) -> None:
     for given, field in (
         ({**document, "checkpoint_format": "v0"}, "checkpoint_format"),
         ({**document, "body": {}}, "body"),
+        ({k: v for k, v in document.items() if k != "inputs"}, "revision"),
         ([], "checkpoint_format"),
     ):
         with pytest.raises(CheckpointError, match=rf"\({field}\)"):

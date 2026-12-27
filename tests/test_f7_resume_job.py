@@ -138,10 +138,10 @@ def test_chunks_and_checkpoints_are_events_and_another_job_goes_on(app: LocalApp
 @pytest.mark.parametrize(
     ("change", "field"),
     [
-        ({"revision": "s"}, "inputs_sha256"),
-        ({"every": 23}, "inputs_sha256"),  # F7-REVIEW-C, C-6: these three are TimeFiles' own
-        ({"policy": {"theta": 0.25}}, "inputs_sha256"),
-        ({"optional": ["xdot"]}, "inputs_sha256"),
+        ({"revision": "s"}, "revision"),
+        ({"every": 23}, "time_files"),  # F7-REVIEW-C, C-6: these three are TimeFiles' own
+        ({"policy": {"theta": 0.25}}, "time_files"),
+        ({"optional": ["xdot"]}, "time_files"),
         ({"model": "m-2"}, "model_version"),
         ({"extensions": [["unit", "x", "1.0.0"]]}, "extensions_used_sha256"),
     ],

@@ -265,6 +265,17 @@ def test_a_control_s_memory_of_another_kind_is_refused(member: str) -> None:
         body["integrator"][member] = "other"
     else:
         body["integrator"]["ints" if member == "order" else "floats"].pop(member)
+    _refused(body)
+
+
+@pytest.mark.parametrize("member", ["ints", "floats"])
+def test_a_name_that_the_control_does_not_know_is_refused(member: str) -> None:
+    body = json.loads(json.dumps(_whole_drum(1)[1][0]))
+    body["integrator"][member]["another"] = 1
+    _refused(body)
+
+
+def _refused(body: Any) -> None:
     with pytest.raises(CheckpointError) as refused:
         _run(body, 1, [])
     assert refused.value.coded.params == {"field": "integrator"}

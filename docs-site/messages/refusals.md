@@ -1144,7 +1144,7 @@ Unit R-101 cannot be set up: component Na+ carries an electric charge.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** This run cannot continue from the checkpoint: "&lt;field&gt;" differs.
-- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
 - **Do:** Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
 - **Parameters:** `field` (text)
 - **See also:** [`checkpoint_unsupported`](#checkpoint_unsupported)
@@ -1152,8 +1152,8 @@ Unit R-101 cannot be set up: component Na+ carries an electric charge.
 Example:
 
 ```text
-This run cannot continue from the checkpoint: "inputs_sha256" differs.
-  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+This run cannot continue from the checkpoint: "options" differs.
+  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
   Do:      Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    checkpoint_incompatible (openflowsheet explain checkpoint_incompatible)

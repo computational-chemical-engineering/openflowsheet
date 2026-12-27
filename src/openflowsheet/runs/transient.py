@@ -27,7 +27,7 @@ from openflowsheet.application.v2_scenario import DynamicRefusedError
 from openflowsheet.application.v2_time_run import TimedRun, prepared
 from openflowsheet.application.v2_time_start import StartRefusedError
 from openflowsheet.canonical import canonical_json, document_sha256
-from openflowsheet.dynamic.checkpoint import Envelope
+from openflowsheet.dynamic.checkpoint import Envelope, program_sha256
 from openflowsheet.dynamic.options import (
     OptionsRefusedError,
     TransientOptions,
@@ -237,6 +237,7 @@ def _envelope(host: RunHost, binding: DynamicBinding) -> Envelope:
     inputs["options"] = document_sha256(dict(request.get("options", {})))
     inputs["policy"] = document_sha256(TX_DYNAMIC_V1.as_document())
     inputs["data_lock"] = binding.data_lock_sha256
+    inputs["program"] = program_sha256()
     rows = [("run_kind", *_KIND), ("solver_route", *_ROUTE)]
     version = binding.problem.backend.metadata.model_version
     return Envelope(_KIND, _ROUTE, inputs, version, rows, BODY_SCHEMA)

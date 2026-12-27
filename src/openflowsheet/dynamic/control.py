@@ -43,6 +43,17 @@ __all__ = [
 
 #: The refusals of a balance row that does not close, in a checkpoint: this and the row.
 _OPEN_ROW: Final = "balance_row_not_closed:"
+#: The other names of `ErrorControl.memory`.
+_INTS: Final = {
+    "order",
+    "steps_at_this_order_and_h",
+    "starting",
+    "accepted",
+    "rejected",
+    "unsolved",
+    "steps_since_doubling",
+}
+_FLOATS: Final = {"h_next", "h_last", "shortest_part"}
 
 
 class NoStepError(Exception):
@@ -398,12 +409,14 @@ class ErrorControl:
 
     def recall(self, last_order: int, ints: Mapping[str, int], floats: Mapping[str, float]) -> None:
         """Back to `memory`, at a row of the order `last_order`. Raises `KeyError` for a member that
-        is not there."""
+        is not there, and for one that is not `memory`'s."""
+        rows = {name: n for name, n in ints.items() if name.startswith(_OPEN_ROW)}
+        for name in (ints.keys() - rows.keys() - _INTS) | (floats.keys() - _FLOATS):
+            raise KeyError(name)
         self.order, self.starting = ints["order"], bool(ints["starting"])
         self.equal, self.steps = ints["steps_at_this_order_and_h"], ints["accepted"]
         self.rejected, self.unsolved = ints["rejected"], ints["unsolved"]
         self.undoubled = ints.get("steps_since_doubling", math.inf)
-        rows = {name: n for name, n in ints.items() if name.startswith(_OPEN_ROW)}
         self.open_rows = Counter({name.removeprefix(_OPEN_ROW): n for name, n in rows.items()})
         self.h, self._last = floats["h_next"], (last_order, floats["h_last"])
         self.shortest = floats.get("shortest_part", math.inf)
