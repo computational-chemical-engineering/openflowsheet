@@ -8,9 +8,9 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-28 17:59Z; clock `date -u`)
+## Position (2026-12-28 18:46Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 168 (merged 95, judged-pass 40, running 3, briefed 0, open 11, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 168 (merged 95, judged-pass 41, running 2, briefed 0, open 11, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1449.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
@@ -19,9 +19,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Three run: CI-SPLIT-2 (cisplit2), D08-TX-R10 (txwo4) and X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Two run: D08-TX-R10 (txwo4) and X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
 
-1. **CI-SPLIT-2** (Sonnet, running, cisplit2, from main): the x86-64 leg runs its two halves at once in one job, before TX is pushed. When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
+1. **CI-SPLIT-2** is judged PASS (8621200db); its CI run 52360736559 (`~/.cache/line07/cisplit2-ci/now`) judges the merge: both Linux legs green and the test counts equal to main's, then merge by the standing approval, F0, push. main's own run is 52352587482 (`~/.cache/line07/main-x07bwin/now`). When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
 2. **D08-TX-R10** (`specifier`, running, txwo4): FINDING TX-WO8c-A, a sound run with many short exchanges is called `FAILED` because the ledger's running integral rounds; whether the balances share it; four small proposals. Then **TX-WO14** (Opus) builds it. TX-WO8c is judged PASS (f9bbb6ed2); base hashes for what follows: `~/.cache/line07/txwo8c/out/fin/`, certificates `out/certs/end/`.
 3. X07b-WIN is merged (367deb77e); main's CI after the push: watcher in `~/.cache/line07/main-x07bwin/now`; a red job is repaired first.
    **X13-WO20** (Opus, running, x13v; 0.8.0 needs it): the jump rule of V7 (ruling 16) with the words of `docs/reviews/LINE08-X13-check3.md`. Then one review and the merge of wp/X13-WO13. **Parked for that review:** FINDING X13-V7-BALANCE (a duty that cancels the heat of reaction passes every rule), and whether V7 tests an element's growth number against 3.64; X13-WO20 item 5 gives the numbers.
