@@ -393,11 +393,11 @@ class _LineSearch:
     `select_restart` takes (ADR 0064 Amendment 13). `once` is `solve`'s `kernel_once`; without it
     nothing is kept and every flagged trial asks the kernel."""
 
-    once: bool = False
+    once: bool
     candidate: Signature | None = None
 
     def begin(self) -> None:
-        """A line search begins: at each Jacobian and at the opening of an attempt."""
+        """A line search begins, at each Jacobian; an attempt opens with a new object."""
         self.candidate = None
 
     def note(self, frozen: Signature, reported: Signature) -> None:
@@ -411,9 +411,11 @@ class _Run:
     `PathOps` the shared `decide` asks (T03 §4.6–§4.7)."""
 
     lifted = True
+    #: `solve`'s keyword, set there.
+    kernel_once = False
 
     def __init__(self, problem: CompiledProblem, policy: SolvePolicy) -> None:
-        self.line_search = _LineSearch()
+        self.line_search = _LineSearch(self.kernel_once)
         self.problem = problem
         self.policy = policy
         self.model = problem.model
@@ -448,7 +450,7 @@ class _Run:
     def begin(self) -> None:
         """A new attempt: ruling 1's per-attempt observations and notes start empty."""
         self.refused_at, self.closure_observed, self.notes = {}, {}, {}
-        self.line_search.begin()
+        self.line_search = _LineSearch(self.kernel_once)
 
     def note_root_absent(self, message: str) -> None:
         """Ruling 1 (Q3): a flash's `root_absent` in `message` becomes the attempt's note."""
@@ -1361,7 +1363,7 @@ def solve(
     if (refusal := v2_compiled_refusal(policy)) is not None:
         raise ContractRefusedError(refusal)
     run = _Run(problem, policy)
-    run.line_search.once = kernel_once
+    run.kernel_once = kernel_once
     x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
     try:

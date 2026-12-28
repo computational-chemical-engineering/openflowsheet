@@ -837,4 +837,13 @@ Brief `LINE08-TX-WO10`; TX-design 15.1, ADR 0064 Amendment 13, R-1428. Scripts a
 | each point read twice | the same test, by its count of reads; no run's bits |
 | `Regroup` without the keyword | the runs' own check of it |
 
+**MEASURED** (rtol 1e-6, one thread, the fluid with `pure_evaluate` in both, the run without its certificate, median of 3; bits equal):
+
+| case | base, s | head, s | questions of the whole run | flashes |
+| --- | --- | --- | --- | --- |
+| TX-4 | 22.1 | 11.1 | 25 to 6 | 38 to 19 |
+| TX-9B | 25.0 | 13.6 | 24 to 6, those of the last held solve 22 to 4 | 43 to 25 |
+
+**First chain, at 34d0f76f0.** 580 hashes of 59 files equal, none moved. (Three parametrised names of `test_forced_replay.py` hold an address and differ between two processes; with it taken out their hashes are equal.) `test_submit_run.py` exits 1 at base and head. F0 PASS. Generator checks 27 of 28: `wo_ledger` fails on the merge d01955c13, which is in the base. **One regression, repaired in the commit of this text:** two tests of `tests/f5/test_indicators_cgt1.py` make a `_Run` without `__init__` and call `begin`, where the new member was missing; `begin` now makes it, as it does the other members of an attempt. The chain and the controls are run again on that commit.
+
 **Closing chain.** `chain.sh`: a hash per run of `tests/f7` and `tests/tx`, base (`base/`) against head (`head/`), judged by `cmp.py`; the suites of `tests/f5`, `f6`, `x13`, `w3`, `prisma` that reach the contract, `default-venv`, F0, the generator checks (`suite.log`, last line `CHAIN DONE`). Not judged at this commit.
