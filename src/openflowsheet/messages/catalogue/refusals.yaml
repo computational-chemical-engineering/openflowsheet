@@ -2224,9 +2224,21 @@ entries:
     why: "The document format has places for constructs that a later version builds: a convention other than the native one, a property method given as an object or per side, some derived quantities and state-point forms, references inside a template. A property method that no installed package registers is refused the same way. This version refuses such a construct rather than ignoring it."
     action: "Remove or replace {construct!raw} in the document (`list_capabilities` gives the methods and units this version has), or wait for the version that provides foundation {foundation!raw}."
     gap: {limitation: null, capability: "the construct named, which foundation {foundation!raw} provides"}
+    variants:
+      # ADR 0083 D8 (TX-WO8b): `application/v2_exchange.py`.
+      - when: {equals: {construct: cosimulation, foundation: one_unit_per_run}}
+        summary: "The flowsheet has a second co-simulated unit, and a run can have one."
+        why: "A co-simulated unit integrates itself and meets the flowsheet at fixed times. This version does that with one such unit."
+        action: "Keep one co-simulated unit, or use a unit whose states the flowsheet's own solver integrates."
+      - when: {equals: {construct: cosimulation, foundation: exchange_not_declared}}
+        summary: "The co-simulated unit does not say what it exchanges with the flowsheet, so it cannot run."
+        why: "The manifest of such a unit names, in 'exchange', the ports by which it receives values and gives flows. This one has no such member."
+        action: "Add 'exchange' to the unit's manifest, with 'receives' (signal inlets) and 'gives' (energy ports)."
     see_also: [revision_unsupported]
     examples:
       - params: {construct: property_methods, foundation: F4}
+      - params: {construct: cosimulation, foundation: one_unit_per_run}
+      - params: {construct: cosimulation, foundation: exchange_not_declared}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal
@@ -3424,6 +3436,8 @@ entries:
       reason: {type: code, label: reason}
       time: {type: text, label: time}
       row: {type: text, optional: true, label: balance row that does not close}
+      unit: {type: text, optional: true, label: co-simulated unit}
+      detail: {type: text, optional: true, label: what happened}
     summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw}[, row {row!raw}])."
     why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
     action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
@@ -3440,11 +3454,22 @@ entries:
         summary: "The run stopped at {time!raw} s: it has made the largest number of steps it may make ({reason!raw})."
         why: "The option max_steps limits the accepted steps of a run. It was reached before the end time. The results up to this moment are kept."
         action: "If the results up to {time!raw} s look right, run again with a larger max_steps, or with a larger rtol, which needs fewer steps. If they show an event that repeats quickly, widen the gap between the values that switch it on and off."
+      # ADR 0083 D8 (TX-WO8b): `dynamic/exchange.py`.
+      - when: {equals: {reason: cosimulated_unit_failed}}
+        summary: "The run stopped at {time!raw} s: the co-simulated unit {unit!raw} raised an error[ ({detail!raw})]."
+        why: "This unit integrates itself with a program of its own, which failed at this exchange with the flowsheet. The results up to this moment are kept."
+        action: "Look at what the unit received at {time!raw} s in the exchange record of the run, and correct the unit's parameters or its program."
+      - when: {equals: {reason: exchange_values_invalid}}
+        summary: "The run stopped at {time!raw} s: the co-simulated unit {unit!raw} did not give its flows as numbers[ ({detail!raw})]."
+        why: "At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept."
+        action: "Correct the unit's program, or the parameters that lead to such a value."
     see_also: [balance_row_not_closed]
     examples:
       - params: {reason: domain, time: "35.2"}
       - params: {reason: step_too_short, time: "35.2"}
       - params: {reason: step_limit, time: "35.2"}
+      - params: {reason: cosimulated_unit_failed, time: "30", unit: jacket, detail: "ValueError: no solution"}
+      - params: {reason: exchange_values_invalid, time: "30", unit: jacket, detail: "not finite: heat"}
       - params: {reason: balance_row_not_closed, time: "35.2", row: "drum~holdup[A]"}
 
   # ADR 0083 D3, D9 (TX-WO1a): `dynamic/row_corrector.py`.
@@ -3686,6 +3711,38 @@ entries:
     see_also: [checkpoint_unsupported]
     examples:
       - params: {field: options}
+
+  # ADR 0083 D9 (TX-WO8b): `application/v2_exchange.py`.
+  - code: exchange_step_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: The scenario does not say how often a co-simulated unit exchanges values
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The scenario gives no exchange step for the co-simulated unit {instance!raw}."
+    why: "This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one."
+    action: "Add 'exchanges' to the scenario, with {instance!raw} and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error."
+    see_also: [splitting_error_uncontrolled]
+    examples:
+      - params: {instance: jacket}
+
+  # ADR 0083 D9 (TX-WO8b): `application/v2_time_result.py`; also a notice of the run.
+  - code: cosimulation_state_not_exported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A run with a co-simulated unit has no checkpoints
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+    summary: "The run has no checkpoints and cannot be resumed: the state of the co-simulated unit {unit!raw} is not stored."
+    why: "This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected."
+    action: "Run it from the beginning, without a checkpoint."
+    see_also: [checkpoint_incompatible]
+    examples:
+      - params: {unit: jacket}
 
   # ADR 0066 D13 (F7-WO8): `dynamic/trajectory.py`.
   - code: trajectory_chunk_corrupt

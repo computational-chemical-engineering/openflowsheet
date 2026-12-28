@@ -478,10 +478,44 @@ entries:
       subject: {type: code, label: what was not checked}
       reason: {type: code, label: reason}
     summary: "The check after the run did not cover {subject!raw} ({reason!raw})."
-    why: "After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check. The result is then not verified."
-    action: "For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation."
+    why: "After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'cosimulated_interior' means that the subject is a unit that integrates itself: the program sees what it exchanges with the flowsheet, not whether its own equations hold. The reason 'not_built' means that this version does not have the check. The result is then not verified."
+    action: "For 'cosimulated_interior', test the unit's program apart from the flowsheet. For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation."
     examples:
       - params: {subject: balance_rows, reason: steps_not_stored}
+      - params: {subject: jacket, reason: cosimulated_interior}
+
+  # ADR 0083 D9 (TX-WO8b). Emitter: `verify/trajectory_exchanges.py`.
+  - code: splitting_error_uncontrolled
+    family: notice
+    kind: notice
+    complete: true
+    title: The error of exchanging values at fixed times is not known
+    args: [unit, step, hold]
+    params:
+      unit: {type: text, label: unit}
+      step: {type: text, label: "time between exchanges, s"}
+      hold: {type: code, label: what is held in between}
+    summary: "The co-simulated unit {unit!raw} exchanged values with the flowsheet every {step!raw} s. The error that this makes is not controlled ({hold!raw})."
+    why: "The unit integrates itself. Between two exchanges each side keeps the other's last values, although they change in reality. With 'zero_order' they are constant over the step, and the error is about proportional to the step. The accuracy asked for in the options does not limit it."
+    action: "Run again with half the step ('exchanges' in the scenario). The change of the result is about the error that is left. Halve again until it is small enough for you."
+    see_also: [exchange_step_missing]
+    examples:
+      - params: {unit: jacket, step: "10", hold: zero_order}
+
+  # ADR 0067 D10, ADR 0083 D8 (TX-WO8b). Emitter: `application/v2_time_result.py`.
+  - code: cache_bypassed
+    family: notice
+    kind: notice
+    complete: true
+    title: No stored answers are used for a co-simulated unit
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+    summary: "The exact cache was not used for the co-simulated unit {unit!raw}: it was computed in this run."
+    why: "The cache gives an earlier answer again when the inputs are exactly the same. The answer of this unit also depends on a state of its own, which the program does not see. The results are not affected."
+    action: "Nothing needs to be done. A second run computes the unit again and may differ in the last digits on another computer."
+    examples:
+      - params: {unit: jacket}
 
   # ADR 0067, D8 (TX-WO7). Emitter: `dynamic/forced_replay.py`.
   - code: forced_replay_divergence
