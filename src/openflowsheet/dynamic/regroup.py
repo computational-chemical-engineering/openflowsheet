@@ -45,12 +45,12 @@ from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResu
 from openflowsheet.dynamic.found import Hit, Reopen
 from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
-from openflowsheet.dynamic.inputs import advanced
+from openflowsheet.dynamic.inputs import advanced, input_values
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.reopening import as_declared, rendered
 from openflowsheet.dynamic.run_state import RunEndError, RunState
-from openflowsheet.dynamic.zero_crossing import with_the_inputs
+from openflowsheet.dynamic.zero_crossing import with_the_flows
 from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.material.phase_id import PhaseId, phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
@@ -158,7 +158,7 @@ class Regroup:
         held = {name: values.get(name, v) for name, v in state.assigned.parameters.items()}
         state.assigned = replace(state.assigned, parameters=held)
         before = dict(state.held)
-        attempts = self._reinitialised((), False)
+        attempts = self._reinitialised((), values)
         further = self._remembered(())
         limitation = None if further else self._at_the_end()
         found = GroupRecord(
@@ -244,7 +244,10 @@ class Regroup:
             attempts, self._limitation, self._deficient = 0, None, None
             further = self._kept(hits)
         else:
-            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
+            given = {name: value for _, writes in result.sequence for name, value in writes}
+            if at_break:
+                given |= input_values(state.spec.time_inputs, state.segments, state.t)
+            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], given)
             further = self._remembered(hits)
         limitation = None if further else self._at_the_end()
         condition = self._condition()
@@ -324,12 +327,13 @@ class Regroup:
         except EventConflictError as error:
             raise RunEndError(error.coded) from error
 
-    def _reinitialised(self, hits: Sequence[Hit], at_break: bool) -> int:
-        """The held solve at the present instant; the number of attempts it took."""
+    def _reinitialised(self, hits: Sequence[Hit], given: Mapping[str, float]) -> int:
+        """The held solve at the present instant, at which the parameters `given` have new values;
+        the number of attempts it took."""
         state = self._state
         before = dict(state.held)
         opening = self._opening(hits)
-        start = with_the_inputs(state, opening) if at_break else state.x
+        start = with_the_flows(state, opening, given)
         result = self._held_solve(opening, start)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
