@@ -230,7 +230,9 @@ def test_the_same_through_a_job_and_the_level_with_it(tmp_path: Path) -> None:
 
 
 def test_two_values_give_two_curves() -> None:
-    (_, low, _), (_, high, _), (_, none, _) = map(curve, map(ran, ("to 65", "to 75", "none")))
+    hosts = [ran(name) for name in ("to 65", "to 75", "none")]
+    assert {host.result["certificate"]["status"] for host in hosts} == {"VERIFIED"}
+    (_, low, _), (_, high, _), (_, none, _) = map(curve, hosts)
     after = T_END - line("to 65")[0][1]
     found = [low[-1] - 9000.0, high[-1] - 9000.0, none[-1] - 9000.0]
     assert found == pytest.approx([10.0 * after, 20.0 * after, -50.0 * after], rel=1e-6)

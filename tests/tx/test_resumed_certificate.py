@@ -169,6 +169,7 @@ def test_the_duty_that_an_event_set_is_in_the_rows(whole: Any) -> None:
     before = {float(row.x[duty]) for row in rows if row.t < event["t"]}
     after = {float(row.x[duty]) for row in rows if row.t > event["t"]}
     assert before == {1.7e6} and after == {0.0}
+    assert host.result["certificate"]["status"] == "VERIFIED"
 
 
 def test_a_value_that_an_earlier_event_wrote(whole: Any) -> None:
