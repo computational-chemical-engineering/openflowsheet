@@ -1067,3 +1067,13 @@ compared with addresses removed.
 reads and hashes, and a `release_rc.py` that reads each leg's log from two jobs (`s1.check.<arch>` looks up one job by
 name). Estimate only: the jobs of run 52163123606 took 202 min (x86-64) and 199 min (aarch64), so about 100 to 110 min
 per part; TX's 28 test files have no measured time here and are not in that figure.
+
+**The workflow (the orchestrator, 2026-12-28; the stop above ruled).** The proposal is taken, with the joining in the existing
+job `identity` in place of a new one: it already waits for `check`, and no list of jobs changes. The matrix of `check` has
+Windows twice, `check (windows-latest, 1/2)` and `check (windows-latest, 2/2)`; the names of the other three legs are as
+before. Both parts run `scripts/check.sh` whole but for pytest's selection (ruff, mypy and node's tests twice, a few
+minutes); the steps after it run in part 1 only. The parts upload `junit-part-Windows-X64-1` and `-2`;
+`scripts/ci_join_junit.py` puts them under `junit-Windows-X64` and fails when a part is missing, is empty, or has a case
+of the other. `release_rc.py` is unchanged. Tried on the junit of run 52163123606: halved by the rule and joined, its
+28376 cases are the same. Test (e) fails when part 2 is dropped, when part 1 stands twice, and when Windows also runs
+whole. `tests/test_rel_ci_release_rc.py` states the new matrix and uploads.

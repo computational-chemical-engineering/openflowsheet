@@ -9,9 +9,12 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from xml.etree import ElementTree
 
+import ci_join_junit
 import ci_parts
 import pytest
+import yaml
 from conftest import REPO_ROOT
 
 
@@ -129,3 +132,57 @@ def test_the_estimated_times_of_the_parts_differ_by_less_than_20_percent() -> No
     for path, seconds in ci_parts.SLOW_SECONDS.items():
         loads[ci_parts.part_of(path)] += seconds
     assert abs(loads[0] - loads[1]) < 0.2 * min(loads), loads
+
+
+# -- the workflow, and the junit of the two parts --------------------------------------------------
+
+
+def test_the_workflow_runs_every_part_once() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(text)["jobs"]
+    matrix = jobs["check"]["strategy"]["matrix"]
+    assert not {"part", "exclude"} & set(matrix)
+    parts: dict[str, list[str]] = {}
+    for entry in matrix["include"]:
+        assert set(entry) == {"runner", "part"}
+        assert entry["runner"] not in matrix["runner"]  # it would replace that leg, not add one
+        parts.setdefault(entry["runner"], []).append(entry["part"])
+    assert {runner: sorted(found) for runner, found in parts.items()} == {
+        "windows-latest": sorted(ci_parts.PARTS)
+    }
+    (run,) = [s["run"] for s in jobs["check"]["steps"] if "./scripts/check.sh" in s.get("run", "")]
+    assert f'export {ci_parts.VARIABLE}="${{{{ matrix.part }}}}"' in run
+    assert len(ci_parts.PARTS) == ci_join_junit.PARTS
+
+
+def _part(root: Path, k: int, *cases: str) -> None:
+    directory = root / f"junit-part-Windows-X64-{k}"
+    directory.mkdir(parents=True)
+    rows = "".join(f'<testcase classname="tests.{c}" name="t" />' for c in cases)
+    text = f'<testsuites><testsuite name="pytest">{rows}</testsuite></testsuites>'
+    (directory / "pytest.xml").write_text(text, encoding="utf-8")
+    (directory / "node.xml").write_text(f"<testsuites>{k}</testsuites>", encoding="utf-8")
+
+
+def test_the_joined_junit_has_the_cases_of_both_parts(tmp_path: Path) -> None:
+    _part(tmp_path / "in", 1, "a", "b")
+    _part(tmp_path / "in", 2, "c")
+    assert ci_join_junit.main(tmp_path / "in", tmp_path / "out") == 0
+    root = ElementTree.parse(tmp_path / "out" / "pytest.xml").getroot()
+    assert [case.get("classname") for case in root.iter("testcase")] == [
+        "tests.a",
+        "tests.b",
+        "tests.c",
+    ]
+    assert "1" in (tmp_path / "out" / "node.xml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("second", [None, (), ("a",)], ids=["missing", "empty", "in both"])
+def test_half_a_junit_is_not_taken_for_the_whole(
+    tmp_path: Path, second: tuple[str, ...] | None
+) -> None:
+    _part(tmp_path / "in", 1, "a", "b")
+    if second is not None:
+        _part(tmp_path / "in", 2, *second)
+    assert ci_join_junit.main(tmp_path / "in", tmp_path / "out") == 1
+    assert not (tmp_path / "out").exists()
