@@ -19,8 +19,8 @@ child to stay in the worker's group, so the child is never given a session of it
 request's → `completed` with the document; exit 0 otherwise → `protocol_error`; 70 and 71 (the
 child's lifeline and self-deadline, seen only if this launcher survived them) → `protocol_error`;
 72 → `environment_mismatch` with the child's one line of reason; a signal or any other code →
-`crashed`. A spawn the operating system refuses → `spawn_failed`; an absent environment root or a
-Windows host → `environment_unavailable`, without a spawn.
+`crashed`. A spawn the operating system refuses → `spawn_failed`; an absent environment root or an
+unregistered Windows → `environment_unavailable`, without a spawn.
 
 **On Windows (ADR 0033 Amendment 1)** the child runs unchanged under the bootstrap
 `windows_child.py`, in a kill-on-close Job Object of the attempt (`_platform.child_job`) nested in
@@ -32,15 +32,19 @@ space, an environment allowlist, a private working directory, one thread, a wall
 TERM→KILL escalation, termination on cooperative cancel, on a forced kill of the worker and on the
 worker's death, output read from one validated file. It provides **no** filesystem confinement,
 network isolation, memory or CPU quota, or syscall filtering: **it is not a sandbox**, and trust
-rests on the provenance of the pinned code. Linux is registered; macOS is best effort (the same
-mechanisms); Windows is refused before spawn until gates K1 to K5 of
-`docs/design/X07b-c1-windows.md` pass there (`allow_unregistered` is their way in).
+rests on the provenance of the pinned code. It is registered on the platforms in
+`REGISTERED_PLATFORM_IDS`. Another Linux or macOS is best effort (the same mechanisms); another
+Windows is refused before spawn.
+
+**Repeatability** is promised on one machine only: two machines of one platform may differ in an
+answer's last digits (measured on two Windows runners, `docs/X07b_DECISIONS.md`, X07B-9b).
 """
 
 from __future__ import annotations
 
 import json
 import math
+import platform
 import subprocess
 import time
 from collections.abc import Callable, Mapping
@@ -48,7 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from openflowsheet._platform import cpu_features, is_windows
+from openflowsheet._platform import cpu_features, is_windows, platform_id
 from openflowsheet.adapters.external.child_process import (
     WINDOWS_BOOTSTRAP,
     ChildProcess,
@@ -79,6 +83,7 @@ __all__ = [
     "LaunchResult",
     "LaunchStatus",
     "Limits",
+    "REGISTERED_PLATFORM_IDS",
     "UNSUPPORTED_PLATFORM",
     "launch",
     "scrubbed_environment",
@@ -93,6 +98,11 @@ LaunchStatus = Literal[
     "environment_unavailable",
     "environment_mismatch",
 ]
+#: Where `external-subprocess-v1` is registered: gates K1 to K5 of `docs/design/X07b-c1-windows.md`
+#: passed there (ADR 0033 Amendment 1, D2 (c)).
+REGISTERED_PLATFORM_IDS: Final = frozenset(
+    {"linux-x86_64", "linux-aarch64", "macos-arm64", "windows-x86_64"}
+)
 #: §2.3: the message of a refusal on a platform the profile does not register.
 UNSUPPORTED_PLATFORM: Final = "external_execution_unsupported_platform"
 #: Windows: the least exit code that is an NTSTATUS error (a native crash), which is documented,
@@ -227,7 +237,6 @@ def launch(
     check: Callable[[], None] | None = None,
     use_installed_check: bool = True,
     test_environment: Mapping[str, str] | None = None,
-    allow_unregistered: bool = False,
     clock: Callable[[], float] = time.monotonic,
 ) -> LaunchResult:
     """Run one attempt of `program` on `request` in `attempt_dir` (created; must be private to
@@ -236,15 +245,16 @@ def launch(
     `check` is the cooperative check called between polls; by default the one installed in
     `INTERRUPT_CHECK` (none outside a job). `use_installed_check=False` with no `check` disables
     it (a worker test hook that ignores cancellation, gate G3 (d)). `on_spawn` sees the child's
-    pid once it runs. `test_environment` is added to the scrubbed environment, and
-    `allow_unregistered` runs the child on Windows, which the profile does not register yet (the
-    gate tests and the worker's test hook set it); no API reaches either.
+    pid once it runs. `test_environment` is added to the scrubbed environment; no API reaches it.
     However the spawned child's block is left, `_reap_and_record` terminates a child still running
     and records its end in `progress`, also when an interrupt propagates. A child that ended within
     its deadline other than with `EXIT_OK` ends as `_exit_failure` reads its exit.
     """
-    if is_windows() and not allow_unregistered:  # ADR 0033 D2: refused before spawn
-        return _unavailable(f"{UNSUPPORTED_PLATFORM}: external-subprocess-v1 refuses Windows")
+    if is_windows() and platform_id() not in REGISTERED_PLATFORM_IDS:  # refused before spawn
+        return _unavailable(
+            f"{UNSUPPORTED_PLATFORM}: external-subprocess-v1 refuses Windows on "
+            f"{platform.machine()}, where its gates have not passed"
+        )
     if not program.environment_root.is_dir():
         return _unavailable(
             f"environment_unavailable: no environment at {program.environment_root}"

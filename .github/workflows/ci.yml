@@ -1288,8 +1288,7 @@ jobs:
     # are K5's), then the reactor itself, gates E1, E2 and R1 to R4 (order X07B-9), each step one
     # call of `benchmarks/m02/reactor_platform.py`, whose text says what it records. Every step runs
     # whatever the others did, and every number goes into the artifact: one run shows all there is
-    # to repair. The program still refuses this child on Windows; the script's launches, and the
-    # gate tests', are the only ones let through.
+    # to repair.
     if: github.event_name == 'workflow_dispatch' && inputs.reactor != 'none'
     strategy:
       fail-fast: false

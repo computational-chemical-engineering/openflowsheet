@@ -55,6 +55,11 @@ def test_a_record_is_a_measurement_of_the_registered_variant(path: Path) -> None
     assert record["gates"] == gates.gates(record)
 
 
+def test_the_profile_is_registered_where_a_record_was_made() -> None:
+    measured = {path.stem.removeprefix("reactor-platform-") for path in RECORDS}
+    assert measured == launcher.REGISTERED_PLATFORM_IDS
+
+
 def test_the_reference_machines_record_equals_the_stored_results_bitwise() -> None:
     computed = gates.gates(LINUX)
     assert {name: computed[name]["met"] for name in GATES} == dict.fromkeys(GATES, True)
@@ -241,7 +246,7 @@ def test_two_failed_handshakes_end_the_step_with_the_childs_words(
     def launch(
         program: Any, request: Any, directory: Path, limits: launcher.Limits, **options: Any
     ) -> launcher.LaunchResult:
-        allowed.append((options.pop("allow_unregistered"), limits.timeout_s))
+        allowed.append(limits.timeout_s)
         directory.mkdir(parents=True)
         (directory / protocol.STDERR_FILE).write_text("ImportError: DLL load failed")
         return launcher.LaunchResult("crashed", 1, None, "crashed: exit 1", wall_s=0.5)
@@ -252,7 +257,7 @@ def test_two_failed_handshakes_end_the_step_with_the_childs_words(
     assert (status, len(runs), "stopped" in record["handshakes"]) == (1, 2, True)
     assert runs[0]["stderr"] == "ImportError: DLL load failed"
     assert (runs[0]["message"], runs[0]["fingerprint_sha256"]) == ("crashed: exit 1", None)
-    assert allowed == [(True, script.HANDSHAKE_LIMIT_S)] * 2
+    assert allowed == [script.HANDSHAKE_LIMIT_S] * 2
     status, record = _main(tmp_path, "points")
     assert status == 1 and list(record["points"]["runs"]) == [gates.NOMINAL]
     (failed,) = record["points"]["runs"][gates.NOMINAL]["failed_launches"]

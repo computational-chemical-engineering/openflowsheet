@@ -34,7 +34,6 @@ def main() -> None:
         attempt,
         Limits(timeout_s=60.0),
         on_spawn=record,
-        allow_unregistered=True,
     )
 
 

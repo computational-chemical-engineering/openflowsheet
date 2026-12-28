@@ -21,10 +21,9 @@ failed. One dispatch then shows everything there is to repair.
   stored answers), each written when it ends;
 - `report`: the gates and the answers in one place; it fails unless every gate is met.
 
-`<report>/reactor-platform-<platform>.json` is a measurement (`judged: false`). The program refuses
-the reactor's child on Windows until these gates are judged there, so `launch` is replaced here, and
-only here, by one with `allow_unregistered`; it also bounds one launch's time (the variant allows
-7560 s) and keeps each launch's end. The child, its command, its variables and its request are the
+`<report>/reactor-platform-<platform>.json` is a measurement (`judged: false`). `launch` is
+replaced here, and only here, by one that bounds a launch's time (the variant allows 7560 s) and
+keeps each launch's end. The child, its command, its variables and its request are the
 program's own.
 """
 
@@ -82,8 +81,8 @@ def _show(name: str, entry: Any) -> None:
 
 @contextlib.contextmanager
 def observed_launches(leg: Leg) -> Iterator[list[Entry]]:
-    """The program's `launch` with `allow_unregistered` and a bound on the time, and what each
-    launch ended with. The environment is looked for under `--work`."""
+    """The program's `launch` with a bound on the time, and what each launch ended with. The
+    environment is looked for under `--work`."""
     seen: list[Entry] = []
 
     def launch(
@@ -96,9 +95,7 @@ def observed_launches(leg: Leg) -> Iterator[list[Entry]]:
         handshake = options.get("handshake", False)
         bound = HANDSHAKE_LIMIT_S if handshake else POINT_LIMIT_S
         limits = launcher.Limits(min(limits.timeout_s, bound), limits.kill_grace_s)
-        result = launcher.launch(
-            program, request, directory, limits, allow_unregistered=True, **options
-        )
+        result = launcher.launch(program, request, directory, limits, **options)
         stderr = directory / protocol.STDERR_FILE
         end = {
             "handshake": handshake,

@@ -24,17 +24,17 @@ where (a) to (c) name a signal, and (e)'s child ends with the worker's job. Gate
 the environment the measured numbers are written to that file.
 
 Besides: the exit mapping of every other path (`bad_json`, `wrong_hash`, an exit code, an
-environment mismatch, a spawn the OS refuses, an absent environment, Windows), the scrubbed
-environment, the request line's refusal of a non-finite number, and the protocol's literals in the
-child equal to `adapters/external/protocol.py`.
+environment mismatch, a spawn the OS refuses, an absent environment, an unregistered Windows), the
+scrubbed environment, the request line's refusal of a non-finite number, and the protocol's
+literals in the child equal to `adapters/external/protocol.py`.
 """
 
 from __future__ import annotations
 
 import ast
-import functools
 import json
 import os
+import platform
 import signal
 import subprocess
 import sys
@@ -57,6 +57,7 @@ from openflowsheet.adapters.external.launcher import (
     ChildProgram,
     LaunchProgress,
     Limits,
+    launch,
 )
 from openflowsheet.application.jobs.executor import ProcessExecutor
 from openflowsheet.application.jobs.interrupt import JobInterrupted, interruptible
@@ -70,8 +71,6 @@ from openflowsheet.canonical import file_sha256
 from openflowsheet.models.c1 import NU
 
 WINDOWS = sys.platform == "win32"
-#: The launcher under test; Windows is refused until its gates pass, which is what this module is.
-launch = functools.partial(launcher.launch, allow_unregistered=True)
 RUNNER = file_sha256(SYNTHETIC)
 TUBE = {
     "flow": 0.007146961299302104,
@@ -292,7 +291,7 @@ def test_every_other_exit_maps_as_registered(tmp_path: Path) -> None:
     assert result.message.startswith("environment_mismatch: runner_sha256 ")
 
 
-def test_refusals_before_any_spawn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_refusals_before_any_spawn(tmp_path: Path) -> None:
     program = _program(tmp_path)
     limits = Limits(timeout_s=30.0)
     missing = ChildProgram(tmp_path / "no-python", SYNTHETIC, program.environment_root)
@@ -303,10 +302,35 @@ def test_refusals_before_any_spawn(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert result.status == "environment_unavailable" and "no environment" in result.message
     with pytest.raises(ValueError, match="canonical"):
         launch(program, {**_request(), "deadline_s": float("nan")}, tmp_path / "nan", limits)
-    monkeypatch.setattr(sys, "platform", "win32")
-    result = launcher.launch(program, _request(), tmp_path / "windows", limits)
-    assert result.status == "environment_unavailable"
-    assert result.message.startswith(launcher.UNSUPPORTED_PLATFORM)
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "name", "refused"),
+    [
+        ("win32", "ARM64", "Windows", True),
+        ("win32", "AMD64", "Windows", False),
+        ("darwin", "x86_64", "Darwin", False),  # unregistered: best effort
+    ],
+)
+def test_only_an_unregistered_windows_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    system: str,
+    machine: str,
+    name: str,
+    refused: bool,
+) -> None:
+    """ADR 0033 Amendment 1, D2 (c), on a planted platform. The environment is absent, which is
+    looked at after the platform: its message says that the platform was let through."""
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(platform, "machine", lambda: machine)
+    monkeypatch.setattr(platform, "system", lambda: name)
+    program = ChildProgram(Path(sys.executable), SYNTHETIC, tmp_path / "no-environment")
+    result = launch(program, _request(), tmp_path / "attempt", Limits(30.0))
+    assert (result.status, result.pid) == ("environment_unavailable", None)
+    assert result.message.startswith(launcher.UNSUPPORTED_PLATFORM) is refused
+    assert ("no environment at" in result.message) is not refused
+    assert (machine in result.message) is refused
 
 
 # -- (a)-(c), (f), (g): layer L1 and the self-deadline ---------------------------------------------
@@ -588,6 +612,7 @@ def windows_launcher(monkeypatch: pytest.MonkeyPatch) -> list[_FakeJob]:
 
     for module in (launcher, child_process):
         monkeypatch.setattr(module, "is_windows", lambda: True)
+    monkeypatch.setattr(launcher, "platform_id", lambda: "windows-x86_64")
     monkeypatch.setattr(child_process, "child_job", fake)
     return jobs
 
