@@ -2292,3 +2292,5 @@ non_wo_merges:
     reason: 'package-branch sync merge (wp/X07b into wp/SCALE-B); no work order'
   - merge: 'cf9680bc'
     reason: 'package-branch sync merge (main into wp/SCALE-B); no work order'
+  - merge: '724fa3a1'
+    reason: 'the records branch takes main (SCALE-B); no work order'
