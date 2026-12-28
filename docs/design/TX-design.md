@@ -39,6 +39,7 @@ and not to be copied: TX takes its rows from the registration). It holds no prop
 | TX-9B | 5.36; 168 | 4.47; 332 | 7.29; 624 | 179, 418, 854 | 2.8e-13 |
 
 At rtol = 1e-10: TX-4 31.6 with 1011 steps, TX-6 7.61 with 1798, TX-9B 31.1 with 1110; closure at most 7.8e-13.
+*Remark of 2026-12-29 (TX-WO8d):* since then psi is summed by the differences to the newest row (section 16.1, (e)). It moves the last digits of every row of `bdf.variable`, and with them some step counts by up to 6. The closures quoted in this document before section 16 are of the plain sum; those of now are in part TX-WO8d of `docs/TX_DECISIONS.md`.
 TX-1, 2, 5, 7B and 8 were run without the algebraic start slope of 2.5, the others with it. The order table (TX-A4) is met at 6e-14 or better in all 15 entries, band 1e-12. Event times: at most 1.7 rtol tau_e, 7.6 at rtol = 1e-10, band 100.
 So **C = 100 stands** (O-TX2) and TX-A4's band stands (O-TX4). What the probe does not show: the noise of property kernels, phase sets by kernel, documents.
 
@@ -380,6 +381,7 @@ and one difference is at most 3e-11 of gross. That is the reason for **1e-11**: 
 In a running history the same did not occur (k2 or k3 changed 100 to 10000 times within 1e-6 to 1e-2 s, rtol down to 1e-10).
 
 **Rounding.** The recurrence for y' = 0 with a fixed leading coefficient is not stable under repeated doubling: growth per doubling 3.9, 12, 33 at order 3, 4, 5; with j + 1 equal steps between two doublings 0.19, 0.49, 1.62. The error test does not see it, since X and q carry the same error. Worst closure over the steps of TX-6 at rtol = 1e-4: **1.6e-9 without the doubling rule of 2.4 (at t = 0.005 s, step 36), 3.7e-12 with it.**
+*Remark of 2026-12-29 (TX-WO8d):* with psi by differences (section 16.1, (e)) the loop has 4.2e-11 without the rule and 2.1e-12 with it over the first second, and 7.7e-12 with it over the whole run. The growth is the formula's and the rule stays, but on this case its absence no longer passes 1e-10.
 Its price: TX-6 267 against 242 steps at rtol 1e-4, 444 against 432 at 1e-6, 869 against 859 at 1e-8; TX-4 and TX-9B 3 to 4 % at 1e-4 and 1e-6. One equal step between doublings costs less and closes as well there (8.3e-12, in a second integrator), but grows 6 and 25 per doubling at order 4 and 5.
 **TX-A7 is therefore judged at every accepted step,** at 1e-10 of gross up to that step, not at the end only, where gross has grown and hides it. The loop keeps the largest value per column in the run state; it is in the checkpoint and is written as the new ledger member `closure_worst` (WO6; absent for `bdf.fixed1`). The certificate judges it and the end value.
 
@@ -1035,4 +1037,5 @@ At order 1 it is the same operation, so `bdf.fixed1` keeps its bits. No accepted
 **Part B, only after the orchestrator's word: `StepFormula.past` by (e).** Acceptance: R10-A7, A8, TX-A1 to A12 unedited. To re-take: `test_doubling_without_a_wait_loses_the_closure`, whose planted fault then gives 4.2e-11 in place of 1.5e-9 and needs a new number below that (the rule of 2.4 stays); the numbers of this document that quote a closure.
 
 **Open, needs the orchestrator's word: may the rows move (part B)?** Default: yes, and before TX is merged, since after 0.8.0 it moves released results. If not, the guide says: after about a thousand restarts `ledger_closure` alone can fail a sound run.
+*2026-12-29:* the word is yes, and part B is built (TX-WO8d; brief `LINE08-TX-WO8d`). FINDING TX-R10-1 is repaired in the comment of `_CLOSED`.
 **Not established.** C is evaluated for the ten steps of a quiet interval; an interval with more steps or higher orders has another, and its closure is a measurement only. abs(g) up to 861 (and 6900 for a while) is what was met, not a maximum. The two repairs were tried by replacing functions at run time. No property kernel ran more than 1000 restarts.
