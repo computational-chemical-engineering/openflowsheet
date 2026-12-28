@@ -210,6 +210,13 @@ jobs:
           if [ -n "${{ matrix.part }}" ]; then
             export OPENFLOWSHEET_TEST_PART="${{ matrix.part }}"  # unset, the whole suite runs
           fi
+          # LINE08-CI-SPLIT-2: each Linux leg (4 cores, 16 GB) runs both halves at once, in this
+          # one job, because the release scripts read its name, its log and its one junit.
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            echo "nproc: $(nproc)"
+            free -m
+            export OPENFLOWSHEET_TEST_PARALLEL=1
+          fi
           ./scripts/check.sh
 
       # ADR 0055 D4.4 (RP §6.2): step 1's record reads each leg's junit (`s1.junit`) and its skips
