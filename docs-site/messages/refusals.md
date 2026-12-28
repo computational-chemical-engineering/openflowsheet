@@ -1144,7 +1144,7 @@ Unit R-101 cannot be set up: component Na+ carries an electric charge.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** This run cannot continue from the checkpoint: "&lt;field&gt;" differs.
-- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported.
 - **Do:** Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
 - **Parameters:** `field` (text)
 - **See also:** [`checkpoint_unsupported`](#checkpoint_unsupported)
@@ -1153,7 +1153,7 @@ Example:
 
 ```text
 This run cannot continue from the checkpoint: "options" differs.
-  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported.
   Do:      Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    checkpoint_incompatible (openflowsheet explain checkpoint_incompatible)
@@ -1627,23 +1627,23 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
 
 <a id="cosimulation_state_not_exported"></a>
 
-## `cosimulation_state_not_exported`: A run with a co-simulated unit has no checkpoints
+## `cosimulation_state_not_exported`: A co-simulated unit does not give its state for checkpoints
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run has no checkpoints and cannot be resumed: the state of the co-simulated unit &lt;unit&gt; is not stored.
-- **Why:** This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected.
-- **Do:** Run it from the beginning, without a checkpoint.
+- **Summary:** The run cannot be stored and continued later: the co-simulated unit &lt;unit&gt; does not give its state.
+- **Why:** This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+- **Do:** Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
 - **Parameters:** `unit` (text)
-- **Not supported:** missing capability: checkpoints and continuation of a run with a co-simulated unit
+- **Not supported:** missing capability: checkpoints of a run whose co-simulated unit exports no state
 - **See also:** [`checkpoint_incompatible`](#checkpoint_incompatible)
 
 Example:
 
 ```text
-The run has no checkpoints and cannot be resumed: the state of the co-simulated unit jacket is not stored.
-  Why:     This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected.
-  Do:      Run it from the beginning, without a checkpoint.
+The run cannot be stored and continued later: the co-simulated unit jacket does not give its state.
+  Why:     This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+  Do:      Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    cosimulation_state_not_exported (openflowsheet explain cosimulation_state_not_exported)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#cosimulation_state_not_exported

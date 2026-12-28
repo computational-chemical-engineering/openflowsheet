@@ -3706,7 +3706,7 @@ entries:
     params:
       field: {type: text, label: what differs}
     summary: "This run cannot continue from the checkpoint: \"{field!raw}\" differs."
-    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems."
+    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported."
     action: "Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint."
     see_also: [checkpoint_unsupported]
     examples:
@@ -3733,14 +3733,14 @@ entries:
     family: refusal
     kind: not_supported
     complete: true
-    title: A run with a co-simulated unit has no checkpoints
+    title: A co-simulated unit does not give its state for checkpoints
     args: [unit]
     params:
       unit: {type: text, label: unit}
-    summary: "The run has no checkpoints and cannot be resumed: the state of the co-simulated unit {unit!raw} is not stored."
-    why: "This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected."
-    action: "Run it from the beginning, without a checkpoint."
-    gap: {limitation: null, capability: "checkpoints and continuation of a run with a co-simulated unit"}
+    summary: "The run cannot be stored and continued later: the co-simulated unit {unit!raw} does not give its state."
+    why: "This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected."
+    action: "Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on."
+    gap: {limitation: null, capability: "checkpoints of a run whose co-simulated unit exports no state"}
     see_also: [checkpoint_incompatible]
     examples:
       - params: {unit: jacket}

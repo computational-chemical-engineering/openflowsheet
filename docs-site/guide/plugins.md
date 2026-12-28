@@ -341,7 +341,14 @@ Its class has a method `child()` that returns the program as a Python object wit
 - An event of the state that falls on an exchange, such as a level that reaches its limit just then, fires after it.
   The child sees the values from after that event one H later. A step in an input at that time comes before the exchange.
 - The result is never `VERIFIED`: the program sees what is exchanged, not whether the child's own equations hold.
-- A run with such a unit has no checkpoints and cannot be resumed.
+- **Checkpoints need the child's state.** `export_state()` returns, as bytes, everything the child needs to go on *bit
+  for bit*: each number that a later `advance` reads and is not given, unrounded. `restore(bytes)` takes the place of
+  `start` in a new object. The program stores the bytes and compares their hash; it cannot see that something is
+  missing, and the resumed run would then differ from an uninterrupted one. Checkpoints are taken at exchanges only.
+- `export_state()` may return `None`. The run then has no checkpoints, says so
+  (`cosimulation_state_not_exported`) and cannot be resumed. The same holds if it raises an error.
+- The format of the bytes is yours. Use JSON or plain doubles and never `pickle`: a `restore` that can run code runs
+  what is in the file. **Resume only from checkpoints and job files whose source you trust.**
 
 **A revision never loads code.** It names ids in the registry, and the registry holds only what
 installed distributions declare through the entry point. There is no separate switch: installing
