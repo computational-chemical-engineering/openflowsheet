@@ -17,13 +17,16 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 
 from openflowsheet import __version__
+from openflowsheet.dynamic.exchange_record import HOLD
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.runs.time_files import EXCHANGES
 from openflowsheet.units import KIND_SI_UNITS
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.application.v2_time_run import TimedRun
+    from openflowsheet.dynamic.exchange import Exchange
     from openflowsheet.dynamic.found import Unlocated
     from openflowsheet.dynamic.regroup import GroupRecord
     from openflowsheet.dynamic.run_state import RunState
@@ -31,7 +34,7 @@ if TYPE_CHECKING:
     from openflowsheet.runs.time_files import TimeFiles
     from openflowsheet.verify.trajectory import TrajectoryCertificate
 
-__all__ = ["RESULT_FORMAT", "Jumps", "notices_of", "result_document", "run_notices"]
+__all__ = ["RESULT_FORMAT", "Jumps", "not_exported", "notices_of", "result_document", "run_notices"]
 
 RESULT_FORMAT: Final = "openflowsheet-transient-result-v1"
 
@@ -46,7 +49,7 @@ def result_document(
     files: TimeFiles,
 ) -> dict[str, Any]:
     end = None if result.end is None else result.end.as_document()
-    return {
+    document = {
         "result_format": RESULT_FORMAT,
         "program": {"version": __version__, "sha256": files.program},
         "t_reached": result.rows[-1].t,
@@ -58,6 +61,23 @@ def result_document(
         "certificate": certificate.as_document(),
         "checkpoints": [dict(one) for one in files.written],
         "notices": [{"t": t, **coded.as_document()} for t, coded in notices],
+    }
+    exchange = made.binding.exchange
+    if exchange is not None:
+        document["cosimulation"] = _cosimulation(exchange, result)
+    return document
+
+
+def _cosimulation(exchange: Exchange, result: RunResult) -> dict[str, Any]:
+    made = result.exchanges
+    return {
+        "unit": exchange.instance,
+        "step": exchange.step,
+        "hold": HOLD,
+        "exchanges": len(made),
+        "child_at": made[-1].until if made else result.first.t,
+        "record": EXCHANGES,
+        "reproducibility_class": "R3",
     }
 
 
@@ -133,9 +153,18 @@ def notices_of(made: TimedRun, result: RunResult, jumps: Jumps) -> list[Notice]:
     `event_in_band`."""
     start, end = result.first.t, result.rows[-1].t
     found = [(start, coded) for coded in made.binding.notices]
+    exchange = made.binding.exchange
+    if exchange is not None:
+        bypassed = Coded("cache_bypassed", {"unit": exchange.instance})
+        found += [(start, bypassed), (start, not_exported(exchange))]
     found += run_notices(made, result, jumps)
     found += [(end, coded) for coded in result.notices]
     return sorted(found, key=lambda notice: notice[0])
+
+
+def not_exported(exchange: Exchange) -> Coded:
+    """That a run with `exchange` has no checkpoints: they would lack the state of the unit."""
+    return Coded("cosimulation_state_not_exported", {"unit": exchange.instance})
 
 
 def _name(event: Unlocated) -> str:

@@ -12,6 +12,10 @@ checkpoints it wrote. What the run decides is recorded beside the trajectory
 (`dynamic/decisions.py`). A job with `resume_from` goes on from a checkpoint: it opens nothing at
 t0, its rows, events and counts are those of the run that was not interrupted, and its result has
 the whole trajectory, of which the first chunks are the earlier job's.
+
+A run with a co-simulated unit stores its exchanges beside the trajectory
+(`dynamic/exchange_record.py`). It writes no checkpoints, which do not have the unit's state yet,
+and says so; a job of such a run is not resumed.
 """
 
 from __future__ import annotations
@@ -24,11 +28,18 @@ from openflowsheet.application.jobs.interrupt import JobInterrupted
 from openflowsheet.application.v2_dynamic import DynamicBinding, bind_dynamic
 from openflowsheet.application.v2_dynamic_run import LedgerRefusedError, run_problem
 from openflowsheet.application.v2_scenario import DynamicRefusedError
-from openflowsheet.application.v2_time_result import Jumps, notices_of, result_document, run_notices
+from openflowsheet.application.v2_time_result import (
+    Jumps,
+    not_exported,
+    notices_of,
+    result_document,
+    run_notices,
+)
 from openflowsheet.application.v2_time_run import TimedRun, prepared
 from openflowsheet.application.v2_time_start import StartRefusedError
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.dynamic.checkpoint import Envelope, program_sha256
+from openflowsheet.dynamic.exchange_record import ExchangeLog
 from openflowsheet.dynamic.options import (
     OptionsRefusedError,
     TransientOptions,
@@ -71,6 +82,11 @@ def route(host: RunHost) -> RunAnswer:
 
     try:
         binding = bound()
+        exchange = binding.exchange
+        # TX-WO8c: the child's state goes into the checkpoints, and this holds for a unit only
+        # that does not export it
+        if exchange is not None and host.checkpoint() is not None:
+            raise _refused([(not_exported(exchange), "/body/resume_from", "")], "no resumption")
         ids = binding.problem.variable_ids
         every = options.checkpoint_every
         files = TimeFiles(host, _envelope(host, binding), ids, TX_DYNAMIC_V1, every, SLOPED)
@@ -114,6 +130,8 @@ def _run(
 ) -> RunAnswer:
     jumps, follow = Jumps(), _Follow(host, made)
     files.checkpoints.notices = lambda result: run_notices(made, result, jumps)
+    exchanges = None if made.binding.exchange is None else ExchangeLog(made.binding.exchange)
+    files.exchanges = exchanges
 
     def on_row(state: RunState) -> None:
         files.recorder(state)
@@ -123,7 +141,10 @@ def _run(
     made.control.log = files.log
     # what an event writes for the first time had its value of the start; a checkpoint's come first
     files.log.states = {**made.given.spec.assigned.values, **files.log.states}
-    result = made.run(on_row, files.checkpoints)
+    if exchanges is None:
+        result = made.run(on_row, files.checkpoints)
+    else:
+        result = made.run(on_row, None, exchanges.made.append)
     files.finish()
     notices = notices_of(made, result, jumps)
 
@@ -163,6 +184,7 @@ def _certificate(
         facts=facts,
         end=result.end,
         resumed_at=files.resumed_at,
+        exchanges=files.exchanged(),
     )
     return certify_trajectory(stored)
 

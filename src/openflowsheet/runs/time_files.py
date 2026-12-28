@@ -30,6 +30,7 @@ from openflowsheet.dynamic.decisions import (
     groups_in,
     read_entries,
 )
+from openflowsheet.dynamic.exchange_record import SCHEMA, ExchangeLog
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
 from openflowsheet.dynamic.trajectory import (
@@ -38,17 +39,20 @@ from openflowsheet.dynamic.trajectory import (
     TrajectoryWriter,
     chunk_name,
 )
+from openflowsheet.schema_check import validate_document
 
 if TYPE_CHECKING:
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.runs.route import RunHost
 
-__all__ = ["DECISIONS", "MANIFEST", "TimeFiles"]
+__all__ = ["DECISIONS", "EXCHANGES", "MANIFEST", "TimeFiles"]
 
 #: The complete trajectory's manifest.
 MANIFEST: Final = "trajectory/manifest.json"
 #: The index of the whole decision record.
 DECISIONS: Final = "decision-records/index.json"
+#: The exchange record of a run with a co-simulated unit.
+EXCHANGES: Final = "exchange-record.json"
 #: The role in a checkpoint's inputs of what `TimeFiles` is given beside the envelope.
 TIME_FILES: Final = "time_files"
 
@@ -81,7 +85,7 @@ class TimeFiles:
         found = host.checkpoint()
         #: The body to resume from; `None` in a job that starts at the beginning.
         self.body = None if found is None else self._envelope.body_of(found)
-        #: The chunks of the run by name, for its own reader.
+        #: The chunks and the exchange record of the run by name, for its own reader.
         self._data: dict[str, bytes] = {}
         earlier = [] if found is None else self._chunks(found)
         self._writer = TrajectoryWriter(
@@ -103,6 +107,8 @@ class TimeFiles:
         self._decisions = DecisionParts(self.log, self._decision, *run, parts)
         self.recorder = Recorder(self._writer.append, policy, optional)
         self.checkpoints = Checkpoints(self._checkpoint, every)
+        #: The exchanges with a co-simulated unit; the route of a run with one gives it.
+        self.exchanges: ExchangeLog | None = None
 
     @property
     def program(self) -> str:
@@ -114,6 +120,7 @@ class TimeFiles:
         self.recorder.flush()
         self._writer.close_chunk()
         self._close_decisions(DECISIONS)
+        self._close_exchanges()
         return self._manifest(MANIFEST, complete=True)
 
     def interrupted(self) -> None:
@@ -125,6 +132,19 @@ class TimeFiles:
         if upto is not None and upto != self._named:
             self._close_decisions(_index(upto))
             self._manifest(_beside(upto), complete=False)
+            self._close_exchanges()
+
+    def exchanged(self) -> dict[str, Any] | None:
+        """The exchange record of the finished run, read back from its file."""
+        data = self._data.get(EXCHANGES)
+        return None if data is None else json.loads(data)
+
+    def _close_exchanges(self) -> None:
+        if self.exchanges is not None:
+            document = self.exchanges.document()
+            validate_document(SCHEMA, document)
+            self._data[EXCHANGES] = data = canonical_json(document)
+            self._host.output("exchange_record", EXCHANGES, data)
 
     def described(self) -> dict[str, Any]:
         """What a result document says of the finished trajectory: nothing of the job."""
