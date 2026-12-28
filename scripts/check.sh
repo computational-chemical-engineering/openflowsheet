@@ -33,7 +33,13 @@ if [ -n "${OPENFLOWSHEET_JUNIT_DIR:-}" ]; then
     junit_pytest=(--junitxml="${OPENFLOWSHEET_JUNIT_DIR}/pytest.xml")
 fi
 # X07a: `f` and `E` name each failure and error in the summary (a CI log is read by grep).
-run_step "pytest" pytest -q -rsfE "${junit_pytest[@]}"
+# LINE08-CI-SPLIT-2: with OPENFLOWSHEET_TEST_PARALLEL=1 (CI's Linux legs) the two parts of the
+# suite run side by side and their junit is joined there. Unset, nothing changes.
+if [ "${OPENFLOWSHEET_TEST_PARALLEL:-}" = "1" ]; then
+    run_step "pytest" python scripts/ci_parallel_tests.py -q -rsfE
+else
+    run_step "pytest" pytest -q -rsfE "${junit_pytest[@]}"
+fi
 
 # M06 (design note §8 Layer B, ADR 0030 D6): the web shell's Node tests, on Node's built-in
 # runner (a test-time tool; no package.json, no npm). The quoted glob is expanded by Node >= 22.

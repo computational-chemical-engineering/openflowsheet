@@ -85,10 +85,17 @@ def _greedy(seconds: dict[str, int]) -> dict[str, int]:
 
 _PLACED = _greedy(SLOW_SECONDS)
 
+#: LINE08-CI-SPLIT-2: test files that share a thing two processes on one machine cannot both use
+#: (a fixed port, a fixed file, a store) go into one part. Each row is (the thing, the files); every
+#: file of a row goes where its first one goes. Empty: none was found (docs/X07b_DECISIONS.md,
+#: CI-SPLIT-2).
+ONE_PART: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
 
 def part_of(path: str) -> int:
     """The part (0 or 1) of a test file, given relative to the repository root."""
     path = path.replace("\\", "/")
+    path = next((files[0] for _, files in ONE_PART if path in files), path)
     if path in _PLACED:
         return _PLACED[path]
     return hashlib.sha256(path.encode("utf-8")).digest()[0] % len(PARTS)
