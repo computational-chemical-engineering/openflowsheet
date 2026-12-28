@@ -1428,3 +1428,27 @@ whole. `tests/test_rel_ci_release_rc.py` states the new matrix and uploads.
 files skipped at collection that both parts report, so 28396, the number of the macOS leg. Four faults, none of the selection: (1) `test_ci_parts.py` found `ci_join_junit` only when another test had put `scripts` on the
 path; (2) `test_k05_replay.py` read the matrix without its `include`; (3) Windows prints addresses in capitals, which the comparison of collected names did not take out; (4) the join took the 4 files for an overlap and would have failed:
 such a file is now kept once, a test in two parts still fails. The join was tried on the two real parts of this run: 28396 cases.
+
+## Part CI-SPLIT-2 (LINE08; `docs/briefs/LINE08-CI-SPLIT-2.md`)
+
+**Runner.** GitHub's table for standard runners in public repositories: `ubuntu-latest` and `ubuntu-24.04-arm` have 4 vCPU and
+16 GB. The job prints `nproc` and `free -m` from now on.
+
+**Built.** `check.sh` with `OPENFLOWSHEET_TEST_PARALLEL=1` runs `scripts/ci_parallel_tests.py`: both parts at once, own basetemp,
+cache and log, logs printed afterwards, the sums last (`deselected` left out), junit joined by `ci_join_junit.joined`. DECISION
+CI-SPLIT-2-ARM: the switch is on for both Linux legs; it costs only the condition (same 4 vCPU). Reversible by that condition.
+
+**Shared between the two processes: nothing found that needs grouping**, so `ci_parts.ONE_PART` is empty. Looked for: fixed ports
+(8765, 9000 appear only in calls that do not bind; the servers are patched or refused), `/tmp` names (`corpus-identity.log`,
+`zero-flow-coverage.log` are script defaults no test writes), home and environment store (tests read it or point it at
+`tmp_path`), writes into the tree (none), locks (all under `tmp_path`), the browser (one test file, own profile). Wall-time bounds
+(`test_t07_conformance`, `test_s11_gp_solve`, `test_f3_operations`, `test_f3_store`, `test_rel_wheel_f1_f3`) share only the CPU.
+
+**Trial on TR09** (109 files, 1314 s wall, peak summed RSS 2.34 GiB): both parts exit 0, 4048 passed, 55 skipped. Against CI run
+52308766097 (x86-64), 4087 common ids: six `test_f0_diff` tests pass here and skip on CI (`--diff` runs on ref-x86-64 only);
+16 ids only here (15 of the new test file, 1 whose name holds an address, as the 1 only on CI). Nothing written into the tree,
+`/tmp/corpus-identity.log` untouched. Log `~/.cache/line07/cisplit2/trial.log`.
+
+**Estimate.** Halves of that junit by file: x86-64 5885 s and 5874 s, aarch64 5905 s and 5932 s; the job about 103 min on each
+(5 min outside pytest), about 140 min on a runner as slow as run 52293195388's (273 min), before any slowdown from two processes
+on 4 vCPU, which is not measured. A job ended by its time limit prints no test log, since the logs are printed at the end.
