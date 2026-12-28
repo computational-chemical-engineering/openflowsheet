@@ -8,24 +8,24 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-28 18:46Z; clock `date -u`)
+## Position (2026-12-28 18:52Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 168 (merged 95, judged-pass 41, running 2, briefed 0, open 11, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 168 (merged 95, judged-pass 42, running 1, briefed 1, open 10, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1449.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
-- Worktrees: d08f7c (records), txwo4 (wp/TX-WO8c f9bbb6ed2 = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), cisplit2 (wp/CI-SPLIT-2), x07bwin (merged), k0, k1p, codex-review-20261212.
+- Worktrees: d08f7c (records), txwo4 (wp/TX-WO8c 67151bf6a = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), cisplit2 (wp/CI-SPLIT-2), x07bwin (merged), k0, k1p, codex-review-20261212.
 - main's CI is green on every job at cc3200298 (run 52293195388), Windows included, in two jobs. `check (ubuntu-latest)` took 273 of its 300 min (FINDING CI-SPLIT-A).
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Two run: D08-TX-R10 (txwo4) and X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** One runs: X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
 
 1. **CI-SPLIT-2** is judged PASS (8621200db); its CI run 52360736559 (`~/.cache/line07/cisplit2-ci/now`) judges the merge: both Linux legs green and the test counts equal to main's, then merge by the standing approval, F0, push. main's own run is 52352587482 (`~/.cache/line07/main-x07bwin/now`). When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
-2. **D08-TX-R10** (`specifier`, running, txwo4): FINDING TX-WO8c-A, a sound run with many short exchanges is called `FAILED` because the ledger's running integral rounds; whether the balances share it; four small proposals. Then **TX-WO14** (Opus) builds it. TX-WO8c is judged PASS (f9bbb6ed2); base hashes for what follows: `~/.cache/line07/txwo8c/out/fin/`, certificates `out/certs/end/`.
+2. **TX-WO8d** (Opus, BRIEFED, not launched: **launch it first**, `docs/briefs/LINE08-TX-WO8d.md`, txwo4, new branch wp/TX-WO8d from 67151bf6a): the ledger's integrals and the step formula by differences (TX-design section 16). The rows of `bdf.variable` may move in their last digits (DECISION 12-28 18:52Z). Base hashes: `~/.cache/line07/txwo8c/out/fin/`, certificates `out/certs/end/`.
 3. X07b-WIN is merged (367deb77e); main's CI after the push: watcher in `~/.cache/line07/main-x07bwin/now`; a red job is repaired first.
    **X13-WO20** (Opus, running, x13v; 0.8.0 needs it): the jump rule of V7 (ruling 16) with the words of `docs/reviews/LINE08-X13-check3.md`. Then one review and the merge of wp/X13-WO13. **Parked for that review:** FINDING X13-V7-BALANCE (a duty that cancels the heat of reaction passes every rule), and whether V7 tests an element's growth number against 3.64; X13-WO20 item 5 gives the numbers.
-4. **After TX-WO14:** main into TX (pins, `_canonical_number` in `canonical.py`, served-list link c_29 taken twice: renumber TX's) -> TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
+4. **After TX-WO8d:** main into TX (pins, `_canonical_number` in `canonical.py`, served-list link c_29 taken twice: renumber TX's) -> TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
    - TX-WO9: `submit_run.md` text SHA-256 0649311f, REVIEW.json, `transient` implemented, then card `ofs-08-scenario-request` `executed` (ifVersion 2; valid to 01-03 15:56Z; if late, tell hub). TX-design section 9, row WO4: order 2, not `bdf.fixed1`. Documentation: the list "For TX-WO9" of part TX-WO8c; no replay bundle for runs in time; an event exactly on an exchange reaches the child one H later; registered flowsheets through the public door also on a real method.
    - Closing review: R-1433; TX-WO8b's "FOR THE REVIEWER" and its DECISIONS -3, -4, -6; what else the route accepts and ignores; a unit's own `set` (untyped `ValueError`); TX-R9-1; WO8a-A/B/C; TX-WO10-1; v2_separation, v2_controllers, the binder; R-1391; R7's rules; `zeros_passed`; FINDING TX-WO6A-3; typed ends not shown by a flowsheet; ADR 0083's mention of "the state stands".
 5. **As the budget allows:** TX-WO4-C (a parameter, an event's value or a time input outside its `domain` is accepted: show by a run, then the design lane), W3-VCKEY, X13-WO2c (with FINDING SCALE-B2-1), X13-WO1, the trial figures of X13-UNITS to hub, F7-WO10, F4R-4, F5-TAIL, X11-EST, CH08. REL080: the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted. `.venv-nlp` of the root checkout is to be built again; M03 N1 lapses at the next release candidate.

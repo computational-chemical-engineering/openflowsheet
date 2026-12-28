@@ -1597,23 +1597,23 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8c-A (wp/TX-WO8c)'
     closes: ['rule for the running integrals of the ledger with many restarts; four open proposals']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 274
     branch: 'wp/TX-WO8c'
     brief: 'docs/briefs/LINE08-D08-TX-R10.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:475'
     merge: null
-    note: 'before TX-WO14'
-  - id: 'TX-WO14'
+    note: 'before TX-WO8d'
+  - id: 'TX-WO8d'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
     closes: ['a sound run with many exchanges or restarts is not called FAILED']
     lane: Opus
-    status: open
+    status: briefed
     order: 275
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO8d'
+    brief: 'docs/briefs/LINE08-TX-WO8d.md'
     judgment: null
     merge: null
     note: 'after D08-TX-R10; before TX-WO9'
