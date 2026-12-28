@@ -377,12 +377,12 @@ axes:
   - id: platforms
     title: Platforms
     statement: >-
-      Linux x86-64 and aarch64, Python 3.13, the one lock (L15). The C1 reactor's runs are
-      measured on x86-64 only (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a)
-      with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
-      the reactor environment is not built or tested there, and F0's M7 replay verdicts there await
-      a ruling. The nlp environment is built and tested on all four (X07b), its trust-region study
-      on x86-64 Linux only. The coolprop extra is tested on all four.
+      Linux x86-64 and aarch64, Python 3.13, the one lock (L15). `c1.reactor` agrees with the
+      stored Linux x86-64 record within 1e-6 at ten points on Linux aarch64, macOS arm64 and
+      Windows x86-64 (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a) with the
+      platform limits of docs/X07a_DECISIONS.md: F0's M7 replay verdicts there await a ruling. The
+      nlp environment is built and tested on all four (X07b), its trust-region study on x86-64
+      Linux only. The coolprop extra is tested on all four.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4
@@ -401,9 +401,10 @@ axes:
       wall-clock limit, termination on cancel, forced kill and parent death, output from one
       validated file, and verified code identity. It is **not a sandbox**: no filesystem
       confinement, network isolation, memory or CPU quota, or syscall filtering; trust rests on
-      provenance. Linux is registered; macOS best effort; Windows is refused before spawn. The
-      reactor needs the separately built, pinned reactor environment, and a run that used it is
-      R3 (ADR 0034 D6).
+      provenance. It is registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows
+      x86-64 (ADR 0033 Amendment 1); Windows on ARM is refused before spawn. The reactor needs
+      the separately built, pinned reactor environment, and a run that used it is R3 (ADR 0034
+      D6).
     evidence:
       - doc:docs/adr/0033-external-model-execution-and-experiment-records.md §D2
       - doc:docs/design/M02-pymrm-adapter.md §2.3
@@ -702,8 +703,8 @@ limitations:
   - id: L15
     text: >-
       Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the
-      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is
-      measured on x86-64 only (L44).
+      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`)
+      agrees there, and on Linux aarch64, with the stored Linux x86-64 record within 1e-6 (L44).
     evidence:
       - doc:.github/workflows/ci.yml
       - check:K05.G05.two_platform_structural_equality
@@ -1022,16 +1023,24 @@ limitations:
   # renumbered from M04's L43 at the alpha's merge into main: the released alpha holds L43 (R-321).
   - id: L44
     text: >-
-      The C1 reactor (`c1.reactor`) is measured on Linux x86-64 only, on one machine
-      (`ref-x86-64`). Its runs are opt-in: they need the separately built, pinned reactor
-      environment, which no CI job builds (M02 N2). They are reproducibility class R3 (ADR 0034
-      D6). A run on aarch64 is not measured, nor is the reproduction of a coupled run across
-      architectures. macOS is best effort, and Windows is refused before spawn (ADR 0033 D2).
+      The C1 reactor (`c1.reactor`) agrees with the stored Linux x86-64 record within 1e-6
+      relative at ten points (largest measured 2.6e-8) on Linux aarch64, macOS arm64 and Windows
+      x86-64, on GitHub runners, at commit a0843ec40. The Linux x86-64 records, made on one
+      machine (`ref-x86-64`), stay the reference. Its runs are opt-in: they need the separately
+      built, pinned reactor environment, which a CI job builds on dispatch only, not on a push.
+      They are reproducibility class R3 (ADR 0034 D6). Repeatability is on one machine only: two
+      Windows machines gave other last digits and other experiment keys. Not claimed: equal bits
+      between platforms, speed, exact replay from another platform, or that the coupled C1 loop,
+      M05's study or M07's journey was measured on any platform but Linux x86-64.
+      `external-subprocess-v1` is registered on Linux x86-64, Linux aarch64, macOS arm64 and
+      Windows x86-64; Windows on ARM is refused before spawn (ADR 0033 D2, Amendment 1).
     evidence:
       - doc:docs/design/M02-pymrm-adapter.md §2.4
       - doc:docs/adr/0033-external-model-execution-and-experiment-records.md §D2
       - doc:docs/adr/0034-external-models-in-a-flowsheet-solve.md §D6
       - doc:docs/derivations/V02-alpha-release-spec.md §13
+      - doc:docs/design/X07b-c1-windows.md §5
+      - doc:docs/X07b_DECISIONS.md
   - id: L45
     text: >-
       `external-subprocess-v1` runs the group's pinned code with the user's privileges and is not
