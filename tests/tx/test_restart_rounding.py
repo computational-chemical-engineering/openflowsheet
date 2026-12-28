@@ -21,9 +21,10 @@ from test_cosimulated_unit import host  # type: ignore[import-not-found]
 from test_exchange import LEVEL, _step_at  # type: ignore[import-not-found]
 from test_resumed_exchange import _event  # type: ignore[import-not-found]
 
-from openflowsheet.dynamic.formula import BDF_VARIABLE, combined
+from openflowsheet.dynamic.formula import BDF_VARIABLE, HistoryRow, combined
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Interface, Ledger
+from openflowsheet.dynamic.stepper import _Loop
 
 __all__ = ["offered"]
 
@@ -58,15 +59,23 @@ def test_an_interface_closes_after_a_thousand_exchanges() -> None:
     assert abs(interface["closure"]) <= CLOSES * abs(interface["given"])
 
 
-def test_every_restart_keeps_the_whole_integral() -> None:
+def test_every_restart_keeps_the_whole_integral(monkeypatch: pytest.MonkeyPatch) -> None:
     """R10-A2: at an exchange, at a breakpoint and at an event with an action, both of them inside
-    an interval."""
+    an interval. The integral of the history begins at 0 there."""
+    begun, recorded = [], _Loop._recorded
+
+    def seen(self: _Loop, row: HistoryRow) -> None:
+        begun.extend([] if row.order else [row.q[:, -1].tolist()])
+        recorded(self, row)
+
+    monkeypatch.setattr(_Loop, "_recorded", seen)
     made = cosimulated(10.0, 1e-6, case=_event(LEVEL, "T", _step_at(505.0)))
     result, rows = made.result, made.result.rows
     assert result.end is None
     pairs = [(old, new) for old, new in itertools.pairwise(rows) if not new.order]
     inside = [new.t for _, new in pairs if new.t % 10.0]
     assert 505.0 in inside and len(inside) == 2 and len(pairs) == 102
+    assert begun == [[0.0, 0.0]] * len(pairs)
     for old, new in pairs:
         assert abs(new.q[0, -1] - old.q[0, -1]) <= 2.0 * U * abs(old.q[0, -1])
         assert new.q[:, :-1].tobytes() == old.q[:, :-1].tobytes()
