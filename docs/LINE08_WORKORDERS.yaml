@@ -1686,12 +1686,25 @@ workorders:
     aliases: []
     package: 'X07b'
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
-    closes: ['documents, envelope, evidence, then one review']
+    closes: ['documents, envelope, evidence']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 256
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:452'
+    merge: null
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-WIN-REVIEW'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['the one review of the reactor on four platforms']
+    lane: reviewer
+    status: running
+    order: 269
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-WIN-REVIEW.md'
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
