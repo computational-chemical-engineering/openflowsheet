@@ -117,16 +117,22 @@ def test_the_files_of_a_checkpoint() -> None:
 
 
 def _raises(self: Any) -> bytes:
-    raise RuntimeError("no state")
+    raise RuntimeError("no state " * 50)
 
 
 @pytest.mark.parametrize(
-    "export", [lambda self: None, _raises, lambda self: "text"], ids=["none", "raises", "no bytes"]
+    ("export", "detail"),
+    [
+        (lambda self: None, {}),
+        (_raises, {"detail": ("RuntimeError: " + "no state " * 50)[:200]}),
+        (lambda self: "text", {"detail": "str"}),
+    ],
+    ids=["none", "raises", "no bytes"],
 )
 def test_a_unit_that_gives_no_state(
-    export: Callable[[Any], Any], monkeypatch: pytest.MonkeyPatch
+    export: Callable[[Any], Any], detail: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The run goes on, has no checkpoint and says so once."""
+    """The run goes on, has no checkpoint and says so once, with what the unit raised or gave."""
     asked = []
 
     def counted(self: Any) -> Any:
@@ -138,7 +144,7 @@ def test_a_unit_that_gives_no_state(
     result = found.result
     assert (result["end"], result["t_reached"], len(asked)) == (None, 200.0, 1)
     said = [(one["code"], one["params"]) for one in result["notices"] if one["code"] == NOTICE]
-    assert said == [(NOTICE, {"unit": "jacket"})]
+    assert said == [(NOTICE, {"unit": "jacket", **detail})]
     assert not [n for n in found.files if n.startswith(("checkpoints/", "exchange-records/"))]
     record = json.loads(found.files["exchange-record.json"])
     assert {one["snapshot"] for one in record["exchanges"]} == {None}

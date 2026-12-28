@@ -3463,6 +3463,11 @@ entries:
         summary: "The run stopped at {time!raw} s: the co-simulated unit {unit!raw} did not give its flows as numbers[ ({detail!raw})]."
         why: "At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept."
         action: "Correct the unit's program, or the parameters that lead to such a value."
+      # ADR 0083 D8 (TX-WO8d): `dynamic/forced_replay.py`.
+      - when: {equals: {reason: exchange_differs_from_record}}
+        summary: "The replay stopped at {time!raw} s: its exchange with the co-simulated unit {unit!raw} is not the one in the record[ ({detail!raw})]."
+        why: "A replay does not run the unit. It takes the unit's values from the exchange record of the run, and compares the time and the values that the flowsheet gives with those in the record. Here they are not the same, so the values after this exchange would belong to another run. The results up to this moment are kept."
+        action: "Replay the run with its own documents, its own exchange record and the version of the program that made it. Nothing has to be changed in the unit."
     see_also: [balance_row_not_closed]
     examples:
       - params: {reason: domain, time: "35.2"}
@@ -3470,6 +3475,7 @@ entries:
       - params: {reason: step_limit, time: "35.2"}
       - params: {reason: cosimulated_unit_failed, time: "30", unit: jacket, detail: "ValueError: no solution"}
       - params: {reason: exchange_values_invalid, time: "30", unit: jacket, detail: "not finite: heat"}
+      - params: {reason: exchange_differs_from_record, time: "30", unit: jacket, detail: "exchange 3 at t = 30.0 s is not in the record"}
       - params: {reason: balance_row_not_closed, time: "35.2", row: "drum~holdup[A]"}
 
   # ADR 0083 D3, D9 (TX-WO1a): `dynamic/row_corrector.py`.
@@ -3737,13 +3743,15 @@ entries:
     args: [unit]
     params:
       unit: {type: text, label: unit}
-    summary: "The run cannot be stored and continued later: the co-simulated unit {unit!raw} does not give its state."
+      detail: {type: text, optional: true, label: what the unit did}
+    summary: "The run cannot be stored and continued later: the co-simulated unit {unit!raw} does not give its state[ ({detail!raw})]."
     why: "This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected."
     action: "Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on."
     gap: {limitation: null, capability: "checkpoints of a run whose co-simulated unit exports no state"}
     see_also: [checkpoint_incompatible]
     examples:
       - params: {unit: jacket}
+      - params: {unit: jacket, detail: "OSError: no file"}
 
   # ADR 0066 D13 (F7-WO8): `dynamic/trajectory.py`.
   - code: trajectory_chunk_corrupt

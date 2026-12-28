@@ -8,8 +8,8 @@ not agree is `forced_replay_divergence(<seq>)`.
 
 Of a run with a co-simulated unit the replay makes no child. `Recorded` stands in its place and
 gives the values of the exchange record, after it has compared the time, the length and what it
-receives exactly. At the first that differs the replay ends, as with a child that fails:
-`time_step_refused(cosimulated_unit_failed)`, whose detail names the exchange.
+receives exactly. At the first that differs the replay ends
+`time_step_refused(exchange_differs_from_record)`, whose detail names the exchange.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.control import ControlSettings, Imposed, ImposedControl
 from openflowsheet.dynamic.decisions import DecisionLog
-from openflowsheet.dynamic.exchange import Exchanged, Given
+from openflowsheet.dynamic.exchange import Exchanged, Given, RecordDiffersError
 from openflowsheet.dynamic.exchange_record import exchanges_in
 from openflowsheet.dynamic.stepper import Along, RunProblem, RunResult, StepSettings, run
 from openflowsheet.registry.tokens import Coded
@@ -56,17 +56,17 @@ class Recorded:
     def start(self, t0: float, received: Mapping[str, float]) -> None: ...
 
     def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
-        """Raises `ValueError` where the record has another exchange here."""
+        """Raises `RecordDiffersError` where the record has another exchange here."""
         at = self._count
         if at == len(self._made):
-            raise ValueError(f"exchange {at} at t = {t!r} s is not in the record")
+            raise RecordDiffersError(f"exchange {at} at t = {t!r} s is not in the record")
         one, self._count = self._made[at], at + 1
         asked = {"t": t, "h": h, **{f"received {name}": v for name, v in received.items()}}
         had = {"t": one.t, "h": one.until - one.t}
         had |= {f"received {name}": v for name, v in one.received.items()}
         for name in [*had, *asked]:
             if had.get(name) != asked.get(name):
-                raise ValueError(
+                raise RecordDiffersError(
                     f"exchange {at} at t = {t!r} s differs from the record: {name} is "
                     f"{asked.get(name)!r}, recorded {had.get(name)!r}"
                 )

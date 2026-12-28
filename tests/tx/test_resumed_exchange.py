@@ -327,8 +327,8 @@ def test_a_replay_that_asks_for_something_else_ends_there(of: str) -> None:
     again, children = _replayed("breakpoint", record)
     end = again.result.end
     assert end is not None and children == []
-    assert (end.code, end.params["reason"]) == ("time_step_refused", "cosimulated_unit_failed")
-    assert "exchange 37 at t = 370.0 s differs from the record" in end.params["detail"]
+    assert (end.code, end.params["reason"]) == ("time_step_refused", "exchange_differs_from_record")
+    assert end.params["detail"].startswith("exchange 37 at t = 370.0 s differs from the record")
     assert (end.params["time"], len(again.result.exchanges)) == ("370", 37)
     entries = _recorded("breakpoint")[1]
     there = [e["seq"] for e in entries if e["kind"] == "exchange"][37]
@@ -340,8 +340,8 @@ def test_a_replay_with_a_record_that_is_too_short_ends_there() -> None:
     record = json.loads(json.dumps(_recorded("breakpoint")[2]))
     del record["exchanges"][99:]
     end = _replayed("breakpoint", record)[0].result.end
-    assert end is not None
-    assert "exchange 99 at t = 990.0 s is not in the record" in end.params["detail"]
+    assert end is not None and end.params["reason"] == "exchange_differs_from_record"
+    assert end.params["detail"] == "exchange 99 at t = 990.0 s is not in the record"
 
 
 def test_a_replay_does_not_take_the_unit_s_own_child() -> None:

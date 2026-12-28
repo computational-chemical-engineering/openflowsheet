@@ -1631,10 +1631,10 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** The run cannot be stored and continued later: the co-simulated unit &lt;unit&gt; does not give its state.
+- **Summary:** The run cannot be stored and continued later: the co-simulated unit &lt;unit&gt; does not give its state (&lt;detail&gt;).
 - **Why:** This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
 - **Do:** Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
-- **Parameters:** `unit` (text)
+- **Parameters:** `unit` (text), `detail` (text, optional)
 - **Not supported:** missing capability: checkpoints of a run whose co-simulated unit exports no state
 - **See also:** [`checkpoint_incompatible`](#checkpoint_incompatible)
 
@@ -1642,6 +1642,17 @@ Example:
 
 ```text
 The run cannot be stored and continued later: the co-simulated unit jacket does not give its state.
+  Why:     This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+  Do:      Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    cosimulation_state_not_exported (openflowsheet explain cosimulation_state_not_exported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#cosimulation_state_not_exported
+```
+
+Example:
+
+```text
+The run cannot be stored and continued later: the co-simulated unit jacket does not give its state (OSError: no file).
   Why:     This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
   Do:      Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
@@ -6076,6 +6087,17 @@ Example:
 The run stopped at 30 s: the co-simulated unit jacket did not give its flows as numbers (not finite: heat).
   Why:     At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept.
   Do:      Correct the unit's program, or the parameters that lead to such a value.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The replay stopped at 30 s: its exchange with the co-simulated unit jacket is not the one in the record (exchange 3 at t = 30.0 s is not in the record).
+  Why:     A replay does not run the unit. It takes the unit's values from the exchange record of the run, and compares the time and the values that the flowsheet gives with those in the record. Here they are not the same, so the values after this exchange would belong to another run. The results up to this moment are kept.
+  Do:      Replay the run with its own documents, its own exchange record and the version of the program that made it. Nothing has to be changed in the unit.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused

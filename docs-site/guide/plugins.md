@@ -332,6 +332,8 @@ Its class has a method `child()` that returns the program as a Python object wit
 `restore` and `close`. What to know before you choose it:
 
 - This version connects a child that is **written in Python**. It connects no FMU and no other program.
+- A unit that integrates itself can give energy only, a heat duty or a power, and no material stream. A unit that must
+  give material hands its states to the flowsheet's solver instead.
 - A run has at most one such unit. The scenario gives its exchange step H in `exchanges`, and the run is a whole number
   of steps long.
 - Between two exchanges each side holds the other's last values. The error is about proportional to H and **nothing
@@ -346,7 +348,8 @@ Its class has a method `child()` that returns the program as a Python object wit
   `start` in a new object. The program stores the bytes and compares their hash; it cannot see that something is
   missing, and the resumed run would then differ from an uninterrupted one. Checkpoints are taken at exchanges only.
 - `export_state()` may return `None`. The run then has no checkpoints, says so
-  (`cosimulation_state_not_exported`) and cannot be resumed. The same holds if it raises an error.
+  (`cosimulation_state_not_exported`) and cannot be resumed. The same holds if it raises an error, whose words are then
+  in the notice.
 - The format of the bytes is yours. Use JSON or plain doubles and never `pickle`: a `restore` that can run code runs
   what is in the file. **Resume only from checkpoints and job files whose source you trust.**
 

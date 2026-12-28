@@ -51,6 +51,7 @@ __all__ = [
     "Exchanger",
     "Flow",
     "Given",
+    "RecordDiffersError",
     "fitted",
     "joined",
     "not_exported",
@@ -93,6 +94,11 @@ class Child(Protocol):
         files of a job: a format that can run code, as `pickle` does, trusts whoever wrote them."""
 
     def close(self) -> None: ...
+
+
+class RecordDiffersError(ValueError):
+    """The record that stands in the place of a child (`forced_replay.Recorded`) has another
+    exchange: no unit ran, so none has failed."""
 
 
 class Deferred:
@@ -168,9 +174,15 @@ class Exchanged:
     snapshot: str | None = None
 
 
-def not_exported(instance: str) -> Coded:
-    """That the co-simulated `instance` gave no state, so that no checkpoint can have it."""
-    return Coded("cosimulation_state_not_exported", {"unit": instance})
+def not_exported(instance: str, detail: str | None = None) -> Coded:
+    """That the co-simulated `instance` gave no state, so that no checkpoint can have it. `detail`:
+    what it raised or gave, where it did not say so itself with `None`."""
+    said = {} if detail is None else {"detail": detail}
+    return Coded("cosimulation_state_not_exported", {"unit": instance, **said})
+
+
+def _said(error: Exception) -> str:
+    return f"{type(error).__name__}: {error}"[:_SAID]
 
 
 def stateless(child: Child) -> bool:
@@ -228,7 +240,8 @@ def _aligned(given: TimeInput, times: Sequence[float], step: float) -> TimeInput
 class Exchanger:
     """The exchanges of one run; `made` gets each. A child that raises, or that does not give a
     finite number for each flow and output, ends the run at the exchange:
-    `time_step_refused(cosimulated_unit_failed)` or `time_step_refused(exchange_values_invalid)`."""
+    `time_step_refused(cosimulated_unit_failed)` or `time_step_refused(exchange_values_invalid)`,
+    and a record that differs in a replay `time_step_refused(exchange_differs_from_record)`."""
 
     def __init__(
         self,
@@ -265,14 +278,16 @@ class Exchanger:
         self.snapshot = sha256
         self.exchange()
 
-    def exported(self) -> bytes | None:
-        """The child's state; `None` where it gives none, raises, or gives something else. A run
-        does not need it to go on, so none of them ends the run."""
+    def exported(self) -> bytes | Coded:
+        """The child's state, or the notice that it gives none, raises, or gives something else. A
+        run does not need the state to go on, so none of them ends the run."""
         try:
             found: object = self._given.child.export_state()
-        except Exception:
-            return None
-        return found if isinstance(found, bytes) else None
+        except Exception as error:
+            return not_exported(self.instance, _said(error))
+        if isinstance(found, bytes):
+            return found
+        return not_exported(self.instance, None if found is None else type(found).__name__[:_SAID])
 
     def exchange(self) -> None:
         """The exchange at the present instant, whose other groups are done."""
@@ -299,9 +314,10 @@ class Exchanger:
         """What the child raises ends the run."""
         try:
             yield
+        except RecordDiffersError as error:
+            raise self._ended("exchange_differs_from_record", str(error)[:_SAID]) from error
         except Exception as error:
-            said = f"{type(error).__name__}: {error}"[:_SAID]
-            raise self._ended("cosimulated_unit_failed", said) from error
+            raise self._ended("cosimulated_unit_failed", _said(error)) from error
 
     def _ended(self, reason: str, detail: str) -> RunEndError:
         time = f"{self._state.t:.9g}"

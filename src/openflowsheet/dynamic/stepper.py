@@ -41,7 +41,7 @@ from openflowsheet.dynamic.control import (
     StepControl,
 )
 from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
-from openflowsheet.dynamic.exchange import Exchange, Exchanged, Exchanger, not_exported
+from openflowsheet.dynamic.exchange import Exchange, Exchanged, Exchanger
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
     HistoryRow,
@@ -501,9 +501,10 @@ class _Loop:
         """The state of the co-simulated unit. One that gives none is not asked again."""
         assert self.exchanger is not None
         found = self.exchanger.exported()
-        if found is None:
-            self.result.unsaved = (self.state.t, not_exported(self.exchanger.instance))
-        return found
+        if isinstance(found, bytes):
+            return found
+        self.result.unsaved = (self.state.t, found)
+        return None
 
     def _may_stop(self) -> bool:
         """Not at a state that waits for something a body does not hold; `opened`, what a group
