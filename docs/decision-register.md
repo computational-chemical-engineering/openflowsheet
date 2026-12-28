@@ -23399,3 +23399,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 **What would reopen it.** A fourth thing that goes along with a run is a member of `Along`, not an argument.
 
+## R-1443: a co-simulated unit runs from a revision; its flows are its discrete states, and its result is never verified (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO8b; ADR 0067 D9, D10; ADR 0083 D8, D9; TX-A15.) The manifest names in `exchange` the signal inlets by which the child receives and the energy ports by which it gives; the scenario gives the step in `exchanges`. One such unit per run. What the child gives is the real-valued discrete state `<instance>~z[<port>]`, so an event, the certificate and a checkpoint have it by R-1438. The exchanges are a file of the run. The certificate reads the values from that file, always lists the unit's interior and the splitting error as not checked, and does not take closure for verification. A run with such a unit has no checkpoints until TX-WO8c. A flow that an event or an exchange takes to or from 0 gets its zero-flow form from the written value (LINE08-F7-ZERO, extended). The details are in `docs/TX_DECISIONS.md`, part TX-WO8b.
+
+**Rejected.** A wiring of names to variables in the manifest: the connections say it already. Material flows by an exchange: composition, enthalpy and the form at zero flow would need rules that no accepted text has. The child made at binding: the certificate binds again.
+
+**What would reopen it.** A child that must give material; two such units in a run; a child outside Python.
+
