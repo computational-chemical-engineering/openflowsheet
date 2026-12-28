@@ -15,6 +15,7 @@ import numpy as np
 
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst, finite
+from openflowsheet.verify.trajectory_exchanges import Exchanges
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.stepper import RunProblem
@@ -91,7 +92,10 @@ class StoredRun:
 
     A run that went on from a checkpoint is no other: its rows and groups are those of the whole
     run, the earlier jobs' included, and they are judged alike, whoever wrote them. `resumed_at` is
-    the checkpoint's time, which the certificate names."""
+    the checkpoint's time, which the certificate names.
+
+    `exchanges` is the stored exchange record of a run with a co-simulated unit
+    (`dynamic.exchange_record`): what the child gave is read there and nowhere else."""
 
     bind: Callable[[], RunProblem]
     norm: WeightedNorm
@@ -102,14 +106,15 @@ class StoredRun:
     facts: Sequence[tuple[float, Coded]] = ()
     end: Coded | None = None
     resumed_at: float | None = None
+    exchanges: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class CertificateItem:
     """One check: `algebraic_rows`, `phase_sets`, `start_steps`, `ledger_closure`, `holdups` or
-    `balance_rows`. `value` is the worst one over what it may be, so `limit` is the item's;
-    `subject` names the column, row or point it belongs to and `t` its instant. `checked` counts
-    what was read; an item with nothing to read passes with 0. `reason` is given where the
+    `balance_rows`, and of a run with a co-simulated unit `exchanges` and `interface_closure`.
+    `value` is the worst one over what it may be, so `limit` is the item's; `subject` names the
+    column, row or point it belongs to and `t` its instant. `checked` counts what was read; an item with nothing to read passes with 0. `reason` is given where the
     outcome is `unsupported`, and is `not_finite` of a failed item without a value: a step without
     the rows before it, or a state at which a row does not evaluate."""
 
@@ -172,10 +177,15 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     stored = given.spec.horizon.interval is None
     ended = record.end is not None
     by_event = record.end is not None and record.end.code in _AT_AN_EVENT
-    checks.run(record.rows, record.groups, record.signature, stored, ended, by_event)
+    own = None if given.exchange is None else Exchanges(given.exchange, record.exchanges)
+    groups = record.groups if own is None else own.groups(record.groups)
+    checks.run(record.rows, groups, record.signature, stored, ended, by_event)
     ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
     found = {**checks.found, **ledger}
+    if own is not None:
+        found |= own.found(record.rows, groups, given.problem.variable_ids, record.ledger)
     limitations = [Coded("not_rechecked", {"subject": s, "reason": r}) for s, r in checks.left_out]
+    limitations += [] if own is None else own.limitations
     items = tuple(_item(name, worst) for name, worst in found.items())
     if not stored:
         reason = Coded("not_rechecked", {"subject": "balance_rows", "reason": _NOT_STORED})
@@ -190,6 +200,7 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
     if not stored:
         statements.append(NOT_RECHECKED)
+    statements += [] if own is None else own.statements(record.rows[-1].t)
     if record.resumed_at is not None:
         statements.append(RESUMED.format(t=record.resumed_at))
     return TrajectoryCertificate(

@@ -28,6 +28,7 @@ __all__ = [
     "past_rows",
     "polynomial",
     "segments",
+    "starts_again",
     "step_formula",
 ]
 
@@ -83,6 +84,14 @@ class Group(Protocol):
     def located(self) -> bool: ...
     @property
     def recorded(self) -> bool: ...
+    @property
+    def exchanged(self) -> bool: ...
+
+
+def starts_again(group: Group) -> bool:
+    """Whether the integrator starts again after `group`: not where its events had no action, nor
+    where the set changed at the same history."""
+    return not group.recorded and (group.breakpoint or group.located or group.exchanged)
 
 
 @dataclass
@@ -128,7 +137,7 @@ def _matched(found: list[Segment], groups: Sequence[Group]) -> list[Segment] | N
     for group in groups:
         if group.recorded:
             continue
-        if not (group.breakpoint or group.located):  # another set at the same history
+        if not starts_again(group):  # another set at the same history
             found[at].further.append(group)
             continue
         at += 1
