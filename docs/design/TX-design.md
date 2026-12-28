@@ -362,7 +362,7 @@ TX-5 at rtol = 1e-4 reaches 21 % of 29 solves, which is noted and needs nothing.
 2. **At the bound first.** x_c on its lower bound: with the update still pointing below and rho_r not 0, the step is refused `below_bound` (repeated at order 1); with rho_r not exactly 0.0 otherwise, one more iteration; with rho_r = 0.0, X_c = +0.0. This is `F7-absent.md` section 3 rule 4 as built. X_c < 0 beside x_c > 0 is no refusal.
 3. **Row test,** part of convergence: `abs(rho_r)/a <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)` for every differential row.
 4. **Underflow.** When an amount is assigned +0.0 (`amount_underflow`), x_c and X_c of that column become +0.0 in every history row. Else a formula of order 2 reads 1e-307 from an older row and asks for an amount that cannot be held (measured: stop).
-5. **Restart** (2.5: t_0, breakpoint, exchange, event with an action): X_c := x_c in both rows; q goes on. The start step (2.5) moves neither x_c nor X nor q. A lowering of order or length is no restart and leaves X alone.
+5. **Restart** (2.5: t_0, breakpoint, exchange, event with an action): X_c := x_c in both rows; q goes on (R10: the integral of an interface begins at 0 instead, 16.3). The start step (2.5) moves neither x_c nor X nor q. A lowering of order or length is no restart and leaves X alone.
    This rests on the fact that **no event of 0.8 changes a holdup**: a group solves with the differential columns held (`regroup.py:263`), and `transfers` are refused (ADR 0066 A-5). An event that does change one (X26) must book the change in q at that instant. Else the closure keeps the whole amount for good: 1e-6 moved from A to C at t = 1 s gives 7.9e-7 (S5; the review, `b.py`).
 6. **Checkpoint:** X is stored for every row, as x and s are. An omitted X changes a digit.
 
@@ -966,3 +966,73 @@ ADR 0067 D8 says "TX builds": the user must agree.
 
 **Not established.** The ruling of 15.1 was tried by replacing functions at run time, not as a change of the source; of the controls named for TX-WO10 only the one on the flooding drum was run; starts far from the event's state were tried by the check (16 on TX-9B: 8 equal, 8 do not open under either rule); no case had two vessels at a wall in one line search, a solid, or a flash that misses the tracked W. The time of a run with a compiled kernel was not measured. 15.2 was not run: that the certificate of a resumed run is that of the whole follows from the equality of its inputs, which TX-WO7 measured on three cases.
 The synthetic fluid's cases show that rules agree with each other and with a reference solution; they validate no plant.
+
+## 16. The rulings of LINE08-D08-TX-R10 (2026-12-28)
+
+*Authority and scope.* Design lane (`specifier`), for the 0.8 line, at f9bbb6ed2. It rules the running integrals of a run with many restarts (FINDING TX-WO8c-A) and four proposals of the build lane. It amends rule 5 of section 3 ("q goes on") for the interfaces. No accepted ADR and no frozen schema member changes. Register R-1448. Script: `benchmarks/tx/restart_rounding.py [--check]`; runs and raw numbers: `~/.cache/line07/txr10/` on TR09.
+### 16.1 Claim R10-1: what a restart costs
+
+*Assumptions.* IEEE double, u = 2^-53, no overflow or underflow. Between two restarts a step reads rows of that interval only, the slope row included. Lengths and orders do not depend on q. a and w are the *stored* numbers of a step; theta = 1 + sum_j w_j/a, 0 in real arithmetic (section 2.1) and up to 91 u as stored. W = sum_j abs(w_j)/a. The stored a and w are off by at most 3 (k + 4) W a u in sum (checked by the script on its 14 intervals). Phi(N,n) carries a change of row n to the last row N by z_n = -sum_j (w_j/a) z_(n-j). C = sum_n abs(Phi(N,n)) (k_n + 4) W_n of an interval.
+*Statement.*
+- (a) An integral that is c at a restart has at the end of the interval the error `-c g u + r`, with g = sum_n Phi(N,n) theta_n / u and abs(r) <= C u max abs(q). g depends on the lengths and orders only, not on c or on the flow.
+- (b) *Running over the run:* intervals of equal length have the same g, so the errors have one sign. After R of them, at a constant flow, the closure is abs(g) u R/2 of what passed; in general it is at most 4 u sum_i C_i Q_i, Q_i the largest abs(q) in interval i.
+- (c) *Beginning at 0 after each restart,* the parts added with a compensated sum: at most (4 max_i C_i + 2) u of what passed, in first order of u. R is not in it, nor the number of steps but through the one interval with the largest C.
+- (d) *Balances.* X, `net_inflow` and `sources` go through the same formula, and X - q is x(0) at every restart. So their g cancels but for x(0): the closure gets g u x(0) per restart, below abs(g) u R/2 of gross. If q began at 0 it would get g u X instead: as much, and more where x(0) is small. Only the r of the two integrals would go (the fourth run below).
+- (e) With psi^q = -a q_0 + sum_(j>=1) w_j (q_j - q_0), the same sum by a + sum w = 0, theta drops out: a constant costs at most 2 u in each step.
+
+*Proof.* Put q = c + p + d, p the recurrence begun at 0. The formula gives d_n = -sum (w_j/a) d_(n-j) - c theta_n + rounding, and d = 0 in both first rows; that is (a). (b) sums it with c_i = i Q/R. In (c) c = 0 and abs(p) <= what passes in the interval (a constant flow is integrated exactly by every order); two-sums lose 2 u. (d): Z = X - q1 - q2 obeys the recurrence for y' = 0 from Z = x(0).
+### 16.2 Numbers
+
+*The formula alone,* the steps that follow a restart when nothing happens (`restart_rounding.py`): abs(g) = 325 to 861 at 10 of 14 lengths H from 0.1 to 700 s, 1 to 6 at the others; with (e) at most 0.6. C = 1532, so the bound of (c) is 6.8e-13, below the limit 1e-12 at every R. Interface at H = 1 s after 1e2, 1e3, 1e4, 1e5 restarts: running 4.7e-12, 4.8e-11, 4.8e-10, 4.8e-9; from 0: 7.9e-16 in all; running with (e): 3.7e-14, 1.3e-13, 1.1e-12, 9.7e-12.
+*The loop,* rtol 1e-6, both ledgers in one run (`restarts.py`), largest value at any step. "Balance": `closure_worst`, limit **1e-10** (`verify/trajectory.py:42`; the 1e-12 of `ledger.py` is that of `unexplained` only).
+
+| Run | Restarts | Interface: running, from 0 (limit 1e-12) | Balance: as built, from 0 |
+| --- | --- | --- | --- |
+| drum with the jacket, H = 0.2 s | 100; 200; 1000 | 6.5e-13, 1.2e-16; 1.4e-12, 1.3e-16; **2.7e-11**, 1.3e-16 | 6.7e-13, 6.9e-13; 1.3e-12, 1.4e-12; 1.7e-11, 1.7e-11 |
+| TX-8, H = 1 s (x(0) = 0) | 100; 3000; 10 000 | **3.4e-12**; **1.4e-10**; **3.7e-10**; from 0 7.2e-16 in all | 2.7e-16, 5.7e-14; 2.1e-13, 3.2e-11; 2.7e-13, 4.2e-11 |
+| tank, residence time 500 s, feed steps every 1 s | 1000; 10 000 | none | 1.6e-11, 1.6e-11; 2.3e-11, 2.3e-11 |
+| tank, level between two switches, about 10 s | 1000; 10 000 | none | 2.9e-13, 1.2e-13; 1.8e-12, 1.2e-13 |
+| **tank, residence time 1e4 s, feed steps every 1 s** | 1000; 3000; 4000 | none | 4.4e-11; **1.11e-10**; **1.37e-10** (mass and energy; from 0 the same); with (e) at most 1.8e-13 |
+
+`unexplained`: 0 in every run but a tank with three feeds, 5.8e-17 of the throughput after 10 000 restarts, limit 1e-12. By (a) it rounds at its own size, which is that of the rounding of the rows, so restarts do not raise it. No sound run ends by it.
+### 16.3 Rulings
+
+**1a. Yes, for the interfaces.** At *every* restart (exchange, breakpoint, event with an action) the interface's integral goes into the ledger's compensated sum and begins again at 0; `given` is kept with the same sum (a plain one is off by up to R u: 1.9e-12 for 1e5 times 0.1).
+
+| Where | What it holds |
+| --- | --- |
+| `HistoryRow.q`, the interfaces' columns | the integral since the last restart; row 1 stays 0. The balances' columns as built |
+| `Ledger` | `received` and `given`, each (sum, correction) per interface; the whole is sum + (correction + q) |
+| `TrajectoryRow.q` | the whole integral, so `document(start, end)` and every reader of a run stay as they are |
+| Checkpoint body | `history[].q` as above; `ledger.given` and the new `ledger.received`: sum, then correction, of every interface. Optional in the schema, absent without a unit; with a unit a body that lacks one is refused `checkpoint_incompatible(body)`. All four numbers are needed for TX-A12's bits |
+| Ledger document, certificate | the same members, the same limit 1e-12 |
+
+*What moves:* of runs with a co-simulated unit `given`, `received`, `closure`, the item `interface_closure` and with it the status; the checkpoint's two members. No row, step or balance of any run; nothing of a run without a unit.
+
+**1b. A sound run can be `FAILED` by `ledger_closure`, and the repair of 1a does not help.** The tank of the last row, sound, its feed stepped once a second for 67 minutes, is over the limit at 4000 restarts. By (d) a content through which little passes meets it after 2e-10/(abs(g) u) restarts: about 2100 at abs(g) = 861, and the drum of TX-WO8c, extrapolated, after some 6000 exchanges. At 1000 restarts the largest value seen is 4.4e-11 (the same tank), a margin of 2.3.
+At rtol 1e-8 and H = 50 s one tank gained 6900 u per restart over its first 40 and then stopped at 1.5e-11: had it gone on, 260 restarts would do. So there is no number of restarts that is safe at every rtol. The limit is right: the state itself gains that amount, since X carries it.
+The cure is (e) in `StepFormula.past`, for X and q alike. **It moves the last digits of every row of every run of `bdf.variable`, so it is not ruled here: STOP by the brief.** Measured from outside: TX-1, 2, 3, 5, 6 and 7B at 1e-4, 1e-6, 1e-8 have the same ends and rejections, at most 4 steps more or fewer, E within 1.3 times; TX-2's closure falls from 5e-14 to 2e-15. 18 test files of `tests/tx`, unedited: 17 pass; the other is named in 16.5.
+At order 1 it is the same operation, so `bdf.fixed1` keeps its bits. No accepted text changes (ADR 0083 D3 and section 2.1 say a + sum w = 0). No run of `bdf.variable` is pinned by its bytes in `benchmarks/`, `evidence/` or the fixtures.
+**2a. Accepted:** both reasons with `unit` and `detail`. A replay that differs gets its own reason, `exchange_differs_from_record`, same parameters: no unit ran, so "correct the unit's program" would send the user the wrong way.
+**2b. Accepted:** `detail`, optional, on `cosimulation_state_not_exported`: type and words of what the unit raised, or the type of what it gave in place of bytes, cut at `_SAID`; absent after `None`. It does not change whether the run goes on.
+**2c. Confirmed.** *An exchange is not an event group in the sense of F7-refresh 3.4: its restart makes no checkpoint due. Due are `checkpoint_every` accepted steps and the restart of an event or a breakpoint, and the checkpoint is then taken at the next exchange.*
+**2d. Confirmed for 0.8.0.** For the guide: *"A unit that integrates itself can give energy only, a heat duty or a power, and no material stream. A unit that must give material hands its states to the flowsheet's solver instead."*
+### 16.4 Assertions
+
+| | Assertion | Expected, tolerance and why |
+| --- | --- | --- |
+| R10-A1 | TX-8, H = 1 s, rtol 1e-6, 1000 exchanges: closure against the exact sum (`Fraction`) of the record, at every exchange | 0 within 1e-14: 14 times the measured 7.2e-16, 1/100 of the limit; as built 4.4e-11 |
+| R10-A2 | The same with a breakpoint and an event with an action inside an interval; `TrajectoryRow.q` before and after each restart | equal within 2 u of its size; a part dropped or taken twice misses by a whole interval |
+| R10-A3 | The compensated sum, 1e5 times 0.1 | the exact sum within 2 u; the plain sum misses by 1.9e-12 |
+| R10-A4 | TX-A12 at an exchange where both corrections are not 0 (assert that first) | bits equal; must fail with a correction set to 0, and be refused `(body)` without `ledger.received` |
+| R10-A5 | The drum with the jacket, 200 exchanges of 0.2 s, as a job | `interface_closure` passes, at most 1e-14; as built 1.4e-12 and `FAILED` |
+| R10-A6 | Every run without a unit in `tests/tx`, `tests/f7` | equal by hash |
+| R10-A7 (part B) | `past` of rows that all are c, orders 2 to 5, unequal ages | `-a c`, bit for bit; as built it differs |
+| R10-A8 (part B) | A tank with a residence time of 1e5 s, feed steps, 40 restarts, H = 15, 50 and 100 s (`scan.py`) | closure at most 4e-13: 3 times the measured 1.3e-13; as built 1.1e-12 to 1.5e-12 |
+### 16.5 Build order TX-WO8d, and what is open
+
+**Part A, to build now** (with a test that runs the script's `--check`). `dynamic/{ledger,stepper,formula,resume}.py`, `schemas/transient-checkpoint.schema.json`, the catalogue (2a, 2b; two message fixtures move), `forced_replay.py`, `exchange.py`, `plugins.md` (2d), F7-refresh 3.4 (2c). A resumed ledger is filled *before* the loop makes its first `TrajectoryRow`. Acceptance: R10-A1 to A6. Controls, each seen to fail: no return to 0; the return at exchanges only; a plain sum in A3; A4's two.
+**Part B, only after the orchestrator's word: `StepFormula.past` by (e).** Acceptance: R10-A7, A8, TX-A1 to A12 unedited. To re-take: `test_doubling_without_a_wait_loses_the_closure`, whose planted fault then gives 4.2e-11 in place of 1.5e-9 and needs a new number below that (the rule of 2.4 stays); the numbers of this document that quote a closure.
+
+**Open, needs the orchestrator's word: may the rows move (part B)?** Default: yes, and before TX is merged, since after 0.8.0 it moves released results. If not, the guide says: after about a thousand restarts `ledger_closure` alone can fail a sound run.
+**Not established.** C is evaluated for the ten steps of a quiet interval; an interval with more steps or higher orders has another, and its closure is a measurement only. abs(g) up to 861 (and 6900 for a while) is what was met, not a maximum. The two repairs were tried by replacing functions at run time. No property kernel ran more than 1000 restarts.
