@@ -198,7 +198,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: Windows; X07B-6) moves it, on main's with F7 (X07B-MRG).
 #: X07b's second manifest (0f817d499, 7 limitations, every check passes; the merge head) moves it.
 #: SCALE-B's manifest (15df50b47, 6 limitations, every check passes) moves it.
-HARVEST_SIZE = (158, 1536, 211)
+#: X07b's third manifest (6034e8cb5, the reactor on four platforms, 8 limitations, every check
+#: passes; LINE08 X07B-10) moves it.
+HARVEST_SIZE = (159, 1544, 211)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

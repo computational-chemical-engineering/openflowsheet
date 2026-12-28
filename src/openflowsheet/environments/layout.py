@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 def interpreter(prefix: Path, environment: str, platform_id: str) -> Path:
-    """The environment's Python: conda's layout for `nlp`, `venv`'s for `lca`."""
+    """The environment's Python: conda's layout for `nlp`, `venv`'s for every other
+    environment (`lca`, and `c1.reactor`, which `adapters.pymrm.env` builds)."""
     if platform_id.startswith("windows-"):
         return prefix / "python.exe" if environment == "nlp" else prefix / "Scripts" / "python.exe"
     return prefix / "bin" / "python"

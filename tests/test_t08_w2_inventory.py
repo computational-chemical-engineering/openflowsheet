@@ -381,6 +381,10 @@ SHIPPED_DATA = re.compile(
     # M02 design note §2.4: the reactor environment's lock — the project's own pin file (names,
     # versions and hashes of distributions it installs elsewhere; none of their content).
     r"|adapters/pymrm/reactor-env\.lock"
+    # X07b design section 4: the overlay rows `env build` adds to the reactor's database, a copy of
+    # `benchmarks/m01/reactor-overlay.json`: values of the project's own M01 specification (§8.6),
+    # its reactor columns named by reference (`copy_from`), none of the reactor's data.
+    r"|adapters/pymrm/reactor-overlay\.json"
     # X07b design section 4.2: the locks of the `nlp` and `lca` environments, the same kind of pin
     # file (names, versions, URLs and hashes of what is installed elsewhere; none of its content).
     r"|environments/locks/(nlp-[a-z0-9_-]+\.conda\.txt|(nlp|trust-region|lca)\.pip\.lock)"
@@ -543,6 +547,16 @@ def _attributed(name: str, content: bytes, notice: bytes) -> bool:
         and path in text
         and all(" ".join(string.split()) in text for string in strings)
     )
+
+
+def test_the_wheel_carries_what_the_reactor_environment_is_built_from(
+    built: dict[str, Path],
+) -> None:
+    """X07b design section 4: `env build` works from an installed wheel, without a checkout."""
+    members = _wheel_members(built["wheel"])
+    for name in ("reactor-env.lock", "reactor-overlay.json"):
+        path = f"openflowsheet/adapters/pymrm/{name}"
+        assert members[path] == (REPO_ROOT / "src" / path).read_bytes()
 
 
 def test_a32_no_third_party_data_in_the_sdist_or_the_wheel(built: dict[str, Path]) -> None:

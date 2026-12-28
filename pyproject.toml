@@ -124,8 +124,13 @@ openflowsheet = [
 # X07b design section 4.2: the hash-pinned locks of the environments the package builds itself.
 "openflowsheet.environments" = ["locks/*.txt", "locks/*.lock", "locks/*.json"]
 # M02 design note §3.1, §2.4: the registered variants and their registry (append-only package
-# data), and the reactor environment's hash-pinned lock.
-"openflowsheet.adapters" = ["variants/*.json", "pymrm/reactor-env.lock"]
+# data), and what `pymrm/env.py` builds the reactor environment from: its hash-pinned lock and
+# (X07b) the overlay rows of `benchmarks/m01/reactor-overlay.json`, a copy that a test keeps equal.
+"openflowsheet.adapters" = [
+    "variants/*.json",
+    "pymrm/reactor-env.lock",
+    "pymrm/reactor-overlay.json",
+]
 # MSG design note §3.2: the message catalogue's data files and its released-code list.
 "openflowsheet.messages" = ["catalogue/*.yaml", "catalogue/*.txt"]
 # F1 (ADR 0060 D6, D7): the generated built-in tables and their digest record (SF-8),

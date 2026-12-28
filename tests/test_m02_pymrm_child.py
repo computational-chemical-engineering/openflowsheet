@@ -1084,7 +1084,9 @@ def test_the_child_resolves_through_the_packaged_files() -> None:
     program = backends.pinned_program(variants.registered_variant(REAL_ID))
     assert program.script.resolve() == CHILD.resolve()
     assert program.environment_root.name == f"pymrm-6089593-{file_sha256(env.packaged_lock())[:12]}"
-    assert program.python.parts[-3:] == ("venv", "bin", "python")
+    windows = sys.platform == "win32"
+    placed = ("venv", "Scripts", "python.exe") if windows else ("venv", "bin", "python")
+    assert program.python.parts[-3:] == placed
 
 
 def test_the_builder_needs_a_clean_clone_at_the_pin(tmp_path: Path) -> None:
