@@ -1623,11 +1623,11 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['admission: E1, E2, R1 to R4 per platform']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 255
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:435'
     merge: null
     note: 'needs X07B-7, X07B-8, X07B-4; 0.8.0 does not wait for it'
   - id: 'X07B-10'
