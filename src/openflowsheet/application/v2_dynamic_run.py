@@ -43,8 +43,8 @@ def run_problem(binding: DynamicBinding) -> RunProblem:
     `LedgerRefusedError`."""
     problem, holdups = binding.problem, binding.spec.holdups
     t0 = binding.spec.horizon.t0
-    written = {s.id: float(s.initial) for s in binding.spec.discrete_states if s.values is None}
-    problem.set_values(written | {i.target: i.value(0, t0) for i in binding.spec.time_inputs})
+    inputs = {i.target: i.value(0, t0) for i in binding.spec.time_inputs}
+    problem.set_values({**binding.spec.assigned.parameters, **inputs})
     as_declared(problem)
     pairs = binding.spec.differential_map
     return RunProblem(

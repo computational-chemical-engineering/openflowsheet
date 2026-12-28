@@ -72,20 +72,26 @@ class StoredStates:
         self._segments = segments_at(given.spec.time_inputs, given.spec.horizon.t0)
         #: What an opening by the flash leaves at a point, by its exact inputs (`_flashed`).
         self._flashes: dict[tuple[str, bytes], Any] = {}
-        self._real = {s.id for s in given.spec.discrete_states if s.values is None}
+        #: What events may write, at its first values: the problem may have been run before.
+        self._assigned = given.spec.assigned
+        self._write(self._assigned.parameters)
 
     # -- the inputs and what events wrote ---------------------------------------------------------
 
     def after(self, group: Group) -> None:
-        """The inputs' segments and the parameters after `group`."""
+        """The inputs' segments and the parameters after `group`. Raises `UnreadableStateError` for
+        a write that no event of the run can make."""
         if group.breakpoint:
             self._segments = segments_at(self.spec.time_inputs, group.t)
-        self._write({k: v for _, writes in group.events for k, v in writes})
+        written = {k: v for _, writes in group.events for k, v in writes}
+        unknown = written.keys() - self._assigned.values.keys()
+        if unknown:
+            raise UnreadableStateError(min(unknown))
+        self._write({k: v for k, v in written.items() if k not in self._assigned.states})
 
-    def _write(self, assigned: Mapping[str, float]) -> None:
-        written = {k: v for k, v in assigned.items() if k in self._real}
-        if written:
-            self.problem.set_values(written)
+    def _write(self, parameters: Mapping[str, float]) -> None:
+        if parameters:
+            self.problem.set_values(parameters)
 
     def _inputs(self, t: float) -> None:
         values = input_values(self.spec.time_inputs, self._segments, t)

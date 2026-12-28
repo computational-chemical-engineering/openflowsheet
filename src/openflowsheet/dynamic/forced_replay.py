@@ -49,8 +49,7 @@ def forced_replay(
 ) -> Replayed:
     """The run whose whole decision record is `entries`, from its start. `settings` and `control`
     are the run's."""
-    states = {s.id: s.initial for s in given.spec.discrete_states}
-    log = DecisionLog(states)
+    log = DecisionLog(given.spec.assigned.values)
     found = run(given, opening, settings, control=ImposedControl(imposed(entries), control, log))
     return Replayed(found, log.entries, divergence(entries, log.entries))
 

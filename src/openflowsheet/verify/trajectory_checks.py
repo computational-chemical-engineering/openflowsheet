@@ -164,7 +164,10 @@ class Checks:
         states, first = self._states, part.first
         held = dict(before)
         if part.group is not None:
-            states.after(part.group)
+            try:
+                states.after(part.group)
+            except UnreadableStateError as error:
+                self.found["phase_sets"].see(1.0, error.subject, part.group.t)
             held |= {(c, s): value for c, s, _, value in part.group.changes}
         rates = self._restarted(before, held, first)
         changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")

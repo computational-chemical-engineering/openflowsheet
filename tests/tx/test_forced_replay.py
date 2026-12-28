@@ -39,7 +39,7 @@ def _prepared(case_id: str) -> TimedRun:
 def _recorded(case_id: str) -> tuple[RunResult, tuple[Any, ...]]:
     """The run and its decision record, as documents have it."""
     made = _prepared(case_id)
-    made.control.log = DecisionLog({s.id: s.initial for s in made.binding.spec.discrete_states})
+    made.control.log = DecisionLog(made.given.spec.assigned.values)
     result = made.run()
     return result, tuple(json.loads(canonical_json(made.control.log.entries)))
 

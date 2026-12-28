@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
-from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.formula import ROWS_KEPT, HistoryRow
 from openflowsheet.dynamic.inputs import breakpoints, input_values, segments_at
 from openflowsheet.dynamic.location import Memory
@@ -30,6 +29,7 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.corrector import Solved
+    from openflowsheet.dynamic.events import Assigned
     from openflowsheet.dynamic.reader import Key, WatchReader
     from openflowsheet.dynamic.slope import Slope
     from openflowsheet.dynamic.stepper import RunProblem
@@ -97,11 +97,7 @@ class RunState:
         self.stops = sorted(self._breaks | self._exchanges)
         self.t_r = t_r
         self.stop = self._stop_after(self.t_r)
-        states = spec.discrete_states
-        self.assigned = Assigned(
-            {s.id: int(s.initial) for s in states if s.values is not None},
-            {s.id: float(s.initial) for s in states if s.values is None},
-        )
+        self.assigned: Assigned = spec.assigned
         self.segments = segments_at(spec.time_inputs, self.t_r)
         self.write_inputs(self.t_r)
         #: The held signature by (coordinate, subject), as `contract.solve` takes an opening.
@@ -211,11 +207,9 @@ class RunState:
             self.problem.set_values(values)
 
     def write_assigned(self) -> None:
-        """The parameters that are real-valued states, at their assigned values."""
-        real = {s.id for s in self.spec.discrete_states if s.values is None}
-        written = {k: v for k, v in self.assigned.parameters.items() if k in real}
-        if written:
-            self.problem.set_values(written)
+        """The parameters that events may write, at their present values."""
+        if self.assigned.parameters:
+            self.problem.set_values(self.assigned.parameters)
 
     def flowed(self, x: npt.NDArray[np.float64]) -> None:
         """Keeps the largest flows, at the accepted state `x`."""

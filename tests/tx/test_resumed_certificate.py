@@ -5,6 +5,7 @@ fails it."""
 from __future__ import annotations
 
 import functools
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,9 @@ from memory_host import Host, altered  # type: ignore[import-not-found]
 from test_submit_run_cubic import cubic_drum  # type: ignore[import-not-found]
 
 from openflowsheet.application.jobs.runner import record_stack
+from openflowsheet.application.v2_dynamic import bind_dynamic
+from openflowsheet.dynamic.trajectory import TrajectoryReader
+from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.verify.trajectory import RESUMED
 
 TRIP = {
@@ -152,9 +156,21 @@ def test_an_earlier_group_without_its_events(whole: Any) -> None:
     assert _failed(host, _places(host)[1], entries=entries)["phase_sets"] == documents.POINT
 
 
-@pytest.mark.xfail(
-    strict=True, reason="FINDING TX-WO11-A: neither the run nor its certificate applies the value"
-)
+def test_the_duty_that_an_event_set_is_in_the_rows(whole: Any) -> None:
+    """FINDING TX-WO11-A: 1.7 MW up to the event at 96.747 s, and 0 in every row after it."""
+    host = whole("an event of the scenario")
+    (event,) = [e for e in host.result["events"] if e["id"] == "trip"]
+    assert event["t"] == pytest.approx(96.747, abs=2e-3)
+    papers = (host.documents["revision"], host.documents["dynamic_scenario"], host.records)
+    ids = bind_dynamic(*papers, policy=TX_DYNAMIC_V1).problem.variable_ids
+    manifest = json.loads(host.files["trajectory/manifest.json"])
+    rows = TrajectoryReader(manifest, ids, host.files.get).rows()
+    duty = ids.index("drum~Q[duty]")
+    before = {float(row.x[duty]) for row in rows if row.t < event["t"]}
+    after = {float(row.x[duty]) for row in rows if row.t > event["t"]}
+    assert before == {1.7e6} and after == {0.0}
+
+
 def test_a_value_that_an_earlier_event_wrote(whole: Any) -> None:
     host = whole("an event of the scenario")
 
