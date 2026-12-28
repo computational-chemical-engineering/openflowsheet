@@ -51,7 +51,7 @@ from t07_corpus import CORPUS
 from t07_jobs_support import commit
 from t07_process_support import set_executor, solve_request, wait_ended, wait_until
 
-from openflowsheet._platform import cpu_features
+from openflowsheet._platform import ChildJob, child_job, cpu_features
 from openflowsheet.adapters.external import child_process, launcher, protocol
 from openflowsheet.adapters.external.launcher import (
     ChildProgram,
@@ -364,7 +364,8 @@ def test_g3c_a_child_ignoring_sigterm_is_killed_after_the_grace(tmp_path: Path) 
     after_term = result.wall_s - 1.0
     # Windows has no TERM: the job ends the child without a grace.
     grace = 0.0 if WINDOWS else protocol.KILL_GRACE_S
-    assert grace <= after_term <= BOUND_C, after_term
+    bound = protocol.KILL_GRACE_S if WINDOWS else BOUND_C
+    assert grace <= after_term <= bound, after_term
     MEASURED["c_after_term_upper"] = round(after_term, 3)
 
 
@@ -630,7 +631,6 @@ def test_a_timeout_ends_the_job_without_a_grace(
     assert windows_launcher[0].calls == [("terminate", child_process.KILLED_EXIT_CODE), "close"]
 
 
-@POSIX_ONLY
 def test_a_child_without_its_job_is_killed_unless_it_has_ended(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -645,13 +645,18 @@ def test_a_child_without_its_job_is_killed_unless_it_has_ended(
     assert result.status == "spawn_failed" and "access denied" in result.message
     assert ended(pids[0])
 
-    def refuse_late(pid: int) -> None:
-        time.sleep(0.5)
-        raise OSError("access denied")
+    def refuse_late(pid: int) -> ChildJob:
+        wait_until(lambda: ended(pid), "the child to end by itself", 30.0)
+        job = child_job(pid)  # Windows refuses here by itself; POSIX has no job to give
+        if job is None:
+            raise OSError("access denied")
+        return job
 
     monkeypatch.setattr(child_process, "child_job", refuse_late)
-    false = ChildProgram(Path("/usr/bin/false"), SYNTHETIC, tmp_path / "env")
-    result = launch(false, _request(), tmp_path / "b", Limits(30.0))
+    script = tmp_path / "ends.py"
+    script.write_text("raise SystemExit(1)\n", encoding="utf-8")
+    ends = ChildProgram(Path(sys.executable), script, tmp_path / "env")
+    result = launch(ends, _request(), tmp_path / "b", Limits(30.0))
     assert (result.status, result.exit_code) == ("crashed", 1)
 
 
