@@ -76,6 +76,10 @@ class DynamicSpec:
             targets = {a.target for a in event.actions if a.kind == "assign"}
             if not (named | {event.function}) <= known or not targets <= states:
                 raise ValueError(f"event {event.id!r} names an unknown output or state")
+        self._given_once()
+
+    def _given_once(self) -> None:
+        """Every target of a time input or a `set` is a parameter, and none has both."""
         inputs = {g.target for g in self.time_inputs}
         unknown = (inputs | self._set()) - set(self.problem.parameter_ids)
         if unknown:

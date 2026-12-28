@@ -164,10 +164,7 @@ class Checks:
         states, first = self._states, part.first
         held = dict(before)
         if part.group is not None:
-            try:
-                states.after(part.group)
-            except UnreadableStateError as error:
-                self.found["phase_sets"].see(1.0, error.subject, part.group.t)
+            self._written(part.group)
             held |= {(c, s): value for c, s, _, value in part.group.changes}
         rates = self._restarted(before, held, first)
         changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
@@ -198,6 +195,13 @@ class Checks:
                 self._stable(held, row)
                 changed = False
         return held
+
+    def _written(self, group: Group) -> None:
+        """What `group` wrote is in the problem; a write that no event can make is a fault."""
+        try:
+            self._states.after(group)
+        except UnreadableStateError as error:
+            self.found["phase_sets"].see(1.0, error.subject, group.t)
 
     def _restarted(self, before: Signature, held: Signature, row: TrajectoryRow) -> Array | None:
         """The state after a group in the set in which it was solved: that before the group where a
