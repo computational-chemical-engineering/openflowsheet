@@ -54,6 +54,7 @@ def run_problem(binding: DynamicBinding) -> RunProblem:
         volumes_of(problem, holdups),
         balances_of(problem, holdups, pairs),
         outlets_of(problem),
+        binding.exchange,
     )
 
 

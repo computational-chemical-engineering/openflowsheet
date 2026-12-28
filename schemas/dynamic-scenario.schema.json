@@ -205,6 +205,26 @@
           ]
         }
       }
+    },
+    "exchanges": {
+      "type": "object",
+      "description": "ADR 0083 D8: for each co-simulated instance, by its id, the time `step`, s, between two exchanges with the flowsheet. Both sides hold what they got over the step. The horizon is a whole number of steps. Absent: no instance is co-simulated.",
+      "propertyNames": {
+        "$ref": "#/$defs/instance"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step"
+        ],
+        "properties": {
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
     }
   },
   "$defs": {

@@ -13,7 +13,8 @@ bound in dynamic mode. Beside that it binds:
 - a `specified` start: every held variable has one value, of `values` or of a fill. A fill is the
   unrestricted flash of its composition at (T, P), scaled to the volume. One component whose other
   phase is as stable there, within the policy's `stability_floor`, has no unique one:
-  `fill_undetermined(<instance>)`.
+  `fill_undetermined(<instance>)`;
+- the exchanges with a co-simulated unit (`v2_exchange`).
 
 `TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
 twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing. It also writes
@@ -34,6 +35,7 @@ import scipy.sparse as sp
 
 from openflowsheet.application import v2_compiled_run as route
 from openflowsheet.application.v2_controllers import RateRow, loop_refusals
+from openflowsheet.application.v2_exchange import check_units, exchanged
 from openflowsheet.application.v2_findings import compiled_errors
 from openflowsheet.application.v2_scenario import (
     DynamicRefusedError,
@@ -73,7 +75,7 @@ from openflowsheet.records.lock import data_lock_sha256
 from openflowsheet.registry import default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2.parse import parse
-from openflowsheet.units_v2.binding import admit, owner_of, signal_rows, v2_units
+from openflowsheet.units_v2.binding import admit, owner_of, signal_models, signal_rows, v2_units
 from openflowsheet.units_v2.compile import specification_row_id, specification_value_id
 from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
 from openflowsheet.units_v2.templates import TemplateRefusedError
@@ -83,6 +85,7 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.application.v2_scenario import Effective
+    from openflowsheet.dynamic.exchange import Exchange
     from openflowsheet.numerics.solve_record import SolvePolicy
     from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry import Registry
@@ -242,6 +245,8 @@ class DynamicBinding:
     data_lock_sha256: str
     #: Start values that a fill gives beside the held ones: `x[h]` and `x[p]` of its contents.
     guess: Mapping[str, float]
+    #: The exchange with the co-simulated unit, when there is one; its child is not made yet.
+    exchange: Exchange | None = None
 
 
 def bind_dynamic(
@@ -261,6 +266,7 @@ def bind_dynamic(
     except TemplateRefusedError as error:
         raise DynamicRefusedError([located(c, authored) for c in error.refusals]) from error
     run = effective(flat, given, units)
+    cosimulated = check_units(run, units)
     _admitted(run, store, units)
     timed = _TimedTargets(run, given, units)
     solve = policy.solve
@@ -297,7 +303,9 @@ def bind_dynamic(
         holdups={name: found.holdups for name, found in contributed.items() if found.holdups},
         horizon=horizon,
     )
-    return DynamicBinding(run.revision, spec, problem, policy, tuple(run.notices), lock, guess)
+    spec, exchange = exchanged(cosimulated, spec, given, topology, contributed)
+    notices = tuple(run.notices)
+    return DynamicBinding(run.revision, spec, problem, policy, notices, lock, guess, exchange)
 
 
 def check_revision(
@@ -311,6 +319,7 @@ def check_revision(
     except TemplateRefusedError as error:
         raise DynamicRefusedError([located(c, revision) for c in error.refusals]) from error
     run = effective(flat, {"quasi_steady": [], "variants": {}, "variant_parameters": {}}, units)
+    check_units(run, units)
     _admitted(run, store, units)
     _compiled(run, store, units, F7_DYNAMIC_V1.solve, templates)
 
@@ -382,7 +391,8 @@ class _TimedTargets:
         self._specifications = {s["id"] for s in document["specifications"]}
         self._refusals: list[Refusal] = []
         #: What a signal or an earlier time input gives.
-        self._bound = {row.sink for row in signal_rows(run.revision)[0] if row.sink is not None}
+        signals, _ = signal_rows(run.revision, signal_models(units))
+        self._bound = {row.sink for row in signals if row.sink is not None}
         targets = []
         for at, entry in enumerate(scenario["inputs"]):
             targets.append(self._free(entry["target"], f"/inputs/{at}/target"))
