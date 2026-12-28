@@ -1480,13 +1480,26 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the certificate of a resumed run; the inputs of a checkpoint by role']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 265
     branch: 'wp/TX-WO11'
     brief: 'docs/briefs/LINE08-TX-WO11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:439'
     merge: null
     note: 'after TX-WO6B, before TX-WO6C and TX-WO8b'
+  - id: 'TX-WO13'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO11-A (wp/TX-WO11)'
+    closes: ['an event of the scenario that sets a parameter sets it, in the run and in its certificate']
+    lane: Opus
+    status: running
+    order: 268
+    branch: 'wp/TX-WO13'
+    brief: 'docs/briefs/LINE08-TX-WO13.md'
+    judgment: null
+    merge: null
+    note: 'first of TX; joins TX-WO11 and TX-WO12; F7 in main has the same fault at the library'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
