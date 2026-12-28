@@ -546,3 +546,18 @@ The 4 are at 300 kJ/mol: HHH at k 1e-7 (N = 1 and 2; order 1.148, 1.040) and 1e-
 - FINDING X13-V7-NO-INTERMEDIATE: with reactions in series and neither the intermediate nor the last product in the feed (H2 and CH4 both 0) the check's march fails at the inlet ("a stage has a negative amount"): the difference quotient of the second extent has a negative amount on both sides. V7 is then `unsupported` and the run cannot be VERIFIED. Seen with the check's march alone, not through the service; it was so before this order; not repaired.
 
 **X13-TWO-NOTICES.** `steady_state_not_found(<unit>, flowsheet)` is left out for a tank that `rate_beyond_resolution` names; the other reasons and the other tanks keep theirs. No notice is reworded. L-X13-3 (source: `benchmarks/t08/support_envelope.yaml`): the run "can then end UNVERIFIED ... or fail, in both cases with a right state"; its three derived files are written by their generators.
+
+**Pins.** The hash of the message catalogue in the two `message_entry` fixtures moved with L-X13-3's text, 6d6ba1e0 to 37c4121c; written by `scripts/t07_schema_fixtures.py --write` in a commit of their own.
+
+| Gate | Result |
+| --- | --- |
+| Repair taken out | the two tests of `test_the_check_s_marches_take_the_all_hot_solution` fail |
+| 114 test files (`tests/x13`, surface suites, files that name a changed file), by exit code | 113 at 0; `test_t07_w5e_application_results.py` failed on the pin above and passes with it (61) |
+| Rehearsal, seeds 0 to 4 on Haswell and Nehalem, the tests of this order (23) | 10 runs of 10 pass |
+| Changed test files in the default environment | 66 passed, 1 skipped, 1 xfailed |
+| F0 | PASS, M1 to M9 |
+| ruff check and format; mypy | clean; 666 files |
+| `generator_checks.py --affected 5004e8157` | 31 PASS; `wo_ledger` fails, for merges without a row |
+| `codehealth diff --base 5004e8157` | debt 5.00 to 5.00 |
+
+**Not verified.** Windows, macOS and ARM themselves. More than two reactions, isothermal reactors, and N above 4 in the scan. That no run through the service can be VERIFIED at an outlet of X13-V7-SLOW-SECOND.
