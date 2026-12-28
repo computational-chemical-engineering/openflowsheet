@@ -614,7 +614,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
+- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) agrees there, and on Linux aarch64, with the stored Linux x86-64 record within 1e-6 (L44).
 
 <a id="L16"></a>
 
@@ -904,7 +904,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** The C1 reactor (`c1.reactor`) is measured on Linux x86-64 only, on one machine (`ref-x86-64`). Its runs are opt-in: they need the separately built, pinned reactor environment, which no CI job builds (M02 N2). They are reproducibility class R3 (ADR 0034 D6). A run on aarch64 is not measured, nor is the reproduction of a coupled run across architectures. macOS is best effort, and Windows is refused before spawn (ADR 0033 D2).
+- **Summary:** The C1 reactor (`c1.reactor`) agrees with the stored Linux x86-64 record within 1e-6 relative at ten points (largest measured 2.6e-8) on Linux aarch64, macOS arm64 and Windows x86-64, on GitHub runners, at commit a0843ec40. The Linux x86-64 records, made on one machine (`ref-x86-64`), stay the reference. Its runs are opt-in: they need the separately built, pinned reactor environment, which a CI job builds on dispatch only, not on a push. They are reproducibility class R3 (ADR 0034 D6). Repeatability is on one machine only: two Windows machines gave other last digits and other experiment keys. Not claimed: equal bits between platforms, speed, exact replay from another platform, or that the coupled C1 loop, M05's study or M07's journey was measured on any platform but Linux x86-64. `external-subprocess-v1` is registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64; Windows on ARM is refused before spawn (ADR 0033 D2, Amendment 1).
 
 <a id="L45"></a>
 
