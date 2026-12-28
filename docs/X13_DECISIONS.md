@@ -561,3 +561,49 @@ The 4 are at 300 kJ/mol: HHH at k 1e-7 (N = 1 and 2; order 1.148, 1.040) and 1e-
 | `codehealth diff --base 5004e8157` | debt 5.00 to 5.00 |
 
 **Not verified.** Windows, macOS and ARM themselves. More than two reactions, isothermal reactors, and N above 4 in the scan. That no run through the service can be VERIFIED at an outlet of X13-V7-SLOW-SECOND.
+
+## X13-WO20: V7 follows a jump of its march (2026-12-28; base 8fe49bdf0; R-1447)
+
+Order: `docs/briefs/LINE08-X13-WO20.md`; authority: X13-rulings 16 (W10) and `docs/reviews/LINE08-X13-check3.md`.
+
+**Built** in `verify/plug_flow_check.py`.
+
+- *The rule.* `_March.outlet` notes its first element that jumps and the state before it, so the 4N march is not made twice. `estimated` is the row by ε and the order. Only where it passes and an element jumps, `_March.divided` marches on; it starts Newton's steps at the step's own beginning alone, without `_spent` and `_all_hot`. The outlets of all added marches are those of the prototype bit for bit (the 6 `ends` and 16 `controls` of `resolved_march.json`).
+- *The slope.* `_shifted` gives differences. Where neither side is allowed, both states are taken with every amount raised by 2 size max|ν|.
+- *The words.* The two reasons of ruling 16, the action of `discretisation_unresolved`, L-X13-4 with the balance in a user's words.
+
+**A number of the ruling that the build does not give.** Ruling 16 and A55 say that the reason of X13-V7-PLACE names 6.8e-4 mol/s. The rule takes the largest over the reactions, and that is the first extent's, 7.9e-4 (0.921255 against 0.922045); 6.8e-4 is the second's (0.008326 against 0.007644). The ruling's own ratio, 1142 times the limit, belongs to 7.9e-4. DECISION X13-WO20-DISTANCE: the reason names the largest, 0.00079 -> as the rule judges. Alternative: the extent with the largest relative distance. Reversible: one line.
+
+**What moved.** Nothing on the 16 controls: value, order, outcome, reason and the two marches' outlets are equal bit for bit. PF6 has its added march, from element 11 of 32. Time of the check, s, process time, before and after:
+
+| | PF1, 16 | PF2, 16 | PF3 | PF4 | PF5 | PF6 | PF6, two halves | PF7 | example |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 4.78 | 5.78 | 10.79 | 2.83 | 12.04 | 4.57 | 5.26 | 16.66 | 2.73 |
+| after | 4.80 | 5.72 | 10.76 | 2.84 | 12.05 | 8.22 | 9.51 | 16.56 | 2.73 |
+
+**A53 to A59** (`tests/x13/test_x13_jump_rule.py`): all pass. A53's largest shift is 3.7e-5 on the prototype's grid of steps, within 3 % of the review's 3.8e-5. A54: at N = 4 with methanation 1e-7 the check's own outlet fails on the order as before, and the solver's end CHH on the rule. The registered `xfail` of X13-V7-SLOW-SECOND is A54's first case and passes. FINDING X13-V7-BALANCE has a strict `xfail` on the first row of the review's table.
+
+**Controls,** each planted in a separate worktree and taken out.
+
+| Planted | Result |
+| --- | --- |
+| the rule out | 7 of the 8 tests of A54 and A55 fail; the eighth is the case that the order fails |
+| the last step of 1/1024 out | 5 of the 6 tests of A54 fail: the end is still refused, but for another reason |
+| the misfit read at the element's end | 8 of 9 fail, with the test of the misfit itself |
+| `_shifted` as it was | both tests of A59 fail; the run is UNVERIFIED |
+
+A first form of the third control (the end's weights against the state at the beginning) makes every step jump, and its march took too long to finish; it was stopped.
+
+**A measurement for the design lane** (`benchmarks/x13/growth_per_element.py`, `.json`; no verdict reads it). The growth of an element is its length times the largest real part of an eigenvalue of V dr/dx along the energy balance, at its stages; only elements that do not jump count. The pole of the scheme's growth factor is 3.64.
+
+| Group | Cases, V7 passes | Largest growth of an element, the three grids, where V7 passes | The same, all cases | Largest on the 4N grid, all cases | Sum over the reactor (4N), all cases | Where the largest lies |
+| --- | --- | --- | --- | --- | --- | --- |
+| the balance cases (N = 1, 2) | 3, 3 | 58.95 to 67.5 | the same | 14.74 to 16.88 | 65.2 to 111 | the last element; N = 1: the only one |
+| the 16 controls | 16, 8 | −0.094 to 0.550 | −0.75 to 0.550 | −0.75 to 0.518 | 0 to 2.16 | PF6: the inlet at N, z = 0.28 at 4N, before the ignition |
+| consecutive (N = 8): the scan of ruling 16 and the shift at 1.3 | 32, 4 | 0.498 to 0.644 | 0.482 to 0.644 | 0.293 to 0.644 | 2.39 to 2.97 | the elements before the ignition |
+| cooled, away from the balance | 20, 15 | 0.123 to 0.583 | 0.123 to 0.615 | 0.031 to 0.583 | 0.57 to 3.83 | the inlet where the duty is above the balance, else before the ignition or at the outlet |
+
+One number separates them here. The largest growth is at most 0.644 in every case that is not at the balance, 5.6 times below 3.64, and at least 58.9 at the balance, 16 times above it. On the 4N grid alone it is at least 14.7, 4.0 times above. The sum separates too, 3.83 against 65.2, but its margin has no pole to be read against.
+*Limits:* three balance cases, all of one reaction and of N = 1 and 2; the right ones have N of 8 or more where V7 passes. The 20 cooled reactors are methanation at 80, 120 and 300 kJ/mol with 0.25, 0.5, 0.75, 1.5 and 2 times the balancing duty (N = 8, growth 1 per reactor length at the inlet) and the five of ruling 16 with −300 W (N = 16). Between 0.75 and 1.5 times the balance nothing was measured. A first choice of the 15, in an excess of H2, had no march in 12 of them and was replaced. No rule is proposed.
+
+**Not changed, seen:** `docs-site/guide/generic-units.md` says that the check fails "with the number to try"; the two new reasons name no number.
