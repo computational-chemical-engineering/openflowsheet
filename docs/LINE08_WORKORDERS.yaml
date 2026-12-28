@@ -228,8 +228,8 @@ workorders:
     brief: 'docs/briefs/LINE08-D08-X13-CHECK3.md'
     judgment: null
     merge: null
-    note: 'before X13-WO14'
-  - id: 'X13-WO14'
+    note: 'before X13-WO20'
+  - id: 'X13-WO20'
     aliases: ['W10']
     package: 'X13'
     source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
