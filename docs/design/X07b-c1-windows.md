@@ -1,5 +1,5 @@
 # X07b: running `c1.reactor` on Windows
-Design note, 2026-12-26, branch `wp/X07b` at 544c9e617, line 0.8 (order X07B-D2; R-1343). Status: proposed. It decides how; the user decides whether and when (section 8).
+Design note, 2026-12-26, branch `wp/X07b` at 544c9e617, line 0.8 (order X07B-D2; R-1343). Status: chosen (card `ofs-08-c1-windows`, A) and built by X07B-7 to X07B-10; ADR 0033 Amendment 1 is Accepted. Sections 1 to 4 and 8 are as proposed.
 Grades: **run** (executed for this note, on Linux x86-64), **read** (in this repository, in CPython 3.13.5's library or in the built reactor environment), **index** (taken from `X07b-environments.md`, which
 took it from PyPI), **doc** (Microsoft's or another project's page), **recalled** (from memory, not checked), **estimate**. **Nothing was run on Windows, macOS or aarch64.**
 

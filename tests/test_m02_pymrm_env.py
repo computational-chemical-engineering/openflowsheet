@@ -34,7 +34,7 @@ PROBE: dict[str, Any] = load_json(REPO_ROOT / "benchmarks" / "m01" / "reactor-pr
 
 def test_the_environment_verifies_against_its_pins() -> None:
     assert env.environment_root(BUILT_BY) == env.environment_root(VARIANT)
-    assert env.verify(BUILT_BY, overlay=REPO_ROOT / env.OVERLAY) == []
+    assert env.verify(BUILT_BY, overlay=env.OVERLAY) == []
 
 
 def test_a47a_the_nominal_outlet_is_the_probes_bitwise(tmp_path: Path) -> None:

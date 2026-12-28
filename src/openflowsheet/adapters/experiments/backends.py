@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Final, Literal, Protocol
 
 import openflowsheet
+from openflowsheet._platform import platform_id
 from openflowsheet.adapters.external.launcher import (
     ChildProgram,
     LaunchProgress,
@@ -46,6 +47,7 @@ from openflowsheet.adapters.external.launcher import (
 )
 from openflowsheet.adapters.variants import Variant
 from openflowsheet.canonical import document_sha256, file_sha256
+from openflowsheet.environments import layout
 from openflowsheet.models.c1 import boundary as boundary_module
 from openflowsheet.models.c1.boundary import ExecutionFailure, NotAccepted, TubeInlet, TubeOutlet
 from openflowsheet.models.c1.reactor_standin import MODEL_ID as STANDIN_MODEL_ID
@@ -60,6 +62,7 @@ __all__ = [
     "OutOfProcessBackend",
     "PROFILE_FILE",
     "START_FILE",
+    "environment_python",
     "start_capable",
     "pinned_program",
     "unmeasured_fingerprint",
@@ -247,6 +250,11 @@ def external_root() -> Path:
     return Path(cache) / "openflowsheet" / "external"
 
 
+def environment_python(root: Path) -> Path:
+    """The interpreter of the reactor environment at `root`, whose `venv/` is a `venv`."""
+    return layout.interpreter(root / "venv", "c1.reactor", platform_id() or "")
+
+
 @functools.cache
 def _packaged_child_sha256(name: str) -> str | None:
     """The SHA-256 of a packaged child script, `None` when the package does not hold it."""
@@ -268,7 +276,7 @@ def pinned_program(variant: Variant) -> ChildProgram:
         CHILD_SCRIPTS[0],
     )
     child = files("openflowsheet.adapters") / "pymrm" / name
-    return ChildProgram(root / "venv" / "bin" / "python", Path(str(child)), root)
+    return ChildProgram(environment_python(root), Path(str(child)), root)
 
 
 def _finite(value: Any) -> bool:

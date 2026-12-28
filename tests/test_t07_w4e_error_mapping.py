@@ -16,7 +16,6 @@ from __future__ import annotations
 import multiprocessing.context
 import os
 import shutil
-import signal
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -24,6 +23,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
+from m02_child_support import KILL, KILLED_WORKER_EXITCODE
 from t07_corpus import CORPUS
 from t07_jobs_support import commit, lifecycle_violations, response_schema_violations
 from t07_process_support import paused_pid, set_executor, solve_request, wait_ended
@@ -41,13 +41,6 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.policy_types import Limits, ReplayPolicy
 from openflowsheet.schema_check import schema_errors
 from openflowsheet.verify.checks import VerifierError
-
-#: X07a platform limit (docs/X07a_DECISIONS.md): the lost worker is made by SIGKILL and judged by
-#: its POSIX exit code; Windows has neither (run 44618922484).
-NEEDS_SIGKILL = pytest.mark.skipif(
-    not hasattr(signal, "SIGKILL"),
-    reason="a worker killed by SIGKILL, judged by its POSIX exit code: Windows has no SIGKILL",
-)
 
 NOMINAL = "SYN-001-nominal"
 #: W3-Q1: admitted, and ending at the registered initializer's refusal (ruling round 3, Q1).
@@ -265,7 +258,6 @@ def test_retryable_table_a_worker_that_never_started(
         app.close()
 
 
-@NEEDS_SIGKILL
 def test_retryable_table_a_worker_that_exited_with_a_code(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -274,11 +266,11 @@ def test_retryable_table_a_worker_that_exited_with_a_code(
     try:
         revision_id = commit(app, CORPUS[NOMINAL]())
         job = app.submit_job(solve_request("killed", revision_id)).job
-        os.kill(paused_pid(app, job.job_id), signal.SIGKILL)
+        os.kill(paused_pid(app, job.job_id), KILL)
         job = wait_ended(app, job.job_id)
         assert job.ending is not None and job.error is not None
         assert (job.status, job.ending.reason) == ("failed", "worker_lost")
-        assert job.error.detail["exitcode"] == -signal.SIGKILL
+        assert job.error.detail["exitcode"] == KILLED_WORKER_EXITCODE
         assert (_valid_error(job.error).code, job.error.retryable) == ("internal_error", False)
         assert lifecycle_violations(app) == {}
     finally:

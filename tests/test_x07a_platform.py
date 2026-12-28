@@ -134,6 +134,44 @@ def test_c_the_forced_kill_takes_the_workers_child(tmp_path: Path) -> None:
             process.join(10.0)
 
 
+def test_c_an_attempts_job_ends_its_process() -> None:
+    """X07B-7: `child_job` is the external launcher's kill on Windows; POSIX has signals."""
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        job = _platform.child_job(process.pid)
+        if sys.platform != "win32":
+            assert job is None
+            return
+        assert job is not None
+        job.terminate(137)
+        assert process.wait(10.0) == 137
+        job.close()
+        job.close()  # the handle is closed once
+    finally:
+        process.kill()
+        process.wait()
+
+
+def test_c_a_job_on_its_own_dies_with_its_handle() -> None:
+    if sys.platform != "win32":
+        pytest.skip("Job Objects exist on Windows only")
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    job = _platform.child_job(process.pid)
+    assert job is not None
+    job.close()
+    process.wait(10.0)
+
+
+def test_g_cpu_features_where_proc_cpuinfo_is_missing() -> None:
+    features = _platform.cpu_features()
+    if sys.platform == "linux":
+        assert features is None
+    elif sys.platform == "win32":
+        assert features is not None and len(features) == 16 and int(features, 16) != 0
+    else:
+        assert features and features == _platform.cpu_features()
+
+
 def _wait_for(condition: Any, timeout_s: float, what: str) -> None:
     deadline = time.monotonic() + timeout_s
     while not condition():

@@ -37,6 +37,8 @@ import pytest
 from conftest import REPO_ROOT, load_json, load_yaml
 
 from openflowsheet.adapters import variants
+from openflowsheet.adapters.experiments.backends import OutOfProcessBackend
+from openflowsheet.adapters.external.launcher import request_line
 from openflowsheet.canonical import document_sha256, file_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.models.c1 import COMPONENTS
@@ -125,6 +127,23 @@ def test_g6b_every_registered_variant_loads_at_its_pinned_hash() -> None:
             assert not variant.synthetic
     assert current == list(CURRENT_IDS)
     assert sorted(superseded) == sorted(SUPERSEDED_IDS)
+
+
+def test_a_registered_variants_longest_request_fits_a_pipes_buffer() -> None:
+    """X07b review N1: the launcher writes the request before it first looks at the clock, so a
+    request longer than the pipe's buffer would hold it, without deadline or cancel, at a child
+    that does not read. Windows' default buffer is 4096 bytes; a longer one needs a writing
+    thread."""
+    long = 2.2250738585072014e-308  # as long as a float's repr gets
+    tube = TubeInlet(long, (long,) * 5, long, long, long, (long,) * 5, long, long)
+    measured = {}
+    for variant_id in variants.registry():
+        variant = variants.registered_variant(variant_id)
+        if variant.kind == "out_of_process":
+            request = OutOfProcessBackend(variant)._request(tube, "0" * 64)
+            measured[variant_id] = len(request_line(request)[0])
+    assert set(CURRENT_IDS) <= set(measured)
+    assert max(measured.values()) < 4096, measured
 
 
 def test_d4_the_provisional_variant_is_v2_with_v3s_child_profile_and_600_s() -> None:

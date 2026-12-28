@@ -8,15 +8,18 @@
 `$XDG_CACHE_HOME/openflowsheet/external`), outside any repository, from what the variant pins:
 
 1. A fresh clone of the variant's repository checked out at the pinned commit (or `--source`, a
-   clone that must be clean with `HEAD` at the pin; it is not modified).
+   clone that must be clean with `HEAD` at the pin; it is not modified). Every git command ignores
+   the user's `core.autocrlf`, which would convert the exported line ends.
 2. `git archive` of the commit into `export/`; its tree hash — SHA-256 of the canonical JSON
    list of `[relative path, file SHA-256]` sorted by path — into `export/EXPORT_TREE_SHA256`. The
    licence notice's SHA-256 must equal the variant's.
 3. `merged-database.json`: the export's species database with M01's overlay rows
-   (`benchmarks/m01/reactor-overlay.json`, its SHA-256 checked against the variant), exactly as
+   (`reactor-overlay.json` beside this module, a copy of `benchmarks/m01/`'s; its SHA-256 is
+   checked against the variant), exactly as
    `benchmarks/m01/reactor_probe.py:merged_database(clone_db, overlay, "N2")` makes it.
 4. A venv of the variant's Python (another version only with `--allow-python-mismatch`), into
-   which `pip install --require-hashes --no-deps -r reactor-env.lock` installs exactly the lock.
+   which `pip install --require-hashes --only-binary=:all: --no-deps -r reactor-env.lock` installs
+   exactly the lock: wheels only, so no distribution's build runs and no compiler is needed.
    The reactor package is **not** installed; the child imports it from the export.
 5. The export, the database, the lock copy and the venv's `site-packages` made read-only, and
    `env-manifest.json`: `{variant_id, commit, export_tree_sha256, merged_database_sha256,
@@ -24,9 +27,12 @@
    every hash).
 
 It builds in a sibling directory and renames it into place only when every step passed; an
-existing environment is never overwritten. `verify` recomputes 2-5 and exits non-zero on any
-difference. The application never builds an environment: a missing one is
-`environment_unavailable` with this command in the message.
+existing environment is never overwritten. `verify` recomputes 2-5, compares every installed
+file with the SHA-256 in its distribution's `RECORD`, and exits non-zero on any difference. On
+Windows, where a read-only directory still takes new files, the environment's Python always runs
+with `-B`: bytecode written into the export would move its tree hash. The application
+never builds an environment: a missing one is `environment_unavailable` with this command in the
+message.
 
 **The reactor's code is used by reference and never vendored**: nothing here copies it into this
 repository, and the environment lives outside it.
@@ -39,6 +45,8 @@ hash-pinned lock with every file hash PyPI publishes for each pinned version.
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
 import hashlib
 import json
 import os
@@ -51,13 +59,16 @@ import tempfile
 import urllib.request
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Final
 
-from openflowsheet.adapters.experiments.backends import external_root
+from openflowsheet._platform import is_windows, platform_id, replace_file
+from openflowsheet.adapters.experiments.backends import environment_python, external_root
 from openflowsheet.adapters.variants import Variant, registered_variant
 from openflowsheet.canonical import canonical_json, file_sha256
+from openflowsheet.environments import layout
 
 __all__ = [
     "LOCK_FILE",
@@ -80,8 +91,10 @@ VENV_DIR: Final = "venv"
 #: The export's species database and licence notice, relative to the export.
 CLONE_DATABASE: Final = Path("src/reactor/data/properties_database.json")
 LICENCE_NOTICE: Final = Path("LICENSE")
-#: Where the overlay is read from in a checkout of this repository (`--overlay` overrides).
-OVERLAY: Final = Path("benchmarks/m01/reactor-overlay.json")
+#: The packaged copy of `benchmarks/m01/reactor-overlay.json` (`--overlay` overrides).
+OVERLAY: Final = Path(str(files("openflowsheet.adapters") / "pymrm" / "reactor-overlay.json"))
+#: Git for Windows usually sets `core.autocrlf=true`, under which `git archive` writes CRLF.
+GIT: Final = ("git", "-c", "core.autocrlf=false")
 PYPI_JSON: Final = "https://pypi.org/pypi/{name}/{version}/json"
 
 
@@ -156,8 +169,8 @@ def _run(command: Sequence[str], **kwargs: Any) -> str:
 
 
 def _checked_clone(clone: Path, commit: str) -> None:
-    head = _run(["git", "-C", str(clone), "rev-parse", "HEAD"]).strip()
-    dirty = _run(["git", "-C", str(clone), "status", "--porcelain"]).strip()
+    head = _run([*GIT, "-C", str(clone), "rev-parse", "HEAD"]).strip()
+    dirty = _run([*GIT, "-C", str(clone), "status", "--porcelain"]).strip()
     if head != commit or dirty:
         raise EnvironmentBuildError(
             f"clone {clone} is at {head} (dirty={bool(dirty)}); a clean clone at {commit} is needed"
@@ -168,7 +181,7 @@ def _export(clone: Path, commit: str, target: Path) -> None:
     target.mkdir(parents=True)
     with tempfile.TemporaryFile() as archive:
         completed = subprocess.run(
-            ["git", "-C", str(clone), "archive", "--format=tar", commit],
+            [*GIT, "-C", str(clone), "archive", "--format=tar", commit],
             stdout=archive,
             stderr=subprocess.PIPE,
         )
@@ -189,23 +202,26 @@ def _read_only(path: Path) -> None:
         item.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
 
-def _venv_python(root: Path) -> Path:
-    return root / VENV_DIR / "bin" / "python"
-
-
 def _site_packages(root: Path) -> Path:
-    found = sorted((root / VENV_DIR / "lib").glob("python*/site-packages"))
-    if len(found) != 1:
+    found = layout.site_packages(root / VENV_DIR, platform_id() or "")
+    if found is None:
         raise EnvironmentBuildError(f"no single site-packages under {root / VENV_DIR}")
-    return found[0]
+    return found
+
+
+def _run_python(python: Path, *arguments: str) -> str:
+    """Run the environment's Python; on Windows with `-B` (module docstring). The caller's
+    `PYTHON*` variables stay out: pip takes a distribution on `PYTHONPATH` for an installed one."""
+    variables = {name: value for name, value in os.environ.items() if name[:6] != "PYTHON"}
+    return _run([str(python), *(["-B"] if is_windows() else []), *arguments], env=variables)
 
 
 def _python_version(python: Path) -> str:
-    return _run([str(python), "-c", "import platform; print(platform.python_version())"]).strip()
+    return _run_python(python, "-c", "import platform; print(platform.python_version())").strip()
 
 
 def _freeze(python: Path) -> dict[str, str]:
-    return locked_versions(_run([str(python), "-m", "pip", "freeze", "--all"]))
+    return locked_versions(_run_python(python, "-m", "pip", "freeze", "--all"))
 
 
 def build(
@@ -239,16 +255,16 @@ def build(
             "(--allow-python-mismatch builds anyway, with another fingerprint)"
         )
     root.parent.mkdir(parents=True, exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix=f".{root.name}.partial-", dir=root.parent))
+    # Without the environment's id: its longest file has to stay below Windows' 260 characters.
+    stage = Path(tempfile.mkdtemp(prefix=".partial-", dir=root.parent))
     built = False
     try:
         with tempfile.TemporaryDirectory(prefix="ofs-reactor-clone-") as scratch:
             if source is None:
                 clone = Path(scratch) / "clone"
-                _run(
-                    ["git", "clone", "--quiet", "--no-checkout", reactor["repository"], str(clone)]
-                )
-                _run(["git", "-C", str(clone), "checkout", "--quiet", "--detach", commit])
+                repository = str(reactor["repository"])
+                _run([*GIT, "clone", "--quiet", "--no-checkout", repository, str(clone)])
+                _run([*GIT, "-C", str(clone), "checkout", "--quiet", "--detach", commit])
             else:
                 clone = source
             _checked_clone(clone, commit)
@@ -265,21 +281,20 @@ def build(
         database.write_text(json.dumps(merged), encoding="utf-8")
         shutil.copyfile(lock, stage / LOCK_FILE)
         _run([str(interpreter), "-m", "venv", str(stage / VENV_DIR)])
-        venv_python = _venv_python(stage)
-        _run(
-            [
-                str(venv_python),
-                "-m",
-                "pip",
-                "install",
-                "--quiet",
-                "--no-input",
-                "--disable-pip-version-check",
-                "--no-deps",
-                "--require-hashes",
-                "-r",
-                str(stage / LOCK_FILE),
-            ]
+        venv_python = environment_python(stage)
+        _run_python(
+            venv_python,
+            "-m",
+            "pip",
+            "install",
+            "--quiet",
+            "--no-input",
+            "--disable-pip-version-check",
+            "--no-deps",
+            "--only-binary=:all:",
+            "--require-hashes",
+            "-r",
+            str(stage / LOCK_FILE),
         )
         installed = _freeze(venv_python)
         expected = locked_versions(lock.read_text(encoding="utf-8"))
@@ -303,7 +318,7 @@ def build(
         for path in (export, database, stage / LOCK_FILE, stage / MANIFEST_FILE):
             _read_only(path)
         _read_only(_site_packages(stage))
-        stage.rename(root)
+        replace_file(stage, root)
         built = True
     finally:
         if not built:  # a partial build never stays behind
@@ -322,6 +337,31 @@ def _remove(path: Path) -> None:
         if not item.is_symlink():
             item.chmod(item.stat().st_mode | stat.S_IWUSR)
     shutil.rmtree(path)
+
+
+def _changed_files(site: Path) -> list[str]:
+    """The installed files under `site` that are missing or do not hash to what their
+    distribution's `RECORD` says, sorted. Rows without a hash (bytecode, `RECORD` itself) are not
+    compared. `Distribution.files` is not used: it leaves missing files out."""
+    changed: set[str] = set()
+    for distribution in metadata.distributions(path=[str(site)]):
+        record = distribution.read_text("RECORD")
+        if record is None:
+            changed.add(f"{distribution.metadata['Name']}: no RECORD")
+            continue
+        for name, digest, *_ in csv.reader(record.splitlines()):
+            if not digest:
+                continue
+            algorithm, _, wanted = digest.partition("=")
+            path = Path(str(distribution.locate_file(name)))
+            if not path.is_file():
+                changed.add(f"{name} (missing)")
+                continue
+            with path.open("rb") as handle:
+                measured = hashlib.file_digest(handle, algorithm).digest()
+            if base64.urlsafe_b64encode(measured).rstrip(b"=").decode() != wanted:
+                changed.add(f"{name} (changed)")
+    return sorted(changed)
 
 
 def verify(variant: Variant, *, base: Path | None = None, overlay: Path | None = None) -> list[str]:
@@ -361,12 +401,14 @@ def verify(variant: Variant, *, base: Path | None = None, overlay: Path | None =
             hashlib.sha256(rebuilt).hexdigest(),
             manifest.get("merged_database_sha256"),
         )
-    python = _venv_python(root)
+    python = environment_python(root)
     expect("python", _python_version(python), manifest.get("python"))
     installed = _freeze(python)
     expect("packages", installed, manifest.get("packages"))
     locked = locked_versions((root / LOCK_FILE).read_text(encoding="utf-8"))
     expect("locked packages", {name: installed.get(name) for name in locked}, locked)
+    if changed := _changed_files(_site_packages(root)):
+        found.append(f"installed files: {len(changed)} not as in RECORD, the first {changed[0]}")
     for path in (export, root / DATABASE_FILE, root / LOCK_FILE, _site_packages(root)):
         writable = [
             item
