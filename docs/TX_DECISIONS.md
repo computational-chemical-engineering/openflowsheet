@@ -962,3 +962,21 @@ Brief `LINE08-TX-WO11`; registers R-1429 to R-1431, R-1436, R-1437; ADR 0066 Ame
 4. No text may promise that an event sets a value before FINDING A is repaired.
 
 **Closing runs** (in a detached copy at the head; logs in `~/.cache/line07/txwo11/out/`): `hashall.sh` for every file of `tests/f7` and `tests/tx` with a hash per run against 6bcac7938, `suites.sh`, `gen.sh`, `dv.sh`. Their results are below when judged.
+
+**Closing results of TX-WO11 (runs at cace69121 unless a line says otherwise).**
+
+- Hash per run against 6bcac7938, `tests/f7` and `tests/tx`: 624 compared, 623 equal. The other one is
+  `test_forced_replay.py::test_a_record_that_ends_early_is_a_divergence` (94 to 93 steps). The test cuts the
+  record at a fixed entry, and the new `group` entry takes one place there; this cause is read from the test, not
+  measured apart. Three runs have no partner because their test ids hold a memory address. The runs of new tests
+  have none.
+- Suites: f7 90 passed; surface 478 passed, 3 xfailed; jobs 2370 passed, 28 skipped; replay 870 passed, 1 skipped.
+  F0 passes, M1 to M9. Code-health debt 35 to 30, 0 failures (638be645e).
+- Two failures found by these runs and repaired: `test_a_chunk_closes_at_the_cadence`, which this order had changed
+  by mistake (ce2d361fd), and the generator check `t08_numerical_policy`, red through the removed `inputs_sha256`
+  (638be645e). Each was run again after its repair and passes; the long suites were not run again.
+- `generator_checks --affected 6bcac7938`: 27 of 29 passed. The two red were `t08_numerical_policy`, repaired as
+  above, and `wo_ledger`, which waits for the row of a merge. The whole set was not run again.
+- CPU time of the certificate with one dictionary of flashes: TX-9B 17.0 to 13.2 s, TX-4 14.4 to 12.1 s, F7's
+  drum 3.4 to 3.4 s; the documents are equal.
+- Not met through a job: the control "a written value changed" (FINDING TX-WO11-A). It is met in the library only.
