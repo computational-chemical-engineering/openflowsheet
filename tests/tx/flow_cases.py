@@ -36,7 +36,7 @@ from openflowsheet.dynamic.control import ErrorControl  # noqa: E402
 from openflowsheet.dynamic.events import Event  # noqa: E402
 from openflowsheet.dynamic.functional import FunctionalOutput  # noqa: E402
 from openflowsheet.dynamic.spec import Horizon  # noqa: E402
-from openflowsheet.dynamic.stepper import RunProblem, StepSettings  # noqa: E402
+from openflowsheet.dynamic.stepper import Along, RunProblem, StepSettings  # noqa: E402
 from openflowsheet.dynamic.weights import WeightedNorm, blocks_of  # noqa: E402
 from openflowsheet.units_v2.binding import owner_of  # noqa: E402
 from openflowsheet.units_v2.types import DiscreteState, EventAction  # noqa: E402
@@ -91,9 +91,11 @@ def as_controlled(monkeypatch: Any, module: Any, rtol: float) -> list[Chosen]:
     made: list[Chosen] = []
 
     def run(
-        given: RunProblem, opening: Any, settings: StepSettings, checkpoints: None = None
+        given: RunProblem, opening: Any, settings: StepSettings, along: Along | None = None
     ) -> Any:
-        assert checkpoints is None  # a control's memory is in no checkpoint yet (TX-WO7)
+        assert (
+            along is None or along.checkpoints is None
+        )  # a control's memory is in no checkpoint yet (TX-WO7)
         made.append(controlled(given, opening, rtol))
         return made[-1].result
 
