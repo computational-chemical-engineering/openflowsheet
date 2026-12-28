@@ -23390,3 +23390,12 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** To take out the two filters alone: a second run on the same binding would start at the last value of the first, and a checkpoint before the event would not say the value. To declare a real-valued state for each `set`: a state belongs to a unit, and a parameter of the scenario does not.
 
 **What would reopen it.** A unit whose own event sets a parameter; the exchange's values in the certificate (TX-WO8b).
+
+## R-1439: the moves of TX-design 14.3 are built, and what goes along with a run is one object (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO6C; R-1421; item 6 of TX-WO7.) `verify` stands above `dynamic`; the estimate of `rcond_1` is in `numerics/conditioning.py`; the route of a run in time and its result are in `application/`; F2's compiled findings and contexts are in `application/v2_findings.py` and `application/revision_context.py`. `stepper.run`, `resume` and `_Loop` take `on_row`, `checkpoints` and `control` in one frozen `Along`. No value, message, refusal or order of evaluation changes. The details are in `docs/TX_DECISIONS.md`, part TX-WO6C.
+
+**Rejected.** For `Along`: a member of `StepSettings`, which holds the numbers of a run and no callback.
+
+**What would reopen it.** A fourth thing that goes along with a run is a member of `Along`, not an argument.
+

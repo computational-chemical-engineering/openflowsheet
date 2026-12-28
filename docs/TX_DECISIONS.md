@@ -1090,3 +1090,14 @@ Brief `LINE08-TX-WO10`; TX-design 15.1, ADR 0064 Amendment 13, R-1428. Scripts a
 **Closing chain.** `chain.sh`: a hash per run of `tests/f7` and `tests/tx`, base (`base/`) against head (`head/`), judged by `cmp.py`; the suites of `tests/f5`, `f6`, `x13`, `w3`, `prisma` that reach the contract, `default-venv`, F0, the generator checks (`suite.log`, last line `CHAIN DONE`).
 
 **Result at 7bb49f05e.** 580 hashes equal, none moved, the three names with an address among the equal ones when it is taken out. 59 of 60 files of `tests/f7` and `tests/tx` exit 0, `test_submit_run.py` 1 as at the base; 162 of 162 files of the other suites exit 0, none edited; `default-venv` 45 passed; F0 PASS, M1 to M9; generator checks 27 of 28, `wo_ledger` as above; the controls fail as in the table; `codehealth diff` debt 23.6 to 21.1.
+
+## TX-WO6C (the moves of 14.3, and one object for what goes along with a run), 2026-12-28, branch wp/TX-WO6C, base fcfbeec29
+
+Brief `LINE08-TX-WO6C`; register R-1439, R-1421. wp/TX-WO10 (e268338fd) is joined at 0f7d077cd. Scripts and logs: `~/.cache/line07/txwo6c/`. No value, message, refusal or order of evaluation changes.
+
+- **Commit 1 (7f1e8ca86), the contract alone:** `verify` above `dynamic`, and the rule `trajectory-certificate-not-through-the-integrator`.
+- **Commit 2 (7332d9a38):** `numerics/conditioning.py`. `regularity.py` takes `TAU_ILL`, `SVD_DIMENSION_CAP`, `conditioning` and `one_norm` from there; `dynamic/index.py: _estimate` loses `scales`. The test of 14.3 is in `tests/tx/test_certificate.py`. `tests/data/t07_global_state_allowlist.json` names the new file for the three lines of the seeded generator, and `test_t07_interrupt.py` patches `onenormest` there. Neither is in the design's table.
+- **Commit 3 (5e1306da5):** the route and its result to `application/v2_time_route.py` and `v2_time_result.py`. The pins of (f) move, and no other.
+- **Commit 4 (a08c52f39):** `application/v2_findings.py`, `application/revision_context.py`, `units_v2.binding.unit_facts`.
+- **Commit 5 (57ded0845):** `segments` into `_split` and `_matched`; `Checks._segment` into `_after_restart`, `_steps` and `_apply`. Debt per function before: `segments` 8.0, `_segment` 14.0, `Checks.run` 3.0, `Checks._start_length` 1.0. **Left:** the last two, which the design does not name (`trajectory_checks.py` 18.0 to 4.0, `trajectory_steps.py` 8.0 to 0).
+- **Step 6 (item 6 of TX-WO7):** `Along(on_row, checkpoints, control)` in `dynamic/stepper.py`, for `run`, `resume` and `_Loop.__init__`; the debt of `stepper.py` is 3.0 before and 0 after. DECISION TX-WO6C-1: the default is the module constant `_ALONE = Along()` and not the call `Along()`, which `ruff` refuses in a default (B008). `resume` narrows `control` with `cast`, so there is no new refusal.
