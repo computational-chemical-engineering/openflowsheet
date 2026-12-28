@@ -86,7 +86,7 @@ TUBE = {
 #: (c) and (f) leave a slow start room: (c) still tells one grace (2 s) from two, (f) still ends
 #: far below the child's limit of 30 s.
 BOUND_A, BOUND_B, BOUND_C, BOUND_D, BOUND_E, BOUND_F = 3.0, 3.5, 3.5, 1.0, 2.0, 7.0
-#: K2's second launch, for a child that had not said its pid within the gate's 1.0 s.
+#: G3 (c), and K2's second launch for a child that had not said its pid within the gate's 1.0 s.
 SLOW_START_TIMEOUT_S = 5.0
 GRACE_S = 0.5
 #: K1, K3 and K4 (design note section 5), seconds; K2's bound is `BOUND_B`.
@@ -382,14 +382,19 @@ def test_g3b_a_timeout_ends_the_attempt_timed_out(tmp_path: Path) -> None:
 
 
 def test_g3c_a_child_ignoring_sigterm_is_killed_after_the_grace(tmp_path: Path) -> None:
+    # The child must have set SIGTERM to be ignored before the TERM comes: a slow start gets time.
+    timeout_s = SLOW_START_TIMEOUT_S
     result = launch(
-        _program(tmp_path), _request("ignore_sigterm", "sleep(60)"), tmp_path / "c", Limits(1.0)
+        _program(tmp_path),
+        _request("ignore_sigterm", "sleep(60)"),
+        tmp_path / "c",
+        Limits(timeout_s),
     )
     assert result.status == "timed_out"
     _assert_ended_by(result, KILL)
     assert result.wall_s is not None
-    # The TERM is sent at the first poll past the 1 s deadline, so wall - 1 s bounds TERM → reap.
-    after_term = result.wall_s - 1.0
+    # The TERM is sent at the first poll past the timeout, so wall - timeout bounds TERM → reap.
+    after_term = result.wall_s - timeout_s
     # Windows has no TERM: the job ends the child without a grace.
     grace = 0.0 if WINDOWS else protocol.KILL_GRACE_S
     bound = protocol.KILL_GRACE_S if WINDOWS else BOUND_C
