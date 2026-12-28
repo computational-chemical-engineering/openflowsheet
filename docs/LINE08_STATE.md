@@ -8,20 +8,20 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-28 18:52Z; clock `date -u`)
+## Position (2026-12-28 22:46Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 168 (merged 95, judged-pass 42, running 1, briefed 1, open 10, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 168 (merged 96, judged-pass 41, running 1, briefed 1, open 10, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
-- 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
+- 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT and CI-SPLIT-2 (a99f55949), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1449.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
-- Worktrees: d08f7c (records), txwo4 (wp/TX-WO8c 67151bf6a = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), cisplit2 (wp/CI-SPLIT-2), x07bwin (merged), k0, k1p, codex-review-20261212.
-- main's CI is green on every job at cc3200298 (run 52293195388), Windows included, in two jobs. `check (ubuntu-latest)` took 273 of its 300 min (FINDING CI-SPLIT-A).
+- Worktrees: d08f7c (records), txwo4 (wp/TX-WO8c 67151bf6a = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), cisplit2 (merged), x07bwin (merged), k0, k1p, codex-review-20261212.
+- main's CI is green on every job at 5def95d72 (run 52352587482). With CI-SPLIT-2 the Linux legs take 148 min (x86-64) and 74 min (aarch64).
 
 ## Next action
 
 **Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** One runs: X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
 
-1. **CI-SPLIT-2** (8621200db): both Linux legs green, test ids compared with main's, criterion met (log 12-28 22:02Z). Its CI run 52360736559 has only `default-install` left (`~/.cache/line07/cisplit2-ci/now`): when it is green, merge by the standing approval, F0, push. main's own run 52352587482 is green on every job. When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
+1. **CI-SPLIT-2 is merged** (a99f55949). main's CI run after the push: `~/.cache/line07/main-cisplit2/now` (a red job is repaired first). When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
 2. **TX-WO8d** (Opus, BRIEFED, not launched: **launch it first**, `docs/briefs/LINE08-TX-WO8d.md`, txwo4, new branch wp/TX-WO8d from 67151bf6a): the ledger's integrals and the step formula by differences (TX-design section 16). The rows of `bdf.variable` may move in their last digits (DECISION 12-28 18:52Z). Base hashes: `~/.cache/line07/txwo8c/out/fin/`, certificates `out/certs/end/`.
 3. X07b-WIN is merged (367deb77e), main's CI after it green.
    **X13-WO20** (Opus, running, x13v; 0.8.0 needs it): the jump rule of V7 (ruling 16) with the words of `docs/reviews/LINE08-X13-check3.md`. Then one review and the merge of wp/X13-WO13. **Parked for that review:** FINDING X13-V7-BALANCE (a duty that cancels the heat of reaction passes every rule), and whether V7 tests an element's growth number against 3.64; X13-WO20 item 5 gives the numbers.
