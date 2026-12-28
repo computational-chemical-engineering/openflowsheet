@@ -1451,4 +1451,5 @@ CI-SPLIT-2-ARM: the switch is on for both Linux legs; it costs only the conditio
 
 **Estimate.** Halves of that junit by file: x86-64 5885 s and 5874 s, aarch64 5905 s and 5932 s; the job about 103 min on each
 (5 min outside pytest), about 140 min on a runner as slow as run 52293195388's (273 min), before any slowdown from two processes
-on 4 vCPU, which is not measured. A job ended by its time limit prints no test log, since the logs are printed at the end.
+on 4 vCPU, which is not measured. A job ended by its time limit prints no test log, since the logs are printed at the end;
+every 10 min it prints the last line of each part's log (orchestrator, in the judgment).

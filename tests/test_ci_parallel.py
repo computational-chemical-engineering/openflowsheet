@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -94,6 +95,22 @@ def test_one_bad_part_fails_the_run_and_the_other_still_ends(
     if broken != FAILING:
         assert f"{ci_parallel_tests.PARTS[position]} exit " in done.stdout
         assert "no summary line" in done.stdout
+
+
+def test_a_long_run_says_how_far_each_part_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What is left of the log when the job's time limit ends it."""
+    logs = [tmp_path / name for name in ("one", "two")]
+    logs[0].write_bytes(b"....  [ 40%]\n....  [ 45%]")
+    logs[1].write_bytes(b"")
+    monkeypatch.setattr(ci_parallel_tests, "PROGRESS", 0.2)
+    slow = [sys.executable, "-c", "import sys, time; time.sleep(1); sys.exit(3)"]
+    running = [subprocess.Popen(slow), subprocess.Popen([sys.executable, "-c", ""])]
+    assert ci_parallel_tests._ended(running, logs, time.monotonic()) == [3, 0]
+    shown = capsys.readouterr().out
+    assert "part 1/2 after 0 min: ....  [ 45%]" in shown
+    assert "part 2/2 after 0 min: \n" in shown
 
 
 def _outcomes(path: Path) -> dict[tuple[str, str], list[str]]:

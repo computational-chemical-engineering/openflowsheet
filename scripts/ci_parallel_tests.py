@@ -27,6 +27,9 @@ import ci_join_junit  # noqa: E402
 
 PARTS = ("1/2", "2/2")
 
+#: Seconds between two lines on how far the parts are: all that a job ended by its limit shows.
+PROGRESS = 600.0
+
 #: The last line of a `pytest` run, quiet or not; `no tests ran` is not one.
 SUMMARY = re.compile(r"^(?:=+ )?(\d+ \w+(?:, \d+ \w+)*) in [\d.]+s(?: \([\d:]+\))?(?: =+)?\s*$")
 
@@ -70,6 +73,23 @@ def _join(work: Path, out: Path) -> bool:
     return True
 
 
+def _ended(running: list[subprocess.Popen[bytes]], logs: list[Path], start: float) -> list[int]:
+    """The exit codes when both parts have ended; meanwhile the last line of each log."""
+    codes = []
+    for process in running:
+        while True:
+            try:
+                codes.append(process.wait(timeout=PROGRESS))
+                break
+            except subprocess.TimeoutExpired:
+                minutes = (time.monotonic() - start) / 60
+                for part, log in zip(PARTS, logs, strict=True):
+                    last = (log.read_bytes().splitlines() or [b""])[-1][-100:]
+                    shown = last.decode("ascii", errors="replace")
+                    print(f"part {part} after {minutes:.0f} min: {shown}", flush=True)
+    return codes
+
+
 def main(arguments: list[str]) -> int:
     junit = os.environ.get("OPENFLOWSHEET_JUNIT_DIR")
     start = time.monotonic()
@@ -89,7 +109,8 @@ def main(arguments: list[str]) -> int:
                 running.append(
                     subprocess.Popen(command, env=environment, stdout=log, stderr=subprocess.STDOUT)
                 )
-        codes = [process.wait() for process in running]
+        logs = [work / f"part-{k}" / "log" for k in (1, 2)]
+        codes = _ended(running, logs, start)
         seconds = time.monotonic() - start
         total: Counter[str] = Counter()
         good = True
