@@ -41,10 +41,10 @@
      "--quiet",
      "--no-checkout",
      "https://github.com/computational-chemical-engineering/ammonia_synthesis_reactor",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone"
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone"
     ],
     "exit": 0,
-    "wall_s": 0.7,
+    "wall_s": 0.6,
     "stderr": ""
    },
    {
@@ -53,7 +53,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "checkout",
      "--quiet",
      "--detach",
@@ -69,7 +69,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "rev-parse",
      "HEAD"
     ],
@@ -83,7 +83,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "status",
      "--porcelain"
     ],
@@ -97,7 +97,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "archive",
      "--format=tar",
      "6089593464fc9bc2c0a0cb58e30ad5433ece6332"
@@ -112,7 +112,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "rev-parse",
      "HEAD"
     ],
@@ -126,7 +126,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "/tmp/ofs-reactor-clone-x6qp9j1_/clone",
+     "/tmp/ofs-reactor-clone-ohhw76bk/clone",
      "status",
      "--porcelain"
     ],
@@ -139,7 +139,7 @@
      "/opt/hostedtoolcache/Python/3.13.5/arm64/bin/python",
      "-m",
      "venv",
-     "/home/runner/work/_temp/r/x/.partial-cr2uw_rz/venv"
+     "/home/runner/work/_temp/r/x/.partial-_gqlh0lz/venv"
     ],
     "exit": 0,
     "wall_s": 2.1,
@@ -147,7 +147,7 @@
    },
    {
     "command": [
-     "/home/runner/work/_temp/r/x/.partial-cr2uw_rz/venv/bin/python",
+     "/home/runner/work/_temp/r/x/.partial-_gqlh0lz/venv/bin/python",
      "-m",
      "pip",
      "install",
@@ -158,15 +158,15 @@
      "--only-binary=:all:",
      "--require-hashes",
      "-r",
-     "/home/runner/work/_temp/r/x/.partial-cr2uw_rz/reactor-env.lock"
+     "/home/runner/work/_temp/r/x/.partial-_gqlh0lz/reactor-env.lock"
     ],
     "exit": 0,
-    "wall_s": 32.4,
+    "wall_s": 29.9,
     "stderr": ""
    },
    {
     "command": [
-     "/home/runner/work/_temp/r/x/.partial-cr2uw_rz/venv/bin/python",
+     "/home/runner/work/_temp/r/x/.partial-_gqlh0lz/venv/bin/python",
      "-m",
      "pip",
      "freeze",
@@ -178,7 +178,7 @@
    },
    {
     "command": [
-     "/home/runner/work/_temp/r/x/.partial-cr2uw_rz/venv/bin/python",
+     "/home/runner/work/_temp/r/x/.partial-_gqlh0lz/venv/bin/python",
      "-c",
      "import platform; print(platform.python_version())"
     ],
@@ -210,7 +210,7 @@
    }
   ],
   "exit": 0,
-  "wall_s": 36.6,
+  "wall_s": 35.3,
   "stdout": [
    "built /home/runner/work/_temp/r/x/pymrm-6089593-032a050c6cf3"
   ],
@@ -236,7 +236,7 @@
  },
  "verify-before": {
   "exit": 0,
-  "wall_s": 0.5,
+  "wall_s": 1.6,
   "stdout": [
    "verified"
   ],
@@ -281,7 +281,7 @@
   "reactor.paper.runner": {
    "exit": 0,
    "file": "/home/runner/work/_temp/r/x/pymrm-6089593-032a050c6cf3/export/src/reactor/paper/runner.py",
-   "wall_s": 2.2
+   "wall_s": 1.6
   }
  },
  "handshakes": {
@@ -291,8 +291,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4648036899999965,
-    "startup_s": 1.350642606000008,
+    "wall_s": 1.4326193569999646,
+    "startup_s": 1.340762443000017,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -302,8 +302,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4013575319999916,
-    "startup_s": 1.3332685289999802,
+    "wall_s": 1.4011188959999572,
+    "startup_s": 1.3048684460000004,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -313,8 +313,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4012036670000043,
-    "startup_s": 1.326555159999998,
+    "wall_s": 1.4010802500000068,
+    "startup_s": 1.3275788089999878,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -324,8 +324,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4166352359999905,
-    "startup_s": 1.338807500999991,
+    "wall_s": 1.4012006909999855,
+    "startup_s": 1.329830856000001,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -335,8 +335,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.432865444000015,
-    "startup_s": 1.3600174909999794,
+    "wall_s": 1.4011796679999975,
+    "startup_s": 1.3202151049999884,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -346,8 +346,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4325444970000092,
-    "startup_s": 1.362063228000011,
+    "wall_s": 1.4015275120000297,
+    "startup_s": 1.3301516200000378,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -357,8 +357,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.408532949000005,
-    "startup_s": 1.343572891000008,
+    "wall_s": 1.401486492999993,
+    "startup_s": 1.3268062020000002,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -368,8 +368,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4648825290000218,
-    "startup_s": 1.350591250000008,
+    "wall_s": 1.4012412140000379,
+    "startup_s": 1.3243527270000186,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -379,8 +379,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3646685619999914,
-    "startup_s": 1.2929242099999954,
+    "wall_s": 1.4012084400000049,
+    "startup_s": 1.3330280559999892,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -390,8 +390,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3646914170000173,
-    "startup_s": 1.2803118790000099,
+    "wall_s": 1.4014171309999597,
+    "startup_s": 1.3278255640000225,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -401,8 +401,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.401965894,
-    "startup_s": 1.3283725530000083,
+    "wall_s": 1.7175170849999972,
+    "startup_s": 1.3374302199999875,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -412,8 +412,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3647353739999915,
-    "startup_s": 1.283562733999986,
+    "wall_s": 1.4010964430000286,
+    "startup_s": 1.3118041360000348,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -423,8 +423,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4012888999999973,
-    "startup_s": 1.2972174869999833,
+    "wall_s": 1.4017820549999556,
+    "startup_s": 1.3215335769999683,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -434,8 +434,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3648766049999779,
-    "startup_s": 1.293803008999987,
+    "wall_s": 1.4015153670000018,
+    "startup_s": 1.3260237220000022,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -445,8 +445,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3649286240000151,
-    "startup_s": 1.2905441469999914,
+    "wall_s": 1.401188970000021,
+    "startup_s": 1.3131993800000146,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -456,8 +456,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.3647973930000035,
-    "startup_s": 1.289891138999991,
+    "wall_s": 1.4013733190000153,
+    "startup_s": 1.3138395810000247,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -467,8 +467,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4326739929999803,
-    "startup_s": 1.3475927600000261,
+    "wall_s": 1.401662645999977,
+    "startup_s": 1.3197670210000183,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -478,8 +478,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4327037110000163,
-    "startup_s": 1.3542321180000272,
+    "wall_s": 1.401103925999962,
+    "startup_s": 1.3102816619999658,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -489,8 +489,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4326662490000217,
-    "startup_s": 1.3526606540000046,
+    "wall_s": 1.4011882199999945,
+    "startup_s": 1.3062545150000346,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -500,8 +500,8 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.4328393099999914,
-    "startup_s": 1.3563144780000016,
+    "wall_s": 1.4014296199999876,
+    "startup_s": 1.3276003139999943,
     "stderr": "",
     "fingerprint_sha256": "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5",
     "differs_from_the_first_at": []
@@ -746,26 +746,26 @@
    }
   ],
   "wall_s": [
-   1.4648036899999965,
-   1.4013575319999916,
-   1.4012036670000043,
-   1.4166352359999905,
-   1.432865444000015,
-   1.4325444970000092,
-   1.408532949000005,
-   1.4648825290000218,
-   1.3646685619999914,
-   1.3646914170000173,
-   1.401965894,
-   1.3647353739999915,
-   1.4012888999999973,
-   1.3648766049999779,
-   1.3649286240000151,
-   1.3647973930000035,
-   1.4326739929999803,
-   1.4327037110000163,
-   1.4326662490000217,
-   1.4328393099999914
+   1.4326193569999646,
+   1.4011188959999572,
+   1.4010802500000068,
+   1.4012006909999855,
+   1.4011796679999975,
+   1.4015275120000297,
+   1.401486492999993,
+   1.4012412140000379,
+   1.4012084400000049,
+   1.4014171309999597,
+   1.7175170849999972,
+   1.4010964430000286,
+   1.4017820549999556,
+   1.4015153670000018,
+   1.401188970000021,
+   1.4013733190000153,
+   1.401662645999977,
+   1.401103925999962,
+   1.4011882199999945,
+   1.4014296199999876
   ]
  },
  "points": {
@@ -816,9 +816,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 40.890837398,
-    "startup_s": 1.2781339949999904,
-    "solve_s": 39.544375881000036
+    "wall_s": 42.151058304,
+    "startup_s": 1.2969716939999785,
+    "solve_s": 40.76962635900003
    },
    "direct S2 dt_init 1e-1": {
     "status": "completed",
@@ -866,9 +866,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 65.70483413599999,
-    "startup_s": 1.354672139999991,
-    "solve_s": 64.26260285800004
+    "wall_s": 63.92972307699995,
+    "startup_s": 1.351228538999976,
+    "solve_s": 62.48617469000004
    },
    "direct backflow [0,0,0,1,0]": {
     "status": "completed",
@@ -916,9 +916,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 42.338928322000015,
-    "startup_s": 1.33836306500001,
-    "solve_s": 40.897696928000016
+    "wall_s": 42.64887323800002,
+    "startup_s": 1.3881515369999988,
+    "solve_s": 41.175365305000014
    },
    "boundary T_in 653.15": {
     "status": "completed",
@@ -966,9 +966,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 33.01777364899999,
-    "startup_s": 1.3394655559999933,
-    "solve_s": 31.585402309000017,
+    "wall_s": 33.54268811600002,
+    "startup_s": 1.4367392449998988,
+    "solve_s": 31.98113447000003,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1020,9 +1020,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 42.738908459000015,
-    "startup_s": 1.349488258000008,
-    "solve_s": 41.285197235,
+    "wall_s": 42.95083313200007,
+    "startup_s": 1.3978405440000188,
+    "solve_s": 41.44508631999997,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1074,9 +1074,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 41.68772289300006,
-    "startup_s": 1.3572323849999748,
-    "solve_s": 40.22976583100001,
+    "wall_s": 42.400723309,
+    "startup_s": 1.453450772999986,
+    "solve_s": 40.84280350100005,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1128,9 +1128,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 42.78916590099993,
-    "startup_s": 1.3296012470000278,
-    "solve_s": 41.35603281099998,
+    "wall_s": 43.36250598600009,
+    "startup_s": 1.3918907019999551,
+    "solve_s": 41.85332788000005,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1182,9 +1182,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 42.027165621999984,
-    "startup_s": 1.321610942999996,
-    "solve_s": 40.63549020400001,
+    "wall_s": 42.55485933200009,
+    "startup_s": 1.3993784619999587,
+    "solve_s": 41.035218042,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1238,9 +1238,9 @@
      ],
      "fallback_from_T_K": null
     },
-    "wall_s": 71.24651027100003,
-    "startup_s": 1.2969130610000548,
-    "solve_s": 69.87173824499996,
+    "wall_s": 72.47770770499994,
+    "startup_s": 1.3934137210000017,
+    "solve_s": 71.00256290599998,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1297,9 +1297,9 @@
      ],
      "fallback_from_T_K": null
     },
-    "wall_s": 44.42440736599997,
-    "startup_s": 1.3029330230000369,
-    "solve_s": 43.04270480299999,
+    "wall_s": 45.20411244100001,
+    "startup_s": 1.3952647849999948,
+    "solve_s": 43.70172871800003,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1309,7 +1309,7 @@
  },
  "verify-after": {
   "exit": 0,
-  "wall_s": 0.5,
+  "wall_s": 1.6,
   "stdout": [
    "verified"
   ],
@@ -1337,7 +1337,7 @@
    "fingerprints": [
     "12dfc3a7aafee01251aac0705ca4a8afec2efd97c72da2ee7a4fd4918a542da5"
    ],
-   "slowest_s": 1.4648825290000218,
+   "slowest_s": 1.7175170849999972,
    "bound_s": 60.0
   },
   "R1": {

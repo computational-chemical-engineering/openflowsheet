@@ -1027,8 +1027,8 @@ limitations:
   - id: L44
     text: >-
       The C1 reactor (`c1.reactor`) agrees with the stored Linux x86-64 record within 1e-6
-      relative at ten points (ten runs at five inlets; largest measured 2.6e-8) on Linux aarch64, macOS arm64 and Windows
-      x86-64, on GitHub runners, at commit a0843ec40. The Linux x86-64 records, made on one
+      relative at ten points (ten runs at five inlets; largest measured 1.9e-8; 2.6e-8 in an earlier
+      run) on Linux aarch64, macOS arm64 and Windows x86-64, on GitHub runners, at commit 0ae5aefe8. The Linux x86-64 records, made on one
       machine (`ref-x86-64`), stay the reference. Its runs are opt-in: they need the separately
       built, pinned reactor environment, which a CI job builds on dispatch only, not on a push.
       They are reproducibility class R3 (ADR 0034 D6). Repeatability is on one machine only: two
@@ -12815,20 +12815,20 @@ harvest:
   note: "user-facing: what is not claimed of the reactor on the four platforms (L44)"
 - manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
   item: limitations[1]
-  sha256: 6104adf6936c08a5438b3473895b68ba279e249251d39ef3cd533af650180b31
+  sha256: ee4c15fc7b11197b0fdf91073a8cbba76f08dc01fd77ebcff8359aa8838789c9
   class: E
   to:
   - L44
   note: "user-facing: repeatability on one machine only (L44)"
 - manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
   item: limitations[2]
-  sha256: 5f45eae2bfa591b516420789ef415f1051f700b67e28b2946895700a5a4eabcb
+  sha256: 0bfa46aad579d1d7f6c95a89b9de28a2358553d86907cc2a7f5003378fdd4c17
   class: P
   to: []
   note: what changed since the gates were measured
 - manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
   item: limitations[3]
-  sha256: e1935ba564136db17327783b31fa445be1b07d204d964ebe11ef415d4aff6b7a
+  sha256: 5f2e3394351d575383dc3b6de6f10448fc657a6a92d8280af1d1b54efe2c2a7f
   class: E
   to:
   - L44

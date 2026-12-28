@@ -11,7 +11,7 @@
   "platform_id": "windows-x86_64",
   "platform": "Windows-2025Server-10.0.26100-SP0",
   "machine": "AMD64",
-  "processor": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+  "processor": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
   "cpu_count": 4,
   "worker_python": "3.13.5",
   "long_paths_enabled": true,
@@ -42,10 +42,10 @@
      "--quiet",
      "--no-checkout",
      "https://github.com/computational-chemical-engineering/ammonia_synthesis_reactor",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone"
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone"
     ],
     "exit": 0,
-    "wall_s": 0.5,
+    "wall_s": 0.6,
     "stderr": ""
    },
    {
@@ -54,7 +54,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
      "checkout",
      "--quiet",
      "--detach",
@@ -70,7 +70,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
      "rev-parse",
      "HEAD"
     ],
@@ -84,9 +84,24 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
      "status",
      "--porcelain"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "archive",
+     "--format=tar",
+     "6089593464fc9bc2c0a0cb58e30ad5433ece6332"
     ],
     "exit": 0,
     "wall_s": 0.1,
@@ -98,22 +113,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
-     "archive",
-     "--format=tar",
-     "6089593464fc9bc2c0a0cb58e30ad5433ece6332"
-    ],
-    "exit": 0,
-    "wall_s": 0.0,
-    "stderr": ""
-   },
-   {
-    "command": [
-     "git",
-     "-c",
-     "core.autocrlf=false",
-     "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
      "rev-parse",
      "HEAD"
     ],
@@ -127,7 +127,7 @@
      "-c",
      "core.autocrlf=false",
      "-C",
-     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-ilmygdy5\\clone",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
      "status",
      "--porcelain"
     ],
@@ -140,15 +140,15 @@
      "C:\\hostedtoolcache\\windows\\Python\\3.13.5\\x64\\python.exe",
      "-m",
      "venv",
-     "D:\\a\\_temp\\r\\x\\.partial-5k_fwitk\\venv"
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv"
     ],
     "exit": 0,
-    "wall_s": 3.3,
+    "wall_s": 3.5,
     "stderr": ""
    },
    {
     "command": [
-     "D:\\a\\_temp\\r\\x\\.partial-5k_fwitk\\venv\\Scripts\\python.exe",
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
      "-B",
      "-m",
      "pip",
@@ -160,15 +160,15 @@
      "--only-binary=:all:",
      "--require-hashes",
      "-r",
-     "D:\\a\\_temp\\r\\x\\.partial-5k_fwitk\\reactor-env.lock"
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\reactor-env.lock"
     ],
     "exit": 0,
-    "wall_s": 41.5,
+    "wall_s": 47.3,
     "stderr": ""
    },
    {
     "command": [
-     "D:\\a\\_temp\\r\\x\\.partial-5k_fwitk\\venv\\Scripts\\python.exe",
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
      "-B",
      "-m",
      "pip",
@@ -176,12 +176,12 @@
      "--all"
     ],
     "exit": 0,
-    "wall_s": 0.3,
+    "wall_s": 0.4,
     "stderr": ""
    },
    {
     "command": [
-     "D:\\a\\_temp\\r\\x\\.partial-5k_fwitk\\venv\\Scripts\\python.exe",
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
      "-B",
      "-c",
      "import platform; print(platform.python_version())"
@@ -198,7 +198,7 @@
      "import platform; print(platform.python_version())"
     ],
     "exit": 0,
-    "wall_s": 0.0,
+    "wall_s": 0.1,
     "stderr": ""
    },
    {
@@ -211,12 +211,12 @@
      "--all"
     ],
     "exit": 0,
-    "wall_s": 0.3,
+    "wall_s": 0.4,
     "stderr": ""
    }
   ],
   "exit": 0,
-  "wall_s": 48.8,
+  "wall_s": 56.9,
   "stdout": [
    "built D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3"
   ],
@@ -242,7 +242,7 @@
  },
  "verify-before": {
   "exit": 0,
-  "wall_s": 1.0,
+  "wall_s": 2.9,
   "stdout": [
    "verified"
   ],
@@ -257,37 +257,37 @@
   "scipy.linalg": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\scipy\\linalg\\__init__.py",
-   "wall_s": 0.3
+   "wall_s": 0.4
   },
   "scipy.sparse.linalg": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\scipy\\sparse\\linalg\\__init__.py",
-   "wall_s": 0.3
+   "wall_s": 0.4
   },
   "pandas": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\pandas\\__init__.py",
-   "wall_s": 0.4
+   "wall_s": 0.5
   },
   "numba": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\numba\\__init__.py",
-   "wall_s": 0.4
+   "wall_s": 0.5
   },
   "pymrm": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\pymrm\\__init__.py",
-   "wall_s": 0.7
+   "wall_s": 0.9
   },
   "reactor": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\export\\src\\reactor\\__init__.py",
-   "wall_s": 1.1
+   "wall_s": 1.3
   },
   "reactor.paper.runner": {
    "exit": 0,
    "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\export\\src\\reactor\\paper\\runner.py",
-   "wall_s": 5.4
+   "wall_s": 4.9
   }
  },
  "handshakes": {
@@ -297,10 +297,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.7103890000000206,
-    "startup_s": 1.6148655000000076,
+    "wall_s": 2.128712700000051,
+    "startup_s": 2.002994199999989,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -308,10 +308,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6981592000000205,
-    "startup_s": 1.6044871999999941,
+    "wall_s": 2.11766590000002,
+    "startup_s": 1.9905191000000286,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -319,10 +319,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.673112500000002,
-    "startup_s": 1.5793482000000267,
+    "wall_s": 2.0937122000000272,
+    "startup_s": 1.9649496000000113,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -330,10 +330,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6848437999999533,
-    "startup_s": 1.5903802999999357,
+    "wall_s": 2.1126237000000287,
+    "startup_s": 1.9880249999999933,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -341,10 +341,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.68518210000002,
-    "startup_s": 1.5902350999999726,
+    "wall_s": 2.131663300000014,
+    "startup_s": 2.0025545999999963,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -352,10 +352,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.734027400000059,
-    "startup_s": 1.630955399999948,
+    "wall_s": 2.125644599999987,
+    "startup_s": 1.9973383999999896,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -363,10 +363,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.7251727999999957,
-    "startup_s": 1.6146887999999535,
+    "wall_s": 2.1280956000000515,
+    "startup_s": 2.0024301000000264,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -374,10 +374,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.7079572000000098,
-    "startup_s": 1.612443600000006,
+    "wall_s": 2.157666500000005,
+    "startup_s": 2.0299229999999966,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -385,10 +385,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6764661999999362,
-    "startup_s": 1.5801555999998982,
+    "wall_s": 2.125652699999989,
+    "startup_s": 1.994556599999953,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -396,10 +396,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.735122600000068,
-    "startup_s": 1.6358624000000646,
+    "wall_s": 2.1209875000000125,
+    "startup_s": 1.9958014999999705,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -407,10 +407,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6972586999999066,
-    "startup_s": 1.602773299999967,
+    "wall_s": 2.1070110999999656,
+    "startup_s": 1.981168499999967,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -418,10 +418,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6946656000000075,
-    "startup_s": 1.594355299999961,
+    "wall_s": 2.1407550999999785,
+    "startup_s": 2.015221599999961,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -429,10 +429,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6774573999999802,
-    "startup_s": 1.5836818000000221,
+    "wall_s": 2.119802400000026,
+    "startup_s": 1.9946190999999658,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -440,10 +440,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.703576699999985,
-    "startup_s": 1.6070664000000079,
+    "wall_s": 2.1158070999999836,
+    "startup_s": 1.9902650000000222,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -451,10 +451,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6965308999999706,
-    "startup_s": 1.6018685999999889,
+    "wall_s": 2.1012079999999855,
+    "startup_s": 1.9740736000000538,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -462,10 +462,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6887868999999682,
-    "startup_s": 1.5935623000000305,
+    "wall_s": 2.100716899999952,
+    "startup_s": 1.9694635999999832,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -473,10 +473,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6803257999999914,
-    "startup_s": 1.5848485999999866,
+    "wall_s": 2.113905499999987,
+    "startup_s": 1.9837493999999651,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -484,10 +484,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.7216111000000183,
-    "startup_s": 1.625982399999998,
+    "wall_s": 2.1239652000000433,
+    "startup_s": 1.9992497000000071,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -495,10 +495,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.7100305999999819,
-    "startup_s": 1.6069993999999497,
+    "wall_s": 2.123969500000044,
+    "startup_s": 1.9914975000000368,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    },
    {
@@ -506,10 +506,10 @@
     "status": "completed",
     "message": "",
     "exit_code": 0,
-    "wall_s": 1.6732001999999966,
-    "startup_s": 1.5783483999999817,
+    "wall_s": 2.1296098000000256,
+    "startup_s": 2.0049695999999813,
     "stderr": "",
-    "fingerprint_sha256": "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
     "differs_from_the_first_at": []
    }
   ],
@@ -519,7 +519,7 @@
     "implementation": "CPython",
     "platform": "Windows-2025Server-10.0.26100-SP0",
     "machine": "AMD64",
-    "cpu_model": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+    "cpu_model": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
     "cpu_flags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "packages": {
      "alabaster": "1.0.0",
@@ -621,13 +621,13 @@
      "NUMBA_CACHE_DIR": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\numba-cache",
      "NUMBA_NUM_THREADS": "1",
      "OFS_BOOTSTRAP_SHA256": "2af5b85d6cbd1b5df0bfc9ddee24d4581f4f4de91195a1588cf3e05832bfa788",
-     "OFS_CPU_FEATURES": "100007f310e2774c",
+     "OFS_CPU_FEATURES": "100007f310c2774c",
      "OFS_PROTOCOL": "1",
      "OMP_NUM_THREADS": "1",
      "OPENBLAS_NUM_THREADS": "1",
      "PATH": "C:\\Windows\\System32;C:\\Windows",
      "PROCESSOR_ARCHITECTURE": "AMD64",
-     "PROCESSOR_IDENTIFIER": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+     "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
      "PYTHONHASHSEED": "0",
      "SYSTEMDRIVE": "C:",
      "SYSTEMROOT": "C:\\Windows",
@@ -646,7 +646,7 @@
     "implementation": "CPython",
     "platform": "Windows-2025Server-10.0.26100-SP0",
     "machine": "AMD64",
-    "cpu_model": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+    "cpu_model": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
     "cpu_flags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "packages": {
      "alabaster": "1.0.0",
@@ -748,13 +748,13 @@
      "NUMBA_CACHE_DIR": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\numba-cache",
      "NUMBA_NUM_THREADS": "1",
      "OFS_BOOTSTRAP_SHA256": "2af5b85d6cbd1b5df0bfc9ddee24d4581f4f4de91195a1588cf3e05832bfa788",
-     "OFS_CPU_FEATURES": "100007f310e2774c",
+     "OFS_CPU_FEATURES": "100007f310c2774c",
      "OFS_PROTOCOL": "1",
      "OMP_NUM_THREADS": "1",
      "OPENBLAS_NUM_THREADS": "1",
      "PATH": "C:\\Windows\\System32;C:\\Windows",
      "PROCESSOR_ARCHITECTURE": "AMD64",
-     "PROCESSOR_IDENTIFIER": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+     "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
      "PYTHONHASHSEED": "0",
      "SYSTEMDRIVE": "C:",
      "SYSTEMROOT": "C:\\Windows",
@@ -770,26 +770,26 @@
    }
   ],
   "wall_s": [
-   1.7103890000000206,
-   1.6981592000000205,
-   1.673112500000002,
-   1.6848437999999533,
-   1.68518210000002,
-   1.734027400000059,
-   1.7251727999999957,
-   1.7079572000000098,
-   1.6764661999999362,
-   1.735122600000068,
-   1.6972586999999066,
-   1.6946656000000075,
-   1.6774573999999802,
-   1.703576699999985,
-   1.6965308999999706,
-   1.6887868999999682,
-   1.6803257999999914,
-   1.7216111000000183,
-   1.7100305999999819,
-   1.6732001999999966
+   2.128712700000051,
+   2.11766590000002,
+   2.0937122000000272,
+   2.1126237000000287,
+   2.131663300000014,
+   2.125644599999987,
+   2.1280956000000515,
+   2.157666500000005,
+   2.125652699999989,
+   2.1209875000000125,
+   2.1070110999999656,
+   2.1407550999999785,
+   2.119802400000026,
+   2.1158070999999836,
+   2.1012079999999855,
+   2.100716899999952,
+   2.113905499999987,
+   2.1239652000000433,
+   2.123969500000044,
+   2.1296098000000256
   ]
  },
  "points": {
@@ -840,9 +840,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 33.802610399999935,
-    "startup_s": 1.5748378000000685,
-    "solve_s": 32.12451329999999
+    "wall_s": 44.02410510000004,
+    "startup_s": 1.9335872999999992,
+    "solve_s": 41.95490870000003
    },
    "direct S2 dt_init 1e-1": {
     "status": "completed",
@@ -890,9 +890,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 55.68807699999991,
-    "startup_s": 1.544226999999978,
-    "solve_s": 54.03636529999994
+    "wall_s": 72.59927890000006,
+    "startup_s": 1.9317742000000635,
+    "solve_s": 70.52537159999997
    },
    "direct backflow [0,0,0,1,0]": {
     "status": "completed",
@@ -940,9 +940,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 34.795533899999896,
-    "startup_s": 1.723401499999909,
-    "solve_s": 32.969148099999984
+    "wall_s": 45.696179700000016,
+    "startup_s": 2.272097199999962,
+    "solve_s": 43.2678985
    },
    "boundary T_in 653.15": {
     "status": "completed",
@@ -990,9 +990,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 28.64822939999999,
-    "startup_s": 1.5222305999999435,
-    "solve_s": 27.02076550000004,
+    "wall_s": 38.68138859999999,
+    "startup_s": 2.1240351000000146,
+    "solve_s": 36.4120494,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1044,9 +1044,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 39.13462079999999,
-    "startup_s": 1.65620320000005,
-    "solve_s": 37.37059190000002,
+    "wall_s": 50.077703099999894,
+    "startup_s": 2.1015220000000454,
+    "solve_s": 47.819545500000004,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1098,9 +1098,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 34.68972970000004,
-    "startup_s": 1.5439870000000155,
-    "solve_s": 33.04102379999995,
+    "wall_s": 44.799238299999956,
+    "startup_s": 1.9472460000000638,
+    "solve_s": 42.706793699999935,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1152,9 +1152,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 38.006789000000026,
-    "startup_s": 1.561760100000015,
-    "solve_s": 36.33452549999993,
+    "wall_s": 49.174420199999986,
+    "startup_s": 1.9377053000000615,
+    "solve_s": 47.09443969999995,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1206,9 +1206,9 @@
      "path_T_K": [],
      "fallback_from_T_K": null
     },
-    "wall_s": 38.01395869999999,
-    "startup_s": 1.5420875000000933,
-    "solve_s": 36.36754020000001,
+    "wall_s": 49.222310199999924,
+    "startup_s": 1.9111083999999892,
+    "solve_s": 47.15655789999994,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1262,9 +1262,9 @@
      ],
      "fallback_from_T_K": null
     },
-    "wall_s": 24.35003979999999,
-    "startup_s": 1.5392830000000686,
-    "solve_s": 22.704726399999913,
+    "wall_s": 31.73038029999998,
+    "startup_s": 1.9400784000000613,
+    "solve_s": 29.64517390000003,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1321,9 +1321,9 @@
      ],
      "fallback_from_T_K": null
     },
-    "wall_s": 37.57750299999998,
-    "startup_s": 1.5818338999999924,
-    "solve_s": 35.889819099999954,
+    "wall_s": 49.921296400000074,
+    "startup_s": 1.9143989000000374,
+    "solve_s": 47.85782070000005,
     "envelope_status": "ok",
     "envelope_code": "ok",
     "attempts": 1,
@@ -1333,7 +1333,7 @@
  },
  "verify-after": {
   "exit": 0,
-  "wall_s": 1.0,
+  "wall_s": 2.9,
   "stdout": [
    "verified"
   ],
@@ -1359,9 +1359,9 @@
    "answered": 20,
    "of": 20,
    "fingerprints": [
-    "31d2377ac9f398406333cc88f2cb7247b928bdf66c961a29783f70f663b395bc"
+    "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8"
    ],
-   "slowest_s": 1.735122600000068,
+   "slowest_s": 2.157666500000005,
    "bound_s": 60.0
   },
   "R1": {

@@ -25,6 +25,11 @@
    "exit_code": 0
   },
   {
+   "cmd": "gh workflow run ci.yml --ref wp/X07b-WIN -f reactor=all (run 52304169727 at 0ae5aefe8, the merge head: Windows, macOS arm64, Linux aarch64, every step green)",
+   "cwd": ".claude/worktrees/x07bwin",
+   "exit_code": 0
+  },
+  {
    "cmd": "PYTHONPATH=src:.:scripts python -m pytest, 115 test files one process each at 15f617b0b: 114 exit 0, tests/test_t07_w5e_application_results.py 1 failed (the two message_entry fixtures, generated again in 6034e8cb5)",
    "cwd": ".claude/worktrees/x07bwin",
    "exit_code": 1
@@ -50,121 +55,121 @@
    "id": "X07b.K1-K5-windows-x86_64",
    "description": "the kill chain on Windows: bootstrap 20 of 20 in 30 s; timeout 1.0 to 3.5 s with exit 137; forced kill within 1.0 s after the 0.5 s grace, worker alone 2.0 s; launcher killed 2.0 s; no child alive and three green runs",
    "result": "pass",
-   "value": "run 51950670749 at c17178dfa: K1 20 of 20, slowest 0.453 s; K2 1.009 s; K3 0.539 s and 0.005 s; K4 0.005 s, exit 70 after 0.011 s; K5 three of three, none alive. Green again in runs 52209884939 and 52212487652 at a0843ec40"
+   "value": "run 51950670749 at c17178dfa: K1 20 of 20, slowest 0.453 s; K2 1.009 s; K3 0.539 s and 0.005 s; K4 0.005 s, exit 70 after 0.011 s; K5 three of three, none alive. Green again in runs 52209884939 and 52212487652 at a0843ec40. At the merge head, run 52304169727 at 0ae5aefe8, three times: K1 20 of 20, slowest 0.448 s; K2 1.014 to 1.032 s; K3 0.540 to 0.550 s and at most 0.006 s; K4 0.006 s; K5 three of three, none alive"
   },
   {
    "id": "X07b.K1-K5-macos-arm64-linux-aarch64",
    "description": "the same gates on macOS arm64 and Linux aarch64 (K1 is Windows's)",
    "result": "pass",
-   "value": "run 52212487652 at a0843ec40: green in every step"
+   "value": "run 52304169727 at 0ae5aefe8: green in every step (before it run 52212487652 at a0843ec40)"
   },
   {
    "id": "X07b.E1-linux-aarch64",
    "description": "`env build` 0, the four hashes equal the reference, `env verify` 0 before and after all runs",
    "result": "pass",
-   "value": "exits 0, four hashes equal (run 52212487652)"
+   "value": "exits 0, four hashes equal (run 52304169727)"
   },
   {
    "id": "X07b.E2-linux-aarch64",
    "description": "20 handshakes with one fingerprint, each at most 60 s",
    "result": "pass",
-   "value": "20 of 20, one fingerprint, slowest 1.46 s (run 52212487652)"
+   "value": "20 of 20, one fingerprint, slowest 1.72 s (run 52304169727)"
   },
   {
    "id": "X07b.R1-linux-aarch64",
    "description": "M01.A41, A44, A45, A46 at the ten points",
    "result": "pass",
-   "value": "all accepted (run 52212487652)"
+   "value": "all accepted (run 52304169727)"
   },
   {
    "id": "X07b.R2-linux-aarch64",
    "description": "M01.A43: two uncached runs on one machine bitwise equal",
    "result": "pass",
-   "value": "equal (run 52212487652)"
+   "value": "equal (run 52304169727)"
   },
   {
    "id": "X07b.R3-linux-aarch64",
    "description": "M01.A47 (b): each flow and T_out within 1e-6 relative of the stored Linux x86-64 record at the ten points",
    "result": "pass",
-   "value": "largest 1.9e-08 (run 52212487652)"
+   "value": "largest 1.9e-08 (run 52304169727)"
   },
   {
    "id": "X07b.R4-linux-aarch64",
    "description": "the two continuation points: status ok and the record's temperature path",
    "result": "pass",
-   "value": "ok, same path (run 52212487652)"
+   "value": "ok, same path (run 52304169727)"
   },
   {
    "id": "X07b.E1-macos-arm64",
    "description": "`env build` 0, the four hashes equal the reference, `env verify` 0 before and after all runs",
    "result": "pass",
-   "value": "exits 0, four hashes equal (run 52212487652)"
+   "value": "exits 0, four hashes equal (run 52304169727)"
   },
   {
    "id": "X07b.E2-macos-arm64",
    "description": "20 handshakes with one fingerprint, each at most 60 s",
    "result": "pass",
-   "value": "20 of 20, one fingerprint, slowest 3.77 s (run 52212487652)"
+   "value": "20 of 20, one fingerprint, slowest 4.38 s (run 52304169727)"
   },
   {
    "id": "X07b.R1-macos-arm64",
    "description": "M01.A41, A44, A45, A46 at the ten points",
    "result": "pass",
-   "value": "all accepted (run 52212487652)"
+   "value": "all accepted (run 52304169727)"
   },
   {
    "id": "X07b.R2-macos-arm64",
    "description": "M01.A43: two uncached runs on one machine bitwise equal",
    "result": "pass",
-   "value": "equal (run 52212487652)"
+   "value": "equal (run 52304169727)"
   },
   {
    "id": "X07b.R3-macos-arm64",
    "description": "M01.A47 (b): each flow and T_out within 1e-6 relative of the stored Linux x86-64 record at the ten points",
    "result": "pass",
-   "value": "largest 1.7e-08 (run 52212487652)"
+   "value": "largest 1.7e-08 (run 52304169727)"
   },
   {
    "id": "X07b.R4-macos-arm64",
    "description": "the two continuation points: status ok and the record's temperature path",
    "result": "pass",
-   "value": "ok, same path (run 52212487652)"
+   "value": "ok, same path (run 52304169727)"
   },
   {
    "id": "X07b.E1-windows-x86_64",
    "description": "`env build` 0, the four hashes equal the reference, `env verify` 0 before and after all runs",
    "result": "pass",
-   "value": "exits 0, four hashes equal (run 52212487652)"
+   "value": "exits 0, four hashes equal (run 52304169727)"
   },
   {
    "id": "X07b.E2-windows-x86_64",
    "description": "20 handshakes with one fingerprint, each at most 60 s",
    "result": "pass",
-   "value": "20 of 20, one fingerprint, slowest 1.74 s (run 52212487652)"
+   "value": "20 of 20, one fingerprint, slowest 2.16 s (run 52304169727)"
   },
   {
    "id": "X07b.R1-windows-x86_64",
    "description": "M01.A41, A44, A45, A46 at the ten points",
    "result": "pass",
-   "value": "all accepted (run 52212487652)"
+   "value": "all accepted (run 52304169727)"
   },
   {
    "id": "X07b.R2-windows-x86_64",
    "description": "M01.A43: two uncached runs on one machine bitwise equal",
    "result": "pass",
-   "value": "equal (run 52212487652)"
+   "value": "equal (run 52304169727)"
   },
   {
    "id": "X07b.R3-windows-x86_64",
    "description": "M01.A47 (b): each flow and T_out within 1e-6 relative of the stored Linux x86-64 record at the ten points",
    "result": "pass",
-   "value": "largest 1.5e-08 (run 52212487652)"
+   "value": "largest 1.5e-08 (run 52304169727)"
   },
   {
    "id": "X07b.R4-windows-x86_64",
    "description": "the two continuation points: status ok and the record's temperature path",
    "result": "pass",
-   "value": "ok, same path (run 52212487652)"
+   "value": "ok, same path (run 52304169727)"
   },
   {
    "id": "X07b.R3-windows-x86_64-first-run",
@@ -176,18 +181,18 @@
  "artifacts": [
   {
    "path": "benchmarks/m02/reactor-platform-linux-aarch64.json",
-   "sha256": "2923182143532a912d9ce47fe64304010dcb54a843f73c2ce200fb0badfbd1a8",
-   "description": "reactor platform record, linux-aarch64, run 52212487652 at a0843ec40 (judged: false, as the script writes it; judged by the orchestrator, X07B-9b)"
+   "sha256": "9941a0d5e6804b9cdd51aa55804828d2894f3dbd52597c5c65224c32f7fcbd0d",
+   "description": "reactor platform record, linux-aarch64, run 52304169727 at 0ae5aefe8 (judged: false, as the script writes it; judged by the orchestrator, X07B-20)"
   },
   {
    "path": "benchmarks/m02/reactor-platform-macos-arm64.json",
-   "sha256": "71e9bdf580fa7c1e33dbfc5fdff4edae09254ee346a009ef0eae027a08cc133f",
-   "description": "reactor platform record, macos-arm64, run 52212487652 at a0843ec40 (judged: false, as the script writes it; judged by the orchestrator, X07B-9b)"
+   "sha256": "990942f8cf0dd6ec73ffcf4fd12be5bfba11aeeec60e0f60f1b34167f419f17c",
+   "description": "reactor platform record, macos-arm64, run 52304169727 at 0ae5aefe8 (judged: false, as the script writes it; judged by the orchestrator, X07B-20)"
   },
   {
    "path": "benchmarks/m02/reactor-platform-windows-x86_64.json",
-   "sha256": "cbb26a7461a5a5c9656c1e0614ff61dd0ce9f251858c8efe443ed1dbaa6997ff",
-   "description": "reactor platform record, windows-x86_64, run 52212487652 at a0843ec40 (judged: false, as the script writes it; judged by the orchestrator, X07B-9b)"
+   "sha256": "1ad7041d4216d5cb98a699b70893d6c38b5643fb4f9d72bfbfdd2f110843aae8",
+   "description": "reactor platform record, windows-x86_64, run 52304169727 at 0ae5aefe8 (judged: false, as the script writes it; judged by the orchestrator, X07B-20)"
   },
   {
    "path": "benchmarks/m02/reactor-platform-linux-x86_64.json",
@@ -197,9 +202,9 @@
  ],
  "limitations": [
   "Not claimed (design note X07b-c1-windows section 5): equal bits between platforms; anything about speed; that the coupled C1 loop, M05's study or M07's journey was measured on any platform but Linux x86-64; exact replay from another platform (inspected, ADR 0007 Amendment 3). Windows on ARM is refused before spawn. The reactor environment is built by the user; a CI job builds it on dispatch only, not on a push.",
-  "Repeatability is claimed on one machine only: the two Windows dispatches ran on two processors (AMD family 25, models 1 and 17) and gave other last digits and other experiment keys. That the processor causes the other bits is likely, not shown (FINDING X07B-9b-1).",
-  "The gates were measured at a0843ec40. Since then launcher.py, application/jobs/worker.py and benchmarks/m02/reactor_platform.py, which the gates read, changed (X07B-9b's table), and main was merged at 5004e8157 with changes to compile/structure_v2.py, methods/cubic_pr.py, methods/phase_model.py, phase/ and verify/tpd_search.py; the gates were not run again. X07B-20 then changed adapters/pymrm/env.py, which gate E1 reads.",
-  "FINDING X07B-9-8 is closed by X07B-20: `env verify` compares each installed file with the SHA-256 in its distribution's RECORD. It does not see a file without a recorded hash, a file that no RECORD lists, or a change after `verify`; the handshake of a job compares names and versions only. Measured on Linux x86-64 only; the gates' `verify` on the other platforms has not run it.",
+  "Repeatability is claimed on one machine only: the first two Windows dispatches ran on two processors (AMD family 25, models 1 and 17) and gave other last digits and other experiment keys. That the processor causes the other bits is likely, not shown (FINDING X07B-9b-1). The third ran on an Intel processor and gave the digits of the second, under another fingerprint.",
+  "The gates were measured at 0ae5aefe8 (run 52304169727), with X07B-20 and main at cc3200298 in it. The commits after it change the three records, texts and their pins only.",
+  "FINDING X07B-9-8 is closed by X07B-20: `env verify` compares each installed file with the SHA-256 in its distribution's RECORD. It does not see a file without a recorded hash, a file that no RECORD lists, or a change after `verify`; the handshake of a job compares names and versions only. Measured on Linux x86-64, with a changed file that is refused; on the other three platforms `verify` passed sound environments before and after the runs (run 52304169727).",
   "FINDING X07B-9-10: an environment verifies only for the variant that built it: v1 to v4 share one environment id, and `verify` with another of them exits 1 although that variant runs in it.",
   "FINDING X07B-9b-3: on Windows `traceback_sha256` is not the hash of the stored stderr file (the child hashes the text, its stream writes CRLF). Read in child.py, not measured; child.py may not change. The attempt's `stderr_sha256` is right.",
   "The 36 external-child tests that were skipped on Windows have not run on Windows: they run first in the package's CI run.",

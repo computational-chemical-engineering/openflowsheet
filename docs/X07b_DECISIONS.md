@@ -1376,6 +1376,19 @@ Review `docs/reviews/LINE08-X07b-win-review.md`; brief `docs/briefs/LINE08-X07B-
 **N6** (an environment built with `--allow-python-mismatch` verifies) is not repaired: older than this package.
 **The manifest.** Limitation X07B-9-8 is rewritten to what remains (same count, so `HARVEST_SIZE` does not move); the limitation on what changed since the gates names `env.py`. Run ids and hashes are left for the last dispatch.
 
+**The last dispatch (M1; the orchestrator, 2026-12-28): run 52304169727, `reactor=all` at 0ae5aefe8**, the head with X07B-20 and main cc3200298, green in every step. The gates, judged on the records:
+
+| Gate | aarch64 | macOS arm64 | Windows x86-64 |
+| --- | --- | --- | --- |
+| kill-chain module, three times | 26 passed each | 26 passed each | 23 passed, 3 skipped each; K1 20 of 20, slowest 0.448 s; K2 at most 1.032 s; K3 0.550 s; none alive |
+| E1, with `env verify` on every file, before and after | met | met | met |
+| E2, 20 handshakes, slowest | 1.72 s | 4.38 s | 2.16 s |
+| R1, R2, R4 | met | met | met |
+| R3, largest difference (bound 1e-6) | 1.9e-8 | 1.7e-8 | 1.5e-8 |
+
+The ten tube outlets are bit-equal to those of run 52212487652 on each platform: X07B-9b, X07B-20 and main moved no result. Windows ran on an Intel processor (family 6, model 207) this time and gave the bits of the AMD model 17, under another fingerprint; so of three processors only the AMD model 1 gave other bits.
+The three records are replaced (SHA-256 in the manifest, which cites this run); those of the table in part X07B-9b are in the history at dc174ec63. L44 names 0ae5aefe8 and the largest difference there. The commits after it change records, texts and pins only.
+
 ## Part CI-SPLIT (LINE08; `docs/briefs/LINE08-CI-SPLIT.md`)
 
 **Built (372f1ff50).** `tests/ci_parts.py`, installed from `tests/conftest.py`: `OPENFLOWSHEET_TEST_PART` = `1/2` or
