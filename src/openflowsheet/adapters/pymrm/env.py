@@ -27,9 +27,10 @@
    every hash).
 
 It builds in a sibling directory and renames it into place only when every step passed; an
-existing environment is never overwritten. `verify` recomputes 2-5 and exits non-zero on any
-difference. On Windows, where a read-only directory still takes new files, the environment's Python
-always runs with `-B`: bytecode written into the export would move its tree hash. The application
+existing environment is never overwritten. `verify` recomputes 2-5, compares every installed
+file with the SHA-256 in its distribution's `RECORD`, and exits non-zero on any difference. On
+Windows, where a read-only directory still takes new files, the environment's Python always runs
+with `-B`: bytecode written into the export would move its tree hash. The application
 never builds an environment: a missing one is `environment_unavailable` with this command in the
 message.
 
@@ -44,6 +45,8 @@ hash-pinned lock with every file hash PyPI publishes for each pinned version.
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
 import hashlib
 import json
 import os
@@ -56,6 +59,7 @@ import tempfile
 import urllib.request
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Final
@@ -335,6 +339,31 @@ def _remove(path: Path) -> None:
     shutil.rmtree(path)
 
 
+def _changed_files(site: Path) -> list[str]:
+    """The installed files under `site` that are missing or do not hash to what their
+    distribution's `RECORD` says, sorted. Rows without a hash (bytecode, `RECORD` itself) are not
+    compared. `Distribution.files` is not used: it leaves missing files out."""
+    changed: set[str] = set()
+    for distribution in metadata.distributions(path=[str(site)]):
+        record = distribution.read_text("RECORD")
+        if record is None:
+            changed.add(f"{distribution.metadata['Name']}: no RECORD")
+            continue
+        for name, digest, *_ in csv.reader(record.splitlines()):
+            if not digest:
+                continue
+            algorithm, _, wanted = digest.partition("=")
+            path = Path(str(distribution.locate_file(name)))
+            if not path.is_file():
+                changed.add(f"{name} (missing)")
+                continue
+            with path.open("rb") as handle:
+                measured = hashlib.file_digest(handle, algorithm).digest()
+            if base64.urlsafe_b64encode(measured).rstrip(b"=").decode() != wanted:
+                changed.add(f"{name} (changed)")
+    return sorted(changed)
+
+
 def verify(variant: Variant, *, base: Path | None = None, overlay: Path | None = None) -> list[str]:
     """Every difference between the built environment and its pins (empty: it verifies)."""
     evaluation = variant.evaluation
@@ -378,6 +407,8 @@ def verify(variant: Variant, *, base: Path | None = None, overlay: Path | None =
     expect("packages", installed, manifest.get("packages"))
     locked = locked_versions((root / LOCK_FILE).read_text(encoding="utf-8"))
     expect("locked packages", {name: installed.get(name) for name in locked}, locked)
+    if changed := _changed_files(_site_packages(root)):
+        found.append(f"installed files: {len(changed)} not as in RECORD, the first {changed[0]}")
     for path in (export, root / DATABASE_FILE, root / LOCK_FILE, _site_packages(root)):
         writable = [
             item

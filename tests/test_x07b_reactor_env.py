@@ -8,10 +8,13 @@ every CI leg, so the parts Windows does differently are judged there too.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+import stat
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -144,6 +147,71 @@ def test_an_environment_is_built_renamed_and_verified(
         assert env.verify(variant, base=base, overlay=variant.overlay) == []
     manifest = json.loads((root / env.MANIFEST_FILE).read_text(encoding="utf-8"))
     assert manifest["export_tree_sha256"] == env.tree_sha256(root / env.EXPORT_DIR)
+
+
+MADE = {"made/__init__.py": b"VALUE = 1\n", "made/data.bin": b"abc\n"}
+
+
+def _plant(site: Path) -> None:
+    """A distribution in `site` with its `RECORD` as pip writes it, one row without a hash."""
+    info = site / "made-1.0.dist-info"
+    rows = []
+    for name, content in MADE.items():
+        digest = base64.urlsafe_b64encode(hashlib.sha256(content).digest()).rstrip(b"=")
+        rows.append(f"{name},sha256={digest.decode()},{len(content)}")
+    rows += ["made/__init__.pyc,,", "made-1.0.dist-info/RECORD,,"]
+    written = dict(MADE)
+    written["made/__init__.pyc"] = b"not compared"
+    written["made-1.0.dist-info/METADATA"] = b"Metadata-Version: 2.1\nName: made\nVersion: 1.0\n"
+    written["made-1.0.dist-info/RECORD"] = "\n".join(rows).encode() + b"\n"
+    site.chmod(site.stat().st_mode | stat.S_IWUSR)
+    info.mkdir()
+    (site / "made").mkdir()
+    for name, content in written.items():
+        (site / name).write_bytes(content)
+    env._read_only(site)
+
+
+def _writable(path: Path) -> None:
+    for item in (path.parent, path):
+        item.chmod(item.stat().st_mode | stat.S_IWUSR)
+
+
+def _change(path: Path) -> None:
+    _writable(path)
+    path.write_bytes(path.read_bytes().replace(b"1", b"2"))
+    env._read_only(path.parent)
+
+
+def _delete(path: Path) -> None:
+    _writable(path)
+    path.unlink()
+    env._read_only(path.parent)
+
+
+@pytest.mark.parametrize(
+    ("damage", "differences"),
+    [
+        (None, []),
+        (_change, ["installed files: 1 not as in RECORD, the first made/__init__.py (changed)"]),
+        (_delete, ["installed files: 1 not as in RECORD, the first made/__init__.py (missing)"]),
+    ],
+    ids=["sound", "one byte changed", "one file missing"],
+)
+def test_verify_compares_the_installed_files_with_their_record(
+    variant: Any,
+    pip: list[tuple[Path, tuple[str, ...]]],
+    base: Path,
+    damage: Callable[[Path], None] | None,
+    differences: list[str],
+) -> None:
+    """Every case also holds a row without a hash, whose file is not what was installed."""
+    root = env.build(variant, overlay=variant.overlay, base=base)
+    site = env._site_packages(root)
+    _plant(site)
+    if damage is not None:
+        damage(site / "made" / "__init__.py")
+    assert env.verify(variant, base=base, overlay=variant.overlay) == differences
 
 
 def test_a_failed_build_leaves_no_stage(
