@@ -16,11 +16,11 @@ from document_support import bound as drum  # type: ignore[import-not-found]
 from documents import CASES, bound  # type: ignore[import-not-found]
 from test_dynamic_document import limits  # type: ignore[import-not-found]
 
+from openflowsheet.application import v2_time_route as transient
 from openflowsheet.application.jobs.run_host import JobRunHost
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.dynamic.checkpoint import Envelope
 from openflowsheet.dynamic.trajectory import TrajectoryReader
-from openflowsheet.runs import transient
 
 SHORT = 400.0
 EVERY = {"rtol": 1e-6, "checkpoint_every": 20}

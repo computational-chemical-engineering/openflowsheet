@@ -446,7 +446,7 @@ entries:
     examples:
       - params: {event: relief_opens}
 
-  # TX-design 2.5, "What it could hide" (D08-TX-R7, TX-WO6). Emitter: `runs/transient_result.py`.
+  # TX-design 2.5, "What it could hide" (D08-TX-R7, TX-WO6). Emitter: `application/v2_time_result.py`.
   - code: state_jump
     family: notice
     kind: notice
@@ -498,7 +498,7 @@ entries:
     examples:
       - params: {seq: "175"}
 
-  # ADR 0083, A1-1 (TX-WO6). Emitter: `runs/transient_result.py`.
+  # ADR 0083, A1-1 (TX-WO6). Emitter: `application/v2_time_result.py`.
   - code: event_not_located
     family: notice
     kind: notice

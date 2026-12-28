@@ -15,12 +15,12 @@ import transient_support as support  # type: ignore[import-not-found]
 from documents import bound, scenario  # type: ignore[import-not-found]
 
 from openflowsheet import __version__
+from openflowsheet.application import v2_time_route as transient
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.dynamic.checkpoint import program_sha256
 from openflowsheet.dynamic.trajectory import TrajectoryReader
-from openflowsheet.runs import transient
 from openflowsheet.runs.time_files import TimeFiles
 from openflowsheet.schema_check import validate_document
 
