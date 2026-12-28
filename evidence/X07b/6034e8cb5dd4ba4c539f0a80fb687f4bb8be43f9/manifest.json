@@ -28,6 +28,21 @@
    "cmd": "PYTHONPATH=src:.:scripts python -m pytest, 115 test files one process each at 15f617b0b: 114 exit 0, tests/test_t07_w5e_application_results.py 1 failed (the two message_entry fixtures, generated again in 6034e8cb5)",
    "cwd": ".claude/worktrees/x07bwin",
    "exit_code": 1
+  },
+  {
+   "cmd": "PYTHONPATH=src:.:scripts python -m pytest tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py tests/test_evidence_manifests.py tests/test_t07_w5e_application_results.py tests/test_msg_docs.py tests/test_msg_corpus.py tests/test_t07_evidence_manifest.py tests/test_rel_evidence_manifest.py tests/test_m07a_v0_2_gate.py, one process each (after the harvest)",
+   "cwd": ".claude/worktrees/x07bwin",
+   "exit_code": 0
+  },
+  {
+   "cmd": "ruff check .; ruff format --check .; mypy; python scripts/registry_builtin.py --check; python scripts/corpus_identity.py --check (F0 PASS, M1 to M9)",
+   "cwd": ".claude/worktrees/x07bwin",
+   "exit_code": 0
+  },
+  {
+   "cmd": "python scripts/generator_checks.py --affected 5004e8157 (115 PASS, 0 FAIL, 9 UNMET of 124)",
+   "cwd": ".claude/worktrees/x07bwin",
+   "exit_code": 0
   }
  ],
  "checks": [

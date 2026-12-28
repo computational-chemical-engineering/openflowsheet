@@ -23204,3 +23204,10 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 (2026-12-28; LINE08-X07B-9b; build lane.) Authority: ADR 0033 Amendment 1, D2 (c). `launcher.REGISTERED_PLATFORM_IDS` names Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64, where gates K1 to K5 passed (dispatches 52209884939 and 52212487652 at a0843ec40). A Windows outside the list, as ARM64, is refused before spawn with the code of before; another Linux or macOS is best effort. The argument `allow_unregistered` is gone, and the 36 external-child tests run on Windows. Repeatability is promised on one machine only: two Windows runners with different processors gave no point with equal bits, and different experiment keys.
 
 **Rejected.** Registering every Windows: no gate ran on ARM64. **What would reopen it.** A gate that fails on a listed platform at the merge head, or a pass on another one. Evidence: `docs/X07b_DECISIONS.md`, part X07B-9b; `benchmarks/m02/reactor-platform-*.json`; `test_only_an_unregistered_windows_is_refused`.
+
+## R-1442: what the texts say of `c1.reactor` on each platform, and no more (2026-12-28; X07B-10)
+
+(2026-12-28; LINE08-X07B-10; build lane.) The envelope (axes, L15, L44), the install page, their generated copies and the manifest `evidence/X07b/6034e8cb5...` say: registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64; agreement with the Linux x86-64 record within 1e-6 at ten points on
+the other three, on GitHub runners; repeatability on one machine only. They do not say equal bits, speed, exact replay from another platform, or that the coupled C1 loop, M05 or M07 were measured off Linux x86-64. L44 also states findings X07B-9-8, 9-10 and 9b-3 (DECISION X07B-10-1).
+
+**Rejected.** Calling the findings process notes: a user can reach them. **What would reopen it.** A gate that fails on a listed platform, or a measurement of one of the things not said. Evidence: `docs/X07b_DECISIONS.md`, part X07B-10.

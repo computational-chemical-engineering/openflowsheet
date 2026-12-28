@@ -1325,3 +1325,32 @@ and v4's (`00c7ca35...`) were computed with the code of a0843ec40 and with this 
 | `codehealth diff --base a0843ec40` | PASS, debt 11.00 to 10.20, 0 failures |
 
 **Not verified:** anything of this order on Windows, macOS or aarch64; the refusal on a real Windows ARM64.
+
+## X07B-10: the documents, the envelope and the evidence of the reactor on every platform (2026-12-28; R-1442)
+
+No program code changed. `main` (5004e8157) was merged first. Claims come from the design note's section 5, ADR 0033 Amendment 1 and parts X07B-9 and X07B-9b.
+
+**Moved.** Envelope: the `platforms` and `external_execution` axes, L15, L44 (with its two evidence documents). Install page: the Windows and macOS bullets and a new section "The C1 reactor's environment". ADR 0033: one line under D2 pointing to Amendment 1; the accepted sentence is
+not edited. The design note's status line. Changelog, unreleased. Generated: `limitations.yaml`, `limitations.md`, `support-matrix.md`. Pins: the two `message_entry` fixtures (the catalogue hash, because L15 and L44 changed). No served digest moved, so `scripts/m07a_rc.py` has no new link.
+The evidence manifest `evidence/X07b/6034e8cb5.../manifest.json` (`tested`, 20 checks, 8 limitations), its 8 harvest rows, `HARVEST_SIZE` (159, 1544, 211).
+
+**DECISION X07B-10-1: L44 also states findings X07B-9-8, 9-10 and 9b-3.** The harvest rule makes a limitation that a user can reach an E item, and an E item's row must say it. Alternative: a sentence nowhere, classified P, which the rule forbids. Reversible by reverting e5185ea54 and its copies.
+**DECISION X07B-10-2: the install page names variant v4** for `env build` and `verify`, the one the CI job builds; `verify` with another variant fails (X07B-9-10).
+
+**Searched** (`grep -rniE`): "refused (on|before)", "refuses windows", "windows is refused", "Linux x86-64 only", "x86-64 only", "measured on x86", "best effort" in `docs-site/`, `docs/support-matrix.md`, `README.md`, `messages/catalogue/`, `CHANGELOG.md` (unreleased), the envelope, `docs/roadmap/`,
+and "refused|best.effort|aarch64|x86|windows" lines there that also name the reactor or an external model. **Left, with the reason:** the trust-region study and the `nlp` text on Linux x86-64 (another solver, unchanged); "the coupled C1 loop ... on Linux x86-64 only" (install page, L44: true);
+harvest notes in the envelope (history of old manifests); released changelog versions; `docs/X07a_DECISIONS.md`'s platform-limit table (X07B-7 and 9b had already marked its reactor rows lifted); README's platform sentences (no reactor refusal there); the M02 design note and
+`NEW_HOST_SETUP.md` (no claim of a refusal found by these words); `docs/roadmap/` (no current claim about the reactor's platforms).
+**Not built:** the documentation site (`mkdocs` is not in `.venv`).
+
+**MEASURED X07B-10-3: acceptance, Linux x86-64.**
+
+| Check | Result |
+| --- | --- |
+| the brief's test files and the suites that name a changed file, 115 files, one process each | 114 exit 0; `test_t07_w5e_application_results.py` 1 failed (the catalogue hash in two fixtures), 61 passed after they were generated again. Run at 15f617b0b; after L44's sentence and the manifest, the harvest, envelope, manifest and message suites again, exit 0 each |
+| `generator_checks.py --affected 5004e8157` | 115 PASS, 0 FAIL, 9 UNMET (no W27 archive, cantera, chemicals, iapws or nlp environment here); `wo_ledger` green |
+| `corpus_identity.py --check`, `registry_builtin.py --check` | PASS, M1 to M9; clean |
+| ruff check and format; mypy | clean; 670 files |
+| documentation build | not run, `mkdocs` is not installed |
+
+**Not verified:** anything on Windows, macOS or aarch64 in this order; the documentation build; the install commands on a user's machine (the job `reactor` runs them on runners).
