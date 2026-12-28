@@ -1435,6 +1435,28 @@ property_methods is not available in this version; it needs foundation F4.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
 ```
 
+Example:
+
+```text
+The flowsheet has a second co-simulated unit, and a run can have one.
+  Why:     A co-simulated unit integrates itself and meets the flowsheet at fixed times. This version does that with one such unit.
+  Do:      Keep one co-simulated unit, or use a unit whose states the flowsheet's own solver integrates.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    construct_unavailable (openflowsheet explain construct_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
+```
+
+Example:
+
+```text
+The co-simulated unit does not say what it exchanges with the flowsheet, so it cannot run.
+  Why:     The manifest of such a unit names, in 'exchange', the ports by which it receives values and gives flows. This one has no such member.
+  Do:      Add 'exchange' to the unit's manifest, with 'receives' (signal inlets) and 'gives' (energy ports).
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    construct_unavailable (openflowsheet explain construct_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
+```
+
 <a id="continuation_level"></a>
 
 ## `continuation_level`: Continuation level
@@ -1601,6 +1623,30 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    correlation_form_unknown (openflowsheet explain correlation_form_unknown)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#correlation_form_unknown
+```
+
+<a id="cosimulation_state_not_exported"></a>
+
+## `cosimulation_state_not_exported`: A run with a co-simulated unit has no checkpoints
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run has no checkpoints and cannot be resumed: the state of the co-simulated unit &lt;unit&gt; is not stored.
+- **Why:** This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected.
+- **Do:** Run it from the beginning, without a checkpoint.
+- **Parameters:** `unit` (text)
+- **Not supported:** missing capability: checkpoints and continuation of a run with a co-simulated unit
+- **See also:** [`checkpoint_incompatible`](#checkpoint_incompatible)
+
+Example:
+
+```text
+The run has no checkpoints and cannot be resumed: the state of the co-simulated unit jacket is not stored.
+  Why:     This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected.
+  Do:      Run it from the beginning, without a checkpoint.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    cosimulation_state_not_exported (openflowsheet explain cosimulation_state_not_exported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#cosimulation_state_not_exported
 ```
 
 <a id="dae_index_unsupported"></a>
@@ -2104,6 +2150,29 @@ The event trip has two actions on specification:q_drum.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    event_target_duplicate (openflowsheet explain event_target_duplicate)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_target_duplicate
+```
+
+<a id="exchange_step_missing"></a>
+
+## `exchange_step_missing`: The scenario does not say how often a co-simulated unit exchanges values
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The scenario gives no exchange step for the co-simulated unit &lt;instance&gt;.
+- **Why:** This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one.
+- **Do:** Add 'exchanges' to the scenario, with &lt;instance&gt; and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error.
+- **Parameters:** `instance` (text)
+- **See also:** [`splitting_error_uncontrolled`](notices.md#splitting_error_uncontrolled)
+
+Example:
+
+```text
+The scenario gives no exchange step for the co-simulated unit jacket.
+  Why:     This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one.
+  Do:      Add 'exchanges' to the scenario, with jacket and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    exchange_step_missing (openflowsheet explain exchange_step_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#exchange_step_missing
 ```
 
 <a id="exchanger_specification"></a>
@@ -5954,7 +6023,7 @@ The input of specification:n_feed has a breakpoint at or before the start of the
 - **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;, row &lt;row&gt;).
 - **Why:** A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
 - **Do:** Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
-- **Parameters:** `reason` (code), `time` (text), `row` (text, optional)
+- **Parameters:** `reason` (code), `time` (text), `row` (text, optional), `unit` (text, optional), `detail` (text, optional)
 - **See also:** [`balance_row_not_closed`](#balance_row_not_closed)
 
 Example:
@@ -5985,6 +6054,28 @@ Example:
 The run stopped at 35.2 s: it has made the largest number of steps it may make (step_limit).
   Why:     The option max_steps limits the accepted steps of a run. It was reached before the end time. The results up to this moment are kept.
   Do:      If the results up to 35.2 s look right, run again with a larger max_steps, or with a larger rtol, which needs fewer steps. If they show an event that repeats quickly, widen the gap between the values that switch it on and off.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 30 s: the co-simulated unit jacket raised an error (ValueError: no solution).
+  Why:     This unit integrates itself with a program of its own, which failed at this exchange with the flowsheet. The results up to this moment are kept.
+  Do:      Look at what the unit received at 30 s in the exchange record of the run, and correct the unit's parameters or its program.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 30 s: the co-simulated unit jacket did not give its flows as numbers (not finite: heat).
+  Why:     At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept.
+  Do:      Correct the unit's program, or the parameters that lead to such a value.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused

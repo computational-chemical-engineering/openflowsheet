@@ -70,6 +70,28 @@ Component bitumen has no anchor phase.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#anchor_undetermined
 ```
 
+<a id="cache_bypassed"></a>
+
+## `cache_bypassed`: No stored answers are used for a co-simulated unit
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The exact cache was not used for the co-simulated unit &lt;unit&gt;: it was computed in this run.
+- **Why:** The cache gives an earlier answer again when the inputs are exactly the same. The answer of this unit also depends on a state of its own, which the program does not see. The results are not affected.
+- **Do:** Nothing needs to be done. A second run computes the unit again and may differ in the last digits on another computer.
+- **Parameters:** `unit` (text)
+
+Example:
+
+```text
+The exact cache was not used for the co-simulated unit jacket: it was computed in this run.
+  Why:     The cache gives an earlier answer again when the inputs are exactly the same. The answer of this unit also depends on a state of its own, which the program does not see. The results are not affected.
+  Do:      Nothing needs to be done. A second run computes the unit again and may differ in the last digits on another computer.
+  Kind:    Notice: not a failure.
+  Code:    cache_bypassed (openflowsheet explain cache_bypassed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#cache_bypassed
+```
+
 <a id="capability_unresolved"></a>
 
 ## `capability_unresolved`: A capability names something that is not registered
@@ -476,16 +498,27 @@ The molar masses do not balance to within the rounding of the stored values: spe
 **Kind:** Notice: not a failure.
 
 - **Summary:** The check after the run did not cover &lt;subject&gt; (&lt;reason&gt;).
-- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check. The result is then not verified.
-- **Do:** For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+- **Why:** After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'cosimulated_interior' means that the subject is a unit that integrates itself: the program sees what it exchanges with the flowsheet, not whether its own equations hold. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+- **Do:** For 'cosimulated_interior', test the unit's program apart from the flowsheet. For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
 - **Parameters:** `subject` (code), `reason` (code)
 
 Example:
 
 ```text
 The check after the run did not cover balance_rows (steps_not_stored).
-  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'not_built' means that this version does not have the check. The result is then not verified.
-  Do:      For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'cosimulated_interior' means that the subject is a unit that integrates itself: the program sees what it exchanges with the flowsheet, not whether its own equations hold. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+  Do:      For 'cosimulated_interior', test the unit's program apart from the flowsheet. For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
+  Kind:    Notice: not a failure.
+  Code:    not_rechecked (openflowsheet explain not_rechecked)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#not_rechecked
+```
+
+Example:
+
+```text
+The check after the run did not cover jacket (cosimulated_interior).
+  Why:     After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'cosimulated_interior' means that the subject is a unit that integrates itself: the program sees what it exchanges with the flowsheet, not whether its own equations hold. The reason 'not_built' means that this version does not have the check. The result is then not verified.
+  Do:      For 'cosimulated_interior', test the unit's program apart from the flowsheet. For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation.
   Kind:    Notice: not a failure.
   Code:    not_rechecked (openflowsheet explain not_rechecked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#not_rechecked
@@ -732,6 +765,29 @@ The conserved basis of substream liquid in definition aqueous is not monotone.
   Kind:    Notice: not a failure.
   Code:    species_basis_not_monotone (openflowsheet explain species_basis_not_monotone)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#species_basis_not_monotone
+```
+
+<a id="splitting_error_uncontrolled"></a>
+
+## `splitting_error_uncontrolled`: The error of exchanging values at fixed times is not known
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The co-simulated unit &lt;unit&gt; exchanged values with the flowsheet every &lt;step&gt; s. The error that this makes is not controlled (&lt;hold&gt;).
+- **Why:** The unit integrates itself. Between two exchanges each side keeps the other's last values, although they change in reality. With 'zero_order' they are constant over the step, and the error is about proportional to the step. The accuracy asked for in the options does not limit it.
+- **Do:** Run again with half the step ('exchanges' in the scenario). The change of the result is about the error that is left. Halve again until it is small enough for you.
+- **Parameters:** `unit` (text), `step` (text), `hold` (code)
+- **See also:** [`exchange_step_missing`](refusals.md#exchange_step_missing)
+
+Example:
+
+```text
+The co-simulated unit jacket exchanged values with the flowsheet every 10 s. The error that this makes is not controlled (zero_order).
+  Why:     The unit integrates itself. Between two exchanges each side keeps the other's last values, although they change in reality. With 'zero_order' they are constant over the step, and the error is about proportional to the step. The accuracy asked for in the options does not limit it.
+  Do:      Run again with half the step ('exchanges' in the scenario). The change of the result is about the error that is left. Halve again until it is small enough for you.
+  Kind:    Notice: not a failure.
+  Code:    splitting_error_uncontrolled (openflowsheet explain splitting_error_uncontrolled)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#splitting_error_uncontrolled
 ```
 
 <a id="stable_within_tau_beta"></a>
