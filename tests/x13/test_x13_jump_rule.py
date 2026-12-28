@@ -136,17 +136,31 @@ def test_a55_an_autocatalytic_reaction_ignites_falsely_in_the_first_element(
     assert found.row.reason.startswith(f"{found.code}{told}steps ends 0.93 mol/s from the outlet")
 
 
+#: The all-hot outlets of the grids of 16 and 32 in X13-V7-PLACE.
+PLACED = ((0.9212545404703191, 0.008325784980367712), (0.9212545403706661, 0.008325785066393664))
+
+
 def test_a55_an_ignition_that_every_grid_places_at_the_same_wrong_node(monkeypatch: Any) -> None:
     """X13-V7-PLACE: the reactor ignites at 0.769 of its length and the grids of 8, 16 and 32 at
     0.75, with a slower reaction behind it. The distance is that of the first extent, 7.9e-4; the
-    second is 6.8e-4 off."""
+    second is 6.8e-4 off. Rounding can put the element of 16 that ignites on its solution with a
+    cold stage 1; then the order refuses the outlet too, so the rule is judged on `PLACED`."""
     given, elements, row = PLACE.values
     found = Seen(given, elements, row["outlet"], monkeypatch)
-    assert found.plain.result == "pass" and found.row.result == "fail"
+    assert found.row.result == "fail"
+    one = replace(given[0], elements=elements, outlet=tuple(row["outlet"]))
+    plain = plug_flow_check.estimated(one, *map(np.array, PLACED))
+    assert plain.result == "pass"
+    if not found.added:
+        assert "observed order" in str(found.row.reason)
+        march = _March(one, *given[1:], "FLUID", "x")
+        march.outlet(4 * elements)
+        assert march.jump is not None
+        found.row = plug_flow_check._followed(march, *march.jump, plain)
     ((first, end),) = found.added
     assert first == 22 and end == pytest.approx([0.922045, 0.007644], rel=0, abs=1e-5)
     assert abs(end[1] - row["outlet"][1]) == pytest.approx(6.8e-4, rel=0.01)
-    assert found.row.reason == (
+    assert found.row.result == "fail" and found.row.reason == (
         f"{found.code}the profile jumps in element 23 of the 32 of the finest grid, and a march in "
         "shorter steps ends 0.00079 mol/s from the outlet (limit 6.9e-07): the elements do not "
         "place an ignition well enough, or ignite where the reactor does not"
