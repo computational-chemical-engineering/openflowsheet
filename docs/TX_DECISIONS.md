@@ -952,7 +952,7 @@ Brief `LINE08-TX-WO11`; registers R-1429 to R-1431, R-1436, R-1437; ADR 0066 Ame
 **For TX-WO8b.**
 1. The exchange record is a third member of the checkpoint's `files`: the schema's object is closed, so it is added there, in `TimeFiles._pins`, and read before the first step like the other two (`TimeFiles._read`, with the field's name in the refusal).
 2. The group of an exchange is a `group` entry with `located`, `breakpoint` and `recorded` false, and the exchange's `event` after it writes the child's values. `segments` in `verify/trajectory_steps.py` takes a group with neither `located` nor `breakpoint` for a set changed at the same history, while an exchange starts the integrator again: it needs a flag of its own there.
-3. The values of an exchange are written only if FINDING A is repaired or they are declared as states.
+3. The run writes an exchange's values itself (`Regroup.exchanged`); the certificate writes only declared states (FINDING A) and would judge the rows with the values from before it.
 4. The refusals of `run` and `resume` for a problem with an exchange stand.
 
 **For TX-WO9.**

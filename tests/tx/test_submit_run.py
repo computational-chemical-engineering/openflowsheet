@@ -132,7 +132,7 @@ def test_the_default_policy_is_the_kinds_one(app: LocalApplication) -> None:
 
 def test_a_chunk_closes_at_the_cadence(app: LocalApplication) -> None:
     given = support.case(app, "TX-4", t_end=SHORT, inputs=[])
-    job = support.submitted(app, support.request(given, options={"checkpoint_every": 5}))
+    job = support.submitted(app, support.request(given, options={"checkpoint_every": 10}))
     result = support.result_of(app, job)
     chunks = result["trajectory"]["chunks"]
     assert len(chunks) == -(-result["statistics"]["steps"] // 10) and chunks[1]["rows"] == 10
