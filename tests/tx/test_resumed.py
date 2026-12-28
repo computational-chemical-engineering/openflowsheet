@@ -18,7 +18,7 @@ from openflowsheet.dynamic.checkpoint import CheckpointError, decoded, encoded
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.dynamic.resume import Checkpoints
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, resume, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, resume, run
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 
 RTOL = 1e-6
@@ -126,7 +126,7 @@ def _level() -> float:
     """The pressure eight steps after the liquid appears, in the drum without an event."""
     given, opening, corrector, control = _posed(None)
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
-    rows = run(given, opening, settings, control=control).rows
+    rows = run(given, opening, settings, Along(control=control)).rows
     born = next(k for k, row in enumerate(rows) if k and row.order == 0)
     k = given.problem.variable_ids.index("drum~x[p]")
     assert rows[born].x[k] > rows[born + 8].x[k] > rows[born + 9].x[k]
@@ -144,8 +144,8 @@ def _run(body: Any, every: int, bodies: list[Any]) -> tuple[RunResult, ErrorCont
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
     keep = Checkpoints(lambda made: bodies.append(json.loads(canonical_json(made))), every)
     if body is None:
-        return run(given, opening, settings, checkpoints=keep, control=control), control
-    return resume(given, body, settings, checkpoints=keep, control=control), control
+        return run(given, opening, settings, Along(None, keep, control)), control
+    return resume(given, body, settings, Along(None, keep, control)), control
 
 
 @functools.cache

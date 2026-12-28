@@ -40,7 +40,7 @@ from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.regroup import Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored
 from openflowsheet.dynamic.run_rows import read_history
-from openflowsheet.dynamic.stepper import Beginning, StepSettings, _Loop, resume, run
+from openflowsheet.dynamic.stepper import Along, Beginning, StepSettings, _Loop, resume, run
 from openflowsheet.schema_check import validate_document
 from openflowsheet.units_v2.types import DiscreteState, EventAction
 
@@ -304,7 +304,9 @@ def test_no_checkpoint_without_the_state_of_the_child() -> None:
     case = tank()
     given, settings = posed(case, Jacket(), H), StepSettings(1.0)
     with pytest.raises(CheckpointError, match="exchange"):
-        run(given, opened(case.problem, case.start), settings, checkpoints=Checkpoints(print))
+        run(
+            given, opened(case.problem, case.start), settings, Along(checkpoints=Checkpoints(print))
+        )
     with pytest.raises(CheckpointError, match="exchange"):
         resume(given, {}, settings)
 
@@ -317,7 +319,8 @@ def _parts(child: Jacket, keep: Checkpoints | None) -> tuple[Any, Any, Any]:
     settings = StepSettings(1.0, corrector=corrector_settings(norm), integrator=BDF_VARIABLE)
     given = posed(case, child, H)
     start = Beginning.at(given, opened(case.problem, case.start))
-    return given, start, (settings, ErrorControl(control_settings(norm)), None, keep)
+    control = ErrorControl(control_settings(norm))
+    return given, start, (settings, Along(None, keep, control))
 
 
 @pytest.mark.parametrize("n", [37, 50])
@@ -349,7 +352,7 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
     again.restore(state)
     given, _, rest = _parts(again, None)
     given.problem.set_values(mean)
-    control, history = rest[1], read_history(body)
+    control, history = rest[1].control, read_history(body)
     integrator = body["integrator"]
     control.recall(history[0].order, integrator["ints"], integrator["floats"])
     later = _Loop(given, Beginning(history[0], (), body["t_r"]), *rest)

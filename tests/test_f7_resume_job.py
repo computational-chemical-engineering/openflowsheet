@@ -24,7 +24,7 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.canonical import document_sha256
 from openflowsheet.dynamic.checkpoint import Envelope
-from openflowsheet.dynamic.stepper import StepSettings, resume, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, resume, run
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.runs.route import RunHost
 from openflowsheet.runs.time_files import TimeFiles
@@ -60,9 +60,9 @@ def _tank_route(host: RunHost) -> None:
 
     if files.body is None:
         start = opened_at(given.problem, {"N": 1.0, "y": 2.0})
-        run(given, start, settings, on_row, files.checkpoints)
+        run(given, start, settings, Along(on_row, files.checkpoints))
     else:
-        resume(given, files.body, settings, on_row, files.checkpoints)
+        resume(given, files.body, settings, Along(on_row, files.checkpoints))
     files.finish()
 
 

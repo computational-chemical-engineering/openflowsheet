@@ -32,7 +32,7 @@ from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
 from openflowsheet.dynamic.options import flowsheet_norm, options_of
 from openflowsheet.dynamic.resume import Checkpoints
-from openflowsheet.dynamic.stepper import StepSettings, resume, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, resume, run
 from openflowsheet.registry.tokens import Coded
 
 RTOL = 1e-8
@@ -199,11 +199,11 @@ def test_a_resumed_run_goes_on_from_the_state_after_it() -> None:
         x[at] += LEFT
         norm = flowsheet_norm(options_of({"rtol": RTOL}), found.problem, found.revision.document)
         settings = StepSettings(20.0, corrector=corrector_settings(norm))
-        whole = run(given, dataclasses.replace(opening, x=x), settings, checkpoints=every())
+        whole = run(given, dataclasses.replace(opening, x=x), settings, Along(checkpoints=every()))
         written = [json.loads(text) for text in bodies]
         assert whole.end is None and whole.rows[0].x[at] != x[at] and len(written) > 3
         for body in (*written[:2], written[-1]):
-            rest = resume(run_problem(found), body, settings, checkpoints=every())
+            rest = resume(run_problem(found), body, settings, Along(checkpoints=every()))
             assert rest.end is None and rest.rows[0].t > 0.0
             assert _bits(rest.rows) == _bits(whole.rows[-len(rest.rows) :])
 

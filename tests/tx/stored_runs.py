@@ -23,7 +23,7 @@ from openflowsheet.dynamic.options import (
     options_of,
 )
 from openflowsheet.dynamic.record import SLOPED, Recorder
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, run
 from openflowsheet.dynamic.trajectory import TrajectoryReader, TrajectoryRow, TrajectoryWriter
 from openflowsheet.dynamic.weights import WeightedNorm
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
@@ -85,7 +85,7 @@ def made(posed: Posed, bind: Callable[[], Any], integrator: Integrator = BDF_VAR
 
     def record(writer: TrajectoryWriter) -> None:
         recorder = Recorder(writer.append, given.policy, SLOPED)
-        results.append(run(given, posed.opening, settings, on_row=recorder, control=control))
+        results.append(run(given, posed.opening, settings, Along(recorder, control=control)))
         recorder.flush()
 
     names = tuple(given.problem.variable_ids)

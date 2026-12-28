@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 
@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.trials import Trial
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
 
-__all__ = ["RunProblem", "RunResult", "StepSettings", "Underflow", "resume", "run"]
+__all__ = ["Along", "RunProblem", "RunResult", "StepSettings", "Underflow", "resume", "run"]
 
 #: A step that would leave less than this part of itself before a stop goes to the stop.
 _JOIN: Final = 1e-9
@@ -106,6 +106,21 @@ class StepSettings:
     integrator: Integrator = BDF_FIXED1
     #: Only a run with error control has start steps.
     start: StartSettings = StartSettings()
+
+
+@dataclass(frozen=True, slots=True)
+class Along:
+    """What goes along with a run. `on_row` sees the state at each accepted row, its `history[0]`;
+    after a checkpoint, the states after it. `checkpoints` are written as the run goes. `control`
+    chooses the steps; without one each has the length `settings.h` and the integrator's order."""
+
+    on_row: Callable[[RunState], None] | None = None
+    checkpoints: Checkpoints | None = None
+    control: StepControl | None = None
+
+
+#: `Along()`: a run with nothing beside it.
+_ALONE: Final = Along()
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,21 +220,18 @@ def run(
     given: RunProblem,
     opening: Opening,
     settings: StepSettings,
-    on_row: Callable[[RunState], None] | None = None,
-    checkpoints: Checkpoints | None = None,
-    control: StepControl | None = None,
+    along: Along = _ALONE,
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
-    end. `on_row` sees the state at each accepted row, its `history[0]`. `control` chooses the
-    steps; without one each has the length `settings.h` and the integrator's order. A
-    checkpoint holds what an `ErrorControl` remembers, no other control's memory: with one,
-    `checkpoints` raises `CheckpointError("integrator")`. Nor does it hold the state of a
-    co-simulated unit yet: `CheckpointError("exchange")`."""
+    end, with what goes `along` (`Along`). A checkpoint holds what an `ErrorControl` remembers, no
+    other control's memory: with one, `checkpoints` raises `CheckpointError("integrator")`. Nor
+    does it hold the state of a co-simulated unit yet: `CheckpointError("exchange")`."""
+    checkpoints, control = along.checkpoints, along.control
     if checkpoints is not None and given.exchange is not None:
         raise CheckpointError("exchange")
     if checkpoints is not None and not isinstance(control, ErrorControl | None):
         raise CheckpointError("integrator")
-    loop = _Loop(given, Beginning.at(given, opening), settings, control, on_row, checkpoints)
+    loop = _Loop(given, Beginning.at(given, opening), settings, along)
     if opening.record.algebraic is not None:
         loop.result.opened_near_singular = opening.record.algebraic.notice
     loop.on_row(loop.state)
@@ -239,14 +251,13 @@ def resume(
     given: RunProblem,
     body: Mapping[str, Any],
     settings: StepSettings,
-    on_row: Callable[[RunState], None] | None = None,
-    checkpoints: Checkpoints | None = None,
-    control: ErrorControl | None = None,
+    along: Along = _ALONE,
 ) -> RunResult:
-    """The rest of the run whose checkpoint has the transient `body`, bit for bit. `on_row` sees
-    the states after the checkpoint; `result.rows` begins with the checkpoint's. `control` is a new
-    one with the settings of the run's; the start is not refined again (`held_state`). Raises
-    `CheckpointError`."""
+    """The rest of the run whose checkpoint has the transient `body`, bit for bit. `along.on_row`
+    sees the states after the checkpoint; `result.rows` begins with the checkpoint's.
+    `along.control` is an `ErrorControl`, a new one with the settings of the run's; the start is
+    not refined again (`held_state`). Raises `CheckpointError`."""
+    checkpoints, control = along.checkpoints, cast("ErrorControl | None", along.control)
     if given.exchange is not None:
         raise CheckpointError("exchange")
     named, used = body["integrator"], settings.integrator
@@ -261,7 +272,7 @@ def resume(
             control.recall(beginning.first.order, named["ints"], named["floats"])
         except KeyError:
             raise CheckpointError("integrator") from None
-    loop = _Loop(given, beginning, settings, control, on_row, checkpoints)
+    loop = _Loop(given, beginning, settings, along)
     restored(loop.state, body)
     if checkpoints is not None:
         checkpoints.follow(loop.state.steps)
@@ -308,19 +319,18 @@ class _Loop:
         given: RunProblem,
         beginning: Beginning,
         settings: StepSettings,
-        control: StepControl | None = None,
-        on_row: Callable[[RunState], None] | None = None,
-        checkpoints: Checkpoints | None = None,
+        along: Along,
     ) -> None:
         problem, spec, first = given.problem, given.spec, beginning.first
+        control = along.control
         self._evaluated = getattr(problem, "jacobians", 0)
         if beginning.solved:
             x = refined(problem, spec.differential_map, first.x, settings.corrector)
             first = replace(first, x=x)
         fixed = FixedControl(settings.h, settings.integrator.order, settings.smallest)
         self._settings, self._horizon, self._control = settings, spec.horizon, control or fixed
-        self.on_row = on_row or (lambda state: None)
-        self._checkpoints = checkpoints
+        self.on_row = along.on_row or (lambda state: None)
+        self._checkpoints = along.checkpoints
         noise, at = settings.corrector.event_noise, (first.x, beginning.t_r)
         reader = WatchReader(problem, spec, given.policy, given.volumes, noise, at)
         if isinstance(settings.corrector, RowCorrectorSettings):

@@ -27,7 +27,7 @@ from openflowsheet.dynamic.reader import Volume
 from openflowsheet.dynamic.resume import Checkpoints
 from openflowsheet.dynamic.run_state import RunState
 from openflowsheet.dynamic.search import Found, Reopen, StepSearch
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.schema_check import validate_document
 from openflowsheet.units_v2.types import DiscreteState, EventAction
@@ -433,7 +433,7 @@ def test_the_checkpoints_cadence_does_not_decide_when_an_outlet_reverses(rise: f
         given = dataclasses.replace(given, outlets={"y": ("tank", "out")})
         checkpoints = None if every is None else Checkpoints(lambda body: None, every)
         start = opened(problem, {"N": 2.0, "y": (2.0**1.4 - 1.0) * 2.0**0.7})
-        return run(given, start, StepSettings(0.5), checkpoints=checkpoints)
+        return run(given, start, StepSettings(0.5), Along(checkpoints=checkpoints))
 
     results = [runs(every) for every in (None, 10, 100)]
     for result in results:

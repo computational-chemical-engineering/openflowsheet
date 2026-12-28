@@ -31,7 +31,7 @@ from openflowsheet.dynamic.corrector import Solved, StepRefusedError
 from openflowsheet.dynamic.formula import BDF_VARIABLE, HistoryRow
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.row_corrector import RowCorrector, settled
-from openflowsheet.dynamic.stepper import StepSettings, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, run
 from openflowsheet.numerics.solve_record import Trace
 from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1
 from openflowsheet.phase.contract import solve
@@ -331,9 +331,14 @@ def test_the_control_belongs_to_the_run() -> None:
     settings = StepSettings(1.0, corrector=case.settings(1e-6), integrator=BDF_VARIABLE)
     given = loop_problem(case.problem, sum(h for h, _ in START[:20]), balances=case.balances)
     result = run(given, opened(case.problem, case.start), settings,
-                 control=ImposedControl(START[:20]))  # fmt: skip
+                 Along(control=ImposedControl(START[:20])))  # fmt: skip
     rows = imposed(case, START[:20], case.settings(1e-6)).rows
     assert [row.order for row in result.rows] == [0, *(k for _, k in START[:20])]
     assert [row.x.tobytes() for row in result.rows] == [row.x.tobytes() for row in rows]
     with pytest.raises(ValueError, match="19 imposed steps end before the horizon"):
-        run(given, opened(case.problem, case.start), settings, control=ImposedControl(START[:19]))
+        run(
+            given,
+            opened(case.problem, case.start),
+            settings,
+            Along(control=ImposedControl(START[:19])),
+        )

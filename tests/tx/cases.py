@@ -47,7 +47,13 @@ from openflowsheet.dynamic.reader import Volume  # noqa: E402
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings  # noqa: E402
 from openflowsheet.dynamic.run_state import RunEndError  # noqa: E402
 from openflowsheet.dynamic.spec import Horizon  # noqa: E402
-from openflowsheet.dynamic.stepper import Beginning, RunProblem, StepSettings, _Loop  # noqa: E402
+from openflowsheet.dynamic.stepper import (  # noqa: E402
+    Along,
+    Beginning,
+    RunProblem,
+    StepSettings,
+    _Loop,
+)
 from openflowsheet.dynamic.weights import WeightedNorm  # noqa: E402
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1  # noqa: E402
 from openflowsheet.units_v2.types import DiscreteState  # noqa: E402
@@ -378,7 +384,7 @@ class Chosen:
 def finished(given: RunProblem, start: Any, corrector: Any, control: ErrorControl) -> Any:
     """The loop of `bdf.variable` from the opening `start` after its run to the horizon."""
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
-    loop = _Loop(given, Beginning.at(given, start), settings, control)
+    loop = _Loop(given, Beginning.at(given, start), settings, Along(control=control))
     try:
         loop.regroup.at_start()
         while loop.state.t < given.spec.horizon.t_end:
@@ -457,7 +463,7 @@ def imposed(
     given = dataclasses.replace(given, spec=dataclasses.replace(given.spec, horizon=horizon))
     settings = StepSettings(1.0, corrector=corrector, integrator=integrator)
     start = opened(case.problem, case.start)
-    loop = _Loop(given, Beginning.at(given, start), settings, ImposedControl(steps))
+    loop = _Loop(given, Beginning.at(given, start), settings, Along(control=ImposedControl(steps)))
     if history is not None:
         loop.state.history = list(history)
     rows = [loop.state.history[0]]

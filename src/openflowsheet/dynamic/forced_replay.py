@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.control import ControlSettings, Imposed, ImposedControl
 from openflowsheet.dynamic.decisions import DecisionLog
-from openflowsheet.dynamic.stepper import RunProblem, RunResult, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunProblem, RunResult, StepSettings, run
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
@@ -50,7 +50,8 @@ def forced_replay(
     """The run whose whole decision record is `entries`, from its start. `settings` and `control`
     are the run's."""
     log = DecisionLog(given.spec.assigned.values)
-    found = run(given, opening, settings, control=ImposedControl(imposed(entries), control, log))
+    along = Along(control=ImposedControl(imposed(entries), control, log))
+    found = run(given, opening, settings, along)
     return Replayed(found, log.entries, divergence(entries, log.entries))
 
 

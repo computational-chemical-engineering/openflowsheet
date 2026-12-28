@@ -23,7 +23,7 @@ from openflowsheet.dynamic import resume as resuming
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, decoded, encoded
 from openflowsheet.dynamic.record import interpolated
 from openflowsheet.dynamic.resume import Checkpoints
-from openflowsheet.dynamic.stepper import StepSettings, resume
+from openflowsheet.dynamic.stepper import Along, StepSettings, resume
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
@@ -270,7 +270,7 @@ def test_a_resumed_run_has_the_notices_before_its_checkpoint() -> None:
         bodies.clear()
         body = json.loads(text)
         validate_document(resuming.BODY_SCHEMA, body)
-        resumed = resume(run_problem(found), body, settings, checkpoints=cadence())
+        resumed = resume(run_problem(found), body, settings, Along(checkpoints=cadence()))
         assert resumed.limitations == result.limitations
         assert bodies == written[index + 1 :]
 

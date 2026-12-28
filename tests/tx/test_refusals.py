@@ -12,7 +12,7 @@ from stored_runs import opened_drum  # type: ignore[import-not-found]
 
 from openflowsheet.application import v2_compiled_run
 from openflowsheet.dynamic import entering
-from openflowsheet.dynamic.stepper import StepSettings, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, run
 from openflowsheet.material.model import MaterialModel, StatePointRefusedError
 from openflowsheet.registry.tokens import Coded
 
@@ -53,7 +53,7 @@ def test_a_point_that_is_refused_in_a_step_ends_the_run(monkeypatch: pytest.Monk
         if state.t >= 2.0:
             monkeypatch.setattr(MaterialModel, "evaluate", _refusing)
 
-    result = run(given, opening, StepSettings(1.0), on_row=after)
+    result = run(given, opening, StepSettings(1.0), Along(after))
     assert result.end == _REFUSED and result.rows[-1].t == seen[-1] == 2.0
 
 
@@ -65,4 +65,4 @@ def test_another_error_is_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None
             raise ValueError("a fault of the program")
 
     with pytest.raises(ValueError, match="a fault of the program"):
-        run(given, opening, StepSettings(1.0), on_row=broken)
+        run(given, opening, StepSettings(1.0), Along(broken))

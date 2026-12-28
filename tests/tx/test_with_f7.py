@@ -17,7 +17,7 @@ from openflowsheet.dynamic import corrector, row_corrector
 from openflowsheet.dynamic.checkpoint import CheckpointError
 from openflowsheet.dynamic.control import ImposedControl
 from openflowsheet.dynamic.resume import Checkpoints
-from openflowsheet.dynamic.stepper import StepSettings, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, run
 
 
 def _behind_a_stopped_feed(
@@ -76,8 +76,7 @@ def test_a_run_with_imposed_steps_takes_no_checkpoints() -> None:
             given,
             start,
             StepSettings(1.0),
-            checkpoints=Checkpoints(bodies.append, 1),
-            control=ImposedControl([(1.0, 1)]),
+            Along(checkpoints=Checkpoints(bodies.append, 1), control=ImposedControl([(1.0, 1)])),
         )
     assert refused.value.coded.params == {"field": "integrator"} and bodies == []
 

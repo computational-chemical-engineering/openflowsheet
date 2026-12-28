@@ -20,7 +20,7 @@ from openflowsheet.application.v2_time_start import opened
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.dynamic.options import control_settings, corrector_settings, flowsheet_norm
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, resume, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, resume, run
 
 if TYPE_CHECKING:
     from openflowsheet.application.v2_dynamic import DynamicBinding
@@ -55,7 +55,8 @@ class TimedRun:
         """Raises `CheckpointError` where a checkpoint's points do not open at their values."""
         begin = resume if isinstance(self.opening, Mapping) else run
         opening: Any = self.opening
-        return begin(self.given, opening, self.settings, on_row, checkpoints, self.control)
+        along = Along(on_row, checkpoints, self.control)
+        return begin(self.given, opening, self.settings, along)
 
 
 def prepared(

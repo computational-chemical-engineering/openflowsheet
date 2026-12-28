@@ -23,7 +23,7 @@ from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.exchange import Exchange, Flow, Given, joined
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
-from openflowsheet.dynamic.stepper import RunProblem, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunProblem, StepSettings, run
 
 TX8 = REFERENCE["cases"]["TX-8"]
 DATA = {name: float(value) for name, value in TX8["data"].items()}
@@ -158,5 +158,5 @@ def cosimulated(
     control = ErrorControl(control_settings(norm, **document))
     control.log = log
     given = posed(case, child, step, t_end)
-    result = run(given, opened(case.problem, case.start), settings, control=control)
+    result = run(given, opened(case.problem, case.start), settings, Along(control=control))
     return Exchanging(case, child, result, control)

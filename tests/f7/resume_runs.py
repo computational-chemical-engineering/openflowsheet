@@ -36,6 +36,7 @@ from openflowsheet.dynamic.record import Recorder  # noqa: E402
 from openflowsheet.dynamic.resume import BODY_SCHEMA, Checkpoints  # noqa: E402
 from openflowsheet.dynamic.stepper import (  # noqa: E402
     BDF_FIXED1,
+    Along,
     RunProblem,
     RunResult,
     StepSettings,
@@ -173,7 +174,7 @@ class Probe:
             given, start = drum()[1]()
             given = self._timed(given)
         writer, recorder, checkpoints = self._outputs(given, [])
-        result = run(given, start, self.settings, recorder, checkpoints)
+        result = run(given, start, self.settings, Along(recorder, checkpoints))
         return self._ended(writer, recorder, result)
 
     def resume(self, checkpoint: Path, change: Callable[[Any], None] | None = None) -> RunResult:
@@ -191,7 +192,7 @@ class Probe:
         writer, recorder, checkpoints = self._outputs(
             given, json.loads(beside.read_bytes())["chunks"]
         )
-        result = resume(given, body, self.settings, recorder, checkpoints)
+        result = resume(given, body, self.settings, Along(recorder, checkpoints))
         return self._ended(writer, recorder, result)
 
 

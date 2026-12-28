@@ -24,7 +24,7 @@ from openflowsheet.dynamic.forced_replay import Replayed, forced_replay
 from openflowsheet.dynamic.formula import BDF_VARIABLE
 from openflowsheet.dynamic.options import options_of
 from openflowsheet.dynamic.regroup import GroupRecord
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, run
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 
 RTOL = 1e-6
@@ -113,7 +113,7 @@ def _recorded_drum() -> tuple[RunResult, tuple[Any, ...]]:
     corrector, control = numbers(given, test_resumed.RTOL, blocks)
     control.log = DecisionLog()
     settings = StepSettings(1.0, corrector=corrector, integrator=BDF_VARIABLE)
-    result = run(given, opening, settings, control=control)
+    result = run(given, opening, settings, Along(control=control))
     return result, tuple(json.loads(canonical_json(control.log.entries)))
 
 
