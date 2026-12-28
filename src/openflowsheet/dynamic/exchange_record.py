@@ -2,8 +2,8 @@
 `schemas/exchange-record.schema.json`): the communication points and the values both ways.
 
 `ExchangeLog` collects the exchanges as the run makes them (`stepper.Along.on_exchange`), `document`
-is what the job stores. The certificate takes the child's values from that document and nowhere else,
-with a reader of its own (`verify.trajectory_exchanges`). It has nothing of the job that made it.
+is what the job stores. The certificate takes the child's values from that document and nowhere
+else, with a reader of its own (`verify.trajectory_exchanges`). It has nothing of the job that made it.
 
 `snapshot` is the place of the child's state at the exchange. It is `null` until a run with a
 child has checkpoints (TX-WO8c).
