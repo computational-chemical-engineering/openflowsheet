@@ -222,11 +222,11 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 16 (wp/X13-WO13)'
     closes: ['independent check of the jump rule of V7']
     lane: derivation-checker
-    status: running
+    status: judged-pass
     order: 272
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-D08-X13-CHECK3.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:468'
     merge: null
     note: 'before X13-WO20'
   - id: 'X13-WO20'
@@ -235,10 +235,10 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
     closes: ['V7 refuses a false or misplaced ignition; V7 judges a series whose intermediate is not fed']
     lane: Opus
-    status: open
+    status: running
     order: 273
-    branch: null
-    brief: null
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO20.md'
     judgment: null
     merge: null
     note: 'after D08-X13-CHECK3; then one review and the merge of wp/X13-WO13; before REL080'
