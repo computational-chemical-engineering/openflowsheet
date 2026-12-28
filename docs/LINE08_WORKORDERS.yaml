@@ -2454,3 +2454,5 @@ non_wo_merges:
     reason: 'the records branch takes main (CI-SPLIT); no work order'
   - merge: 'ef00ca7d'
     reason: 'the records branch takes main (X07b-WIN); no work order'
+  - merge: 'd03a0d5d'
+    reason: 'the records branch takes main (CI-SPLIT-2); no work order'
