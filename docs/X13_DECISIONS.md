@@ -607,3 +607,18 @@ One number separates them here. The largest growth is at most 0.644 in every cas
 *Limits:* three balance cases, all of one reaction and of N = 1 and 2; the right ones have N of 8 or more where V7 passes. The 20 cooled reactors are methanation at 80, 120 and 300 kJ/mol with 0.25, 0.5, 0.75, 1.5 and 2 times the balancing duty (N = 8, growth 1 per reactor length at the inlet) and the five of ruling 16 with −300 W (N = 16). Between 0.75 and 1.5 times the balance nothing was measured. A first choice of the 15, in an excess of H2, had no march in 12 of them and was replaced. No rule is proposed.
 
 **Not changed, seen:** `docs-site/guide/generic-units.md` says that the check fails "with the number to try"; the two new reasons name no number.
+
+- FINDING X13-V7-PLACE-ROUNDING (seen in the rehearsal, seed 2 on Nehalem). In X13-V7-PLACE the igniting element of the grid of 16 can end with stage 1 cold. `_all_hot` leaves it: with a second reaction of k 1e-2 stages 2 and 3 differ by about 1.04e-3 of the change, just above its limit of 1e-3 (X13-WO13 says that this limit separates nothing there). The order is then −0.000 and V7 refuses the outlet before the rule is asked. The wrong outlet is refused either way, for another reason. A right outlet of such a reactor could be refused by the same rounding; not looked for. The test of A55 allows both reasons and judges the rule on the all-hot outlets. No limit is changed.
+
+| Gate | Result |
+| --- | --- |
+| 122 test files (`tests/x13`, surface suites, files that name a changed file), by exit code, at f729b4ce5 | 122 at 0 |
+| Rehearsal, seeds 0 to 4 on Haswell and Nehalem, the new test file | first form: 9 of 10, seed 2 on Nehalem fails (the finding above). Second form: 9 of 10, the same seed, by a fault of the test's own spy. Final form: seed 2 on Nehalem, 0 on Haswell and 1 on Nehalem pass; the other seven were not repeated after the last change, which is one assertion on the path that only seed 2 takes |
+| Seeds 5 to 10 on both, the tests of false outlets and the `xfail` | 12 of 12 pass (second form) |
+| The new test file here and in the default environment | 28 passed, 1 xfailed in each (second form; A55 again in the final form) |
+| F0 | PASS, M1 to M9; no corpus case moves |
+| ruff check and format; mypy | clean; 669 files |
+| `generator_checks.py --affected 90fa287b0` | 31 PASS; `wo_ledger` fails, for a merge without a row |
+| `codehealth diff --base 90fa287b0` | debt 2.00 to 2.00, 0 failures |
+
+**Not verified.** Windows, macOS and ARM themselves. The balance through the service. The growth between 0.75 and 1.5 times the balancing duty, and right reactors at N below 8.
