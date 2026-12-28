@@ -103,6 +103,12 @@ def segments(rows: Sequence[TrajectoryRow], groups: Sequence[Group]) -> list[Seg
     the group; the latter is a segment without a group that is not the first."""
     if not rows or rows[0].order or rows[0].s:
         return None
+    found = _split(rows)
+    return None if found is None else _matched(found, groups)
+
+
+def _split(rows: Sequence[TrajectoryRow]) -> list[Segment] | None:
+    """The rows by restart, without their groups; `None` where a row is out of place."""
     found: list[Segment] = []
     for row in rows:
         if row.order:
@@ -113,6 +119,11 @@ def segments(rows: Sequence[TrajectoryRow], groups: Sequence[Group]) -> list[Seg
             return None
         else:
             found[-1].start = row
+    return found
+
+
+def _matched(found: list[Segment], groups: Sequence[Group]) -> list[Segment] | None:
+    """`found` with each of the `groups` at its restart, or `None` where they do not fit."""
     at = 0
     for group in groups:
         if group.recorded:

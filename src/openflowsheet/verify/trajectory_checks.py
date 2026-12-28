@@ -104,6 +104,11 @@ def _cut(part: Segment, parts: Sequence[Segment], groups: Sequence[Group], by_ev
     return after is not None and after.located and after.t == part.rows[0].t
 
 
+def _apply(held: dict[tuple[str, str], str], group: Group) -> None:
+    """`held` becomes the set after `group`."""
+    held |= {(c, s): value for c, s, _, value in group.changes}
+
+
 class Checks:
     """`sizes`: the usual size of every column, the floor of a balance row's bracket. `balance_row`
     is the limit of item 4. `left_out`: (subject, reason) of what could not be checked."""
@@ -162,20 +167,10 @@ class Checks:
 
     def _segment(self, part: Segment, before: Signature, stored: bool) -> Signature:
         states, first = self._states, part.first
-        held = dict(before)
-        if part.group is not None:
-            self._written(part.group)
-            held |= {(c, s): value for c, s, _, value in part.group.changes}
-        rates = self._restarted(before, held, first)
-        changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
-        pending = list(part.further)
-        while pending and pending[0].t <= first.t:
-            group = pending.pop(0)
-            held |= {(c, s): value for c, s, _, value in group.changes}
-            changed = True
+        held, rates, changed, pending = self._after_restart(part, before)
         if not stored:
             for group in pending:
-                held |= {(c, s): value for c, s, _, value in group.changes}
+                _apply(held, group)
             return held
         history = _History(first.x[states.columns])
         if part.start is not None:
@@ -184,17 +179,45 @@ class Checks:
         length = (part.start or first).slope_length
         if length and rates is not None:
             history.slope = (-length, history.restart - length * rates)
+        self._steps(held, part, history, pending, changed)
+        return held
+
+    def _after_restart(
+        self, part: Segment, before: Signature
+    ) -> tuple[dict[tuple[str, str], str], Array | None, bool, list[Group]]:
+        """The set and the balance rows' rates after the restart, whether the phase set changed,
+        and the groups that come later."""
+        first = part.first
+        held = dict(before)
+        if part.group is not None:
+            self._written(part.group)
+            _apply(held, part.group)
+        rates = self._restarted(before, held, first)
+        changed = any(held[key] != before.get(key) for key in held if key[0] == "phase_set")
+        pending = list(part.further)
+        while pending and pending[0].t <= first.t:
+            _apply(held, pending.pop(0))
+            changed = True
+        return held, rates, changed, pending
+
+    def _steps(
+        self,
+        held: dict[tuple[str, str], str],
+        part: Segment,
+        history: _History,
+        pending: list[Group],
+        changed: bool,
+    ) -> None:
+        """The steps of `part`, with each of `pending` applied where it happens."""
         opened = part.start is not None
         for row in part.rows:
             while pending and pending[0].t < row.t:
-                group = pending.pop(0)
-                held |= {(c, s): value for c, s, _, value in group.changes}
+                _apply(held, pending.pop(0))
                 opened, changed = False, True
-            opened = self._step(held, row, history, first.t, opened)
+            opened = self._step(held, row, history, part.first.t, opened)
             if changed:
                 self._stable(held, row)
                 changed = False
-        return held
 
     def _written(self, group: Group) -> None:
         """What `group` wrote is in the problem; a write that no event can make is a fault."""
