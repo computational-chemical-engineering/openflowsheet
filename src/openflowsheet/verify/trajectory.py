@@ -114,9 +114,10 @@ class CertificateItem:
     """One check: `algebraic_rows`, `phase_sets`, `start_steps`, `ledger_closure`, `holdups` or
     `balance_rows`, and of a run with a co-simulated unit `exchanges` and `interface_closure`.
     `value` is the worst one over what it may be, so `limit` is the item's; `subject` names the
-    column, row or point it belongs to and `t` its instant. `checked` counts what was read; an item with nothing to read passes with 0. `reason` is given where the
-    outcome is `unsupported`, and is `not_finite` of a failed item without a value: a step without
-    the rows before it, or a state at which a row does not evaluate."""
+    column, row or point it belongs to and `t` its instant. `checked` counts what was read; an item
+    with nothing to read passes with 0. `reason` is given where the outcome is `unsupported`, and is
+    `not_finite` of a failed item without a value: a step without the rows before it, or a state at
+    which a row does not evaluate."""
 
     id: str
     outcome: Outcome

@@ -160,8 +160,9 @@ def test_refused_steps_and_events_do_not_call_the_child() -> None:
     assert (power[before], power[before + H]) == (DATA["q_h"], 3e4)
     assert abs(made.interface["closure"]) <= 1e-12 * made.interface["given"]
     assert abs(made.interface["received"] - made.child.lost) <= 1e-12 * made.child.lost
-    logged = [e["r0"]["id"] for e in log.entries if e["kind"] == "event"]
-    assert logged == [name for name, _ in met(made)]
+    logged = [(e["kind"], e["r0"]["id"]) for e in log.entries if e["kind"] in ("event", "exchange")]
+    kinds = {"hot": "event"}
+    assert logged == [(kinds.get(name, "exchange"), name) for name, _ in met(made)]
 
 
 def test_a_child_that_a_refused_step_calls_is_counted(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -293,8 +294,14 @@ def test_a_child_that_gives_other_flows(mean: Mapping[str, float]) -> None:
         def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
             return Given(mean, {})
 
-    with pytest.raises(ValueError, match="mean flows"):
-        cosimulated(H, 1e-6, child=Wrong())
+    end = cosimulated(H, 1e-6, child=Wrong()).result.end
+    assert end.code == "time_step_refused"
+    assert {**end.params, "detail": None} == {
+        "reason": "exchange_values_invalid",
+        "time": "0",
+        "unit": "jacket",
+        "detail": None,
+    }
 
 
 # the place of a checkpoint ----------------------------------------------------------------------

@@ -3740,6 +3740,7 @@ entries:
     summary: "The run has no checkpoints and cannot be resumed: the state of the co-simulated unit {unit!raw} is not stored."
     why: "This unit keeps its state in a program of its own. A checkpoint without that state could not continue the run. The run itself is not affected."
     action: "Run it from the beginning, without a checkpoint."
+    gap: {limitation: null, capability: "checkpoints and continuation of a run with a co-simulated unit"}
     see_also: [checkpoint_incompatible]
     examples:
       - params: {unit: jacket}
