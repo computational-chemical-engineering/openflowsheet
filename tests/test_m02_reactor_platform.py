@@ -53,6 +53,8 @@ def test_a_record_is_a_measurement_of_the_registered_variant(path: Path) -> None
         assert fingerprint["lock_sha256"] == gates.reference_hashes()["lock"]
         assert document_sha256(fingerprint) in record["gates"]["E2"]["fingerprints"]
     assert record["gates"] == gates.gates(record)
+    # The file's name registers the platform, so a committed record that missed a gate would too.
+    assert all(gate["met"] is True for gate in record["gates"].values())
 
 
 def test_the_profile_is_registered_where_a_record_was_made() -> None:
@@ -116,6 +118,13 @@ REFUSED: dict[str, tuple[str, Callable[[dict[str, Any]], Any]]] = {
     "a bit of the backflow switch": ("R1", lambda r: _other_bit(r, gates.BACKFLOW)),
     "a bit between two runs": ("R2", lambda r: _other_bit(r, gates.REPEATS[1])),
     "a flow 2e-6 away": ("R3", lambda r: _scaled_flow(r, 1.0 + 2e-6)),
+    "a T_out 2e-6 away": (
+        "R3",
+        lambda r: _point(r, "boundary T_in 653.15")["tube_outlet"].update(
+            temperature=_point(r, "boundary T_in 653.15")["tube_outlet"]["temperature"]
+            * (1.0 + 2e-6)
+        ),
+    ),
     "another path": (
         "R4",
         lambda r: _point(r, "boundary i14")["continuation"]["path_T_K"].pop(),
