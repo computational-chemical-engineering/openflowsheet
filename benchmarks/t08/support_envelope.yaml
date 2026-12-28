@@ -12798,3 +12798,56 @@ harvest:
   class: P
   to: []
   note: 'process note: no requirement id'
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[0]
+  sha256: 51c39bc03b7cbccd480d08f64c16ad9d0bf80288a1a313c46d02b7e98b4c8a61
+  class: E
+  to:
+  - L44
+  note: "user-facing: what is not claimed of the reactor on the four platforms (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[1]
+  sha256: 6104adf6936c08a5438b3473895b68ba279e249251d39ef3cd533af650180b31
+  class: E
+  to:
+  - L44
+  note: "user-facing: repeatability on one machine only (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[2]
+  sha256: c52819fcd7548a2e3a92fc31bfa28bde5971e0ade8331223156ddf32aec9cdb1
+  class: P
+  to: []
+  note: what changed since the gates were measured
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[3]
+  sha256: fad7011369dd5ec32b058ae923607d5c3405209c7e2728d8fe28634ca03069e5
+  class: E
+  to:
+  - L44
+  note: "user-facing: env verify does not check files (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[4]
+  sha256: 8c65a2a0ce77f07f4454dca44292bbf130457a25bbf90f67135ab6769444cf5f
+  class: E
+  to:
+  - L44
+  note: "user-facing: an environment verifies only for its builder's variant (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[5]
+  sha256: 3316ef0186c60e621aade9898fedf05aeea643bbdc2621a6c8ff23d75fe95334
+  class: E
+  to:
+  - L44
+  note: "user-facing: traceback_sha256 on Windows, read and not measured (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[6]
+  sha256: 1fa4c4cf9e45476a5d3885c6fee2f9da10efc64300c1f619c42368c21cfafaa1
+  class: P
+  to: []
+  note: the package CI run that has not happened yet
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[7]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: no requirement id is mapped
