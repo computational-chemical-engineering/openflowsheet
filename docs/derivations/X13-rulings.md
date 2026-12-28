@@ -355,7 +355,9 @@ A27 stays: EQ3 needs 6 balancing iterations and 7 steps, and gets 1 and 2.
 
 ## 16. Which rule makes V7 refuse a false ignition (X13-V7-SLOW-SECOND, X13-V7-NO-INTERMEDIATE; R-1445; brief D08-X13-R9)
 
-**The rule** (X13-spec 3.3, item 3; order W10, not yet built). V7 keeps ε, its limit and the order rule. Where both pass and an element of the 4N march *jumps*, the check marches on from that element in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| ≤ 1e-6 max|ξ*|. The last step, from z = 1 − 1/1024, is made once: if it jumps, V7 fails.
+**The rule** (X13-spec 3.3, item 3; order W10, not yet built [2026-12-28: built by X13-WO20]).
+*What it does not close* (2026-12-28): FINDING X13-V7-BALANCE, a cooled reactor at the unstable balance of its heat; see item 5.
+V7 keeps ε, its limit and the order rule. Where both pass and an element of the 4N march *jumps*, the check marches on from that element in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| ≤ 1e-6 max|ξ*|. The last step, from z = 1 − 1/1024, is made once: if it jumps, V7 fails.
 A step of length h (in parts of the reactor) from x jumps if for some reaction r with max_i |ξ_i,r − x_r| > 1e-11 max_c n_I,c the misfit m_r = |l·ξ_r − x_r| / max_i |ξ_i,r − x_r| is above 0.01, where l = (1.5580782, −0.8914115, 1/3) are the Lagrange weights of the three stages at the step's beginning; or if Newton's steps from x (all stages at x) do not converge. A step that jumps is made again, shorter.
 It is candidate (c) with three changes: "ignites" is measured, not read from cold and hot; the march goes on to the outlet; and it is judged there by ε's own limit.
 
@@ -363,8 +365,11 @@ It is candidate (c) with three changes: "ignites" is measured, not read from col
 1. *(Algebra; any number of reactions.)* If each stage of r is within αD of x_r or of x_r + D, D ≠ 0, and not all three at x_r, then m_r ≥ (1/3 − 2.783 α)/(1 + α), above 0.01 for α ≤ 0.11: Σ l_i = 1, Σ|l_i| = 2.783, and the least |Σ l_i| over the seven sets of hot stages is 1/3 (stage 3 alone). So the ends H (m = 1) and C (m = 0.558) of ruling 13 both jump, in every extent that ignites.
 2. *(Any number.)* Where ξ_r is smooth, m_r = h² |ξ_r'''| / (60 |ξ_r'|) to leading order (c₁c₂c₃ = 1/10): w²/60 for growth or decay as exp(±w z/h). It is of order 2 and bounds no error by itself.
 3. *(One reaction, du/dt = (1 + u/p)^p with 1 ≤ p ≤ ∞, which is linear growth to an exponential, from any state, since the form is kept under a shift and a scaling of u.)* A step with m ≤ 0.01 has w = h r'(x) < 0.8, and the state at its end is one that the reactor passes at a time that differs from the step's by at most 3.7e-5 h (p = 1; 1.1e-5 for p = ∞).
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: 3.8e-5 for 3.7e-5. It does not hold once the reactant runs out or an equilibrium is near: there m passes through 0, and a step with m ≤ 0.01 can be wrong by 0.08 of the ignition length (B = 7).]
 4. *(From 3.)* The equation has no z in it, so these differences add: at most 3.7e-5 of the reactor's length, whatever the number of steps. The march can be on the wrong side only if the reactor ignites within 3.7e-5 of its outlet. It then jumps in the last step, which is 26 times longer. So for item 3's rates no false ignition passes, and none that the reactor has is denied outside the last 1/1024.
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: for "So for item 3's rates no false ignition passes" read "For a rate of item 3's form up to the outlet, without a duty, no false ignition passes. Through an ignition with depletion this is measured, not proved: at most 9.3e-5 of the length in 193 800 marches."]
 5. *(From 1 to 4.)* If no element of the 4N march jumps, it is itself such a march, and nothing is added.
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: a march without a jump is not thereby right: X13-V7-BALANCE.]
 
 Items 1 and 2 are proofs. Item 3 is a numerical maximum over w ≤ 12 and seven p (`--check`, 16 s). **For two or more reactions, for a duty, and for a rate not of item 3's form the rule is a check, not a proof**: the scans below.
 
@@ -404,14 +409,17 @@ V7 passes: ε 1.2e-5 of its limit, no order formed, outlet 0.932373. The rule: 1
 
 **The texts.** The code `discretisation_unresolved(<unit>, <N>)` carries both; its parameters do not change, so no schema does. The rows' reasons, after the code:
 - `the profile jumps in element 23 of the 32 of the finest grid, and a march in shorter steps ends 0.00068 mol/s from the outlet (limit 6.9e-07): the elements do not place an ignition well enough, or ignite where the reactor does not`
+  [2026-12-28, X13-WO20: built, the row says 0.00079. The rule takes the largest over the reactions, which is the first extent's; 0.00068 is the second's.]
 - `the reactor ignites, or nearly does, in the last 1/1024 of its volume: no number of elements resolves its outlet`
 
 An added march that fails gives `unsupported`, `the check's own march failed: …`, as today. The catalogue's *action* of the code gets the sentence: "If the reason says that the profile jumps, the reaction ignites near the outlet or a slower one continues behind the ignition; more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or a higher or lower feed temperature, moves the ignition away from the outlet."
 L-X13-4 gets: "Where the profile jumps the check follows it in shorter steps; a reactor that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind an ignition, can fail with every number of elements."
 
 **Second question: X13-V7-NO-INTERMEDIATE.** Confirmed through the service: shift and methanation, CO 1, H2O 3 and nothing else, 600 K, 1 bar, 1 m³, N = 8: CONVERGED, right, and UNVERIFIED for V7 alone (`unsupported`). *The class:* any reaction with a reactant and a product that are both below about |ν| 1e-7 of the largest feed at the inlet, so every series whose intermediate and end product are not fed; a trace of 1e-12 does not help.
-*Ruled: repair, in W10.* Where neither side is allowed, `_shifted` takes the upward difference at a feed in which every amount is raised by 2 size max|ν|, for both of its states. Only the slope of Newton's method moves, by 1e-6 or less; the residual, and so the solution, do not. Tried: the same reactor at N = 16 is VERIFIED (ε 1.79e-7, limit 7.85e-7); A → B → C → D from pure A, isothermal, N = 16: 0.52763344725, 0.24884081362, 0.04267466829 against the closed form 0.52763344726, 0.24884081344, 0.04267466828.
+*Ruled: repair, in W10.* Where neither side is allowed, `_shifted` takes the upward difference at a feed in which every amount is raised by 2 size max|ν|, for both of its states. Only the slope of Newton's method moves, by 1e-6 or less; the residual, and so the solution, do not. [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: "by 1e-6 or less" holds for orders of 1 and of 2 or more only.] Tried: the same reactor at N = 16 is VERIFIED (ε 1.79e-7, limit 7.85e-7); A → B → C → D from pure A, isothermal, N = 16: 0.52763344725, 0.24884081362, 0.04267466829 against the closed form 0.52763344726, 0.24884081344, 0.04267466828.
 *Rejected:* cutting negative amounts off at 0 in the slope, which loses the coupling of the third reaction to the second and fails on that chain; the two extents moved together, which needs a direction for each set of reactions.
+
+(2026-12-28: W10 is built by X13-WO20, with the review's strict `xfail` on X13-V7-BALANCE; `docs/X13_DECISIONS.md`.)
 
 **W10** (one order, Opus, build lane, before 0.8.0; `verify/plug_flow_check.py`, about 60 lines). (1) The rule, from the prototype's `misfit` and `divided`; the 4N march notes its first jump and is not made twice; no `_spent` in the added march. (2) `_shifted`. (3) The two reasons, the catalogue's action, L-X13-4 with its derived files and the fixtures that carry the catalogue's hash. (4) A53 to A59 of X13-spec 7; the strict `xfail` becomes a test that passes; `two_outlets.py` follows the new call.
 *Controls:* the rule taken out: A54 and A55 fail. The value, order and outcome of the 16 checks of X13-WO13 bit for bit. F0 passes: no corpus case has a `std.pfr` that jumps, or it is named.

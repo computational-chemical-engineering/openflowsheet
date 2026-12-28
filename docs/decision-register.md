@@ -23198,7 +23198,7 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 
 ## R-1445: V7 follows a jump of its finest march in shorter steps, and judges the outlet there (2026-12-28; D08-X13-R9)
 
-(2026-12-28; LINE08-D08-X13-R9; design lane; ruling 16 of `docs/derivations/X13-rulings.md`; decided, **not yet built**: order W10.) ε, its limit and the order rule stay. Where both pass and an element of the 4N march jumps, the check marches on from there in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| within ε's limit. A step jumps where the parabola through its three stages misses the state at its beginning by more than 0.01 of the change in the step, for any reaction. The last 1/1024 of the reactor is one step; if it jumps, V7 fails with a reason of its own. `discretisation_unresolved` carries both reasons.
+(2026-12-28; LINE08-D08-X13-R9; design lane; ruling 16 of `docs/derivations/X13-rulings.md`; decided, **not yet built**: order W10 [2026-12-28: built by X13-WO20, R-1447].) ε, its limit and the order rule stay. Where both pass and an element of the 4N march jumps, the check marches on from there in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| within ε's limit. A step jumps where the parabola through its three stages misses the state at its beginning by more than 0.01 of the change in the step, for any reaction. The last 1/1024 of the reactor is one step; if it jumps, V7 fails with a reason of its own. `discretisation_unresolved` carries both reasons.
 
 **Why.** Three wrong outlets pass V7 today: a false ignition beside a slow second reaction (X13-V7-SLOW-SECOND), a false ignition of one autocatalytic reaction in the first element of every grid (X13-V7-AUTOCATALYTIC), and a true ignition that nested grids all place at the same wrong node, with a slower reaction behind it (X13-V7-PLACE).
 
@@ -23209,3 +23209,15 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 **What moves.** No row of PF1 to PF7 or the served example; PF6's check takes 9.2 s instead of 5.5 s. A reactor that ignites in front of a slower reaction can fail with every N. No tolerance and no schema changes. **For one reaction with a rate of the form (1 + u/p)^p it is a proof up to a numerical maximum; for two or more it is a check.**
 
 **What would reopen it.** A wrong outlet that passes with the rule; a right one that it refuses more than 1/1024 of the length from an ignition; a verdict of the `derivation-checker` against the claim of ruling 16. Evidence: `benchmarks/x13/resolved_march.py`, `.json`.
+
+**Dated line, 2026-12-28 (R-1447).** The checker gave that verdict: one wrong outlet passes the whole rule, X13-V7-BALANCE (`docs/reviews/LINE08-X13-check3.md`). "A proof up to a numerical maximum" holds up to the outlet, without a duty and before the reactant runs out. The rule stays: it adds refusals and passes nothing that V7 refused.
+
+## R-1447: the jump rule of V7 is built; it does not close V7 (2026-12-28; X13-WO20)
+
+(2026-12-28; LINE08-X13-WO20; build lane, on R-1445 and `docs/reviews/LINE08-X13-check3.md`.) `verify/plug_flow_check.py`: the 4N march notes its first element that jumps; only where ε and the order pass, `_March.divided` marches on from there and its outlet is judged by ε's own limit. A row that failed before keeps its value, order and reason. `_shifted` takes the upward difference at a raised feed where neither side is allowed, so a series whose intermediate is not fed is judged. Closed: X13-V7-SLOW-SECOND, X13-V7-AUTOCATALYTIC, X13-V7-PLACE, X13-V7-NO-INTERMEDIATE.
+
+**Decided in the build.** The reason of a jump names the largest distance over the reactions, as the rule does: 0.00079 mol/s in X13-V7-PLACE. Ruling 16 and A55 name 0.00068, which is the second extent's. `estimated` is the row by ε and the order alone; the scans of `benchmarks/x13/two_outlets.py` call it.
+
+**Open: FINDING X13-V7-BALANCE.** A cooled reactor near the unstable balance of its heat passes ε, the order and the jump rule on every grid while the reactor ignites or is quenched. A strict `xfail` pins it, and L-X13-4 says it to the user. `benchmarks/x13/growth_per_element.py` measures the growth in an element for the design lane; no verdict reads it.
+
+**What would reopen it.** As R-1445. Evidence: `tests/x13/test_x13_jump_rule.py`, `benchmarks/x13/growth_per_element.json`; `docs/X13_DECISIONS.md`, part X13-WO20.
