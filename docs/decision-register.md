@@ -23193,3 +23193,19 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 **What moved.** No value, order or outcome of V7 on PF1 to PF7 or the served example. **Also decided:** X13-TWO-NOTICES by its default: `steady_state_not_found(<unit>, flowsheet)` is not given to a tank that `rate_beyond_resolution` names.
 
 **Open: X13-V7-SLOW-SECOND.** With a slow second reaction V7 passes a false outlet although every grid is all hot. **What would reopen it.** The answer to that question. Evidence: `benchmarks/x13/two_outlets.json`, `tests/x13/test_x13_two_outlets.py`; `docs/X13_DECISIONS.md`, part X13-WO13.
+
+**Dated line, 2026-12-28 (D08-X13-R9; R-1445).** Answered by the jump rule. "Both fail for one reaction" holds for the shift with orders in its reactants only: with order 1 in a product fed as a trace, V7 passes a false outlet with one reaction too (X13-V7-AUTOCATALYTIC).
+
+## R-1445: V7 follows a jump of its finest march in shorter steps, and judges the outlet there (2026-12-28; D08-X13-R9)
+
+(2026-12-28; LINE08-D08-X13-R9; design lane; ruling 16 of `docs/derivations/X13-rulings.md`; decided, **not yet built**: order W10.) ε, its limit and the order rule stay. Where both pass and an element of the 4N march jumps, the check marches on from there in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| within ε's limit. A step jumps where the parabola through its three stages misses the state at its beginning by more than 0.01 of the change in the step, for any reaction. The last 1/1024 of the reactor is one step; if it jumps, V7 fails with a reason of its own. `discretisation_unresolved` carries both reasons.
+
+**Why.** Three wrong outlets pass V7 today: a false ignition beside a slow second reaction (X13-V7-SLOW-SECOND), a false ignition of one autocatalytic reaction in the first element of every grid (X13-V7-AUTOCATALYTIC), and a true ignition that nested grids all place at the same wrong node, with a slower reaction behind it (X13-V7-PLACE).
+
+**Rejected.** (a) Failing where the last element ignites: the second and third are elsewhere. (b) An order for each extent: in the first both extents have order 1 or more. (c) as the brief words it, which stops at the element's end: in the third that end is hot, and rightly. A step against its two halves: both can ignite falsely and agree.
+
+**Also decided.** X13-V7-NO-INTERMEDIATE is repaired in W10: the slope's difference quotient at a feed raised by a trace, where neither side of the state is allowed.
+
+**What moves.** No row of PF1 to PF7 or the served example; PF6's check takes 9.0 s instead of 5.5 s. A reactor that ignites in front of a slower reaction can fail with every N. No tolerance and no schema changes. **For one reaction with a rate of the form (1 + u/p)^p it is a proof up to a numerical maximum; for two or more it is a check.**
+
+**What would reopen it.** A wrong outlet that passes with the rule; a right one that it refuses more than 1/1024 of the length from an ignition; a verdict of the `derivation-checker` against the claim of ruling 16. Evidence: `benchmarks/x13/resolved_march.py`, `.json`.
