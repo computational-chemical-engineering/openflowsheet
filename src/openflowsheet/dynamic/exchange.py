@@ -23,22 +23,39 @@ Whoever made the child closes it.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Protocol
 
 from openflowsheet.dynamic.ledger import ConnectionTerm, Interface, Ledger
+from openflowsheet.dynamic.run_state import RunEndError
+from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.inputs import TimeInput
     from openflowsheet.dynamic.regroup import Regroup
     from openflowsheet.dynamic.run_state import RunState
+    from openflowsheet.dynamic.spec import DynamicSpec
     from openflowsheet.dynamic.stepper import RunProblem
 
-__all__ = ["Child", "Exchange", "Exchanged", "Exchanger", "Flow", "Given", "joined", "times_of"]
+__all__ = [
+    "Child",
+    "Deferred",
+    "Exchange",
+    "Exchanged",
+    "Exchanger",
+    "Flow",
+    "Given",
+    "fitted",
+    "joined",
+    "times_of",
+]
 
 #: The part of H within which an instant is that of an exchange, and the horizon N H.
 _SAME: Final = 1e-9
+#: The most that a run's end repeats of what a child raised, in characters.
+_SAID: Final = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +82,40 @@ class Child(Protocol):
     def restore(self, state: bytes) -> None: ...
 
     def close(self) -> None: ...
+
+
+class Deferred:
+    """The child that `make` gives, made when the run starts it: a problem that is only bound, for
+    a check or for the certificate, makes none. `close` can always be called; what the child raises
+    there changes nothing of the run, which is over."""
+
+    def __init__(self, make: Callable[[], Child]) -> None:
+        self._make = make
+        self._made: Child | None = None
+
+    def _child(self) -> Child:
+        if self._made is None:
+            raise RuntimeError("the child has not been started")
+        return self._made
+
+    def start(self, t0: float, received: Mapping[str, float]) -> None:
+        self._made = self._make()
+        self._made.start(t0, received)
+
+    def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
+        return self._child().advance(t, h, received)
+
+    def export_state(self) -> bytes | None:
+        return self._child().export_state()
+
+    def restore(self, state: bytes) -> None:
+        self._child().restore(state)
+
+    def close(self) -> None:
+        made, self._made = self._made, None
+        if made is not None:
+            with suppress(Exception):
+                made.close()
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,14 +170,19 @@ def times_of(t0: float, t_end: float, step: float) -> tuple[float, ...]:
 
 
 def joined(given: RunProblem, exchange: Exchange) -> RunProblem:
-    """`given` with `exchange`, and with the breakpoints of its inputs that are at an exchange at
-    its very time. Raises `ValueError` for a step that does not fit the horizon, or two breakpoints
-    of one input at one exchange."""
-    spec, step = given.spec, exchange.step
+    """`given` with `exchange`, both as `fitted` gives them."""
+    spec, own = fitted(given.spec, exchange)
+    return replace(given, spec=spec, exchange=own)
+
+
+def fitted(spec: DynamicSpec, exchange: Exchange) -> tuple[DynamicSpec, Exchange]:
+    """`exchange` with its times in the horizon of `spec`, and `spec` with the breakpoints of its
+    inputs that are at an exchange at its very time. Raises `ValueError` for a step that does not
+    fit the horizon, or two breakpoints of one input at one exchange."""
+    step = exchange.step
     times = times_of(spec.horizon.t0, spec.horizon.t_end, step)
     inputs = tuple(_aligned(one, times, step) for one in spec.time_inputs)
-    spec = replace(spec, time_inputs=inputs)
-    return replace(given, spec=spec, exchange=replace(exchange, times=times))
+    return replace(spec, time_inputs=inputs), replace(exchange, times=times)
 
 
 def _aligned(given: TimeInput, times: Sequence[float], step: float) -> TimeInput:
@@ -143,7 +199,9 @@ def _aligned(given: TimeInput, times: Sequence[float], step: float) -> TimeInput
 
 
 class Exchanger:
-    """The exchanges of one run, each added to `made`."""
+    """The exchanges of one run; `made` gets each. A child that raises, or that does not give a
+    finite number for each flow and output, ends the run at the exchange:
+    `time_step_refused(cosimulated_unit_failed)` or `time_step_refused(exchange_values_invalid)`."""
 
     def __init__(
         self,
@@ -151,7 +209,7 @@ class Exchanger:
         state: RunState,
         regroup: Regroup,
         ledger: Ledger,
-        made: list[Exchanged],
+        made: Callable[[Exchanged], None],
     ) -> None:
         self._given, self._state, self._regroup = given, state, regroup
         self._ledger, self._made = ledger, made
@@ -159,24 +217,47 @@ class Exchanger:
 
     def start(self) -> None:
         """The child begins at the opened state, and the first exchange."""
-        self._given.child.start(self._state.t, self._received())
+        received = self._received()
+        with self._failing():
+            self._given.child.start(self._state.t, received)
         self.exchange()
 
     def exchange(self) -> None:
         """The exchange at the present instant, whose other groups are done."""
         given, t = self._given, self._state.t
         until, received = self._until[t], self._received()
-        got = given.child.advance(t, until - t, received)
-        mean = {name: float(value) for name, value in got.mean.items()}
-        if mean.keys() != given.flows.keys() or not all(map(math.isfinite, mean.values())):
-            wanted = sorted(given.flows)
-            raise ValueError(f"{given.instance}: finite mean flows {wanted} needed, not {mean}")
+        with self._failing():
+            got = given.child.advance(t, until - t, received)
+            mean, end = _numbers(got.mean), _numbers(got.end)
+        if mean.keys() != given.flows.keys():
+            raise self._ended("exchange_values_invalid", f"mean flows {sorted(given.flows)} needed")
+        wrong = [name for name, value in (mean | end).items() if not math.isfinite(value)]
+        if wrong:
+            raise self._ended("exchange_values_invalid", f"not finite: {', '.join(sorted(wrong))}")
         self._ledger.gave(mean, until - t)
-        self._made.append(Exchanged(t, until, received, mean, dict(got.end)))
+        self._made(Exchanged(t, until, received, mean, end))
         values = {flow.parameter: mean[name] for name, flow in given.flows.items()}
         self._regroup.exchanged(f"exchange:{given.instance}", values)
+
+    @contextmanager
+    def _failing(self) -> Iterator[None]:
+        """What the child raises ends the run."""
+        try:
+            yield
+        except Exception as error:
+            said = f"{type(error).__name__}: {error}"[:_SAID]
+            raise self._ended("cosimulated_unit_failed", said) from error
+
+    def _ended(self, reason: str, detail: str) -> RunEndError:
+        time = f"{self._state.t:.9g}"
+        params = {"reason": reason, "time": time, "unit": self._given.instance, "detail": detail}
+        return RunEndError(Coded("time_step_refused", params))
 
     def _received(self) -> dict[str, float]:
         state = self._state
         at = state.problem.variable_ids.index
         return {name: float(state.x[at(column)]) for name, column in self._given.received.items()}
+
+
+def _numbers(given: Mapping[str, float]) -> dict[str, float]:
+    return {str(name): float(value) for name, value in given.items()}

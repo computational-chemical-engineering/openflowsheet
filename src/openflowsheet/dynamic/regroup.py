@@ -94,7 +94,8 @@ class GroupRecord:
     `algebraic`: the condition of the algebraic block at the state after the group (Q5.R11), in the
     set in which that was solved; `None` where the rows do not evaluate there.
     `jump`: (point, weights) after a start step, of each point whose set changed at the instant: how
-    far h and P of the restart state are from the state before (TX-design 2.5)."""
+    far h and P of the restart state are from the state before (TX-design 2.5).
+    `exchanged`: the group of an exchange with a co-simulated unit; `events` is its one event."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
@@ -107,6 +108,7 @@ class GroupRecord:
     limitation: Coded | None = None
     algebraic: BlockCondition | None = None
     jump: tuple[tuple[str, float], ...] = ()
+    exchanged: bool = False
 
     @property
     def located(self) -> bool:
@@ -152,6 +154,9 @@ class Regroup:
         state = self._state
         state.write_inputs(state.t)
         state.problem.set_values(values)
+        # a later event writes all that is assigned again
+        held = {name: values.get(name, v) for name, v in state.assigned.parameters.items()}
+        state.assigned = replace(state.assigned, parameters=held)
         before = dict(state.held)
         attempts = self._reinitialised((), False)
         further = self._remembered(())
@@ -163,6 +168,7 @@ class Regroup:
             attempts=attempts,
             limitation=limitation,
             algebraic=self._condition(),
+            exchanged=True,
         )
         self._records.append(found)
         self._further(further)

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/exchange-record.schema.json",
+  "title": "ExchangeRecord",
+  "description": "Preview. ADR 0067 D10: every exchange of a run in time with a co-simulated unit, in order. SI units; times in s. Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exchange_format",
+    "unit",
+    "step",
+    "hold",
+    "received",
+    "flows",
+    "exchanges"
+  ],
+  "properties": {
+    "exchange_format": {
+      "const": "openflowsheet-exchange-record-v1"
+    },
+    "unit": {
+      "description": "The co-simulated instance.",
+      "type": "string",
+      "minLength": 1
+    },
+    "step": {
+      "description": "The time between two exchanges, s.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "hold": {
+      "description": "What either side does with the values it got, up to the next exchange: it keeps them.",
+      "const": "zero_order"
+    },
+    "received": {
+      "description": "By the name that the unit's child knows a value by, the flowsheet's variable that it is read from.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "flows": {
+      "description": "By the flow's name, the parameter of the flowsheet that holds the mean flow.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exchanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "until",
+          "received",
+          "mean",
+          "end",
+          "snapshot_sha256"
+        ],
+        "properties": {
+          "t": {
+            "type": "number"
+          },
+          "until": {
+            "description": "The time to which the child advanced, that of the next exchange or the end of the horizon.",
+            "type": "number"
+          },
+          "received": {
+            "description": "The flowsheet's values at `t`.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "mean": {
+            "description": "The mean of each flow from `t` to `until`, as the child gives it.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "end": {
+            "description": "What the child gives of itself at `until`. Recorded only.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "snapshot_sha256": {
+            "description": "The SHA-256 of the child's state at `t`, before it advanced; `null` where none was stored.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

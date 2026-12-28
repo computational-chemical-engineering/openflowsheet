@@ -17,6 +17,7 @@
   "dynamic-scenario.schema.json",
   "evaluation-result.schema.json",
   "evidence-manifest.schema.json",
+  "exchange-record.schema.json",
   "execution-plan.schema.json",
   "experiment.schema.json",
   "expression.schema.json",

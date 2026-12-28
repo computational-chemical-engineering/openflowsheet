@@ -112,11 +112,13 @@ class StepSettings:
 class Along:
     """What goes along with a run. `on_row` sees the state at each accepted row, its `history[0]`;
     after a checkpoint, the states after it. `checkpoints` are written as the run goes. `control`
-    chooses the steps; without one each has the length `settings.h` and the integrator's order."""
+    chooses the steps; without one each has the length `settings.h` and the integrator's order.
+    `on_exchange` sees each exchange with a co-simulated unit."""
 
     on_row: Callable[[RunState], None] | None = None
     checkpoints: Checkpoints | None = None
     control: StepControl | None = None
+    on_exchange: Callable[[Exchanged], None] | None = None
 
 
 #: `Along()`: a run with nothing beside it.
@@ -330,7 +332,7 @@ class _Loop:
         fixed = FixedControl(settings.h, settings.integrator.order, settings.smallest)
         self._settings, self._horizon, self._control = settings, spec.horizon, control or fixed
         self.on_row = along.on_row or (lambda state: None)
-        self._checkpoints = along.checkpoints
+        self._checkpoints, self._on_exchange = along.checkpoints, along.on_exchange
         noise, at = settings.corrector.event_noise, (first.x, beginning.t_r)
         reader = WatchReader(problem, spec, given.policy, given.volumes, noise, at)
         if isinstance(settings.corrector, RowCorrectorSettings):
@@ -348,8 +350,8 @@ class _Loop:
         )
         self.exchanger: Exchanger | None = None
         if given.exchange is not None:
-            made = self.result.exchanges
-            self.exchanger = Exchanger(given.exchange, self.state, self.regroup, ledger, made)
+            own = given.exchange
+            self.exchanger = Exchanger(own, self.state, self.regroup, ledger, self._exchanged)
         self.search = StepSearch(
             self.state, corrector, settings.integrator, given.policy.locator, self._control
         )
@@ -425,6 +427,11 @@ class _Loop:
             self._decided()
             self._stored()
             exchanger.exchange()
+
+    def _exchanged(self, made: Exchanged) -> None:
+        self.result.exchanges.append(made)
+        if self._on_exchange is not None:
+            self._on_exchange(made)
 
     def _without_step(self, found: Found) -> None:
         """The attempt gave no step: the next one is another, or begins in another set."""

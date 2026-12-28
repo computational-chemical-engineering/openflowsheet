@@ -3,8 +3,9 @@
 A `DecisionLog` is given to the run's control (`ErrorControl.log`). The loop writes to it, in the
 order in which they happen: `step` for each accepted step, `step_rejected` for each attempt that was
 not, and at each instant that ends in a group a `group` entry and its `event` entries, then
-`segment` and `reinit` where the integrator starts again. The `r0` members are the run's facts,
-which every platform repeats; the `numeric` ones are records of this run.
+`segment` and `reinit` where the integrator starts again. The group of an exchange with a
+co-simulated unit has an `exchange` entry in place of the `event`. The `r0` members are the run's
+facts, which every platform repeats; the `numeric` ones are records of this run.
 
 It is a record only: a run with a log has the bits of a run without one.
 
@@ -114,6 +115,11 @@ class DecisionLog:
         flags = {name: getattr(group, name) for name in ("breakpoint", "located", "recorded")}
         self._add("group", {"instant": instant, **flags}, {"t": group.t})
         for name, writes in group.events:
+            if group.exchanged:  # the child's numbers, which platforms do not share
+                self.states.update(writes)
+                values = {"t": group.t, "values": dict(writes)}
+                self._add("exchange", {"instant": instant, "id": name}, values)
+                continue
             before = {target: self.states.get(target) for target, _ in writes}
             self.states.update(writes)
             self._event(instant, group.t, name, before, dict(writes))
@@ -181,7 +187,8 @@ def read_entries(index: Mapping[str, Any], read: Callable[[str], bytes | None]) 
 @dataclass
 class RecordedGroup:
     """A `group` entry with its events: of a `regroup.GroupRecord` what says where the sets and the
-    parameters of the run change."""
+    parameters of the run change. Of an exchange (`exchanged`) it has no event: what the child gave
+    is read from the exchange record."""
 
     t: float
     breakpoint: bool
@@ -189,6 +196,7 @@ class RecordedGroup:
     recorded: bool
     events: list[tuple[str, tuple[tuple[str, float], ...]]] = field(default_factory=list)
     changes: list[tuple[str, str, str, str]] = field(default_factory=list)
+    exchanged: bool = False
 
 
 def first_signature(entries: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, str]]:
@@ -205,6 +213,8 @@ def groups_in(entries: Sequence[Mapping[str, Any]]) -> list[RecordedGroup]:
         if entry["kind"] == "group":
             flags = (r0["breakpoint"], r0["located"], r0["recorded"])
             found.append(RecordedGroup(float(entry["numeric"]["t"]), *flags))
+        elif entry["kind"] == "exchange":
+            found[-1].exchanged = True
         elif entry["kind"] == "event":
             new = r0["to"]
             if any(isinstance(value, str) for value in new.values()):
