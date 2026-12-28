@@ -235,13 +235,26 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
     closes: ['V7 refuses a false or misplaced ignition; V7 judges a series whose intermediate is not fed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 273
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO20.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:480'
     merge: null
     note: 'after D08-X13-CHECK3; then one review and the merge of wp/X13-WO13; before REL080'
+  - id: 'X13-REVIEW2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/LINE08_DECISIONS.md, X13-WO20 judged'
+    closes: ['independent review of wp/X13-WO13; the growth-number test; X13-V7-PLACE-ROUNDING']
+    lane: reviewer
+    status: briefed
+    order: 276
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-REVIEW2.md'
+    judgment: null
+    merge: null
+    note: 'gates the merge of wp/X13-WO13; before REL080'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
