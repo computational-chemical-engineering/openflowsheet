@@ -209,13 +209,39 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-V7-SLOW-SECOND and X13-V7-NO-INTERMEDIATE (wp/X13-WO13)'
     closes: ['V7 refuses a false ignition for any number of reactions']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 261
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-D08-X13-R9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:465'
     merge: null
     note: 'then derivation-checker and one build order; before REL080'
+  - id: 'D08-X13-CHECK3'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 16 (wp/X13-WO13)'
+    closes: ['independent check of the jump rule of V7']
+    lane: derivation-checker
+    status: running
+    order: 272
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-D08-X13-CHECK3.md'
+    judgment: null
+    merge: null
+    note: 'before X13-WO14'
+  - id: 'X13-WO14'
+    aliases: ['W10']
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
+    closes: ['V7 refuses a false or misplaced ignition; V7 judges a series whose intermediate is not fed']
+    lane: Opus
+    status: open
+    order: 273
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-X13-CHECK3; then one review and the merge of wp/X13-WO13; before REL080'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
