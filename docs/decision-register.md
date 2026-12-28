@@ -23211,3 +23211,10 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 the other three, on GitHub runners; repeatability on one machine only. They do not say equal bits, speed, exact replay from another platform, or that the coupled C1 loop, M05 or M07 were measured off Linux x86-64. L44 also states findings X07B-9-8, 9-10 and 9b-3 (DECISION X07B-10-1).
 
 **Rejected.** Calling the findings process notes: a user can reach them. **What would reopen it.** A gate that fails on a listed platform, or a measurement of one of the things not said. Evidence: `docs/X07b_DECISIONS.md`, part X07B-10.
+
+## R-1444: `env verify` compares the installed files with their `RECORD`; K2's gate unchanged (2026-12-28; X07B-20)
+
+(2026-12-28; LINE08-X07B-20; build lane.) The repairs of the review of X07b-WIN. `env verify` compares each installed file with the SHA-256 its distribution's `RECORD` holds, and a distribution without a `RECORD` is a difference; the handshake of a job still compares names and versions only, and fingerprints and experiment keys do not move. `test_k2_*` keeps K2's criterion (1.0 s, 1.0 to 3.5 s) and gives only a child that had not started a second launch.
+
+**Rejected.** A comparison in the handshake: `child.py` is pinned. The review's 5.0 s form of K2: it would replace the gate. **What would reopen it.** A file that differs from its `RECORD` in a sound environment on a listed platform. Evidence: `docs/X07b_DECISIONS.md`, part X07B-20.
+

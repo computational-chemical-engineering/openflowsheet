@@ -1354,3 +1354,23 @@ harvest notes in the envelope (history of old manifests); released changelog ver
 | documentation build | not run, `mkdocs` is not installed |
 
 **Not verified:** anything on Windows, macOS or aarch64 in this order; the documentation build; the install commands on a user's machine (the job `reactor` runs them on runners).
+
+## X07B-20: the repairs of the review of X07b-WIN (2026-12-28; R-1444)
+
+Review `docs/reviews/LINE08-X07b-win-review.md`; brief `docs/briefs/LINE08-X07B-20.md`. M1 is the orchestrator's.
+
+**S1.** `env.verify` compares every installed file with the SHA-256 in its distribution's `RECORD`, one difference line with the number of files and the first one. `Distribution.files` is not used (Python 3.12 and later leave missing files out of it); the rows of `RECORD` are read. `verify` is called by `build`, by the command line (the job `reactor`, `release_rc_local.py` step 12) and by `m07_journey.reactor_available`; no experiment job and no handshake calls it.
+**DECISION X07B-20-1: a distribution with no `RECORD` is a difference.** Without it, deleting a `RECORD` would hide its files. Alternative: skip it. Reversible by the two lines in `_changed_files`.
+
+**MEASURED X07B-20-2 (Linux x86-64, a copy of the user's environment, deleted afterwards).** 17,599 files with a hash, 7,541 without, none differ in the sound copy. `verify` 0.6 s before the change, 1.8 s after. With `pymrm/convect.py`'s `upwind` returning 5% of `minmod`: `installed files: 1 not as in RECORD, the first pymrm/convect.py (changed)`, exit 1; the handshake's fingerprint and the experiment key did not move and T_out went from 757.3353131 to 757.3892849 K (as in the review). Before and after `env.py` changed: fingerprint `5def0287...` at this copy's root, which is `1d6be1c083bb...` with the review's root written into the allowlist, and experiment key `ca4b0a6c...`, both equal.
+**Control:** the call taken out of `verify` turns "one byte changed" and "one file missing" red.
+
+**S2, N3.** Controls: the Windows record with E1, R1 and R3 false (gates recomputed) fails `test_a_record_is_a_measurement_of_the_registered_variant`; `relative` without the temperature fails the row "a T_out 2e-6 away".
+
+**S6.** What each test still catches: `g3d` a kill before the grace (planted: red) or later than it plus 1 s; the cancel test a cancel that the run does not observe or that ends the attempt otherwise; `k2` an interpreter that outlives the 1 s timeout (planted, on a prompt and on a 1.1 s late start: red) and a wall time past 3.5 s; `g3f` no self-deadline or an early one; `g3c` two graces (planted: 4.00 s, red).
+**DECISION X07B-20-3: K2's gate stays at 1.0 s and 1.0 to 3.5 s; only a child that had not written its pid gets a second launch with 5.0 s** and the same margin, to look for its interpreter. The review's form (5.0 s for all) would have replaced what the job `reactor` reads as K2. Reversible by reverting the S6 commit's `test_k2` part.
+**FINDING X07B-20-4: `test_g3c_*` can still fail for time alone.** A child that starts 1.1 s late (planted) takes the TERM before it has set SIGTERM to be ignored and dies by signal 15, not 9. The review's form changes only the upper bound; its timeout of 1.0 s was not changed here.
+
+**N1.** The test takes floats as long as a repr gets and a start hash. **Question 5.** On Windows the test asserts CRLF in the raw stderr file; not run on Windows yet, so L44 keeps "read in the code, not measured".
+**N6** (an environment built with `--allow-python-mismatch` verifies) is not repaired: older than this package.
+**The manifest.** Limitation X07B-9-8 is rewritten to what remains (same count, so `HARVEST_SIZE` does not move); the limitation on what changed since the gates names `env.py`. Run ids and hashes are left for the last dispatch.
