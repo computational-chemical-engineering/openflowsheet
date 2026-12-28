@@ -1102,7 +1102,7 @@ leg and needs the lock too. The test now asks it of `check` and `reactor`, each 
 Beside the gates: the polling fallback answers 20 of 20 and is not needed; the `__PYVENV_LAUNCHER__` route works and is not needed; numpy with scipy 3 of 3.
 
 **FINDING X07B-7-10 (confirms X07B-7-2 (b)): on Windows a process does not see its parent end.** `os.getppid()` was 5640 before and after. It is the only sign by which a worker learns that its server died (`application/jobs/worker.py:148`), so an
-orphaned worker runs on to the end of its job there. Work order X07B-11.
+orphaned worker runs on to the end of its job there. Work order X07B-11. Closed by X07B-11.
 
 ## X07B-8: the reactor environment on every platform
 
@@ -1332,7 +1332,7 @@ No program code changed. `main` (5004e8157) was merged first. Claims come from t
 
 **Moved.** Envelope: the `platforms` and `external_execution` axes, L15, L44 (with its two evidence documents). Install page: the Windows and macOS bullets and a new section "The C1 reactor's environment". ADR 0033: one line under D2 pointing to Amendment 1; the accepted sentence is
 not edited. The design note's status line. Changelog, unreleased. Generated: `limitations.yaml`, `limitations.md`, `support-matrix.md`. Pins: the two `message_entry` fixtures (the catalogue hash, because L15 and L44 changed). No served digest moved, so `scripts/m07a_rc.py` has no new link.
-The evidence manifest `evidence/X07b/6034e8cb5.../manifest.json` (`tested`, 20 checks, 8 limitations), its 8 harvest rows, `HARVEST_SIZE` (159, 1544, 211).
+The evidence manifest `evidence/X07b/6034e8cb5.../manifest.json` (`tested`, 21 checks, 8 limitations), its 8 harvest rows, `HARVEST_SIZE` (159, 1544, 211).
 
 **DECISION X07B-10-1: L44 also states findings X07B-9-8, 9-10 and 9b-3.** The harvest rule makes a limitation that a user can reach an E item, and an E item's row must say it. Alternative: a sentence nowhere, classified P, which the rule forbids. Reversible by reverting e5185ea54 and its copies.
 **DECISION X07B-10-2: the install page names variant v4** for `env build` and `verify`, the one the CI job builds; `verify` with another variant fails (X07B-9-10).

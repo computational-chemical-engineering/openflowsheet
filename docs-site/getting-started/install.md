@@ -79,7 +79,8 @@ python -m openflowsheet.adapters.pymrm.env verify --variant pymrm-6089593-g2-nz8
   characters, the longest path in it is 234 characters (computed), under the 260-character limit.
 - Verify with the variant you built with: the environment is shared by the reactor's variants,
   but `verify` with another one fails.
-- On a GitHub Windows runner every library of the environment imports. Whether a Windows without
+- On a GitHub Windows runner the libraries the reactor uses import (numpy, scipy, pandas, numba,
+  pymrm). Whether a Windows without
   the Microsoft Visual C++ runtime needs `vcomp140.dll` was not tested.
 - On those three platforms `c1.reactor` agrees with the Linux x86-64 record within 1e-6 at ten
   points. Equal bits, speed and replay across platforms are not claimed, and the coupled C1 loop was

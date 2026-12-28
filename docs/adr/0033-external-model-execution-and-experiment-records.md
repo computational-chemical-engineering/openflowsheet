@@ -41,7 +41,7 @@ interpreter and dependencies, separate address space, environment allowlist, pri
 wall-clock limit, termination on cancel, forced kill and parent death, output from one validated file, verified code
 identity; **no** filesystem confinement, network isolation, memory or CPU quota, or syscall filtering — not a sandbox;
 trust rests on provenance. Linux is registered; macOS best effort; Windows is refused before spawn.
-(Amendment 1 below replaces that sentence: a platform is registered when gates K1 to K5 pass on it.)
+(Amendment 1 below replaces that sentence: a platform is registered when gates K1 to K5 pass on it at the merge head; an unregistered Windows is refused before spawn, an unregistered macOS is best effort.)
 
 **D3. Variants.** An external model configuration is a **variant**: an immutable document (`model-variant.schema.json`)
 naming the reactor commit and rights, the environment lock, the child's SHA-256, the overlay, the configuration and
