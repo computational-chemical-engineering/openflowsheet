@@ -41,6 +41,7 @@ import multiprocessing
 import os
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -259,6 +260,8 @@ def test_r251_an_exception_inside_the_model_is_a_cached_deterministic_refusal(
     )
     # The child hashes its text; its stream writes the system's line ends (CRLF on Windows).
     stderr = (project.root / execution["logs"]["relpaths"]["stderr"]).read_bytes()
+    if sys.platform == "win32":
+        assert b"\r\n" in stderr
     stderr = stderr.replace(os.linesep.encode(), b"\n")
     assert stderr.endswith(b"ValueError: synthetic ValueError inside the window\nsecond line\n")
     assert hashlib.sha256(stderr).hexdigest() == record["traceback_sha256"]
@@ -370,9 +373,23 @@ def test_a_cancel_during_the_evaluation_leaves_a_cancelled_attempt(project: Proj
     variant = synthetic_variant("sleepy", ["sleep(60)"])
     runner = project.runner()
     cancel = threading.Event()
-    threading.Timer(1.5, cancel.set).start()
+
+    def cancel_during_the_evaluation() -> None:
+        # The handshake comes first and takes its own time: wait for the attempt's child, whose
+        # stderr is opened just before the spawn.
+        base = runner.records.base
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline and not (
+            list(base.glob("*/*/request.json")) and list(base.glob("*/*/attempts/*/child.stderr"))
+        ):
+            time.sleep(0.01)
+        cancel.set()
+
+    watcher = threading.Thread(target=cancel_during_the_evaluation)
+    watcher.start()
     with interruptible(cancel, None), pytest.raises(JobInterrupted):
         _run(runner, variant)
+    watcher.join()
     request = runner.records.read(next(runner.records.base.glob("*/*/request.json")))
     assert request is not None
     (attempt,) = runner.records.attempts(request["experiment_key"])
