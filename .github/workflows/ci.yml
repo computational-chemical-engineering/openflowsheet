@@ -67,7 +67,7 @@ on:
       # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md section 7): the job `reactor`
       # alone. `windows` runs its Windows leg, `all` also macOS arm64 and Linux aarch64.
       reactor:
-        description: "X07b: the external child's gates K1 to K5 (no other job runs)"
+        description: "X07b: the external child's gates K1 to K5, the reactor's E1, E2 and R1 to R4 (no other job runs)"
         type: choice
         options: [none, windows, all]
         default: none
@@ -1283,10 +1283,13 @@ jobs:
           if-no-files-found: error
 
   reactor:
-    # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md sections 5 and 7), order X07B-7:
-    # the external child's kill chain, gates K1 to K5. The module's three runs in a row are K5's.
-    # Every step runs whatever the others did, and every number goes into the artifact, because
-    # the stop rule allows three runs on Windows. The reactor itself (E and R) is X07B-9's.
+    # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md sections 5 and 7): the
+    # external child's kill chain, gates K1 to K5 (order X07B-7; the module's three runs in a row
+    # are K5's), then the reactor itself, gates E1, E2 and R1 to R4 (order X07B-9), each step one
+    # call of `benchmarks/m02/reactor_platform.py`, whose text says what it records. Every step runs
+    # whatever the others did, and every number goes into the artifact: one run shows all there is
+    # to repair. The program still refuses this child on Windows; the script's launches, and the
+    # gate tests', are the only ones let through.
     if: github.event_name == 'workflow_dispatch' && inputs.reactor != 'none'
     strategy:
       fail-fast: false
@@ -1319,6 +1322,7 @@ jobs:
         run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
 
       - name: Install locked dependencies and the project
+        timeout-minutes: 8
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.lock
@@ -1327,40 +1331,75 @@ jobs:
 
       - name: Measurements beside the gates (judges nothing)
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 8
         env:
           PYTHONPATH: tests
         run: python tests/support/reactor_probe.py reactor-record/probe.json
 
       - name: K1 to K5, first run
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 6
         env:
           OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-1.json
         run: python -m pytest -q --junitxml reactor-record/kill-chain-1.xml tests/test_m02_kill_chain.py
 
       - name: K1 to K5, second run
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 6
         env:
           OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-2.json
         run: python -m pytest -q --junitxml reactor-record/kill-chain-2.xml tests/test_m02_kill_chain.py
 
       - name: K1 to K5, third run
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 6
         env:
           OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-3.json
         run: python -m pytest -q --junitxml reactor-record/kill-chain-3.xml tests/test_m02_kill_chain.py
 
       - name: The platform calls and the lost workers
         if: ${{ !cancelled() }}
-        timeout-minutes: 10
+        timeout-minutes: 5
         run: |
           python -m pytest -q --junitxml reactor-record/workers.xml tests/test_x07a_platform.py \
             tests/test_t07_w4c_process_executor.py::test_a_killed_worker_ends_its_job_worker_lost \
             tests/test_t07_w4c_process_executor.py::test_a_retried_ending_appends_the_worker_log_once \
             tests/test_t07_w4e_error_mapping.py::test_retryable_table_a_worker_that_exited_with_a_code
+
+      - name: Build the reactor environment (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: python benchmarks/m02/reactor_platform.py build --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Verify it before the runs (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python benchmarks/m02/reactor_platform.py verify-before --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Import its libraries one by one (judges no gate)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python benchmarks/m02/reactor_platform.py probe --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Twenty handshakes (E2)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: python benchmarks/m02/reactor_platform.py handshakes --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: The ten points (R1 to R4)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        run: python benchmarks/m02/reactor_platform.py points --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Verify it after the runs (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python benchmarks/m02/reactor_platform.py verify-after --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: The gates E1, E2 and R1 to R4, and the answers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python benchmarks/m02/reactor_platform.py report --work "$RUNNER_TEMP/r" --report reactor-record
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
