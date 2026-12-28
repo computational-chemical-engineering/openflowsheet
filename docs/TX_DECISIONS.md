@@ -1173,3 +1173,7 @@ Brief `LINE08-TX-WO8c`; register R-1446. Scripts and logs: `~/.cache/line07/txwo
 4. The files of such a job: `exchange-record.json`, `exchange-records/part-*.json` and `state-*.bin`; all are needed to resume.
 5. Until FINDING TX-WO8c-A is ruled on: a run of many short exchanges can be `FAILED` by `interface_closure` alone although it is sound.
 6. The replay of a run with such a unit is a library function (`recorded`, `forced_replay`) for runs without checkpoints; a stored job is not replayed in 0.8.
+
+**Closing battery** (`final.sh` at 37f41c553). 71 test files of `tests/f7` and `tests/tx`, each by its exit code 0; the suites of `suites.sh` 0; the changed test files in `default-venv` 0. `mypy`, `ruff check`, `ruff format`, `registry_builtin --check` clean. F0 PASS, M1 to M9. 17 of 17 certificate documents equal. Generator checks 30 of 31: `wo_ledger` fails on the merge d01955c13, which is in the base. `codehealth diff`: debt 3.00 to 3.00, no failure. Hashes: 773 of 774 compared runs equal; names with a memory address and the renamed `test_a_run_of_a_unit_without_a_state_is_not_resumed` have no partner.
+
+- **MISS against the acceptance ("runs with an exchange move in nothing but the new members"): one run moved its last digits,** the jacket's job at H = 5 s and rtol 1e-8 (`test_the_splitting_error_is_of_first_order`). It now writes checkpoints, and at each the points are opened again (R-1140), as in every other run in time. With `checkpoint_every` 1 000 000, so with no checkpoint, it has all hashes of the base. No run without an exchange moved.
