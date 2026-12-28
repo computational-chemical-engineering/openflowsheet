@@ -1643,6 +1643,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:435'
     merge: null
     note: 'needs X07B-7, X07B-8, X07B-4; 0.8.0 does not wait for it'
+  - id: 'X07B-9b'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['records committed; the refusal on Windows lifted; the external-child tests run on Windows']
+    lane: Opus
+    status: open
+    order: 267
+    branch: 'wp/X07b-WIN'
+    brief: null
+    judgment: null
+    merge: null
+    note: 'before X07B-10; 0.8.0 does not wait for it'
   - id: 'X07B-10'
     aliases: []
     package: 'X07b'
