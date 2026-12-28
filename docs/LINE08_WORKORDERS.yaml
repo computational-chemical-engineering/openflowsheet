@@ -1584,13 +1584,39 @@ workorders:
     source: 'docs/design/TX-design.md section 6 (State, Exchange record) and section 9, row WO8b'
     closes: ['state of a co-simulated child in checkpoints; A12 at a TX-8 exchange; replay from the exchange record']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 231
     branch: 'wp/TX-WO8c'
     brief: 'docs/briefs/LINE08-TX-WO8c.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:470'
     merge: null
     note: 'the second half of TX-WO8b; before TX-WO9'
+  - id: 'D08-TX-R10'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8c-A (wp/TX-WO8c)'
+    closes: ['rule for the running integrals of the ledger with many restarts; four open proposals']
+    lane: specifier
+    status: running
+    order: 274
+    branch: 'wp/TX-WO8c'
+    brief: 'docs/briefs/LINE08-D08-TX-R10.md'
+    judgment: null
+    merge: null
+    note: 'before TX-WO14'
+  - id: 'TX-WO14'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
+    closes: ['a sound run with many exchanges or restarts is not called FAILED']
+    lane: Opus
+    status: open
+    order: 275
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after D08-TX-R10; before TX-WO9'
   - id: 'CI-SPLIT'
     aliases: []
     package: 'X07B'
