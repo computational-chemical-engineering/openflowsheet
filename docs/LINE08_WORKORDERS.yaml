@@ -1558,12 +1558,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, main CI run 52175146469'
     closes: ['the Windows check leg ends inside its limit, no test left out']
     lane: Sonnet
-    status: running
+    status: merged
     order: 238
     branch: 'wp/CI-SPLIT'
     brief: 'docs/briefs/LINE08-CI-SPLIT.md'
-    judgment: null
-    merge: null
+    judgment: 'docs/LINE08_DECISIONS.md:456'
+    merge: 'b0bc051b9'
     note: 'before TX is merged into main; the union of the parts equals the whole selection'
   - id: 'TX-WO9'
     aliases: []
