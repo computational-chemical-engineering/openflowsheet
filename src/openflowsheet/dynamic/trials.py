@@ -59,6 +59,8 @@ class Trials:
     beyond: npt.NDArray[np.float64] | None = None
     #: Where it starts the second time; without one at the last state.
     second: npt.NDArray[np.float64] | None = None
+    #: A shorter length is refused without a solve (`StepControl.too_short`).
+    shortest: float = 0.0
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
     _found: dict[float, Trial] = field(default_factory=dict)
@@ -71,6 +73,8 @@ class Trials:
         if h in self.refused:
             raise self.refused[h]
         try:
+            if h < self.shortest:
+                raise StepRefusedError("step_too_short")
             self._found[h] = self._solved(h, self.history[0].s + h if end is None else end)
         except StepRefusedError as error:
             self.refused[h] = error
