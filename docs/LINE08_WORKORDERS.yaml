@@ -1467,11 +1467,11 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the screen of a held solve']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 264
     branch: 'wp/TX-WO10'
     brief: 'docs/briefs/LINE08-TX-WO10.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:440'
     merge: null
     note: 'after D08-TX-CHECK7; beside anything'
   - id: 'TX-WO11'
@@ -1545,10 +1545,10 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, main CI run 52175146469'
     closes: ['the Windows check leg ends inside its limit, no test left out']
     lane: Sonnet
-    status: open
+    status: running
     order: 238
-    branch: null
-    brief: null
+    branch: 'wp/CI-SPLIT'
+    brief: 'docs/briefs/LINE08-CI-SPLIT.md'
     judgment: null
     merge: null
     note: 'before TX is merged into main; the union of the parts equals the whole selection'
