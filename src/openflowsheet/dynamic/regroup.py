@@ -365,11 +365,11 @@ class Regroup:
         held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
         operator = held_operator(problem, pairs, held)
         start = held_start(problem, x, held)
-        result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+        result = self._solved(operator, start, opening)
         if result.outcome == "BOUND_BLOCKED":
             as_declared(problem)
             start = _off_bounds(problem, start, set(held))
-            result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+            result = self._solved(operator, start, opening)
         if not result.converged:
             self._judge(result, result.x)
             self._at_the_end()
@@ -380,6 +380,20 @@ class Regroup:
         x = refined(problem, pairs, settled(problem, result.x), self._corrector)
         self._judge(result, x)
         return replace(result, x=x)
+
+    def _solved(
+        self, operator: Any, start: npt.NDArray[np.float64], opening: Mapping[tuple[str, str], Any]
+    ) -> ContractResult:
+        """The contract's solve of `operator`; the kernel is asked once in a line search whose
+        restart is settled (ADR 0064 Amendment 13)."""
+        return solve(
+            operator,
+            start,
+            self._policy.solve,
+            trace=Trace(),
+            opening=opening,
+            kernel_once=True,
+        )
 
     def _judge(self, result: ContractResult, x: npt.NDArray[np.float64]) -> None:
         """The index at the end `x` of a held solve: its notice, or the end of the run where the

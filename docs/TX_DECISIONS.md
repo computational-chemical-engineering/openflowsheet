@@ -1057,3 +1057,36 @@ The level after the event has the slope 2.004e-3 1/s; v_0 (F - 60)/V is 2.000e-3
 - Not compared: three runs whose test ids hold a memory address, and those of the two new files. No expected number of an existing test moved. The strict `xfail` is an ordinary test.
 - **Each old filter put back at run time** (`plug/mutate.py`): that of the run makes (a) to (f) red; that of the certificate too, once (b) and (c) also ask for `VERIFIED` (93b6f4dac); with both, (a) to (f) again. `run_problem` without the set targets makes (f) red. (g), the refusal with a time input, is the binder's: no filter can turn it red.
 - Suites: f7 90, surface 478 (3 xfailed), jobs 2370 (28 skipped), replay 870 (1 skipped) passed. The four changed test files pass in the default environment. ruff and mypy clean. `generator_checks --affected 9ade3f812`: 30 of 31, `wo_ledger` red for merges without a row. F0 passes, M1 to M9. Code-health debt 20 to 20.
+
+## TX-WO10 (the screen of a held solve), 2026-12-27, branch wp/TX-WO10, base 5fe153ae6
+
+Brief `LINE08-TX-WO10`; TX-design 15.1, ADR 0064 Amendment 13, R-1428. Scripts and logs: `~/.cache/line07/txwo10/`.
+
+- **BUILT.** `phase.contract.solve(..., kernel_once=False)`, set by `Regroup._solved` for both solves of a held solve and by nothing else. `_LineSearch` keeps the line search's first adjacent signature and forgets it at each Jacobian and at the opening of an attempt; `phase.observations.Screened` is one point as the screen read it, `refuted` where an indicator is below -tau_tm or the search in place of an untracked slot has a witness. A witness is below -tau_tm by its definition, so its value is not compared again.
+- **DECISION TX-WO10-1 (several points).** "A trial whose least iota" is read over all points of the trial: once a line search has its candidate, every point is read first, once and in order, and if one is refuted none asks. Without a candidate, and in every solve without the keyword, each point is read and asked in turn, as before. Alternative: point by point, which asks for a point between -tau and 0 that stands before a refuted one. Reversible: `_Run.screen`.
+- **DECISION TX-WO10-2 (code health).** A sixth parameter of `solve` raises its debt, and `contract.py` passes 1000 lines of code. So `Screened` stands in `phase/observations.py`, and the terminal decision of a failed swapped row left `solve` for `_conflicting`, unchanged. Tried and dropped: the signature's types in a file of their own (two new edges against the layers), and `refuted` on `Indicators` (`phase/indicators.py` is in `COMPILER_MODULES`: a pin would move).
+- **DECISION TX-WO10-3 (`pure_evaluate` on the tests' fluid; its own commit).** The premise in `phase/reuse.py` says "calls no BLAS"; this fluid has one product of two terms by BLAS, for the mass. Written as a sum its last bit differs in 71560 of 200000 draws, so it stays. Its bits did not depend on the alignment of the arrays in 720000 products.
+- **FINDING TX-WO10-A (a control of the block does not act as written).** A second read of every point once a candidate is there moves no bit of the four runs at 1e-6; the block expects test (2) to fail. The contract test with the stand-in kernel counts the reads and does fail. The rule keeps one read per trial.
+
+**Controls** (`controls.sh`, each planted in a copy; all 17 tests pass without a fault):
+
+| fault | fails |
+| --- | --- |
+| no question from 0 down | bits of TX-9B; TX-9B's moved solve at d = 1e-3; two of the stand-in kernel |
+| a trial between -tau and 0 not flagged | bits of the flooding drum; its moved solves at d = -1e-6, -2e-10, 0, 5e-10 |
+| the candidate kept over a Jacobian | the contract test with two line searches |
+| each point read twice | the same test, by its count of reads; no run's bits |
+| `Regroup` without the keyword | the runs' own check of it |
+
+**MEASURED** (rtol 1e-6, one thread, the fluid with `pure_evaluate` in both, the run without its certificate, median of 3; bits equal):
+
+| case | base, s | head, s | questions of the whole run | flashes |
+| --- | --- | --- | --- | --- |
+| TX-4 | 22.1 | 11.1 | 25 to 6 | 38 to 19 |
+| TX-9B | 25.0 | 13.6 | 24 to 6, those of the last held solve 22 to 4 | 43 to 25 |
+
+**First chain, at 34d0f76f0.** 580 hashes of 59 files equal, none moved. (Three parametrised names of `test_forced_replay.py` hold an address and differ between two processes; with it taken out their hashes are equal.) `test_submit_run.py` exits 1 at base and head. F0 PASS. Generator checks 27 of 28: `wo_ledger` fails on the merge d01955c13, which is in the base. **One regression, repaired in the commit of this text:** two tests of `tests/f5/test_indicators_cgt1.py` make a `_Run` without `__init__` and call `begin`, where the new member was missing; `begin` now makes it, as it does the other members of an attempt. The chain and the controls are run again on that commit.
+
+**Closing chain.** `chain.sh`: a hash per run of `tests/f7` and `tests/tx`, base (`base/`) against head (`head/`), judged by `cmp.py`; the suites of `tests/f5`, `f6`, `x13`, `w3`, `prisma` that reach the contract, `default-venv`, F0, the generator checks (`suite.log`, last line `CHAIN DONE`).
+
+**Result at 7bb49f05e.** 580 hashes equal, none moved, the three names with an address among the equal ones when it is taken out. 59 of 60 files of `tests/f7` and `tests/tx` exit 0, `test_submit_run.py` 1 as at the base; 162 of 162 files of the other suites exit 0, none edited; `default-venv` 45 passed; F0 PASS, M1 to M9; generator checks 27 of 28, `wo_ledger` as above; the controls fail as in the table; `codehealth diff` debt 23.6 to 21.1.
