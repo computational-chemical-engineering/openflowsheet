@@ -1428,10 +1428,10 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['the layers of the route and the certificate']
     lane: Sonnet
-    status: open
+    status: running
     order: 237
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO6C'
+    brief: 'docs/briefs/LINE08-TX-WO6C.md'
     judgment: null
     merge: null
     note: 'after TX-WO11; also item 6 of TX-WO7 (one object for the settings of a run) and its rise of code health'
@@ -1662,10 +1662,10 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['records committed; the refusal on Windows lifted; the external-child tests run on Windows']
     lane: Opus
-    status: open
+    status: running
     order: 267
     branch: 'wp/X07b-WIN'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-9b.md'
     judgment: null
     merge: null
     note: 'before X07B-10; 0.8.0 does not wait for it'

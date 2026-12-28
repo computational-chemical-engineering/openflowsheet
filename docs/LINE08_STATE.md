@@ -13,16 +13,16 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 `WO-LEDGER 0.8: wo 159 (merged 86, judged-pass 37, running 1, briefed 0, open 16, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 2, open 4); problems 0`
 
 - 0.7.0 is released. On main (= origin/main 5004e8157): F7, X13, X07b, SCALE-B. The newest state, log and ledger are in worktree d08f7c (wp/D08-F7-CHECK), not on main.
-- **Next free register number: R-1439.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
+- **Next free register number: R-1441.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), cisplit (wp/CI-SPLIT efa67944a, pushed), txwo4 (wp/TX-WO13 fcfbeec29 = TX's head, with TX-WO11 and TX-WO12), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), d08tx (wp/D08-TX9), x07bwin (wp/X07b-WIN a0843ec40, pushed), k0, k1p, codex-review-20261212.
 - main's Windows CI leg has not finished since X07b (300 min limit, no failure seen); it rests on the package runs 52143521240 and 52163123606 until CI-SPLIT's run on main.
 
 ## Next action
 
-**Limit (hub, 12-28): at most 2 agents until Thu 12-31 13:00 CET; TX first.** No agent runs now.
+**Limit (hub, 12-28): at most 2 agents until Thu 12-31 13:00 CET; TX first.** Two run: TX-WO6C (txwo4) and X07B-9b (x07bwin), launched 12-28; judge each on its brief's acceptance.
 
 1. **CI-SPLIT, run 52235744299** at efa67944a (watcher: background shell of this session; `~/.cache/line07/cisplit-ci/now`; it wakes at a red leg or the end). On green: the counts of the two Windows parts add up to a whole run's (about 28,376 cases) and the artifact `junit-Windows-X64` exists. Then judge it, merge into main (standing approval, LINE07_RULES:75; the steps as at SCALE-B, 12-28 00:15Z in the log), F0, push, read main's CI run, remove worktree cisplit. It must be in main before TX merges.
-2. **TX-WO6C** (Sonnet; brief to write, first of all): join wp/TX-WO10 into wp/TX-WO13 (`~/.cache/line07/both.py` joins the append-only documents); the layers of the route and the certificate; item 6 of TX-WO7 and code health; the text of TX-design 15.1 (FINDING TX-WO10-A).
+2. **TX-WO6C** (Sonnet, running): join wp/TX-WO10 into wp/TX-WO13 (`~/.cache/line07/both.py` joins the append-only documents); the layers of the route and the certificate; item 6 of TX-WO7 and code health; the text of TX-design 15.1 (FINDING TX-WO10-A).
 3. **Beside it, second slot: X07B-9b** (Opus, x07bwin; 0.8.0 does not wait for it): commit the platform records (`~/.cache/line07/x07b-win-dispatch2/art/`, `.../x07b-win-dispatch3/art/`), lift the refusal on Windows, remove `NEEDS_EXTERNAL_CHILD`, state the four skipped Windows kill-chain tests, promise repeatability on one machine only. Then X07B-10 (Sonnet), the review, a full CI run, the merge (ci.yml: keep its guards and CI-SPLIT's). No further dispatch. Or **X13-V7-TWO-OUTLETS**, which 0.8.0 does need.
 4. **After TX-WO6C:** TX-WO8b (also: exchange values fail the certificate now; `with_the_inputs` and events or exchanges that take a flow to or from 0) -> main into TX (pins, `_canonical_number` in `canonical.py`, served-list link c_29 taken twice: renumber TX's) -> TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
    - TX-WO9: `submit_run.md` text SHA-256 0649311f, REVIEW.json, `transient` implemented, then card `ofs-08-scenario-request` `executed` (ifVersion 2; valid to 01-03 15:56Z; if late, tell hub). TX-design section 9, row WO4: order 2, not `bdf.fixed1`. Documentation: no replay bundle for runs in time; an event exactly on an exchange reaches the child one H later; registered flowsheets through the public door also on a real method.
