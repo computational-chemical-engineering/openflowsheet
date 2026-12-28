@@ -20,11 +20,10 @@ says it gave, its mean flow times the length of each interval, and what the owne
 received, integrated by the step formula beside the balances. The two agree to rounding when the
 owner applies the mean over the interval it is the mean of.
 
-The stored weights of a step do not add up to -a exactly, so an integral loses a part of itself in
-each interval, and one that runs over the whole run loses it at every restart. So the integral of
-an interface begins at 0 after each restart, and `received` is the compensated sum of the parts, as
-`given` is (`docs/design/TX-design.md` section 16). The balances' integrals run on: what they lose
-cancels against what the holdup's own row loses.
+Every step rounds at the size of the integrals, so one that runs over the whole run is off by more
+with every restart. So the integral of an interface begins at 0 after each restart, and `received`
+is the compensated sum of the parts, as `given` is (`docs/design/TX-design.md` section 16). The
+balances' integrals run on: what they lose cancels against what the holdup's own row loses.
 """
 
 from __future__ import annotations
@@ -43,7 +42,9 @@ if TYPE_CHECKING:
 __all__ = ["LEDGER_FORMAT", "Balance", "ConnectionTerm", "Interface", "Ledger"]
 
 LEDGER_FORMAT: Final = "openflowsheet-balance-ledger-v1"
-#: The limit of a closure (design note F7-refresh, work order 6a), over the throughput.
+#: The limit of the sources of a closed balance, over its throughput (`Ledger.unexplained`; design
+#: note F7-refresh, work order 6a). That of a balance's closure is the certificate's, 1e-10
+#: (`verify/trajectory.py`), and that of an interface's 1e-12 (`verify/trajectory_exchanges.py`).
 _CLOSED: Final = 1e-12
 
 

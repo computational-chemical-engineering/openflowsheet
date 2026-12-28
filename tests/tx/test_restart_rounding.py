@@ -13,12 +13,16 @@ from typing import Any, Final
 
 import numpy as np
 import pytest
+from cases import Case, chosen  # type: ignore[import-not-found]
 from jacket import DUTY, cosimulated  # type: ignore[import-not-found]
 from jacket_unit import offered  # type: ignore[import-not-found]
+from loop_support import SpecProblem  # type: ignore[import-not-found]
 from test_cosimulated_unit import host  # type: ignore[import-not-found]
 from test_exchange import LEVEL, _step_at  # type: ignore[import-not-found]
 from test_resumed_exchange import _event  # type: ignore[import-not-found]
 
+from openflowsheet.dynamic.formula import BDF_VARIABLE, combined
+from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.ledger import Interface, Ledger
 
 __all__ = ["offered"]
@@ -97,3 +101,48 @@ def test_the_claim_by_the_formula_alone() -> None:
     found = subprocess.run(asked, capture_output=True, text=True, check=False)
     assert found.returncode == 0, found.stdout + found.stderr
     assert "FAILS" not in found.stdout and found.stdout.count("holds") == 6
+
+
+# the step formula itself --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("order", [2, 3, 4, 5])
+def test_the_past_of_a_constant_is_that_constant(order: int) -> None:
+    """R10-A7. The plain sum of the stored weights is not -a c."""
+    ages = [0.0, *itertools.accumulate((0.3, 0.7, 0.45, 1.9, 1.1)[:order])]
+    formula = BDF_VARIABLE.formula(0.37, ages)
+    c = np.array([1.0, 1.0 / 3.0, 7.7e8, -2.3e-9])
+    rows = [c] * (order + 1)
+    assert formula.order == order
+    assert formula.past(rows).tobytes() == (-formula.a * c).tobytes()
+    assert combined(formula.w, rows).tobytes() != (-formula.a * c).tobytes()
+
+
+@pytest.mark.parametrize("length", [15.0, 50.0, 100.0])
+def test_a_quiet_content_keeps_its_balance(length: float) -> None:
+    """R10-A8: a tank with a residence time of 1e5 s whose feed steps 40 times. With the plain sum
+    its closure is 1.1e-12 to 1.5e-12."""
+    flow, held, count = 2.0, 2e5, 40
+    scales = {"m": 1.5 * held, "F_out": 3.0}
+    problem = SpecProblem(
+        list(scales),
+        [
+            ("mass", lambda x, p: p["F"] - x["F_out"], "m"),
+            ("outflow", lambda x, p: x["F_out"] - flow / held * x["m"], None),
+        ],
+        {"F": 1.05 * flow},
+        lower={"m": 0.0},
+        scales=scales,
+    )
+    times = tuple(k * length for k in range(1, count + 1))
+    values = tuple(flow * (0.95 if k % 2 else 1.05) for k in range(count + 1))
+    feed = TimeInput("F", "piecewise_constant", times, values)
+
+    def fluxes(x: Any) -> list[tuple[float, ...]]:
+        return [(problem.parameters["F"], -x[1])]
+
+    case = Case(problem, {"m": held, "F_out": flow}, scales, fluxes, (feed,))
+    result = chosen(case, (count + 1) * length, 1e-6, max_steps=10**6).result
+    assert result.end is None
+    (balance,) = result.ledger_document()["balances"]
+    assert balance["closure_worst"] <= 4e-13

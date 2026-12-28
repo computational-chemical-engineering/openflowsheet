@@ -25,7 +25,7 @@ type Past = Callable[[StepFormula, Sequence[float]], float]
 
 
 def as_built(formula: StepFormula, rows: Sequence[float]) -> float:
-    """`StepFormula.past`."""
+    """The plain sum, which `StepFormula.past` was until TX-WO8d (2026-12-29)."""
     found = formula.w[0] * rows[0]
     for weight, row in zip(formula.w[1:], rows[1:], strict=False):
         found += weight * row
@@ -34,7 +34,7 @@ def as_built(formula: StepFormula, rows: Sequence[float]) -> float:
 
 def differences(formula: StepFormula, rows: Sequence[float]) -> float:
     """The same sum by a + sum w = 0: the newest row has the weight -a, the others count by their
-    distance from it."""
+    distance from it. `StepFormula.past` since TX-WO8d."""
     found = 0.0
     for weight, row in zip(formula.w[1:], rows[1:], strict=False):
         found += weight * (row - rows[0])

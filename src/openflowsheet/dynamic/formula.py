@@ -59,8 +59,15 @@ class StepFormula:
     w: tuple[float, ...]
 
     def past(self, rows: Sequence[npt.NDArray[np.float64]]) -> npt.NDArray[np.float64]:
-        """psi = sum_j w_j rows_j."""
-        return combined(self.w, rows)
+        """psi = sum_j w_j rows_j, as `-a rows_0 + sum_(j>=1) w_j (rows_j - rows_0)`: the same sum
+        by a + sum w = 0. The stored numbers miss that by up to 91 ulp, and a content that nothing
+        enters or leaves would gain so much of itself in a step (TX-design 16.1, (e))."""
+        newest = rows[0]
+        found = -self.a * newest
+        if len(self.w) == 1:
+            return found
+        apart = [row - newest for row in rows[1 : len(self.w)]]
+        return found + combined(self.w[1:], apart)
 
 
 @dataclass(frozen=True, slots=True)
