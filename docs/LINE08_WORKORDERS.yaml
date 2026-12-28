@@ -1545,11 +1545,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulated unit: the unit, the scenario member, the record, the certificate']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 230
     branch: 'wp/TX-WO8b'
     brief: 'docs/briefs/LINE08-TX-WO8b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:463'
     merge: null
     note: 'needs WO6, WO7, WO8a; split 12-28: checkpoints, resume and replay are TX-WO8c'
   - id: 'TX-WO8c'
@@ -1558,10 +1558,10 @@ workorders:
     source: 'docs/design/TX-design.md section 6 (State, Exchange record) and section 9, row WO8b'
     closes: ['state of a co-simulated child in checkpoints; A12 at a TX-8 exchange; replay from the exchange record']
     lane: Opus
-    status: open
+    status: running
     order: 231
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO8c'
+    brief: 'docs/briefs/LINE08-TX-WO8c.md'
     judgment: null
     merge: null
     note: 'the second half of TX-WO8b; before TX-WO9'
