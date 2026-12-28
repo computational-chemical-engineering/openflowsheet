@@ -2372,3 +2372,5 @@ non_wo_merges:
     reason: 'package-branch sync merge (main into wp/SCALE-B); no work order'
   - merge: '724fa3a1'
     reason: 'the records branch takes main (SCALE-B); no work order'
+  - merge: '521bc856'
+    reason: 'the records branch takes main (CI-SPLIT); no work order'
