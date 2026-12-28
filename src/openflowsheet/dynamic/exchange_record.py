@@ -2,8 +2,8 @@
 `schemas/exchange-record.schema.json`): the communication points and the values both ways.
 
 `ExchangeLog` collects the exchanges as the run makes them (`stepper.Along.on_exchange`), `document`
-is what the job stores, and `exchanges_in` reads that back for the certificate, which takes the
-child's values from nowhere else. The document has nothing of the job that made it.
+is what the job stores. The certificate takes the child's values from that document and nowhere else,
+with a reader of its own (`verify.trajectory_exchanges`). It has nothing of the job that made it.
 
 `snapshot` is the place of the child's state at the exchange. It is `null` until a run with a
 child has checkpoints (TX-WO8c).
@@ -11,13 +11,12 @@ child has checkpoints (TX-WO8c).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 
 from openflowsheet.dynamic.exchange import Exchange, Exchanged
 
-__all__ = ["EXCHANGE_FORMAT", "HOLD", "SCHEMA", "ExchangeLog", "exchanges_in"]
+__all__ = ["EXCHANGE_FORMAT", "HOLD", "SCHEMA", "ExchangeLog"]
 
 EXCHANGE_FORMAT: Final = "openflowsheet-exchange-record-v1"
 SCHEMA: Final = "exchange-record.schema.json"
@@ -53,8 +52,3 @@ class ExchangeLog:
                 for one in self.made
             ],
         }
-
-
-def exchanges_in(document: Mapping[str, Any]) -> list[Exchanged]:
-    members = ("t", "until", "received", "mean", "end")
-    return [Exchanged(*(entry[name] for name in members)) for entry in document["exchanges"]]

@@ -20,13 +20,12 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
-from openflowsheet.dynamic.exchange_record import HOLD, exchanges_in
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.verify.trajectory_checks import Worst
 from openflowsheet.verify.trajectory_steps import starts_again
 
 if TYPE_CHECKING:
-    from openflowsheet.dynamic.exchange import Exchange, Exchanged
+    from openflowsheet.dynamic.exchange import Exchange
     from openflowsheet.dynamic.trajectory import TrajectoryRow
     from openflowsheet.verify.trajectory_steps import Group
 
@@ -34,6 +33,8 @@ __all__ = ["CLOSURE", "exchanges_of"]
 
 #: TX-A14.
 CLOSURE: Final = 1e-12
+#: What the document says of the values between two exchanges.
+HOLD: Final = "zero_order"
 _SYSTEM: Final = (
     "The unit {unit} integrated itself and exchanged values with the flowsheet every {step:g} s. "
     "Each side held the other's values in between. The result is the solution of this co-simulated "
@@ -57,6 +58,21 @@ class _Written:
     located: bool = False
     recorded: bool = False
     exchanged: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class _Entry:
+    """One exchange of the stored record."""
+
+    t: float
+    until: float
+    received: Mapping[str, float]
+    mean: Mapping[str, float]
+
+
+def _entries(record: Mapping[str, Any]) -> list[_Entry]:
+    names = ("t", "until", "received", "mean")
+    return [_Entry(*(entry[name] for name in names)) for entry in record["exchanges"]]
 
 
 class NoExchanges:
@@ -85,7 +101,7 @@ class Exchanges(NoExchanges):
 
     def __init__(self, exchange: Exchange, record: Mapping[str, Any] | None) -> None:
         self._exchange, self._record = exchange, record
-        self._made: list[Exchanged] = [] if record is None else exchanges_in(record)
+        self._made: list[_Entry] = [] if record is None else _entries(record)
         unit, step = exchange.instance, f"{exchange.step:g}"
         self.limitations = (
             Coded("not_rechecked", {"subject": unit, "reason": "cosimulated_interior"}),
