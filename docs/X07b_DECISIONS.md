@@ -1158,3 +1158,94 @@ The tests of `tests/test_x07b_reactor_env.py` run on every CI leg. One builds a 
 
 **Not known after this order: whether it builds on Windows.** X07B-9's first dispatch must print: the exit code and the whole error of `env build`; the four hashes; the longest path under the stage; `env verify` before and after the handshakes, with its
 differences; the handshake's status, its message and the child's stderr (a missing module or DLL shows there); the fingerprints of two handshakes; the time of the build and of each handshake.
+
+## X07B-9: the reactor environment on Windows, up to its first dispatch (2026-12-27)
+
+Design sections 5 and 7. **Nothing of this order has run on Windows, macOS or aarch64.** The refusal on Windows and `NEEDS_EXTERNAL_CHILD` stay: they go when a dispatch has been judged.
+
+**The merge** (27205f00f, `main` at 2b581bf4e). Five conflicts, both sides kept: the guard of `check`, `default-install` and `identity` names `release_rc`, `environments` and `reactor`; the tests name both jobs, and the list of dispatch inputs holds
+both; `t07_process_support.gone` is main's, which judges on every platform and closes X07B-7-2 (a). In this file main's parts come first, then X07B-7 and X07B-8. No line lost: this file, `decision-register.md` and `NEW_HOST_SETUP.md` were compared as sets of
+lines, each line that a side added since 448e7a326 against the merged file (for `NEW_HOST_SETUP.md` but for its `ci.yml` line numbers, taken again). `layout.py`'s docstring names the reactor (X07B-8-2; aab050f99).
+
+**Built.** `benchmarks/m02/reactor_platform.py`, one call per step (`build`, `verify-before`, `probe`, `handshakes`, `points`, `verify-after`, `report`), with the environment's half in `reactor_platform_env.py` and the gates, pure functions of a record, in
+`reactor_platform_gates.py`; `tests/test_m02_reactor_platform.py` in the default suite; seven steps in the job `reactor`, after the K gates. One record per platform, `reactor-platform-<platform id>.json`, `judged: false`.
+
+**DECISION X07B-9-1: how the script passes the refusal.** It replaces `backends.launch` for its own time by the program's `launch` with `allow_unregistered`, the argument the gate tests of X07B-7 use. No option, variable or API reaches it, and command, variables and request
+are the program's. The replacement also bounds a launch (180 s for a handshake, 600 s for a point; the variant allows 7560 s, longer than the job) and keeps each launch's status, message and stderr. Reversible by: dropping it when the refusal goes.
+
+**DECISION X07B-9-2: a failed build is looked into, not repaired.** E1 has failed then, whatever follows. (a) `env.py` cuts a command's error to its last 2000 characters; the record has all of it. (b) The four hashes and the longest path are taken from the partial build before `env.py` removes it.
+(c) pip installs all pins or none and names the first it cannot have; after a failed install each pin is tried alone (at most 8 min), so all that fail are named. (d) The partial build is kept under the environment's name, so that the libraries can still be imported one by one. `env.py` is
+not changed. Reversible by: reverting the commit.
+
+**DECISION X07B-9-3: eight points are compared with G10v3's record,** which was made with v3; v4 has none of its own at them. X09.R3 found v4 equal to v3 bitwise inside v3's box, and the run below finds it at all eight. The two continuation points are compared with v4's own record (`reactor-box.json`, `run1`).
+
+**DECISION X07B-9-4: shorter limits for the K steps** (6 min, 8 and 5; they were 15 and 10), because the 75 minutes are now shared; on Windows they took 29 s, 51 s and 11 s (run 51950670749).
+
+**DECISION X07B-9-5: the record of Linux x86-64 is committed** (`benchmarks/m02/reactor-platform-linux-x86_64.json`): the form check and the tests of each gate's criterion need one. It is no reference: the gates read the stored records only.
+
+**MEASURED X07B-9-6: the job's steps on Linux x86-64, 2026-12-27/28, one core** (code of cd0d83e61, environment built new from the public repository).
+
+| Step | Result |
+| --- | --- |
+| `build` | exit 0, 31.4 s with pip's cache; the four hashes of section 2 |
+| longest path | 158 characters under the root; for a Windows user with a name of 20: 236 under the stage, 245 once built (Linux's names; the dispatch measures Windows') |
+| `verify-before`, `verify-after` | exit 0, exit 0 |
+| `probe` | 8 of 8 libraries import |
+| E2 | 20 of 20, one fingerprint, slowest 2.77 s |
+| R1 | ten accepted; element defect at most 3.8e-8; pressure drop at most 5.6e-5; the backflow switch changes no bit |
+| R2 | equal bits, also to the cached run |
+| R3 | largest difference 0.0; all ten outlets equal the stored results bitwise, pressure drop and heats included |
+| R4 | `ok` twice, the stored paths (one step, four steps) |
+| the ten points | 439 s |
+| measurements beside the gates; K module three times; workers | exit 0; 23 passed each; 14 passed, 1 skipped |
+
+**MEASURED X07B-9-7: planted failures, Linux.** No hook in the code: the build failed because pip's index was unreachable, the handshake because `libllvmlite.so` was moved away in a copy of the environment.
+
+| Planted | What the later steps still gave |
+| --- | --- |
+| the build | exit 1 with pip's whole error; the four hashes, all equal, and the longest path from the partial build; 85 of 85 pins tried alone, 85 refused with their reasons; `env verify`: no environment; 8 imports, each with its error; the handshake's status, message and stderr; every gate that was not measured `null` |
+| the handshake | `numpy`, `scipy`, `pandas` import, `numba`, `pymrm`, `reactor` do not, with the loader's error; two handshakes `crashed` with the child's whole traceback, then stopped; points stopped at the first; `env verify` after |
+
+**FINDING X07B-9-8: `env verify` does not see a missing library file.** With `libllvmlite.so` gone it answered "verified": it compares the names and versions of the installed packages, not their files. The export and the database are hashed. A virus scanner that quarantines a DLL on Windows would
+leave an environment that verifies and does not run; the handshake refuses it. Older than this order, on every platform; not changed. For the design lane: is a hash of `site-packages` wanted?
+
+**MEASURED X07B-9-9: acceptance, at cd0d83e61.**
+
+| Check | Result |
+| --- | --- |
+| `test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_m07a_harvest`, `test_f1_*`, `test_wo_ledger` | 74 files, 2897 passed, 28 skipped; one file red: `test_wo_ledger.py::test_live_ledger_passes` |
+| `test_m02_*`, `test_x07*`, `test_rel_ci_release_rc`, the suites that name a changed file | 48 files, 1286 passed, 1 skipped; `test_m02_pymrm_env.py` has only deselected tests (exit 5) |
+| that file with `-m pymrm` | in the user's environment, only read: 1 passed, 1 skipped (another host's platform string), as in X07B-8-5. In this order's: 1 failed, 1 skipped, see X07B-9-10 |
+| the ledger's reds | three merges of SCALE-B, none in this branch's history: 15df50b4, 1e612054, 724fa3a1; their rows are in the newer ledger |
+| changed test files in `default-venv` | exit 0 each (`test_m02_pymrm_env.py` again deselected) |
+| `generator_checks.py --affected 2b581bf4e` | 114 pass; 1 fail, `wo_ledger`, the same three merges; 9 unmet (no archive, `nlp`, cantera, chemicals or iapws here) |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| ruff; mypy for linux, win32 and darwin | clean; 669 files on linux and darwin; on win32 669 files with one finding, corrected and checked again on the three new files |
+| `codehealth diff --base 2b581bf4e` | PASS, debt 19.30 to 17.90, 0 failures |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants, stored results | no diff against either parent |
+| v4's fingerprint in the user's environment | `00c7ca35...`, as before: no Linux experiment key moves |
+
+**FINDING X07B-9-10: an environment verifies only for the variant that built it.** v1 to v4 share one environment id, but its manifest names the builder. This order built with v4, the test asks for v1: `variant_id` is the one difference. So `env verify --variant` with another variant of the same environment
+exits 1 although that variant runs in it. The job builds and verifies with v4. Older than this order; test and `env.py` not changed.
+
+**The first dispatch** (after a push of this branch; the orchestrator's):
+
+`gh workflow run ci.yml --ref wp/X07b-WIN -f reactor=windows`
+
+Estimate, not measured: 25 to 45 minutes, by the runner's speed at the ten points. Artifact `reactor-Windows-X64`: `reactor-platform-windows-x86_64.json`, `probe.json`, the K records. The step "The gates ..." prints everything at once.
+
+| Outcome | Meaning |
+| --- | --- |
+| all steps green | every gate is met there. The design lane judges the record; then the next order commits it, lifts the refusal and removes `NEEDS_EXTERNAL_CHILD` |
+| `build` red, `one_by_one` present | an install fault; each pin that fails is named. A pin without a wheel is a finding: the lock may not change here (stop) |
+| `build` red without it | clone, export, rename or read-only bits: the last command, or the traceback, names it; `hashes_differ` tells line ends from the rest |
+| `build` green, `probe` red | a DLL or module is missing (`vcomp140.dll`, X07B-8-4); the library is named. No new dependency without the design lane |
+| `handshakes` red, `probe` green | the child's own check or the bootstrap: status, message, stderr. Two fingerprints: `differs_from_the_first_at` names the fields. One slower than 60 s misses E2 |
+| `verify-after` red, `verify-before` green | the runs wrote into the environment (bytecode, section 4) |
+| R1 or R4 red | the solve took another way there: design lane |
+| R2 red | not deterministic on one machine: design lane |
+| R3 above 1e-6 | a miss; the band is not widened, Windows stays refused. Above 1e-7 anywhere reopens R-1345 |
+| a step stopped at its limit | what had ended is in the record; the rest is `null`, not met |
+| K red | a regression since run 51950670749, or the merge |
+
+**Not known after this order:** anything on Windows, macOS or aarch64; the time there; whether the runner's `LongPathsEnabled` hides a path over 260 characters (the record holds the setting and the length for a long user name).
