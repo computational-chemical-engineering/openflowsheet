@@ -1042,3 +1042,28 @@ DECISION: a second manifest, `evidence/X07b/0f817d499…/manifest.json`, with ev
 Run 52111363239 at cd26d8c4d. macOS: 24,862 passed, 6 failed, all six one test of `scripts/m03_nlp_check.sh`: it calls `realpath -m`, which macOS does not have.
 DECISION: the test runs on Linux only, by its condition (`sys.platform != "linux"`) as its reason says already; it left out Windows alone. The script stays: it passes on the recorded class only, Linux x86-64, and no user and no CI leg on macOS runs it.
 Alternative: a script without GNU's options: rejected, it would run on macOS up to a verdict that must be red there. Both Linux legs run the test.
+
+## Part CI-SPLIT (LINE08; `docs/briefs/LINE08-CI-SPLIT.md`)
+
+**Built (372f1ff50).** `tests/ci_parts.py`, installed from `tests/conftest.py`: `OPENFLOWSHEET_TEST_PART` = `1/2` or
+`2/2`; any other value, the empty string included, is a usage error; unset, nothing is registered. Table: 50 files of
+60 s or more, from the junit of run 52163123606. By that junit the parts take 126.5 and 122.0 min of test time (4
+testcases not mapped to a file). The variable is removed from the environment once read (xdist excepted), so a test
+that starts its own pytest is not halved. `ci.yml` is unchanged, so CI still runs the whole suite in one Windows job;
+an empty value being an error, a workflow must export the variable only where a part is meant.
+
+**Stopped at `ci.yml` (the brief's stop).** `scripts/release_rc.py junit-cases` downloads `junit-Windows-X64` and reads
+its `pytest.xml`, for the rc items F2-THREE-OS (`release/lines/0.6.json`, `0.7.json`) and L07-TURBINE (`0.7.json`).
+Two Windows uploads under different names would make it report the leg absent. No reader of the job name
+`check (windows-latest)` was found (`release_rc.LEGS` holds the two Linux legs). Proposal, not built: the parts upload
+`junit-part-Windows-X64-1` and `-2`, and a job `junit-windows` (`needs: check`) joins the two `pytest.xml` under one
+`<testsuites>`, takes `node.xml` from part 1 and uploads `junit-Windows-X64`; the readers stay as they are. The other
+way is to teach `junit-cases` two artifacts per leg. Test (e) comes with the workflow.
+
+**Test note.** Some parameter ids hold an object's address (`tests/test_t07_w2d_noncanonical.py`), so the id lists are
+compared with addresses removed.
+
+**Linux legs, not split.** It would need the same joining step for `junit-x86_64` and `junit-aarch64`, which step 1
+reads and hashes, and a `release_rc.py` that reads each leg's log from two jobs (`s1.check.<arch>` looks up one job by
+name). Estimate only: the jobs of run 52163123606 took 202 min (x86-64) and 199 min (aarch64), so about 100 to 110 min
+per part; TX's 28 test files have no measured time here and are not in that figure.
