@@ -248,7 +248,7 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, X13-WO20 judged'
     closes: ['independent review of wp/X13-WO13; the growth-number test; X13-V7-PLACE-ROUNDING']
     lane: reviewer
-    status: briefed
+    status: running
     order: 276
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-REVIEW2.md'
@@ -1623,7 +1623,7 @@ workorders:
     source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
     closes: ['a sound run with many exchanges or restarts is not called FAILED']
     lane: Opus
-    status: briefed
+    status: running
     order: 275
     branch: 'wp/TX-WO8d'
     brief: 'docs/briefs/LINE08-TX-WO8d.md'
