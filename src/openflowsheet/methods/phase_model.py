@@ -69,6 +69,10 @@ type Array = NDArray[np.float64]
 LIQUID_LIKE_ABOVE: Final = 1.0
 
 
+def _column[T: np.generic](part: NDArray[T], index: int) -> NDArray[T]:
+    return part[:, index : index + 1].copy()
+
+
 @dataclass(frozen=True, slots=True)
 class Field:
     """One property at N points and R roots: its value and its derivatives in T, P and n."""
@@ -82,6 +86,10 @@ class Field:
     def take(self, index: Array) -> Field:
         """The field at one root per point (`index` of shape (N,)), root axis kept at length 1."""
         return Field(*(_take(part, index) for part in (self.value, self.d_t, self.d_p, self.d_n)))
+
+    def point(self, index: int) -> Field:
+        """`PhaseModelValues.point` for one field."""
+        return Field(*(_column(part, index) for part in (self.value, self.d_t, self.d_p, self.d_n)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +108,22 @@ class PhaseModelValues:
     rho: Field
     #: (R, N): the density branch of each present root, −1 where absent; None: branch = index.
     branch: NDArray[np.int8] | None = None
+
+    def point(self, index: int) -> PhaseModelValues:
+        """The answer at point `index` alone, in the shapes of a one-point call: C-contiguous
+        copies, so nothing of the batch is kept alive. For a face whose class declares
+        `batch_exact = True` it is that call's answer bitwise (`docs/design/D08-scale.md` §5.2)."""
+        return PhaseModelValues(
+            phase=self.phase,
+            present=_column(self.present, index),
+            character=_column(self.character, index),
+            ln_phi=self.ln_phi.point(index),
+            h=self.h.point(index),
+            s=self.s.point(index),
+            v=self.v.point(index),
+            rho=self.rho.point(index),
+            branch=None if self.branch is None else _column(self.branch, index),
+        )
 
 
 class PhaseModelEvaluator(Protocol):

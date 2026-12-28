@@ -191,3 +191,11 @@ evidence package (`evidence/INFRA-1/<commit>/`). Its manifest reached `main` (2c
 `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 10's `|CH07`, with `INFRA1_ALTERNATIVE` in
 `tests/test_evidence_manifests.py`. Additive: every id the previous pattern accepts is still accepted, and no other id is
 admitted (`INFRA`, `INFRA-2` and `INFRA-11` stay refused).
+
+## Amendment 12 (2026-12-27, by D3): `SCALE-B`
+
+The LINE08 package SCALE-B (lockstep stability trials; branch `wp/SCALE-B`; `docs/design/D08-scale.md` section 6) has its
+own evidence package (`evidence/SCALE-B/<commit>/`). The alternative `|SCALE-B` is appended to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 11's
+`|INFRA-1`, with `SCALEB_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern
+accepts is still accepted, and no other id is admitted (`SCALE`, `SCALE-C` and `scale-b` stay refused).

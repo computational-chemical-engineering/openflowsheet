@@ -211,9 +211,9 @@ def test_the_drum_point_runs_twelve_jobs(monkeypatch: pytest.MonkeyPatch) -> Non
     calls: list[int] = []
     minimise = search_module._minimise
 
-    def counted(*args: Any, **kwargs: Any) -> None:
+    def counted(*args: Any, **kwargs: Any) -> Any:
         calls.append(1)
-        minimise(*args, **kwargs)
+        return minimise(*args, **kwargs)
 
     monkeypatch.setattr(search_module, "_minimise", counted)
     found = _search(face, point)
