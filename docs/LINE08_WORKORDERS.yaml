@@ -1506,11 +1506,11 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8a-D (wp/TX-WO8a)'
     closes: ['a run refused soon after a restart ends typed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 266
     branch: 'wp/TX-WO12'
     brief: 'docs/briefs/LINE08-TX-WO12.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:434'
     merge: null
     note: 'before TX-WO8b; beside TX-WO6B and TX-WO10'
   - id: 'TX-WO8b'
