@@ -12749,3 +12749,39 @@ harvest:
   class: P
   to: []
   note: 'process note: no requirement id'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[0]
+  sha256: decdb076f48b8fd0be438d7edb202e8462a411efb9cd5790ead93b72927b2b45
+  class: P
+  to: []
+  note: 'process note: gate B1 on the other three platforms is what the package CI run shows; no user-facing claim rests on it'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[1]
+  sha256: e77196e79f6899fd2daf946ea22e60ad66b2e104d86b478d500ee410774ec80a
+  class: P
+  to: []
+  note: 'provenance note: where B2 to B5 were measured'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[2]
+  sha256: 42faf3116b3afe7820a7e7cd73590ab4f71bd0b675eefa454b1591e21a7e0f42
+  class: P
+  to: []
+  note: 'provenance note: the commit of the whole suite'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[3]
+  sha256: 5db125f319947dbee3ca158a24613a88afa7af7ef881cf60ea3865c5194b3082
+  class: P
+  to: []
+  note: 'process note: generator checks without their prerequisites'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[4]
+  sha256: ffea773e556af75fe8a1c54387d151ded4a13fecb84b563a4edcc45d8e70df67
+  class: P
+  to: []
+  note: 'performance note: X13 solver test does not batch; results are the same'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[5]
+  sha256: beef01ef68326c1da97b2297173f58a4c044eed416a5a2273cbf6888ba36c573
+  class: P
+  to: []
+  note: 'process note: no requirement id'

@@ -28,7 +28,10 @@ ln φ on the least-Gibbs present root at every evaluation (the envelope); `ideal
 the largest present root. K is ADR 0064 D2's: `saturation_pressures(T)/P`, else composition-free
 φ^L/φ^V, else Wilson's from `critical_constants`, else the Wilson jobs are skipped and recorded.
 Jobs merge (run once, reported under each id) only when identical in model, root policy and start
-W bitwise.
+W bitwise. On a face whose class declares `batch_exact = True` (a call at N points is N one-point
+calls bitwise) the jobs advance together, one face call per round of a model (`_ends`, this
+module's own driver; `docs/design/D08-scale.md` §5.2 item 8); else each runs to its end in turn.
+The results, the evaluation counts and the caps are the same.
 
 **Minimiser** (ADR 0064 D2's, in Michelsen's α = 2√W): `SUBSTITUTIONS` successive substitutions
 ln W ← d − ln φ(W), then Newton on √W ⊙ G, G = ln W + ln φ(W) − d, Hessian
@@ -68,8 +71,9 @@ declaration nothing changes.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import Final
 
 import numpy as np
@@ -95,6 +99,10 @@ __all__ = [
 ]
 
 type Array = NDArray[np.float64]
+#: One job: it yields the W it wants evaluated and receives the face's one-point answer there.
+type _Steps = Generator[Array, PhaseModelValues, tuple[JobEnd, WitnessRecord | None]]
+#: A job: its phase model and what starts it.
+type _Start = tuple[str, Callable[[], _Steps]]
 
 #: Q5.R3's τ_tm: a retained point scores below −τ_tm.
 TAU_TM: Final = 1e-8
@@ -202,10 +210,6 @@ class _RefusedError(Exception):
     def __init__(self, w: Array) -> None:
         super().__init__("no present root at a trial iterate")
         self.w = w
-
-
-class _BudgetError(Exception):
-    """The job's evaluation cap is reached."""
 
 
 def _least_gibbs(values: PhaseModelValues, n: Array) -> int:
@@ -489,29 +493,65 @@ def tpd_search(
     jobs, records = _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
     jobs = [job for job in jobs if job[0] not in drop]
     evaluations += len(phases)
-    ends: list[JobEnd] = []
-    witnesses: list[WitnessRecord | None] = []
-    ran: dict[tuple[str, str, bytes], int] = {}
-    merged = 0
+    distinct: dict[tuple[str, str, bytes], _Start] = {}
     for name, model, held, start in jobs:
         key = (model, held, start.tobytes())
-        if key in ran:
-            merged += 1
-            end, witness = ends[ran[key]], witnesses[ran[key]]
-            ends.append(replace(end, job=name))
-            witnesses.append(None if witness is None else replace(witness, job=name))
+        if key in distinct:
             continue
-        ran[key] = len(ends)
         steps = (SUBSTITUTIONS, NEWTON_STEPS, EVALUATIONS) if held != "pure" else (0, 0, 1)
         if limits is not None and name in limits:
             steps = limits[name]
-        end, witness = _job(face, name, model, held, start, temperature, pressure, d, on,
-                            active, single, steps)  # fmt: skip
-        evaluations += end.evaluations
-        ends.append(end)
-        witnesses.append(witness)
+        distinct[key] = (
+            model,
+            partial(_job, face, name, model, held, start, d, on, active, single, steps),
+        )
+    found = dict(
+        zip(distinct, _ends(face, temperature, pressure, list(distinct.values())), strict=True)
+    )
+    evaluations += sum(end.evaluations for end, _ in found.values())
+    ends: list[JobEnd] = []
+    witnesses: list[WitnessRecord | None] = []
+    for name, model, held, start in jobs:  # a merged job reports under its own id
+        end, witness = found[model, held, start.tobytes()]
+        ends.append(replace(end, job=name))
+        witnesses.append(None if witness is None else replace(witness, job=name))
     return _judge(face, temperature, pressure, ref, x, on, values, ends, witnesses, records,
-                  merged, evaluations)  # fmt: skip
+                  len(jobs) - len(distinct), evaluations)  # fmt: skip
+
+
+def _ends(
+    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[_Start]
+) -> list[tuple[JobEnd, WitnessRecord | None]]:
+    """Every job to its end: together where the face declares `batch_exact`, else in turn (module
+    docstring). An exception met together is met again in turn, so the first in job order is
+    raised."""
+    if getattr(type(face), "batch_exact", False) is True:
+        try:
+            return _together(face, t, p, jobs)
+        except Exception:  # noqa: BLE001 - raised below, in turn
+            pass
+    return [end for job in jobs for end in _together(face, t, p, [job])]
+
+
+def _together(
+    face: PhaseModelEvaluator, t: float, p: float, jobs: Sequence[_Start]
+) -> list[tuple[JobEnd, WitnessRecord | None]]:
+    """The jobs round by round, one face call per round and model."""
+    steps = [start() for _, start in jobs]
+    ends: dict[int, tuple[JobEnd, WitnessRecord | None]] = {}
+    pending = {job: next(asked) for job, asked in enumerate(steps)}
+    while pending:
+        model = jobs[min(pending)][0]
+        asking = [job for job in pending if jobs[job][0] == model]
+        amounts = np.stack([pending[job] for job in asking])
+        values = face.evaluate(model, np.full(len(asking), t), np.full(len(asking), p), amounts)
+        for at, job in enumerate(asking):
+            try:
+                pending[job] = steps[job].send(values if len(asking) == 1 else values.point(at))
+            except StopIteration as end:
+                ends[job] = end.value
+                del pending[job]
+    return [ends[job] for job in range(len(jobs))]
 
 
 def _reached(
@@ -564,15 +604,14 @@ def _job(
     model: str,
     policy: str,
     start: Array,
-    t: float,
-    p: float,
     d: Array,
     on: NDArray[np.bool_],
     active: Sequence[tuple[str, Array, float]],
     single: bool,
     steps: tuple[int, int, int],
-) -> tuple[JobEnd, WitnessRecord | None]:
-    """One job: its terminal data and its witness record (module docstring)."""
+) -> _Steps:
+    """One job as a generator over the face's answers at the W it yields: its terminal data and
+    its witness record (module docstring). `face` is read for ADR 0064 D6's declaration only."""
     substitutions, newton, cap = steps
     count = [0]
     last: list[tuple[Array, _Point]] = []
@@ -587,10 +626,7 @@ def _job(
         tm = _tm(w, point.report_ln_phi, d, on)
         return tm if math.isfinite(tm) and tm < -TAU_TM else None
 
-    def at(n: Array) -> _Point:
-        if count[0] >= cap:
-            raise _BudgetError
-        values = _evaluate(face, model, t, p, n)
+    def at(n: Array, values: PhaseModelValues) -> _Point:
         index = count[0]
         count[0] += 1
         present = values.present[:, 0]
@@ -615,14 +651,18 @@ def _job(
                                      found, False)]  # fmt: skip
         return point
 
+    search = _minimise(d, on, start, substitutions, newton)
     try:
-        _minimise(at, d, on, start, substitutions, newton)
+        n = next(search)
+        while count[0] < cap:  # the evaluation cap ends the job on its last point
+            values = yield n
+            n = search.send(at(n, values))
+    except StopIteration:
+        pass
     except _RefusedError as refused:
         end = JobEnd(name, model, tuple(float(v) for v in refused.w), math.inf, 0, False,
                      math.inf, count[0], "refused")  # fmt: skip
         return end, (best[0] if best else None)
-    except _BudgetError:
-        pass
     w, point = last[-1]
     idx = np.flatnonzero((w > 0.0) & on) if policy == "pure" else np.flatnonzero(on)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -645,20 +685,19 @@ def _job(
 
 
 def _minimise(
-    evaluate: Callable[[Array], _Point],
     d: Array,
     on: NDArray[np.bool_],
     start: Array,
     substitutions: int,
     newton: int,
-) -> None:
-    """The minimisation (module docstring); `evaluate` evaluates W and records it as the last
-    point (the terminal point is the last one evaluated)."""
+) -> Generator[Array, _Point]:
+    """The minimisation (module docstring): it yields each W it wants evaluated and receives the
+    point there (the terminal point is the last one evaluated)."""
     w = start.copy()
-    point = evaluate(w)
+    point = yield w
     for _ in range(substitutions):
         w = np.where(on, np.exp(np.where(on, d - point.ln_phi, 0.0)), 0.0)
-        point = evaluate(w)
+        point = yield w
     idx = np.flatnonzero(on)
     for _ in range(newton):
         wo = w[idx]
@@ -684,7 +723,7 @@ def _minimise(
         for _ in range(30):
             trial = w.copy()
             trial[idx] = np.maximum((alpha + scale * delta) ** 2 / 4.0, 1e-300)
-            trial_point = evaluate(trial)
+            trial_point = yield trial
             if gradient < 1e-6 or _tm(trial, trial_point.ln_phi, d, on) <= current:
                 break
             scale /= 2.0

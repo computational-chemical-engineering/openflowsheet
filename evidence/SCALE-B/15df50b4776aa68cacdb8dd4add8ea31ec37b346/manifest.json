@@ -1,0 +1,104 @@
+{
+  "work_package": "SCALE-B",
+  "commit": "15df50b4776aa68cacdb8dd4add8ea31ec37b346",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "D08 WO-B, design docs/design/D08-scale.md section 6 (case_hash is its SHA-256); build decisions docs/PERF_DECISIONS.md parts SCALE-B and SCALE-B2",
+    "case_hash": "c0a7e906ba00cd78f33d7f0128a55b6d18f03d289b0e57138abdf2cd1ddb5048",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin PYTHONPATH=src:.:scripts OMP/MKL/OPENBLAS_NUM_THREADS=1 python -m pytest tests/f5 tests/f6/test_structure_v2.py tests/test_perf*.py tests/test_f1_builtin_identity.py tests/test_package_imports.py tests/test_f8_v2_route.py: 1093 passed, 9 skipped, 20 xfailed (at 15df50b47)",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin PYTHONPATH=src:.:scripts OMP/MKL/OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_wo_ledger.py: 23 passed",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src:.:scripts:tests:tests/f7:tests/tx python -m pytest tests/test_f8_platform_refs.py tests/test_f1_operations.py tests/test_x01_example_plugin.py tests/test_st_v2.py tests/test_rel_wheel_f1_f3.py tests/test_f1_registry_core.py tests/test_x01_plugin_selection.py tests/test_f8_manifest_v2.py tests/test_f1_discovery.py tests/test_f8_replay_v2.py tests/test_f8_run_evidence.py tests/f6/test_vr3_specification_check.py tests/test_s19_w5_identity.py tests/test_f3_lock_rights.py tests/test_f1_legacy_builtins.py tests/f6/test_phase_enthalpies.py tests/f6/test_coverage_cases.py tests/f6/test_std_registered.py tests/f7/test_resume.py tests/f4/test_compose.py tests/f4/test_native_compose.py: 573 passed",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin PYTHONPATH=src:.:scripts OMP/MKL/OPENBLAS_NUM_THREADS=1 python scripts/generator_checks.py --affected 0066c7f9a: 115 PASS, 0 FAIL, 9 UNMET of 124 due (absent here: w27_archive, iapws, cantera, chemicals, nlp_env)",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin PYTHONPATH=src:.:scripts OMP/MKL/OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check: F0 PASS, M1 to M9",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . and ruff format --check . (2050 files): clean; mypy: no issues in 665 source files",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "~/.cache/line07/default-venv: python -m pytest tests/f5/test_lockstep.py tests/f5/test_vs1_tpd_search.py tests/f6/test_structure_v2.py tests/test_e01_a_links.py tests/test_e01_b_brightway.py tests/test_e01_b_nlp.py tests/test_f7_optimize_resume_nlp.py tests/test_generated_paths.py tests/test_m03_inventory_host_state.py tests/test_m03_nlp_greybox.py tests/test_m03_nlp_isolation.py tests/test_m05_trf.py tests/test_m07a_harvest.py tests/test_m07a_surface_chain.py tests/test_opt_output_blocks.py tests/test_opt_phase_rows.py tests/test_opt_replay.py tests/test_opt_replay_nlp.py tests/test_opt_request.py tests/test_opt_revision_optimize.py tests/test_package_imports.py tests/test_perf2_ab.py tests/test_perf2_reconstruct.py tests/test_rel_ci_release_rc.py tests/test_s07_packaging.py tests/test_s07_registration.py tests/test_t07_server_extra.py tests/test_t07_w4c_process_executor.py tests/test_t07_w5e_application_results.py tests/test_t08_adr0025.py tests/test_t08_w2_inventory.py tests/test_t08_w2_surface_digest.py tests/test_x06_mcp_http.py tests/test_x06_solve_policies.py tests/test_x07b_availability.py tests/test_x07b_environments.py tests/test_x07b_environments_leg.py tests/test_x07b_inventory.py tests/test_x07b_orphaned_worker.py tests/test_x07b_platform_id.py tests/x17/test_x17_exposure.py: 959 passed, 142 skipped, 71 deselected",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    },
+    {
+      "cmd": "the whole suite at 700443e43, two shards (~/.cache/line07/scaleb2.log): 15190 passed, 39 skipped, 31 deselected, 26 xfailed and 12611 passed, 83 skipped, 198 deselected, 1 xfailed; F0 PASS (878 files)",
+      "cwd": ".claude/worktrees/scaleb",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "SCALE-B.B1-LINUX-X86-64",
+      "description": "gate B1 on Linux x86-64, the one platform measured here: batched PR evaluations bitwise equal to single calls",
+      "result": "pass",
+      "value": "Haswell: C = 2 and 10, 1540 points each, batches 1, 2, 5, 7, 13, 14, 64, every field bitwise (SCALE-B-2 at a NaN amount)."
+    },
+    {
+      "id": "SCALE-B.B2",
+      "description": "gate B2: x as series.json at N = 10, 20, 40; VCM and the others equal to the parent but for provenance hashes",
+      "result": "pass",
+      "value": "x of N = 10, 20, 40 is the parent's and series.json's x_sha256; column, VCM, decanter, FB-04, 128 coverage rows, F7 drum and X13 equal but for model_version, and equal there too with the parent's source hashes forced (column 10, VCM, decanter, X13)"
+    },
+    {
+      "id": "SCALE-B.B3",
+      "description": "gate B3 (CI): lockstep equals job-by-job driving",
+      "result": "pass",
+      "value": "witness, refused job, job 2 skipped, reversed, omitted, excluded: equal TrialRun, tangent_plane report and SearchResult"
+    },
+    {
+      "id": "SCALE-B.B4",
+      "description": "gate B4: N = 10 with certificate at most 5300 PR calls",
+      "result": "pass",
+      "value": "4721 (parent 26605); N = 20: 54997 to 9686; N = 40: 109858 to 19363"
+    },
+    {
+      "id": "SCALE-B.B5",
+      "description": "gate B5: N = 10 per iteration at most 0.35 of the parent; start + solve + certificate at most 0.36",
+      "result": "pass",
+      "value": "0.259 per iteration; 0.260 for start, solve and certificate (TR09, one thread)"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/reviews/LINE08-SCALE-B-review.md",
+      "sha256": "146daa6546c42e0f3284f8a5d2c0c477366c97ba085c634be08b7271de09efff",
+      "description": "independent review: no must-fix, 3 should-fix, repaired in c1cddc613"
+    }
+  ],
+  "limitations": [
+    "Gate B1 is registered for the four CI legs and is judged on one here, a Linux x86-64 workstation; Windows, macOS and Linux ARM are not measured. A green B1 proves the processor it ran on, not the leg's name (R-1423).",
+    "B2 to B5 were measured in work order SCALE-B2 (docs/PERF_DECISIONS.md), not re-measured at this commit.",
+    "The whole suite ran at 700443e43, before the review's repairs and the merge of wp/X07b.",
+    "Nine generator checks were UNMET for absent prerequisites; UNMET is not a pass.",
+    "X13's solver test does not batch (FINDING SCALE-B2-1).",
+    "No requirement id (D or A) is mapped to SCALE-B: requirements is empty."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}
