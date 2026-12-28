@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import ci_parts
 import pytest
 import yaml
 
@@ -268,6 +269,7 @@ def pytest_configure(config: Any) -> None:
     from openflowsheet.messages import audit
 
     audit.enable()
+    ci_parts.install(config)  # LINE08-CI-SPLIT: OPENFLOWSHEET_TEST_PART
     if config.getoption("--exact-reuse-off"):
         from openflowsheet.phase.reuse import EXACT_REUSE
 

@@ -1375,3 +1375,43 @@ Review `docs/reviews/LINE08-X07b-win-review.md`; brief `docs/briefs/LINE08-X07B-
 **N1.** The test takes floats as long as a repr gets and a start hash. **Question 5.** On Windows the test asserts CRLF in the raw stderr file; not run on Windows yet, so L44 keeps "read in the code, not measured".
 **N6** (an environment built with `--allow-python-mismatch` verifies) is not repaired: older than this package.
 **The manifest.** Limitation X07B-9-8 is rewritten to what remains (same count, so `HARVEST_SIZE` does not move); the limitation on what changed since the gates names `env.py`. Run ids and hashes are left for the last dispatch.
+
+## Part CI-SPLIT (LINE08; `docs/briefs/LINE08-CI-SPLIT.md`)
+
+**Built (372f1ff50).** `tests/ci_parts.py`, installed from `tests/conftest.py`: `OPENFLOWSHEET_TEST_PART` = `1/2` or
+`2/2`; any other value, the empty string included, is a usage error; unset, nothing is registered. Table: 50 files of
+60 s or more, from the junit of run 52163123606. By that junit the parts take 126.5 and 122.0 min of test time (4
+testcases not mapped to a file). The variable is removed from the environment once read (xdist excepted), so a test
+that starts its own pytest is not halved. `ci.yml` is unchanged, so CI still runs the whole suite in one Windows job;
+an empty value being an error, a workflow must export the variable only where a part is meant.
+
+**Stopped at `ci.yml` (the brief's stop).** `scripts/release_rc.py junit-cases` downloads `junit-Windows-X64` and reads
+its `pytest.xml`, for the rc items F2-THREE-OS (`release/lines/0.6.json`, `0.7.json`) and L07-TURBINE (`0.7.json`).
+Two Windows uploads under different names would make it report the leg absent. No reader of the job name
+`check (windows-latest)` was found (`release_rc.LEGS` holds the two Linux legs). Proposal, not built: the parts upload
+`junit-part-Windows-X64-1` and `-2`, and a job `junit-windows` (`needs: check`) joins the two `pytest.xml` under one
+`<testsuites>`, takes `node.xml` from part 1 and uploads `junit-Windows-X64`; the readers stay as they are. The other
+way is to teach `junit-cases` two artifacts per leg. Test (e) comes with the workflow.
+
+**Test note.** Some parameter ids hold an object's address (`tests/test_t07_w2d_noncanonical.py`), so the id lists are
+compared with addresses removed.
+
+**Linux legs, not split.** It would need the same joining step for `junit-x86_64` and `junit-aarch64`, which step 1
+reads and hashes, and a `release_rc.py` that reads each leg's log from two jobs (`s1.check.<arch>` looks up one job by
+name). Estimate only: the jobs of run 52163123606 took 202 min (x86-64) and 199 min (aarch64), so about 100 to 110 min
+per part; TX's 28 test files have no measured time here and are not in that figure.
+
+**The workflow (the orchestrator, 2026-12-28; the stop above ruled).** The proposal is taken, with the joining in the existing
+job `identity` in place of a new one: it already waits for `check`, and no list of jobs changes. The matrix of `check` has
+Windows twice, `check (windows-latest, 1/2)` and `check (windows-latest, 2/2)`; the names of the other three legs are as
+before. Both parts run `scripts/check.sh` whole but for pytest's selection (ruff, mypy and node's tests twice, a few
+minutes); the steps after it run in part 1 only. The parts upload `junit-part-Windows-X64-1` and `-2`;
+`scripts/ci_join_junit.py` puts them under `junit-Windows-X64` and fails when a part is missing, is empty, or has a case
+of the other. `release_rc.py` is unchanged. Tried on the junit of run 52163123606: halved by the rule and joined, its
+28376 cases are the same. Test (e) fails when part 2 is dropped, when part 1 stands twice, and when Windows also runs
+whole. `tests/test_rel_ci_release_rc.py` states the new matrix and uploads.
+
+**The first run on CI (52235744299, efa67944a; 2026-12-28), red, and what it showed.** Two Windows parts of 158 and 162 min (limit 300). No test in both parts, none missing: 28400 cases, 4 of them
+files skipped at collection that both parts report, so 28396, the number of the macOS leg. Four faults, none of the selection: (1) `test_ci_parts.py` found `ci_join_junit` only when another test had put `scripts` on the
+path; (2) `test_k05_replay.py` read the matrix without its `include`; (3) Windows prints addresses in capitals, which the comparison of collected names did not take out; (4) the join took the 4 files for an overlap and would have failed:
+such a file is now kept once, a test in two parts still fails. The join was tried on the two real parts of this run: 28396 cases.

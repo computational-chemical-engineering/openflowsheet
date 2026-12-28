@@ -196,10 +196,10 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
     closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
     lane: Opus
-    status: open
+    status: running
     order: 251
-    branch: null
-    brief: null
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO13.md'
     judgment: null
     merge: null
     note: 'after the merge of X13, before REL080'
@@ -1428,11 +1428,11 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['the layers of the route and the certificate']
     lane: Sonnet
-    status: open
+    status: judged-pass
     order: 237
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/TX-WO6C'
+    brief: 'docs/briefs/LINE08-TX-WO6C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:450'
     merge: null
     note: 'after TX-WO11; also item 6 of TX-WO7 (one object for the settings of a run) and its rise of code health'
   - id: 'D08-TX-R9'
@@ -1467,11 +1467,11 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the screen of a held solve']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 264
     branch: 'wp/TX-WO10'
     brief: 'docs/briefs/LINE08-TX-WO10.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:440'
     merge: null
     note: 'after D08-TX-CHECK7; beside anything'
   - id: 'TX-WO11'
@@ -1480,13 +1480,26 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the certificate of a resumed run; the inputs of a checkpoint by role']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 265
     branch: 'wp/TX-WO11'
     brief: 'docs/briefs/LINE08-TX-WO11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:439'
     merge: null
     note: 'after TX-WO6B, before TX-WO6C and TX-WO8b'
+  - id: 'TX-WO13'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO11-A (wp/TX-WO11)'
+    closes: ['an event of the scenario that sets a parameter sets it, in the run and in its certificate']
+    lane: Opus
+    status: judged-pass
+    order: 268
+    branch: 'wp/TX-WO13'
+    brief: 'docs/briefs/LINE08-TX-WO13.md'
+    judgment: 'docs/LINE08_DECISIONS.md:444'
+    merge: null
+    note: 'first of TX; joins TX-WO11 and TX-WO12; F7 in main has the same fault at the library'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
@@ -1506,18 +1519,31 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8a-D (wp/TX-WO8a)'
     closes: ['a run refused soon after a restart ends typed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 266
     branch: 'wp/TX-WO12'
     brief: 'docs/briefs/LINE08-TX-WO12.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:434'
     merge: null
     note: 'before TX-WO8b; beside TX-WO6B and TX-WO10'
   - id: 'TX-WO8b'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
-    closes: ['co-simulated unit']
+    closes: ['co-simulated unit: the unit, the scenario member, the record, the certificate']
+    lane: Opus
+    status: running
+    order: 230
+    branch: 'wp/TX-WO8b'
+    brief: 'docs/briefs/LINE08-TX-WO8b.md'
+    judgment: null
+    merge: null
+    note: 'needs WO6, WO7, WO8a; split 12-28: checkpoints, resume and replay are TX-WO8c'
+  - id: 'TX-WO8c'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 6 (State, Exchange record) and section 9, row WO8b'
+    closes: ['state of a co-simulated child in checkpoints; A12 at a TX-8 exchange; replay from the exchange record']
     lane: Opus
     status: open
     order: 231
@@ -1525,7 +1551,20 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'needs WO6, WO7, WO8a'
+    note: 'the second half of TX-WO8b; before TX-WO9'
+  - id: 'CI-SPLIT'
+    aliases: []
+    package: 'X07B'
+    source: 'docs/LINE08_DECISIONS.md, main CI run 52175146469'
+    closes: ['the Windows check leg ends inside its limit, no test left out']
+    lane: Sonnet
+    status: merged
+    order: 238
+    branch: 'wp/CI-SPLIT'
+    brief: 'docs/briefs/LINE08-CI-SPLIT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:456'
+    merge: 'b0bc051b9'
+    note: 'before TX is merged into main; the union of the parts equals the whole selection'
   - id: 'TX-WO9'
     aliases: []
     package: 'TX'
@@ -1623,23 +1662,62 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['admission: E1, E2, R1 to R4 per platform']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 255
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:435'
     merge: null
     note: 'needs X07B-7, X07B-8, X07B-4; 0.8.0 does not wait for it'
+  - id: 'X07B-9b'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['records committed; the refusal on Windows lifted; the external-child tests run on Windows']
+    lane: Opus
+    status: judged-pass
+    order: 267
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-9b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:448'
+    merge: null
+    note: 'before X07B-10; 0.8.0 does not wait for it'
   - id: 'X07B-10'
     aliases: []
     package: 'X07b'
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
-    closes: ['documents, envelope, evidence, then one review']
+    closes: ['documents, envelope, evidence']
     lane: Sonnet
-    status: open
+    status: judged-pass
     order: 256
     branch: 'wp/X07b-WIN'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:452'
+    merge: null
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-WIN-REVIEW'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['the one review of the reactor on four platforms']
+    lane: reviewer
+    status: judged-pass
+    order: 269
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-WIN-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:454'
+    merge: null
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-20'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/reviews/LINE08-X07b-win-review.md (wp/X07b-WIN)'
+    closes: ['S1 to S6 and N1 to N5 of the review; before the last dispatch']
+    lane: Sonnet
+    status: running
+    order: 271
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-20.md'
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
@@ -2294,3 +2372,5 @@ non_wo_merges:
     reason: 'package-branch sync merge (main into wp/SCALE-B); no work order'
   - merge: '724fa3a1'
     reason: 'the records branch takes main (SCALE-B); no work order'
+  - merge: '521bc856'
+    reason: 'the records branch takes main (CI-SPLIT); no work order'

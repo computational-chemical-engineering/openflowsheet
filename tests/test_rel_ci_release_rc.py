@@ -72,12 +72,10 @@ def _runs(event: str, inputs: set[str]) -> set[str]:
 def test_a17_check_s_if() -> None:
     assert JOBS["check"]["if"] == CHECK_IF
     # X07a: the Windows and macOS legs follow the two Linux legs RP §6.2's step 1 reads.
-    assert JOBS["check"]["strategy"]["matrix"]["runner"] == [
-        "ubuntu-latest",
-        "ubuntu-24.04-arm",
-        "windows-latest",
-        "macos-latest",
-    ]
+    # LINE08-CI-SPLIT: Windows in two parts (`tests/test_ci_parts.py`); the others whole.
+    matrix = JOBS["check"]["strategy"]["matrix"]
+    assert matrix["runner"] == ["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"]
+    assert {entry["runner"] for entry in matrix["include"]} == {"windows-latest"}
 
 
 def test_a17_the_release_rc_input() -> None:
@@ -114,7 +112,7 @@ def test_a17_the_junit_uploads() -> None:
     runs = [step.get("run", "") for step in steps]
     checks = next(i for i, run in enumerate(runs) if "./scripts/check.sh" in run)
     assert steps[checks]["env"]["OPENFLOWSHEET_JUNIT_DIR"] == "${{ runner.temp }}/junit"
-    (upload,) = [
+    upload, part = [
         step for step in steps if str(step.get("with", {}).get("name", "")).startswith("junit-")
     ]
     # X07a: the Linux legs keep `junit-<arch>` (release_rc.LEGS), the others `junit-<os>-<arch>`.
@@ -124,7 +122,12 @@ def test_a17_the_junit_uploads() -> None:
     )
     assert upload["with"]["path"] == "${{ runner.temp }}/junit/"
     assert upload["with"]["if-no-files-found"] == "error"
-    assert upload["if"] == "${{ !cancelled() }}"
+    # LINE08-CI-SPLIT: a leg that runs in parts gets its `junit-<os>-<arch>` from `identity`.
+    assert upload["if"] == "${{ !cancelled() && !matrix.part }}"
+    assert part["if"] == "${{ !cancelled() && matrix.part }}"
+    assert part["with"]["name"].startswith("junit-part-")
+    joined = [step.get("with", {}).get("name") for step in JOBS["identity"]["steps"]]
+    assert joined.count("junit-Windows-X64") == 1
     script = (REPO_ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
     assert '--junitxml="${OPENFLOWSHEET_JUNIT_DIR}/pytest.xml"' in script
     assert '--test-reporter-destination="${OPENFLOWSHEET_JUNIT_DIR}/node.xml"' in script
