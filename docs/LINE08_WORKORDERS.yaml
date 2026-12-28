@@ -1526,6 +1526,19 @@ workorders:
     judgment: null
     merge: null
     note: 'needs WO6, WO7, WO8a'
+  - id: 'CI-SPLIT'
+    aliases: []
+    package: 'X07B'
+    source: 'docs/LINE08_DECISIONS.md, main CI run 52175146469'
+    closes: ['the Windows check leg ends inside its limit, no test left out']
+    lane: Sonnet
+    status: open
+    order: 238
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'before TX is merged into main; the union of the parts equals the whole selection'
   - id: 'TX-WO9'
     aliases: []
     package: 'TX'
