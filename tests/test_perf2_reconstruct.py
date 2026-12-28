@@ -853,6 +853,15 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for SCALE-B2 (`docs/PERF_DECISIONS.md` "SCALE-B2-PIN"): `model_version` follows
+#: `compiler_sha256` (ff700815 -> 875b9656) and, in F5D, `cubic.pr-v1`'s `self_sha256`, nothing
+#: else: with the old source hashes and module set forced every sample keeps the pin below, x_sha256
+#: equal on all four. F4 unmoved.
+SCALE_B2_MOVED: Final = {
+    "F1-cold-1": "ecb4569aa9e9bdf2aadcbffe8c521bb47fca3dc1f876066309b9dda1317a41e2",
+    "F1-replay-1": "ecb4569aa9e9bdf2aadcbffe8c521bb47fca3dc1f876066309b9dda1317a41e2",
+    "F5D-cold-1": "d341a041b5449873c58afe8d34a7d98e560aad20f40e34888464f500fe056d66",
+}
 #: Re-taken for F7-MRG (`docs/F7_DECISIONS.md` "F7-MRG-PIN"), the merge of X13 into F7. The tables
 #: below are the histories of the two sides since fbd0293b, F7's first. `model_version` follows
 #: `compiler_sha256` (e20fb280 (F7) and 3af63d52 (X13) -> ff700815), nothing else: with either
@@ -1072,6 +1081,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    SCALE_B2_MOVED,
     F7_MRG_MOVED,
     F7_FIX_B_MOVED,
     F7_FIX_A_MOVED,

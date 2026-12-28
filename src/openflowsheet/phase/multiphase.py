@@ -153,6 +153,7 @@ from openflowsheet.methods.phase_model import (
 from openflowsheet.phase import exclusion
 from openflowsheet.phase.entering import EnteringSlots, entering_columns
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
+from openflowsheet.phase.lockstep import prefetched
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.pure_saturation import (
     _Beyond,
@@ -835,6 +836,7 @@ def _slot_states(fs: _FixedSet, u: Array, free_value: float) -> tuple[list[Array
         n = np.zeros_like(fs.z)
         n[fs.on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
         amounts.append(n)
+    prefetched(fs.face, t, p_at, [(s.model, amounts[p]) for p, s in enumerate(fs.slots)])
     ats = [_at(fs.face, s.model, t, p_at, amounts[p], s.root) for p, s in enumerate(fs.slots)]
     return amounts, ats
 
