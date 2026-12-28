@@ -759,8 +759,8 @@ entries:
     rate needs only h. No Langmuir–Hinshelwood or `expression` laws and no rates per catalyst mass. Steady-state
     multiplicity is not searched and uniqueness is not assessed (notice `steady_state_not_unique_checked`);
     a very large volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
-    `relative`) with a right state. An irreversible reaction at almost full conversion is UNVERIFIED for
-    that relative number alone, and no notice says why.'
+    `relative`) or fail, in both cases with a right state. An irreversible reaction at almost full conversion
+    is UNVERIFIED for that relative number alone, and no notice says why.'
 - code: L-X13-4
   family: limitation
   kind: notice

@@ -23,6 +23,8 @@ from unit_support import (
 )
 from x13_support import REFERENCE
 
+from openflowsheet.application import v2_run_report
+from openflowsheet.application.v2_start_march import STEADY
 from openflowsheet.material import point_eval
 from openflowsheet.std import cstr as unit
 
@@ -109,6 +111,7 @@ def test_a17_kc4_changes_the_moles(given: dict[str, Any]) -> None:
     assert extent(found) == pytest.approx(float(case["extent"]), rel=0, abs=FLOW)
 
 
+NOT_FOUND = "steady_state_not_found"
 UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})
 #: V6's two checks of KC2, and the solver's own row of the same rate.
 V6 = (f"rate.{UNIT}.r1", f"rate_direction.{UNIT}.r1")
@@ -149,6 +152,7 @@ def test_a18_kc2_where_rounding_decides_the_end_of_the_run(failed: bool, monkeyp
     found = kc2(1e6)
     at_the_registered_extent(found, "1000000.0")
     assert UNRESOLVED in notices(found) and AT_REST not in notices(found)
+    assert NOT_FOUND not in {code for code, _ in notices(found)}
     certificate = found.certificate
     assert certificate.verification_status != "VERIFIED"
     regularity = certificate.regularity
@@ -204,6 +208,18 @@ def test_the_notice_of_an_unresolved_rate_is_given_for_a_failed_run_too(monkeypa
     found = kc2(1e7)
     assert not found.result.converged
     assert UNRESOLVED in notices(found)
+    assert NOT_FOUND not in {code for code, _ in notices(found)}
+
+
+def test_an_unresolved_rate_leaves_out_the_reason_flowsheet_alone() -> None:
+    """X13-TWO-NOTICES: `flowsheet` advises a better start of the other units, which is no help
+    where rounding decides. The other tanks keep it, and so does every other reason."""
+
+    def told(settling: dict[str, str]) -> list[dict[str, Any]]:
+        return [dict(n.params) for n in v2_run_report._unsettled(settling, {"R1"})]
+
+    assert told({"R1": STEADY, "R2": STEADY}) == [{"instance": "R2", "reason": "flowsheet"}]
+    assert told({"R1": "steps", "R2": STEADY}) == [{"instance": "R1", "reason": "steps"}]
 
 
 def test_a_resolved_rate_has_no_notice() -> None:
