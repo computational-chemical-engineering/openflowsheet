@@ -23,7 +23,6 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
-from unittest import mock
 
 import numpy as np
 
@@ -161,11 +160,11 @@ def outlets(given: tuple[Any, ...], grid: int, gaps: list[Any]) -> tuple[Any, An
 
 
 def verdict(given: tuple[Any, ...], elements: int, end: Sequence[Any]) -> tuple[bool, float, float]:
-    """V7's own judgement of the outlets of N, 2N and 4N: passed, ε over its limit, the order."""
+    """V7's own judgement of the outlets of N, 2N and 4N by ε and the order, without its march on
+    from a jump: passed, ε over its limit, the order."""
     own, twice, fourth = end
     one = replace(given[0], elements=elements, outlet=tuple(map(float, own)))
-    with mock.patch.object(plug_flow_check, "outlets", lambda *_: [twice, fourth]):
-        row = plug_flow_check.discretisation_check(one, given[1], given[2], "FLUID", "x")
+    row = plug_flow_check.estimated(one, twice, fourth)
     size = float(np.abs(fourth).max())
     order = plug_flow_check._order(own, twice, fourth, size)
     assert row.value is not None and row.tolerance is not None

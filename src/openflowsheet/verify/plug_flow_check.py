@@ -8,6 +8,12 @@ from the state and imports no solver code. With ξ_N the claimed outlet extents,
 and fails too where the order log2(max|ξ_N - ξ_2N| / max|ξ_2N - ξ_4N|) is below 1. Its reason names
 ε, the order and the number of elements to try.
 
+Grids can agree on an ignition that the reactor does not have, or has elsewhere. So where both pass
+and an element of the 4N march jumps (`_misfit`), the check marches on from that element in steps
+that do not jump, to an outlet ξ*, and also needs (4/3) max_r |ξ_N - ξ*| <= 1e-6 max_r |ξ*|
+(X13-rulings 16). It does not see a cooled reactor that stands on the unstable balance of its heat
+on every grid (FINDING X13-V7-BALANCE).
+
 The marches take T_R from the state, so they do not tie it to the outlet. For an isothermal reactor
 `isothermal.<unit>` does: |H(ξ_N, T_R) - (H_I + Q)| in W, H from the march's own stage, within the
 unit's energy tolerance.
@@ -35,6 +41,7 @@ __all__ = [
     "PlugPath",
     "PlugUnit",
     "discretisation_check",
+    "estimated",
     "isothermal_check",
     "node_inputs",
     "outlet_extents",
@@ -54,6 +61,13 @@ _ROUNDING: Final = 1e-11
 #: (X13-WO13, 120 to 350 kJ/mol): at most 2e-6 where it is hot, and at least 2e-3 elsewhere (0.3
 #: from 260 kJ/mol). False outlets in between have an ε of 1e4 times its limit or more.
 _HOT: Final = 1e-3
+#: An element jumps where its misfit is above this; an ignition within one step has 1/3 or more.
+_SMOOTH: Final = 0.01
+#: A smaller change of an extent, in parts of the largest feed, does not show its shape.
+_FLOOR: Final = _STEP / _SMOOTH
+#: The shortest element of the finest grid of any revision (N <= 256): the last step of the added
+#: march. A jump there is one that no number of elements resolves.
+_SHORTEST: Final = 1.0 / 1024.0
 
 
 def _collocation() -> tuple[Array, Array]:
@@ -63,6 +77,19 @@ def _collocation() -> tuple[Array, Array]:
     powers = np.vander(c, increasing=True)
     integrals = np.array([[z ** (m + 1) / (m + 1) for m in range(3)] for z in c])
     return c, integrals @ np.linalg.inv(powers)
+
+
+#: The weights of the three stages in their parabola's value at the element's beginning.
+_AT_BEGINNING: Final = np.linalg.inv(np.vander(_collocation()[0], increasing=True))[0]
+
+
+def _misfit(y: Array, before: Array, floor: float) -> float:
+    """How far the parabola through an element's stages misses the extents at its beginning, over
+    their change in the element: the largest of the reactions that change by more than `floor`."""
+    x = y[:, :-1]
+    change = np.abs(x - before).max(axis=0)
+    seen = change > floor
+    return float((np.abs(_AT_BEGINNING @ x - before)[seen] / change[seen]).max(initial=0.0))
 
 
 @dataclass(frozen=True)
@@ -128,6 +155,8 @@ class _March:
         self.names = [c for c, _ in records]
         self.nu = np.array([[r.nu.get(c, 0.0) for r in one.rates] for c in self.names])
         self.scale = max(one.feed)
+        #: The first element of the last march of `outlet` that jumps, and the state before it.
+        self.jump: tuple[int, Array] | None = None
 
     def _fluid(self, temperature: float, amounts: Array) -> _Fluid:
         """The state of `amounts` at T: on the method's face at the root of least Σ n ln φ, else at
@@ -313,14 +342,58 @@ class _March:
                 return t
         raise MarchError("the inlet's temperature did not converge")
 
-    def outlet(self, elements: int) -> Array:
-        c, _ = _collocation()
+    def beginning(self) -> Array:
+        """The state at the inlet: no extent, and T of the feed or T_R."""
         one = self.one
         first = self.inlet() if one.temperature is None else one.temperature
-        state = np.array([0.0] * len(one.rates) + [first])
+        return np.array([0.0] * len(one.rates) + [first])
+
+    def outlet(self, elements: int) -> Array:
+        """The outlet extents of the march with `elements` elements; it notes the first `jump`."""
+        c, _ = _collocation()
+        state, self.jump = self.beginning(), None
         for e in range(elements):
-            state = self.element(state, (e + c) / elements, one.volume / elements)[-1]
+            y = self.element(state, (e + c) / elements, self.one.volume / elements)
+            if self.jump is None and self._jumps(y, state) > _SMOOTH:
+                self.jump = e, state
+            state = y[-1]
         return state[:-1]
+
+    def _jumps(self, y: Array, state: Array) -> float:
+        return _misfit(y, state[:-1], _FLOOR * self.scale)
+
+    def divided(self, state: Array, first: int, grid: int) -> Array | None:
+        """The outlet extents of the march on from `state`, the beginning of the element `first` of
+        `grid`, in steps of at most 1/grid of the reactor. A step that jumps is made again, shorter;
+        but the last one, of length `_SHORTEST`, is made once: None if it jumps."""
+        z, longest, end = first / grid, 1.0 / grid, 1.0 - _SHORTEST
+        h = before = longest
+        while z < end:
+            reaches = z + h >= end - 1e-12
+            h = end - z if reaches else h
+            y, fit = self._step(state, z, h)
+            change = max(0.1, 0.8 * math.sqrt(_SMOOTH / max(fit, 1e-12)))
+            if fit > _SMOOTH:
+                h *= min(change, 0.5)
+                if h < 2.0**-100:
+                    raise MarchError("no step is short enough")
+                continue
+            z, state = end if reaches else z + h, y[-1]
+            # Towards an ignition the steps shrink, each as the one before.
+            shrinks, before = min(1.0, h / before), h
+            h = min(longest, h * min(change, 4.0) * shrinks)
+        y, fit = self._step(state, z, 1.0 - z)
+        return None if fit > _SMOOTH else y[-1, :-1]
+
+    def _step(self, state: Array, z: float, h: float) -> tuple[Array, float]:
+        """The stages of a step from `state`, by Newton steps from there alone, and its misfit; an
+        infinite one where they do not converge."""
+        y = np.tile(state, (3, 1))
+        try:
+            y = self._newton(y, state[:-1], z + _collocation()[0] * h, self.one.volume * h)
+        except MarchError:
+            return y, math.inf
+        return y, self._jumps(y, state)
 
 
 def outlets(
@@ -335,13 +408,48 @@ def discretisation_check(
     one: PlugUnit, provider: Any, records: Any, phase: str, label: str
 ) -> CheckResult:
     """`discretisation.<unit>` (module docstring)."""
-    name = f"discretisation.{one.unit}"
-    n = one.elements
+    march = _March(one, provider, records, phase, label)
     try:
-        twice, fourth = outlets(one, provider, records, phase, label, (2 * n, 4 * n))
+        twice, fourth = (march.outlet(m * one.elements) for m in (2, 4))
+        found = estimated(one, twice, fourth)
+        if found.result == "pass" and march.jump is not None:
+            return _followed(march, *march.jump, found)
     except MarchError as error:
         reason = f"the check's own march failed: {error}"
+        name = f"discretisation.{one.unit}"
         return unsupported(id=name, category="residual", subject=one.unit, reason=reason)
+    return found
+
+
+def _followed(march: _March, first: int, state: Array, found: CheckResult) -> CheckResult:
+    """`found`, a pass, or its failure where the march on from the jump of the element `first` of
+    the finest grid, with `state` before it, ends elsewhere or jumps at the outlet."""
+    one, grid = march.one, 4 * march.one.elements
+    code = f"discretisation_unresolved({one.unit}, {one.elements})"
+    end = march.divided(state, first, grid)
+    if end is None:
+        reason = (
+            f"{code}: the reactor ignites, or nearly does, in the last 1/1024 of its volume: "
+            "no number of elements resolves its outlet"
+        )
+        return replace(found, result="fail", reason=reason)
+    distance = float(np.abs(np.array(one.outlet) - end).max())
+    limit = _LIMIT * float(np.abs(end).max())
+    if 4.0 / 3.0 * distance <= limit:
+        return found
+    reason = (
+        f"{code}: the profile jumps in element {first + 1} of the {grid} of the finest grid, and a "
+        f"march in shorter steps ends {distance:.2g} mol/s from the outlet (limit "
+        f"{0.75 * limit:.2g}): the elements do not place an ignition well enough, or ignite where "
+        "the reactor does not"
+    )
+    return replace(found, result="fail", reason=reason)
+
+
+def estimated(one: PlugUnit, twice: Array, fourth: Array) -> CheckResult:
+    """The row by ε and the order alone, from the outlets of the marches with 2N and 4N elements."""
+    name = f"discretisation.{one.unit}"
+    n = one.elements
     size = float(np.abs(fourth).max())
     epsilon = 4.0 / 3.0 * float(np.abs(np.array(one.outlet) - fourth).max())
     found = evaluated(
