@@ -498,3 +498,51 @@ No failure is an exact pin of the reference platform, so nothing was repaired. T
 - FINDING X13-WO12-KC2 (a run that does not converge). KC2 at 1e6 m³, `test_a18_kc2_tends_to_the_equilibrium[1000000.0]` and `test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6`, assert CONVERGED. Of 20 seeds, LINE_SEARCH_FAILED in: A18 0 on Haswell and 2 on Nehalem; A25 [1.01] 0 and 1; A25 [0.99] 1 and 0. The largest residual left is 1.35e-9 to 2.81e-9 against the rate row's 1e-9 (one ulp of ĥ moves that row by 3.1e-9, ruling 2); in A18 the extent is right to 1.3e-15 mol/s. Ruling 13 read A18 as "stay" from 20 values of k_ref on Haswell. *Proposed default:* as at 1e7 m³, assert the extent, the notice and "not VERIFIED", and take the outcome from CONVERGED or LINE_SEARCH_FAILED; A25 at a smaller volume.
 - FINDING X13-WO12-A34 (a registered number that rounding decides). `test_a34_accuracy_and_the_floor_of_the_split` expects the exit `newton` at a stopping tolerance of 0. A state whose potentials round to exact equality meets 0 and is returned: under 21 of 41 seeds (0 to 40) one of VL2, VL3, VL4 does (accuracy 0 to 6.3e-16), EQ5 and TP3 under none. The test already leaves EQ3 and VL1 out for this reason. Ruling 13 read it as "a limit that nothing can meet"; 0 is met. *Proposed default:* a negative tolerance, which no state meets, if the controls admit it.
 - FINDING X13-WO12-HELD-BASES (not of rounding). `tests/f7/test_held_bases.py` does not import when it runs alone: `probe_units` is in `tests/f6`, which the file does not put on the path; it passes in one process with files that do. Its row above is with `tests/f6` on the path. Left to F7's branch, which works on these files.
+
+## X13-WO13: the verifier's march takes the all-hot solution (2026-12-28; base 5004e8157; R-1441)
+
+Order: `docs/briefs/LINE08-X13-WO13.md`; authority: X13-rulings 13, *Default*, and 15 (X13-TWO-NOTICES).
+
+**The fault, shown first** (commit af5fac4b3). A Newton start with stage 1 at 0.1 mol/s beyond the element's beginning and stages 2 and 3 at the far state puts the last element of the grids 4 and 8 on C. With N = 2, k_ref 0.1548828, 260 kJ/mol V7 passes the outlet 0.93237231: order 1.04354, ε 8.8167e-7 below 9.3237e-7. The outlets are the registered ones to 1e-12.
+
+**The repair** (`_March._all_hot`).
+
+- *Stage 3 hot:* |ξ_3 − ξ_2| below 1e-3 of |ξ_3 − x|, the element's change (largest over the reactions), and that change above 1e-6 of ξ_3. Measured, one reaction: at most 1.8e-6 where hot; at least 0.36 elsewhere from 260 kJ/mol, and 2.2e-3 in the scan with 120 kJ/mol. At 120 kJ/mol an ignition is mild and the numbers come close to the limit, but the false outlets there have ε at least 1.1e4 times its limit.
+- *Another solution:* stage 1 differs by more than the same 1e-3 of the change. Same solution: 5e-15 mol/s at most; another one: 0.7. If stage 1 is hot already, nothing is solved again.
+- DECISION X13-WO13-START: the second solve starts with all stages at the element's own stage 3, not at `_spent`'s state as the ruling and the brief say. Both give the same solution (3e-15 mol/s in the scan of one reaction, 2e-14 with two). `_spent` costs 0.5 to 20 s, this 0.1 s; and with a second reaction not yet ended the far state is the end of both reactions, which leads to another solution (0.80 mol/s apart, consecutive, k 1e-2). Reversible: one line.
+- FINDING: an element before the ignition has an ignited solution too (PF5, all elements), so a second solve without the test of stage 3 would make false ignitions.
+
+**What moved.** Nothing: value, order, outcome and the two marches' outlets of 16 checks (PF1 at N = 1 to 16, PF2 at 2 to 16, PF3 to PF7, PF6 as two halves, the served example) are equal bit for bit. PF5 through the service does not converge, so V7 has no row there. Time of the check, s, before and after:
+
+| | PF1, 16 | PF2, 16 | PF3 | PF4 | PF5 | PF6 | PF7 | example |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 4.94 | 5.97 | 11.11 | 3.05 | 12.48 | 4.67 | 17.16 | 2.90 |
+| after | 5.01 | 5.94 | 11.28 | 2.94 | 12.47 | 4.70 | 16.91 | 2.86 |
+
+**A36, A48, A49.** The verifier's grids of 8 and 16 cannot be C any more. A36 (its own march gives N = 4 too): HHH alone. A49 (the solver's outlet): HHH or CHH. A48 asserts no end of the eight and stays as it is.
+
+**The scan** (`python -m benchmarks.x13.two_outlets`, result beside it; every igniting element is put on C first). The order is counted where ε is below its limit; elsewhere ε fails the outlet.
+
+| | Marches | Wrong outlets | of these ε below its limit | Marches with a wrong end that passes, before | after | Largest order after, HHH and CHH |
+| --- | --- | --- | --- | --- | --- | --- |
+| X13-spec 3.3 (120, 300 kJ/mol) | 66 | 59 | 21 | 0 | 0 | −0.967, 0.469 |
+| 260 to 350 kJ/mol, k_ref 0.95 to 0.9995 of ignition | 84 | 77 | 54 | 9 | 0 | −0.962, 0.472 |
+
+Where a wrong end has an order of 1 or more, ε is at least 1.7e4 times its limit. The 9 are ends HCC at 260 and 275 kJ/mol, order 1.002 to 1.037. The ruling's 26 of 84 is another choice of k_ref, which is not in the repository.
+
+**Two reactions** (the shift at 0.999 of its ignition, 260 and 300 kJ/mol, with a second one; every outlet is wrong). The claim of the ruling does not hold.
+
+| Second reaction, k(500 K) | Marches | ε below its limit | Marches with a wrong end that passes, before | Wrong ends that pass, after |
+| --- | --- | --- | --- | --- |
+| parallel, the shift again at 60 kJ/mol, 1e-4 to 1e-2 | 18 | 0 | 0 | 0 |
+| consecutive, methanation at 120 kJ/mol, 1e-7 to 1 | 30 | 7 | 5 | **4** |
+
+The 4 are at 300 kJ/mol: HHH at k 1e-7 (N = 1 and 2; order 1.148, 1.040) and 1e-6 (N = 4; 1.162), CHH at 1e-7 (N = 4; 1.219). The limit 1e-3 of "hot" separates nothing with a second reaction of k 1e-2 or 1, whose own extent moves between stages 2 and 3 (8.6e-4 and 1.01e-3 are the nearest numbers); stage 1 can stay cold there, and ε is 990 times its limit or more.
+
+- FINDING X13-V7-SLOW-SECOND (**open, a design question; the order's stop**). *Smallest case:* the shift at k(500 K) 0.140676 (0.999 of its ignition), 300 kJ/mol; methanation at k(500 K) 3e-8, 120 kJ/mol, orders CO 1, H2 3; feed CO 1, H2O 3, H2 0.05, CH4 0.01 mol/s at 500 K and 1 bar, 1 m³, N = 1. V7 passes: ε 0.100 of its limit, order 1.070; the outlet has 0.931 mol/s of CO converted, the reactor 0.205. *Why:* the slow reaction moves by 9.3e-8, 4.6e-8, 2.3e-8 mol/s on the three grids, in proportion to the hot length V/N; that is a difference of order 1, larger than the one of order −1 of the ignited reaction. The repair does not touch it: all stages are hot. At N = 1, 2 and 4 the scan finds such a k.
+  *Through the service*, the feed and volume times 1e-3 and 1e-4, N = 1 and 2: V7 passes in 4 runs of 4 and no check fails; the certificate was UNVERIFIED each time (at 1e-4 the regularity is RANK_DEFICIENT), never VERIFIED. That is not a protection by design.
+  *Proposal:* V7 also fails where the last element of the finest march ignites (stage 3 hot, stage 1 or the element's beginning not), since then no grid shows that the ignition lies before the outlet. PF6, which ignites inside the reactor, would keep its verdict. To decide it: whether a false ignition can lie one element earlier at 4N, and what a right reactor that ignites in its last element is told.
+  Registered as a strict `xfail`, `test_a_slow_second_reaction_does_not_hide_a_false_outlet`.
+- FINDING X13-V7-NO-INTERMEDIATE: with reactions in series and neither the intermediate nor the last product in the feed (H2 and CH4 both 0) the check's march fails at the inlet ("a stage has a negative amount"): the difference quotient of the second extent has a negative amount on both sides. V7 is then `unsupported` and the run cannot be VERIFIED. Seen with the check's march alone, not through the service; it was so before this order; not repaired.
+
+**X13-TWO-NOTICES.** `steady_state_not_found(<unit>, flowsheet)` is left out for a tank that `rate_beyond_resolution` names; the other reasons and the other tanks keep theirs. No notice is reworded. L-X13-3 (source: `benchmarks/t08/support_envelope.yaml`): the run "can then end UNVERIFIED ... or fail, in both cases with a right state"; its three derived files are written by their generators.

@@ -22209,6 +22209,8 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 **Open: X13-V7-TWO-OUTLETS.** At 260 kJ/mol one of the eight ends passes V7 (order 1.044). It was not met in a run. Default: a build-lane work order that makes the verifier's march take the all-hot solution.
 
+**Dated line, 2026-12-28 (X13-WO13; R-1441).** Answered: the march takes it, and the end that passed cannot be formed any more for one reaction. A slow second reaction gives V7 another way to pass a false outlet: X13-V7-SLOW-SECOND, open (R-1441). A36 and A49 keep the ends HHH and CHH.
+
 ## R-1337: A50 asserts where the tank's march ends and the two ends of a run, not which solve converges (LINE08-D08-X13-R7) (2026-12-26)
 
 (2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec A50; `docs-site/guide/generic-units.md`, "Recycles".
@@ -23181,3 +23183,13 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 ## R-1412: ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are Accepted (2026-12-27; X07B-16)
 
 (2026-12-27; LINE08-X07B-16; the user.) Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED: "Accept ADR 0032 Amendment 2 and ADR 0025 Amendment 1 as written at wp/X07b 33c642c06, and merge wp/X07b into main when its CI is green." Only the status lines changed. The merge waits for green CI.
+
+## R-1441: the verifier's march of a plug-flow reactor takes the all-hot solution of an element that ignites (2026-12-28; X13-WO13)
+
+(2026-12-28; LINE08-X13-WO13; build lane, on ruling 13's *Default*.) Where `_March.element` ends with stages 2 and 3 within 1e-3 of the element's change and stage 1 not, Newton's steps start again with all stages at stage 3, and that solution is taken if its stage 1 differs by more than the same 1e-3. V7 then has two ends for a false ignition, HHH and CHH, and both fail for one reaction (150 marches, largest order 0.472).
+
+**Rejected.** The start from the far state, as the ruling and the brief say: it gives the same solution to 3e-15 mol/s, costs 0.5 to 20 s where the other costs 0.1 s, and with a second reaction not yet ended it leads to another solution. A second solve of every element: an element before the ignition has an ignited solution too, which is a false one.
+
+**What moved.** No value, order or outcome of V7 on PF1 to PF7 or the served example. **Also decided:** X13-TWO-NOTICES by its default: `steady_state_not_found(<unit>, flowsheet)` is not given to a tank that `rate_beyond_resolution` names.
+
+**Open: X13-V7-SLOW-SECOND.** With a slow second reaction V7 passes a false outlet although every grid is all hot. **What would reopen it.** The answer to that question. Evidence: `benchmarks/x13/two_outlets.json`, `tests/x13/test_x13_two_outlets.py`; `docs/X13_DECISIONS.md`, part X13-WO13.
