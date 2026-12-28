@@ -1636,10 +1636,10 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, FINDING CI-SPLIT-A'
     closes: ['the Linux x86-64 check leg in two jobs, well below its limit of 300 min']
     lane: Sonnet
-    status: open
+    status: running
     order: 229
-    branch: null
-    brief: null
+    branch: 'wp/CI-SPLIT-2'
+    brief: 'docs/briefs/LINE08-CI-SPLIT-2.md'
     judgment: null
     merge: null
     note: 'before TX is pushed'
