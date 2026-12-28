@@ -1493,11 +1493,11 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO11-A (wp/TX-WO11)'
     closes: ['an event of the scenario that sets a parameter sets it, in the run and in its certificate']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 268
     branch: 'wp/TX-WO13'
     brief: 'docs/briefs/LINE08-TX-WO13.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:444'
     merge: null
     note: 'first of TX; joins TX-WO11 and TX-WO12; F7 in main has the same fault at the library'
   - id: 'TX-WO8a'
