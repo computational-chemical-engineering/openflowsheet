@@ -21,7 +21,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** One runs: X13-WO20 (x13v), launched 12-28; judge each on its brief's acceptance.
 
-1. **CI-SPLIT-2 is merged** (a99f55949). main's CI run after the push: `~/.cache/line07/main-cisplit2/now` (a red job is repaired first). When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
+1. **CI-SPLIT-2 is merged** (a99f55949). main (64b9817ef) is pushed; its CI run 52402206455: `~/.cache/line07/main-cisplit2/now` (a red job is repaired first). When TX takes main: TX's slow test files go into the table of `tests/ci_parts.py`.
 2. **TX-WO8d** (Opus, BRIEFED, not launched: **launch it first**, `docs/briefs/LINE08-TX-WO8d.md`, txwo4, new branch wp/TX-WO8d from 67151bf6a): the ledger's integrals and the step formula by differences (TX-design section 16). The rows of `bdf.variable` may move in their last digits (DECISION 12-28 18:52Z). Base hashes: `~/.cache/line07/txwo8c/out/fin/`, certificates `out/certs/end/`.
 3. X07b-WIN is merged (367deb77e), main's CI after it green.
    **X13-WO20** (Opus, running, x13v; 0.8.0 needs it): the jump rule of V7 (ruling 16) with the words of `docs/reviews/LINE08-X13-check3.md`. Then one review and the merge of wp/X13-WO13. **Parked for that review:** FINDING X13-V7-BALANCE (a duty that cancels the heat of reaction passes every rule), and whether V7 tests an element's growth number against 3.64; X13-WO20 item 5 gives the numbers.
