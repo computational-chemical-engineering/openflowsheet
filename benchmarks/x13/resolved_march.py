@@ -7,8 +7,8 @@ the state at its beginning by more than `SMOOTH` of the change in the step, for 
 it is compared with does not come from it: `follow` integrates dxi/dz = V r with SciPy's LSODA, and
 `logistic` is the closed form of an isothermal autocatalytic reaction. Only the rates are shared.
 
-`python -m benchmarks.x13.resolved_march [part ...]` writes `resolved_march.json`; about 25 minutes
-on one core. `--check` compares the derived numbers of `claims` with the file, in a second."""
+`python -m benchmarks.x13.resolved_march [part ...]` writes `resolved_march.json`; about 75 minutes
+on one core. `--check` compares the derived numbers of `claims` with the file, in 16 s."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import sys
 import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Final
 
@@ -113,7 +114,8 @@ class Resolved(v7._March):
 def resolved(given: tuple[Any, ...], elements: int) -> dict[str, Any]:
     """The march of the rule for a revision with `elements`, from the inlet: up to the first element
     that jumps its steps are those of the finest grid."""
-    march, began = Resolved(*given, "FLUID", "x"), time.process_time()
+    one, method, records = given
+    march, began = Resolved(one, method, records, "FLUID", "x"), time.process_time()
     try:
         outlet = [float(x) for x in march.divided(march.beginning(), 0, 4 * elements)]
     except UndecidedError:
@@ -134,8 +136,8 @@ def _half(path: Any) -> float | None:
 def follow(given: tuple[Any, ...]) -> dict[str, Any]:
     """The reactor itself, by LSODA: where the first extent passes 0.5, or else the outlet."""
     solve_ivp = importlib.import_module("scipy.integrate").solve_ivp
-    march = v7._March(*given, "FLUID", "x")
-    one, at = march.one, [march.one.guess]
+    one, method, records = given
+    march, at = v7._March(one, method, records, "FLUID", "x"), [one.guess]
     if one.temperature is None:
         at = [march.inlet()]
 
@@ -199,7 +201,7 @@ def _model(p: float, w: float) -> tuple[float, float]:
     with np.errstate(all="ignore"):
         rate = np.exp if p == math.inf else lambda u: (1 + u / p) ** p
         slope = np.exp if p == math.inf else lambda u: (1 + u / p) ** (p - 1)
-        u = np.zeros(3)
+        u: Any = np.zeros(3)
         for _ in range(50):
             off = u - w * MATRIX @ rate(u)
             if not np.isfinite(off).all():
@@ -246,7 +248,7 @@ def registered() -> Iterator[Case]:
 
 
 #: k at 500 K of the shift at 300 kJ/mol that puts its ignition at the outlet, by `scan.ignition`.
-IGNITES: Final = {"consecutive": 0.140676 / 0.999, "parallel": 0.140945}
+IGNITES: Final = {"consecutive": 0.140676 / 0.999, "parallel": 0.13455895753 / 0.999}
 
 
 def second_reaction(name: str, ks: Iterable[float]) -> Iterator[Case]:
@@ -305,9 +307,10 @@ def logistic(keys: dict[str, Any]) -> dict[str, Any]:
 def rule(given: tuple[Any, ...], elements: int) -> dict[str, Any]:
     """V7 as it is on the check's own march with N elements, and what the rule adds."""
     began = time.process_time()
-    own, twice = v7.outlets(*given, "FLUID", "x", (elements, 2 * elements))
+    one, method, records = given
+    own, twice = v7.outlets(one, method, records, "FLUID", "x", (elements, 2 * elements))
     lost = time.process_time()
-    march = Resolved(*given, "FLUID", "x")
+    march = Resolved(one, method, records, "FLUID", "x")
     fourth, first, most = march.finest(4 * elements)
     ended = time.process_time()
     passed, ratio, order = scan.verdict(given, elements, (own, twice, fourth))
@@ -438,7 +441,7 @@ PARTS: Final[dict[str, Callable[[], Any]]] = {
     "ends": lambda: [keys | rule(given, n) for keys, given, n in ends()],
     "controls": lambda: [keys | rule(given, n) for keys, given, n in controls()],
     "registered": of_the_register,
-    **{name: (lambda name=name: scanned(name)) for name in SCANS},
+    **{name: partial(scanned, name) for name in SCANS},
 }
 
 

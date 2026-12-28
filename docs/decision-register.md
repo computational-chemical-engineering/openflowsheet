@@ -23206,6 +23206,6 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 
 **Also decided.** X13-V7-NO-INTERMEDIATE is repaired in W10: the slope's difference quotient at a feed raised by a trace, where neither side of the state is allowed.
 
-**What moves.** No row of PF1 to PF7 or the served example; PF6's check takes 9.0 s instead of 5.5 s. A reactor that ignites in front of a slower reaction can fail with every N. No tolerance and no schema changes. **For one reaction with a rate of the form (1 + u/p)^p it is a proof up to a numerical maximum; for two or more it is a check.**
+**What moves.** No row of PF1 to PF7 or the served example; PF6's check takes 9.2 s instead of 5.5 s. A reactor that ignites in front of a slower reaction can fail with every N. No tolerance and no schema changes. **For one reaction with a rate of the form (1 + u/p)^p it is a proof up to a numerical maximum; for two or more it is a check.**
 
 **What would reopen it.** A wrong outlet that passes with the rule; a right one that it refuses more than 1/1024 of the length from an ignition; a verdict of the `derivation-checker` against the claim of ruling 16. Evidence: `benchmarks/x13/resolved_march.py`, `.json`.
