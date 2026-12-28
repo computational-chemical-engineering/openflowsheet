@@ -196,10 +196,10 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
     closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
     lane: Opus
-    status: open
+    status: running
     order: 251
-    branch: null
-    brief: null
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO13.md'
     judgment: null
     merge: null
     note: 'after the merge of X13, before REL080'
