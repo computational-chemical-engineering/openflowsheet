@@ -23,8 +23,9 @@ the whole run lists (F7 rulings R4, section 2).
 
 Of a run with a co-simulated unit a checkpoint is due by the count of steps and by the restarts of
 its events, not by the restart of each exchange, and is taken at the next exchange. The body then
-has `child_state`, the SHA-256 of what the child exported, and in its ledger the sums `given`. The
-bytes themselves are the caller's to keep.
+has `child_state`, the SHA-256 of what the child exported, and in its ledger the sums `given` and
+`received`, each with its correction: `history` has only what an interface received since the last
+restart. The bytes themselves are the caller's to keep.
 
 `restored` is the way back, for a new process.
 """
@@ -37,24 +38,35 @@ from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
-from openflowsheet.dynamic.checkpoint import CheckpointError, encoded
+from openflowsheet.dynamic.checkpoint import CheckpointError, decoded, encoded
 from openflowsheet.dynamic.events import Assigned
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.reopening import reopened
 from openflowsheet.dynamic.run_rows import read_history, stored_history
 
 if TYPE_CHECKING:
+    import numpy.typing as npt
+
     from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.run_state import RunState
-    from openflowsheet.dynamic.stepper import RunResult
+    from openflowsheet.dynamic.stepper import RunProblem, RunResult
     from openflowsheet.registry.tokens import Coded
 
-__all__ = ["BODY_SCHEMA", "DEFAULT_EVERY", "Checkpoints", "restored", "write_checkpoint"]
+__all__ = [
+    "BODY_SCHEMA",
+    "DEFAULT_EVERY",
+    "Checkpoints",
+    "interface_sums",
+    "restored",
+    "write_checkpoint",
+]
 
 BODY_SCHEMA: Final = "transient-checkpoint.schema.json"
 #: The accepted steps from one checkpoint to the next (note 3.4). It is an input of the run: what
 #: follows a checkpoint differs in its last digits from a run without it.
 DEFAULT_EVERY: Final = 100
+#: The ledger's sums of the interfaces.
+_SUMS: Final = ("given", "received")
 
 
 class Checkpoints:
@@ -123,7 +135,8 @@ def write_checkpoint(
     and the length `h_next`."""
     ints, floats = own or ({}, {})
     ledger, start = result.ledger, result.first
-    given = {"given": encoded(ledger.given)} if ledger.interfaces else {}
+    names = _SUMS if ledger.interfaces else ()
+    sums = {name: encoded(getattr(ledger, name)) for name in names}
     return {
         "integrator": {
             "id": integrator.id,
@@ -156,7 +169,7 @@ def write_checkpoint(
             "throughput": encoded(ledger.throughput),
             "closure": encoded(state.closure),
             "removals": [],
-            **given,
+            **sums,
         },
         "counters": {
             "accepted_steps": state.steps,
@@ -164,6 +177,22 @@ def write_checkpoint(
             **result.counts.as_document(),
         },
     }
+
+
+def interface_sums(
+    given: RunProblem, body: Mapping[str, Any]
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]] | None:
+    """The ledger's `given` and `received` in `body`; `None` of a run without a co-simulated unit.
+    Raises `CheckpointError("body")` where one is missing or is not of the run's interfaces."""
+    if not given.interfaces:
+        return None
+    try:
+        total, received = (decoded(body["ledger"][name]).reshape(2, -1) for name in _SUMS)
+    except (KeyError, ValueError):
+        raise CheckpointError("body") from None
+    if not total.shape == received.shape == (2, len(given.interfaces)):
+        raise CheckpointError("body")
+    return total, received
 
 
 def restored(state: RunState, body: Mapping[str, Any]) -> None:

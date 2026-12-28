@@ -326,7 +326,8 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
     child, kept = Jacket(), []
 
     def put(body: dict[str, Any]) -> None:
-        held = loop.result.exchanges[-1].mean, loop.result.ledger.given.copy()
+        ledger = loop.result.ledger
+        held = loop.result.exchanges[-1].mean, (ledger.given.copy(), ledger.received.copy())
         kept.append((json.dumps(body), len(child.calls), child.export_state(), held))
 
     given, start, rest = _parts(child, Checkpoints(put, 1, put_child=lambda state: None))
@@ -351,7 +352,7 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
     control.recall(history[0].order, integrator["ints"], integrator["floats"])
     later = _Loop(given, Beginning(history[0], (), body["t_r"]), *rest)
     restored(later.state, body)
-    later.result.ledger.given[:] = sums
+    later.result.ledger.given, later.result.ledger.received = sums
     result = later.run(lambda: later.exchanger.resume(state, body["child_state"]))
     assert later.state.t == DATA["t_end"] and len(again.calls) == 100 - n
 

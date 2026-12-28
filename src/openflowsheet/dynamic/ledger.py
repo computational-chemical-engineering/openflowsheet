@@ -19,6 +19,12 @@ A rate state (a controller's integral) is not conserved and has no entry.
 says it gave, its mean flow times the length of each interval, and what the owner's own term
 received, integrated by the step formula beside the balances. The two agree to rounding when the
 owner applies the mean over the interval it is the mean of.
+
+The stored weights of a step do not add up to -a exactly, so an integral loses a part of itself in
+each interval, and one that runs over the whole run loses it at every restart. So the integral of
+an interface begins at 0 after each restart, and `received` is the compensated sum of the parts, as
+`given` is (`docs/design/TX-design.md` section 16). The balances' integrals run on: what they lose
+cancels against what the holdup's own row loses.
 """
 
 from __future__ import annotations
@@ -76,11 +82,23 @@ class Interface:
     term: ConnectionTerm
 
 
+def _added(
+    total: npt.NDArray[np.float64], part: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    """`total`, the sums and their corrections, with `part` (Neumaier's compensated sum)."""
+    before, correction = total
+    after = before + part
+    larger = np.abs(before) >= np.abs(part)
+    lost = np.where(larger, (before - after) + part, (part - after) + before)
+    return np.array([after, correction + lost])
+
+
 class Ledger:
     """The balances of a run over the columns `variable_ids`; `rows` is the order the rates come in
     (the differential map's). `sizes`, one per variable: a closure is judged against no less than
     the usual size of its column (`usual_sizes` of the corrector's settings). A row of a history
-    has in its `q` the integrals of the balances and, after them, those of the `interfaces`."""
+    has in its `q` the integrals of the balances and, after them, those of the `interfaces` since
+    the last restart (`restarted`)."""
 
     def __init__(
         self,
@@ -99,8 +117,10 @@ class Ledger:
         self._floor = np.zeros(len(self.balances)) if sizes is None else sizes[self.columns]
         #: The sum of |f| h over the accepted steps: what a closure is small against.
         self.throughput = np.zeros(len(self.balances))
-        #: The sum of what the child says it gave through each interface.
-        self.given = np.zeros(len(self.interfaces))
+        #: Of each interface what the child says it gave, and what its owner received up to the
+        #: last restart: the sums, then their corrections.
+        self.given: npt.NDArray[np.float64] = np.zeros((2, len(self.interfaces)))
+        self.received: npt.NDArray[np.float64] = np.zeros((2, len(self.interfaces)))
 
     def zero(self) -> npt.NDArray[np.float64]:
         return np.zeros((2, len(self.balances) + len(self.interfaces)))
@@ -119,7 +139,27 @@ class Ledger:
 
     def gave(self, mean: Mapping[str, float], length: float) -> None:
         """Adds an interval of `length` with the child's `mean` flows to `given`."""
-        self.given += [mean[interface.flow] * length for interface in self.interfaces]
+        parts = [mean[interface.flow] * length for interface in self.interfaces]
+        self.given = _added(self.given, np.array(parts, dtype=np.float64))
+
+    def restarted(self, q: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """The integrals with which the integrator starts again after `q`: those of the interfaces
+        go into `received` and begin at 0."""
+        if not self.interfaces:
+            return q
+        first, begun = len(self.balances), q.copy()
+        self.received = _added(self.received, q[0, first:])
+        begun[:, first:] = 0.0
+        return begun
+
+    def whole(self, q: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """The integrals from the start of the run, of the `q` of a history's row."""
+        if not self.interfaces:
+            return q
+        first, found = len(self.balances), q.copy()
+        total, correction = self.received
+        found[0, first:] = total + (correction + q[0, first:])
+        return found
 
     def rates(
         self, x: npt.NDArray[np.float64], rates: npt.NDArray[np.float64]
@@ -196,6 +236,7 @@ class Ledger:
     def _interfaces(self, start: TrajectoryRow, end: TrajectoryRow) -> list[dict[str, Any]]:
         first = len(self.balances)
         received = [float(value) for value in (end.q - start.q)[0, first:]]
+        given = self.given[0] + self.given[1]
         return [
             {
                 "unit": interface.unit,
@@ -204,7 +245,7 @@ class Ledger:
                 "received": got,
                 "closure": got - float(gave),
             }
-            for interface, gave, got in zip(self.interfaces, self.given, received, strict=True)
+            for interface, gave, got in zip(self.interfaces, given, received, strict=True)
         ]
 
     def _entry(self, k: int, start: TrajectoryRow, end: TrajectoryRow) -> dict[str, Any]:

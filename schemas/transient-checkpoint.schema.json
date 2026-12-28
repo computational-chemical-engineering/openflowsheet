@@ -101,7 +101,7 @@
           "q": {
             "type": "string",
             "contentEncoding": "base64",
-            "description": "The running integrals: net_inflow of every balance, then sources of every balance."
+            "description": "The running integrals: net_inflow of every balance, then sources of every balance. With a co-simulated unit each of the two is followed by its interfaces, since the last restart."
           }
         }
       },
@@ -278,10 +278,15 @@
         "given": {
           "type": "string",
           "contentEncoding": "base64",
-          "description": "Of a run with a co-simulated unit only: per interface, the sum of what the unit said it gave."
+          "description": "Of a run with a co-simulated unit only: the sum of what the unit said it gave, one number per interface, then the corrections of the compensated sums."
+        },
+        "received": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Of a run with a co-simulated unit only, as `given`: what the owner received up to the last restart."
         }
       },
-      "description": "The running integrals are those of `history`'s first row."
+      "description": "The running integrals are those of `history`'s first row; that of an interface runs since the last restart."
     },
     "counters": {
       "type": "object",

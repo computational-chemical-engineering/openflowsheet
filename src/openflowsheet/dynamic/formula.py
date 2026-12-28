@@ -70,7 +70,8 @@ class HistoryRow:
     time, so every length and age is formed from `s` (TX-design 2.1). `order` is that
     of the step that ends here, 0 for an initial or re-initialised state. `own`: the balance rows'
     own values X of the differential columns, in the map's order; only psi reads them
-    (`docs/design/TX-design.md` section 3)."""
+    (`docs/design/TX-design.md` section 3). In `q` the integral of an interface is that since the
+    last restart (`Ledger.restarted`)."""
 
     s: float
     order: int
@@ -87,7 +88,8 @@ class HistoryRow:
 
 @dataclass(frozen=True, slots=True)
 class TrajectoryRow:
-    """What a run hands out of an accepted state: the global time `t` beside `s`."""
+    """What a run hands out of an accepted state: the global time `t` beside `s`, and in `q` every
+    integral from the start of the run (`Ledger.whole`)."""
 
     t: float
     s: float
@@ -96,8 +98,8 @@ class TrajectoryRow:
     q: npt.NDArray[np.float64]
 
     @classmethod
-    def of(cls, t: float, row: HistoryRow) -> TrajectoryRow:
-        return cls(t, row.s, row.order, row.x, row.q)
+    def of(cls, t: float, row: HistoryRow, whole: npt.NDArray[np.float64]) -> TrajectoryRow:
+        return cls(t, row.s, row.order, row.x, whole)
 
 
 @dataclass(frozen=True, slots=True)

@@ -206,7 +206,7 @@ def test_what_is_changed_changes_a_digit(monkeypatch: pytest.MonkeyPatch) -> Non
     """The child's temperature one ulp off, given with its own hash, and the sums of the ledger."""
     whole = _whole("breakpoint", 1)
     body, state = whole.at(370.0)
-    body["ledger"]["given"] = encoded(np.zeros(1))
+    body["ledger"]["given"] = encoded(np.zeros(2))
     found = _differing("breakpoint", 1, body, _rest("breakpoint", 1, body, state))
     assert found == ["ledger", "bodies"]
 
@@ -222,6 +222,26 @@ def test_what_is_changed_changes_a_digit(monkeypatch: pytest.MonkeyPatch) -> Non
     assert {"rows", "exchanges", "child"} <= set(found)
 
 
+def test_both_sums_go_on_with_their_corrections() -> None:
+    """R10-A4: at an exchange where no correction is 0 the run goes on bit for bit, and one that is
+    set to 0 or left out shows."""
+    sums = ("given", "received")
+    found = [
+        _time(body)
+        for body, _ in _whole("breakpoint", 1).bodies
+        if all(decoded(body["ledger"][name])[1] for name in sums)
+    ]
+    assert len(found) > 20
+    for name in (None, *sums):
+        body, state = _whole("breakpoint", 1).at(found[len(found) // 2])
+        if name is not None:
+            total, _ = decoded(body["ledger"][name])
+            body["ledger"][name] = encoded(np.array([total, 0.0]))
+        differing = _differing("breakpoint", 1, body, _rest("breakpoint", 1, body, state))
+        assert ("bodies" in differing) == (name is not None), (name, differing)
+        assert name is not None or differing == []
+
+
 def test_a_state_of_another_child_is_refused() -> None:
     body, state = _whole("breakpoint", 1).at(370.0)
     temperature, lost = struct.unpack(">dd", state)
@@ -233,8 +253,11 @@ def test_a_state_of_another_child_is_refused() -> None:
 
 def test_a_body_that_is_not_of_an_exchange_is_refused() -> None:
     body, state = _whole("breakpoint", 1).at(370.0)
-    ledger = {name: value for name, value in body["ledger"].items() if name != "given"}
-    assert _refused({**body, "ledger": ledger}, state) == "body"
+    for left_out in ("given", "received"):
+        ledger = {name: value for name, value in body["ledger"].items() if name != left_out}
+        assert _refused({**body, "ledger": ledger}, state) == "body"
+        ledger[left_out] = encoded(np.zeros(1))  # a sum without its correction
+        assert _refused({**body, "ledger": ledger}, state) == "body"
     body["history"][0]["s"] *= 0.5
     assert _refused(body, state) == "body"
 
@@ -252,10 +275,9 @@ def test_checkpoints_need_a_place_for_the_state() -> None:
 def test_the_sums_in_the_body() -> None:
     whole = _whole("breakpoint", 1)
     body, _ = whole.at(990.0)
-    given = 0.0
-    for made in whole.result.exchanges[:-1]:
-        given += made.mean["duty"] * (made.until - made.t)
-    assert decoded(body["ledger"]["given"]).tolist() == [given]
+    given = [made.mean["duty"] * (made.until - made.t) for made in whole.result.exchanges[:-1]]
+    total, correction = decoded(body["ledger"]["given"])
+    assert total + correction == math.fsum(given)
 
 
 # (f): the forced replay ---------------------------------------------------------------------------

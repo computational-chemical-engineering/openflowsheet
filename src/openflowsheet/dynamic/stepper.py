@@ -52,7 +52,12 @@ from openflowsheet.dynamic.held_state import refined
 from openflowsheet.dynamic.ledger import Balance, Interface, Ledger
 from openflowsheet.dynamic.reader import Key, Volume, WatchReader
 from openflowsheet.dynamic.regroup import GroupRecord, Regroup
-from openflowsheet.dynamic.resume import Checkpoints, restored, write_checkpoint
+from openflowsheet.dynamic.resume import (
+    Checkpoints,
+    interface_sums,
+    restored,
+    write_checkpoint,
+)
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
 from openflowsheet.dynamic.run_rows import first_row, read_history
 from openflowsheet.dynamic.run_state import RunEndError, RunState, refusal_of
@@ -274,7 +279,7 @@ def resume(
         used.id, used.version, *own,
     ):  # fmt: skip
         raise CheckpointError("integrator")
-    beginning = Beginning(read_history(body)[0], (), body["t_r"])
+    beginning = Beginning(read_history(body)[0], (), body["t_r"], sums=interface_sums(given, body))
     if control is not None:
         try:
             control.recall(beginning.first.order, named["ints"], named["floats"])
@@ -299,9 +304,8 @@ def resume(
         result.closure = loop.state.closure
     if given.exchange is None or loop.exchanger is None:
         return loop.run()
-    if "given" not in partial or loop.state.t not in given.exchange.times[:-1]:
+    if loop.state.t not in given.exchange.times[:-1]:
         raise CheckpointError("body")
-    result.ledger.given[:] = decoded(partial["given"])
     return loop.run(functools.partial(loop.exchanger.resume, child, sha256))
 
 
@@ -328,12 +332,14 @@ def _child_of(
 class Beginning:
     """Where a loop begins: the row, `first.s` after the restart at `t_r`, and the rendered
     signature of the solve that opened it, none where a checkpoint has it. `solved`: the row is that
-    of an opening's solve, which the loop refines (`held_state`); a checkpoint's stays."""
+    of an opening's solve, which the loop refines (`held_state`); a checkpoint's stays. `sums`:
+    the ledger's `given` and `received` in a checkpoint."""
 
     first: HistoryRow
     entries: Sequence[tuple[str, str, str]]
     t_r: float
     solved: bool = False
+    sums: tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]] | None = None
 
     @classmethod
     def at(cls, given: RunProblem, opening: Opening) -> Beginning:
@@ -371,10 +377,13 @@ class _Loop:
         rows = [pair.row for pair in pairs]
         sizes = settings.corrector.usual_sizes
         ledger = Ledger(given.balances, problem.variable_ids, rows, sizes, given.interfaces)
+        if beginning.sums is not None:
+            ledger.given, ledger.received = beginning.sums
         corrector = corrector_for(problem, pairs, settings.corrector, read)
         self._columns = corrector.columns
         self.state = RunState(given, reader, first, beginning.entries, beginning.t_r)
-        self.result = RunResult([TrajectoryRow.of(self.state.t, first)], [], ledger)
+        begun = TrajectoryRow.of(self.state.t, first, ledger.whole(first.q))
+        self.result = RunResult([begun], [], ledger)
         self.regroup = Regroup(
             self.state, given.policy, self._restarted, self.result.groups, settings.corrector
         )
@@ -609,7 +618,8 @@ class _Loop:
         if self._checkpoints is not None and not (self.exchanger and self.exchanger.exchanging):
             self._checkpoints.restarted()
         self._again = True
-        row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)
+        q = self.result.ledger.restarted(self.state.history[0].q)
+        row = HistoryRow(0.0, 0, x, x[self._columns], q)
         self.state.restart(row)
         self.state.flowed(x)
         if self._restart is not None:
@@ -624,5 +634,6 @@ class _Loop:
 
     def _recorded(self, row: HistoryRow) -> None:
         """The newest row of the state, in the result and to `on_row`."""
-        self.result.rows.append(TrajectoryRow.of(self.state.t, row))
+        whole = self.result.ledger.whole(row.q)
+        self.result.rows.append(TrajectoryRow.of(self.state.t, row, whole))
         self.on_row(self.state)
