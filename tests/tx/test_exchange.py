@@ -31,7 +31,6 @@ from loop_support import output  # type: ignore[import-not-found]
 from registered import IDAS  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic import exchange as exchanges
-from openflowsheet.dynamic.checkpoint import CheckpointError
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.decisions import DecisionLog
 from openflowsheet.dynamic.events import Event
@@ -40,7 +39,7 @@ from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.regroup import Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored
 from openflowsheet.dynamic.run_rows import read_history
-from openflowsheet.dynamic.stepper import Along, Beginning, StepSettings, _Loop, resume, run
+from openflowsheet.dynamic.stepper import Along, Beginning, StepSettings, _Loop
 from openflowsheet.schema_check import validate_document
 from openflowsheet.units_v2.types import DiscreteState, EventAction
 
@@ -307,17 +306,6 @@ def test_a_child_that_gives_other_flows(mean: Mapping[str, float]) -> None:
 # the place of a checkpoint ----------------------------------------------------------------------
 
 
-def test_no_checkpoint_without_the_state_of_the_child() -> None:
-    case = tank()
-    given, settings = posed(case, Jacket(), H), StepSettings(1.0)
-    with pytest.raises(CheckpointError, match="exchange"):
-        run(
-            given, opened(case.problem, case.start), settings, Along(checkpoints=Checkpoints(print))
-        )
-    with pytest.raises(CheckpointError, match="exchange"):
-        resume(given, {}, settings)
-
-
 def _parts(child: Jacket, keep: Checkpoints | None) -> tuple[Any, Any, Any]:
     """The problem of the run with a set point that steps at the exchange at 500 s, and what the
     loop is made with."""
@@ -341,7 +329,7 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
         held = loop.result.exchanges[-1].mean, loop.result.ledger.given.copy()
         kept.append((json.dumps(body), len(child.calls), child.export_state(), held))
 
-    given, start, rest = _parts(child, Checkpoints(put, 1))
+    given, start, rest = _parts(child, Checkpoints(put, 1, put_child=lambda state: None))
     loop = _Loop(given, start, *rest)
 
     def begin() -> None:

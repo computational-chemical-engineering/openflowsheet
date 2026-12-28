@@ -16,6 +16,12 @@ column of x (`units_v2.differential.rate`), and a unit that can do so should: mo
 preferred form, because the certificate then checks the unit's rows with the others'. This version
 connects a child that is written in Python; it cannot connect an FMU or another program.
 
+**What it exports.** All that its next step reads and does not get: its temperature, and the sum of
+the heat it lost, as plain doubles. With one of them left out or rounded, a resumed run would differ
+from one that was not interrupted, and nothing in the program could tell. The format is the unit's
+own and a run compares its hash only; `pickle` is no such format, since reading it can run code from
+whoever wrote the file.
+
 **What a user of such a unit sees.** The jacket has the wall's temperature of the last exchange for
 a whole step H. An event of the state that falls on an exchange, such as a level that reaches its
 limit then, fires just after it, so the jacket has the values from after the event one H later. A

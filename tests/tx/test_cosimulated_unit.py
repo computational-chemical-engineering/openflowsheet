@@ -226,8 +226,7 @@ def test_the_result_names_what_was_not_checked() -> None:
     assert "co-simulated system, not of the coupled equations" in said
     assert "does not verify the interface" in said
     notices = [(notice["code"], notice["params"]) for notice in found["notices"]]
-    assert notices == [("cache_bypassed", UNIT), ("cosimulation_state_not_exported", UNIT)]
-    assert not [name for name in of(10.0).host.files if name.startswith("checkpoints/")]
+    assert notices == [("cache_bypassed", UNIT)]
 
 
 def test_the_record_of_the_exchanges() -> None:
@@ -237,7 +236,8 @@ def test_the_record_of_the_exchanges() -> None:
     assert [(one["t"], one["until"]) for one in made] == [
         (10.0 * n, 10.0 * (n + 1)) for n in range(20)
     ]
-    assert {one["snapshot"] for one in made} == {None}
+    kept = found.host.checkpoints
+    assert [one["t"] for one in made if one["snapshot"]] == list(kept.values()) != []
     assert made[-1]["end"] == {"T_j": found.child.temperature}
     given = math.fsum(10.0 * one["mean"]["heat"] for one in made)
     assert given == pytest.approx(found.child.lost, rel=1e-13, abs=0.0)
@@ -419,17 +419,28 @@ def test_a_second_unit_is_refused(app: Any) -> None:
     assert found == ("construct_unavailable", params, "revision/instances/5/model")
 
 
-def test_a_run_of_the_unit_is_not_resumed(app: Any) -> None:
-    """The checkpoint of another run stands for any."""
+def test_a_run_of_a_unit_without_a_state_is_not_resumed(
+    app: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It wrote no checkpoint, so the one given is of another run. The refusal of a unit that does
+    export its state names what differs."""
     earlier = support.case(app, "TX-4", t_end=100.0, inputs=[])
     asked = support.request(earlier, "earlier", options={"checkpoint_every": 5})
     done = support.submitted(app, asked)
     events = app.list_job_events(done.job_id, limit=500).items
     kept = [e.output for e in events if e.output and e.output.kind == "run_checkpoint"]
     reference = kept[0].as_document()
-    found = _refused(app, _asked(app), resume_from=reference)
+    given = _asked(app)
+    job = support.submitted(app, support.request(given, "exports", resume_from=reference))
+    assert job.error.detail["code"] == "checkpoint_incompatible"
+    assert job.error.detail["field"] == "revision"
+    monkeypatch.setattr(JacketChild, "export_state", lambda self: None)
+    found = _refused(app, given, resume_from=reference)
     assert found == ("cosimulation_state_not_exported", UNIT, "/body/resume_from")
-    assert JacketChild.made == []
+    assert [(child.begun, child.calls, child.closed) for child in JacketChild.made] == [
+        (0, [], 1),
+        (0, [], 1),
+    ]
 
 
 def test_a_steady_run_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

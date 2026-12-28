@@ -24,7 +24,6 @@ from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, resume
 
 if TYPE_CHECKING:
     from openflowsheet.application.v2_dynamic import DynamicBinding
-    from openflowsheet.dynamic.exchange import Exchanged
     from openflowsheet.dynamic.opening import Opening
     from openflowsheet.dynamic.options import TransientOptions
     from openflowsheet.dynamic.resume import Checkpoints
@@ -52,13 +51,15 @@ class TimedRun:
         self,
         on_row: Callable[[RunState], None] | None = None,
         checkpoints: Checkpoints | None = None,
-        on_exchange: Callable[[Exchanged], None] | None = None,
     ) -> RunResult:
-        """Raises `CheckpointError` where a checkpoint's points do not open at their values. The
-        child of a co-simulated unit is closed on every way out."""
+        return self.along(Along(on_row, checkpoints, self.control))
+
+    def along(self, along: Along) -> RunResult:
+        """The run with what goes `along`, whose control is this one's. Raises `CheckpointError`
+        where a checkpoint's points do not open at their values. The child of a co-simulated unit is
+        closed on every way out."""
         begin = resume if isinstance(self.opening, Mapping) else run
         opening: Any = self.opening
-        along = Along(on_row, checkpoints, self.control, on_exchange)
         try:
             return begin(self.given, opening, self.settings, along)
         finally:

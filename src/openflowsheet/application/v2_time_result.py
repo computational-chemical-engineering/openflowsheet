@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from openflowsheet.runs.time_files import TimeFiles
     from openflowsheet.verify.trajectory import TrajectoryCertificate
 
-__all__ = ["RESULT_FORMAT", "Jumps", "not_exported", "notices_of", "result_document", "run_notices"]
+__all__ = ["RESULT_FORMAT", "Jumps", "notices_of", "result_document", "run_notices"]
 
 RESULT_FORMAT: Final = "openflowsheet-transient-result-v1"
 
@@ -64,12 +64,12 @@ def result_document(
     }
     exchange = made.binding.exchange
     if exchange is not None:
-        document["cosimulation"] = _cosimulation(exchange, result)
+        document["cosimulation"] = _cosimulation(exchange, result, files)
     return document
 
 
-def _cosimulation(exchange: Exchange, result: RunResult) -> dict[str, Any]:
-    made = result.exchanges
+def _cosimulation(exchange: Exchange, result: RunResult, files: TimeFiles) -> dict[str, Any]:
+    made = [] if files.exchanges is None else files.exchanges.made
     return {
         "unit": exchange.instance,
         "step": exchange.step,
@@ -156,15 +156,10 @@ def notices_of(made: TimedRun, result: RunResult, jumps: Jumps) -> list[Notice]:
     exchange = made.binding.exchange
     if exchange is not None:
         bypassed = Coded("cache_bypassed", {"unit": exchange.instance})
-        found += [(start, bypassed), (start, not_exported(exchange))]
+        found.append((start, bypassed))
     found += run_notices(made, result, jumps)
     found += [(end, coded) for coded in result.notices]
     return sorted(found, key=lambda notice: notice[0])
-
-
-def not_exported(exchange: Exchange) -> Coded:
-    """That a run with `exchange` has no checkpoints: they would lack the state of the unit."""
-    return Coded("cosimulation_state_not_exported", {"unit": exchange.instance})
 
 
 def _name(event: Unlocated) -> str:

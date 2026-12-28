@@ -14,8 +14,8 @@ t0, its rows, events and counts are those of the run that was not interrupted, a
 the whole trajectory, of which the first chunks are the earlier job's.
 
 A run with a co-simulated unit stores its exchanges beside the trajectory
-(`dynamic/exchange_record.py`). It writes no checkpoints, which do not have the unit's state yet,
-and says so; a job of such a run is not resumed.
+(`dynamic/exchange_record.py`), and with each checkpoint the state that the unit exported. Of a unit
+that exports none there are no checkpoints: the run says so and is not resumed.
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ from openflowsheet.application.v2_dynamic_run import LedgerRefusedError, run_pro
 from openflowsheet.application.v2_scenario import DynamicRefusedError
 from openflowsheet.application.v2_time_result import (
     Jumps,
-    not_exported,
     notices_of,
     result_document,
     run_notices,
@@ -38,8 +37,8 @@ from openflowsheet.application.v2_time_result import (
 from openflowsheet.application.v2_time_run import TimedRun, prepared
 from openflowsheet.application.v2_time_start import StartRefusedError
 from openflowsheet.canonical import canonical_json, document_sha256
-from openflowsheet.dynamic.checkpoint import Envelope, program_sha256
-from openflowsheet.dynamic.exchange_record import ExchangeLog
+from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, program_sha256
+from openflowsheet.dynamic.exchange import not_exported, stateless
 from openflowsheet.dynamic.options import (
     OptionsRefusedError,
     TransientOptions,
@@ -47,6 +46,7 @@ from openflowsheet.dynamic.options import (
     options_of,
 )
 from openflowsheet.dynamic.record import SLOPED
+from openflowsheet.dynamic.stepper import Along
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.orchestrator.policies import DEFAULT_POLICY_ID
 from openflowsheet.runs.route import RunAnswer, RunHost
@@ -82,14 +82,7 @@ def route(host: RunHost) -> RunAnswer:
 
     try:
         binding = bound()
-        exchange = binding.exchange
-        # TX-WO8c: the child's state goes into the checkpoints, and this holds for a unit only
-        # that does not export it
-        if exchange is not None and host.checkpoint() is not None:
-            raise _refused([(not_exported(exchange), "/body/resume_from", "")], "no resumption")
-        ids = binding.problem.variable_ids
-        every = options.checkpoint_every
-        files = TimeFiles(host, _envelope(host, binding), ids, TX_DYNAMIC_V1, every, SLOPED)
+        files = _files(host, binding, options)
         made = prepared(binding, options, TX_DYNAMIC_V1, files.body)
     except DynamicRefusedError as error:
         found = [
@@ -118,6 +111,20 @@ ROUTES: Final[Mapping[str, Callable[[RunHost], RunAnswer]]] = {"dae-bdf": route}
 _ROLES: Final[Mapping[str, str]] = {"revision": REVISION, "scenario": SCENARIO}
 
 
+def _files(host: RunHost, binding: DynamicBinding, options: TransientOptions) -> TimeFiles:
+    """Raises `CheckpointError`. A run whose unit exports no state wrote no checkpoint, so the one
+    that is given is another run's; the refusal then says why there is none to give."""
+    own, exchange = _envelope(host, binding), binding.exchange
+    ids, every = binding.problem.variable_ids, options.checkpoint_every
+    try:
+        return TimeFiles(host, own, ids, TX_DYNAMIC_V1, every, SLOPED, exchange)
+    except CheckpointError as error:
+        if exchange is None or not stateless(exchange.child):
+            raise
+        coded = not_exported(exchange.instance)
+        raise _refused([(coded, "/body/resume_from", "")], str(error)) from error
+
+
 # -- the run ---------------------------------------------------------------------------------------
 
 
@@ -130,8 +137,6 @@ def _run(
 ) -> RunAnswer:
     jumps, follow = Jumps(), _Follow(host, made)
     files.checkpoints.notices = lambda result: run_notices(made, result, jumps)
-    exchanges = None if made.binding.exchange is None else ExchangeLog(made.binding.exchange)
-    files.exchanges = exchanges
 
     def on_row(state: RunState) -> None:
         files.recorder(state)
@@ -141,10 +146,9 @@ def _run(
     made.control.log = files.log
     # what an event writes for the first time had its value of the start; a checkpoint's come first
     files.log.states = {**made.given.spec.assigned.values, **files.log.states}
-    if exchanges is None:
-        result = made.run(on_row, files.checkpoints)
-    else:
-        result = made.run(on_row, None, exchanges.made.append)
+    on_exchange = None if files.exchanges is None else files.exchanges.made.append
+    along = Along(on_row, files.checkpoints, made.control, on_exchange, files.child_state)
+    result = made.along(along)
     files.finish()
     notices = notices_of(made, result, jumps)
 

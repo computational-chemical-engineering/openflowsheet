@@ -21,11 +21,17 @@ Two members are of the run so far and cannot be read from one state: the largest
 outlet, which decides when a closed one has turned round, and the notices, which the certificate of
 the whole run lists (F7 rulings R4, section 2).
 
+Of a run with a co-simulated unit a checkpoint is due by the count of steps and by the restarts of
+its events, not by the restart of each exchange, and is taken at the next exchange. The body then
+has `child_state`, the SHA-256 of what the child exported, and in its ledger the sums `given`. The
+bytes themselves are the caller's to keep.
+
 `restored` is the way back, for a new process.
 """
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
@@ -52,17 +58,20 @@ DEFAULT_EVERY: Final = 100
 
 
 class Checkpoints:
-    """`put(body)` closes the trajectory's chunk and writes the checkpoint."""
+    """`put(body)` closes the trajectory's chunk and writes the checkpoint; before it `put_child`
+    gets the bytes that `child_state` in the body is the SHA-256 of. A run with a co-simulated unit
+    needs one."""
 
     def __init__(
         self,
         put: Callable[[dict[str, Any]], None],
         every: int = DEFAULT_EVERY,
         notices: Callable[[RunResult], Sequence[tuple[float, Coded]]] | None = None,
+        put_child: Callable[[bytes], None] | None = None,
     ) -> None:
         """`notices` gives those of the run so far, where a caller has more than the loop's
         (`RunResult.limitations`)."""
-        self._put, self._every = put, every
+        self._put, self._every, self.put_child = put, every, put_child
         self.notices = notices or (lambda result: result.limitations)
         #: The accepted steps at the last checkpoint.
         self._last = 0
@@ -76,16 +85,29 @@ class Checkpoints:
         """A group has started the integrator again: a checkpoint is due."""
         self._restarted = True
 
-    def stepped(self, state: RunState, body: Callable[[], dict[str, Any]]) -> None:
-        """After an accepted step that ends in no group; `body()` is `write_checkpoint`'s."""
+    def stepped(
+        self,
+        state: RunState,
+        body: Callable[[], dict[str, Any]],
+        exported: Callable[[], bytes | None] | None = None,
+    ) -> str | None:
+        """After an accepted step that ends in no group, or before an exchange; `body()` is
+        `write_checkpoint`'s. `exported()` gives the state of the co-simulated unit: without it
+        there is no checkpoint and nothing changes. The SHA-256 of that state in the checkpoint."""
         if not self._restarted and state.steps - self._last < self._every:
-            return
-        if not _reopen(state, _rendered(state)):
-            return
-        written = body()
+            return None
+        child = None if exported is None else exported()
+        if (exported is not None and child is None) or not _reopen(state, _rendered(state)):
+            return None
+        written, sha256 = body(), None
+        if child is not None:
+            assert self.put_child is not None  # `stepper.run` asks for it
+            written["child_state"] = sha256 = hashlib.sha256(child).hexdigest()
+            self.put_child(child)
         state.history = read_history(written)
         self._restarted, self._last = False, state.steps
         self._put(written)
+        return sha256
 
 
 def write_checkpoint(
@@ -101,6 +123,7 @@ def write_checkpoint(
     and the length `h_next`."""
     ints, floats = own or ({}, {})
     ledger, start = result.ledger, result.first
+    given = {"given": encoded(ledger.given)} if ledger.interfaces else {}
     return {
         "integrator": {
             "id": integrator.id,
@@ -133,6 +156,7 @@ def write_checkpoint(
             "throughput": encoded(ledger.throughput),
             "closure": encoded(state.closure),
             "removals": [],
+            **given,
         },
         "counters": {
             "accepted_steps": state.steps,

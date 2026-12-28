@@ -6,7 +6,9 @@ calls `finish`. A checkpoint closes the trajectory's chunk; the manifest of the 
 complete, stands beside it. In a job that resumes, `body` is the checkpoint's, and the chunks go on
 from it: the manifest names those of the earlier jobs too, which hold their files
 (`RunHost.earlier`). The checkpoint pins the manifest and the index of the decision record beside
-it, and these every chunk and part. All of them are read here before the run takes a step, and one
+it, and these every chunk and part. Of a run with a co-simulated unit it also pins the newest part
+of the exchange record, and that the one before it, and in its body the state that the unit
+exported, a file of its own. All of them are read here before the run takes a step, and one
 that is not there or is another refuses the checkpoint: the result promises the whole trajectory
 and every event.
 """
@@ -30,7 +32,7 @@ from openflowsheet.dynamic.decisions import (
     groups_in,
     read_entries,
 )
-from openflowsheet.dynamic.exchange_record import SCHEMA, ExchangeLog
+from openflowsheet.dynamic.exchange_record import SCHEMA, ExchangeLog, exchanges_in
 from openflowsheet.dynamic.record import Recorder
 from openflowsheet.dynamic.resume import DEFAULT_EVERY, Checkpoints
 from openflowsheet.dynamic.trajectory import (
@@ -42,6 +44,7 @@ from openflowsheet.dynamic.trajectory import (
 from openflowsheet.schema_check import validate_document
 
 if TYPE_CHECKING:
+    from openflowsheet.dynamic.exchange import Exchange, Exchanged
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.runs.route import RunHost
 
@@ -55,6 +58,14 @@ DECISIONS: Final = "decision-records/index.json"
 EXCHANGES: Final = "exchange-record.json"
 #: The role in a checkpoint's inputs of what `TimeFiles` is given beside the envelope.
 TIME_FILES: Final = "time_files"
+
+
+def _part(chunk: int) -> str:
+    return f"exchange-records/part-{chunk:06d}.json"
+
+
+def _child(chunk: int) -> str:
+    return f"exchange-records/state-{chunk:06d}.bin"
 
 
 def _index(chunk: int) -> str:
@@ -74,10 +85,12 @@ class TimeFiles:
         policy: DynamicPolicy,
         every: int = DEFAULT_EVERY,
         optional: Sequence[str] = (),
+        exchange: Exchange | None = None,
     ) -> None:
         """`every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
         fields (`TrajectoryWriter`). The three decide what the files hold, so they are an input of
-        the run beside those of `envelope`, by the role `TIME_FILES`. Raises `CheckpointError` when
+        the run beside those of `envelope`, by the role `TIME_FILES`. `exchange` is that of a run
+        with a co-simulated unit. Raises `CheckpointError` when
         the job resumes from a checkpoint of another run or one whose files are not all there."""
         own = {"every": every, "policy": policy.as_document(), "optional": list(optional)}
         inputs = {**envelope.inputs, TIME_FILES: document_sha256(own)}
@@ -91,6 +104,17 @@ class TimeFiles:
         self._writer = TrajectoryWriter(
             self._chunk, host.job_id, envelope.model_version, variable_ids, optional, earlier
         )
+        #: The exchanges of the whole run with a co-simulated unit, how many of them the parts have,
+        #: the newest part, and what the unit exported for the checkpoint to resume from.
+        self.exchanges = None if exchange is None else ExchangeLog(exchange)
+        self.child_state: bytes | None = None
+        self._previous: dict[str, Any] | None = None
+        if found is not None and self.exchanges is not None:
+            self.exchanges.made += self._exchanged_before(found)
+            upto, sha256 = found["trajectory_upto_chunk"], found["body"].get("child_state", "")
+            self.child_state = self._read("child_state", _child(upto), sha256)
+        self._in_parts = 0 if self.exchanges is None else len(self.exchanges.made)
+        self._exported: bytes | None = None
         #: The last chunk that a manifest has, and the files that a checkpoint pins.
         self._named: int | None = None
         self._pins: dict[str, str | None] = {"trajectory": None, "decisions": None}
@@ -106,9 +130,7 @@ class TimeFiles:
         run = (host.job_id, envelope.route)
         self._decisions = DecisionParts(self.log, self._decision, *run, parts)
         self.recorder = Recorder(self._writer.append, policy, optional)
-        self.checkpoints = Checkpoints(self._checkpoint, every)
-        #: The exchanges with a co-simulated unit; the route of a run with one gives it.
-        self.exchanges: ExchangeLog | None = None
+        self.checkpoints = Checkpoints(self._checkpoint, every, put_child=self._keep_child)
 
     @property
     def program(self) -> str:
@@ -145,6 +167,35 @@ class TimeFiles:
             validate_document(SCHEMA, document)
             self._data[EXCHANGES] = data = canonical_json(document)
             self._host.output("exchange_record", EXCHANGES, data)
+
+    def _keep_child(self, exported: bytes) -> None:
+        self._exported = exported
+
+    def _part_of_exchanges(self, upto: int) -> None:
+        """Writes the exchanges since the last checkpoint and what the unit exported at this one."""
+        if self.exchanges is None or self._exported is None:
+            return
+        self._host.output("exchange_record", _child(upto), self._exported)
+        document = self.exchanges.document(self._in_parts)
+        if self._previous is not None:
+            document["previous"] = self._previous
+        validate_document(SCHEMA, document)
+        data = canonical_json(document)
+        self._host.output("exchange_record", _part(upto), data)
+        self._in_parts, self._exported = len(self.exchanges.made), None
+        self._pins["exchanges"] = sha256 = hashlib.sha256(data).hexdigest()
+        self._previous = {"part": upto, "sha256": sha256}
+
+    def _exchanged_before(self, checkpoint: Mapping[str, Any]) -> list[Exchanged]:
+        """The exchanges before `checkpoint`, from the newest part back to the first."""
+        upto, sha256 = checkpoint["trajectory_upto_chunk"], checkpoint["files"].get("exchanges", "")
+        at: dict[str, Any] | None = {"part": upto, "sha256": sha256}
+        self._previous, parts = at, []
+        while at is not None:
+            part = json.loads(self._read("exchanges", _part(at["part"]), at["sha256"]))
+            parts.append(exchanges_in(part))
+            at = part.get("previous")
+        return [one for part in reversed(parts) for one in part]
 
     def described(self) -> dict[str, Any]:
         """What a result document says of the finished trajectory: nothing of the job."""
@@ -235,6 +286,7 @@ class TimeFiles:
         upto = self._writer.last_chunk
         assert upto is not None  # the state of the checkpoint is a row
         self._close_decisions(_index(upto))
+        self._part_of_exchanges(upto)
         self._manifest(_beside(upto), complete=False)
         self._named = upto
         document = self._envelope.document(body, upto, self._host.events(), self._pins)

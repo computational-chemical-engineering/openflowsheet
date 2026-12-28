@@ -17,6 +17,10 @@ values from before the break for the whole interval.
 inside the interval never call it. A run that ends inside an interval has its child ahead of it, at
 the last `Exchanged.until`.
 
+**A checkpoint is taken at an exchange, before the child advances** (`stepper`), and has the
+SHA-256 of what `export_state` gave then. The run that goes on from it restores the child and makes
+that exchange first.
+
 Whoever made the child closes it.
 """
 
@@ -49,6 +53,8 @@ __all__ = [
     "Given",
     "fitted",
     "joined",
+    "not_exported",
+    "stateless",
     "times_of",
 ]
 
@@ -69,7 +75,8 @@ class Given:
 
 class Child(Protocol):
     """A unit that integrates itself. `received` has the owner's values by the names of
-    `Exchange.received`; the child holds them over the interval."""
+    `Exchange.received`; the child holds them over the interval. A child is made, then either
+    started or restored, and advanced."""
 
     def start(self, t0: float, received: Mapping[str, float]) -> None: ...
 
@@ -77,17 +84,21 @@ class Child(Protocol):
         """From `t` over the length `h`."""
 
     def export_state(self) -> bytes | None:
-        """All that `restore` needs to go on bit for bit; `None` where it cannot be given."""
+        """All that `restore` needs to go on bit for bit; `None` where it cannot be given, also of
+        a child that was made and not started. The format is the unit's own: the run compares the
+        SHA-256 and reads nothing of it."""
 
-    def restore(self, state: bytes) -> None: ...
+    def restore(self, state: bytes) -> None:
+        """Goes on from what `export_state` gave, in place of `start`. The bytes come from the
+        files of a job: a format that can run code, as `pickle` does, trusts whoever wrote them."""
 
     def close(self) -> None: ...
 
 
 class Deferred:
-    """The child that `make` gives, made when the run starts it: a problem that is only bound, for
-    a check or for the certificate, makes none. `close` can always be called; what the child raises
-    there changes nothing of the run, which is over."""
+    """The child that `make` gives, made when the run first calls it: a problem that is only bound,
+    for a check or for the certificate, makes none. `close` can always be called; what the child
+    raises there changes nothing of the run, which is over."""
 
     def __init__(self, make: Callable[[], Child]) -> None:
         self._make = make
@@ -95,12 +106,11 @@ class Deferred:
 
     def _child(self) -> Child:
         if self._made is None:
-            raise RuntimeError("the child has not been started")
+            self._made = self._make()
         return self._made
 
     def start(self, t0: float, received: Mapping[str, float]) -> None:
-        self._made = self._make()
-        self._made.start(t0, received)
+        self._child().start(t0, received)
 
     def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
         return self._child().advance(t, h, received)
@@ -147,13 +157,30 @@ class Exchange:
 
 @dataclass(frozen=True, slots=True)
 class Exchanged:
-    """One exchange, at `t`: the values both ways, those of the child for the time to `until`."""
+    """One exchange, at `t`: the values both ways, those of the child for the time to `until`.
+    `snapshot`: the SHA-256 of the child's state at `t`, where a checkpoint has it."""
 
     t: float
     until: float
     received: Mapping[str, float]
     mean: Mapping[str, float]
     end: Mapping[str, float]
+    snapshot: str | None = None
+
+
+def not_exported(instance: str) -> Coded:
+    """That the co-simulated `instance` gave no state, so that no checkpoint can have it."""
+    return Coded("cosimulation_state_not_exported", {"unit": instance})
+
+
+def stateless(child: Child) -> bool:
+    """Whether `child`, which no run has started, says that it cannot export its state."""
+    try:
+        return child.export_state() is None
+    except Exception:
+        return False
+    finally:
+        child.close()
 
 
 def times_of(t0: float, t_end: float, step: float) -> tuple[float, ...]:
@@ -214,6 +241,14 @@ class Exchanger:
         self._given, self._state, self._regroup = given, state, regroup
         self._ledger, self._made = ledger, made
         self._until = dict(zip(given.times, given.times[1:], strict=False))
+        #: The SHA-256 of the child's state in a checkpoint at the present instant.
+        self.snapshot: str | None = None
+        #: Whether the groups that happen now are those of an exchange.
+        self.exchanging = False
+
+    @property
+    def instance(self) -> str:
+        return self._given.instance
 
     def start(self) -> None:
         """The child begins at the opened state, and the first exchange."""
@@ -221,6 +256,23 @@ class Exchanger:
         with self._failing():
             self._given.child.start(self._state.t, received)
         self.exchange()
+
+    def resume(self, exported: bytes, sha256: str) -> None:
+        """The child goes on from `exported`, the state in the checkpoint at the present instant,
+        and the exchange that follows the checkpoint."""
+        with self._failing():
+            self._given.child.restore(exported)
+        self.snapshot = sha256
+        self.exchange()
+
+    def exported(self) -> bytes | None:
+        """The child's state; `None` where it gives none, raises, or gives something else. A run
+        does not need it to go on, so none of them ends the run."""
+        try:
+            found: object = self._given.child.export_state()
+        except Exception:
+            return None
+        return found if isinstance(found, bytes) else None
 
     def exchange(self) -> None:
         """The exchange at the present instant, whose other groups are done."""
@@ -235,9 +287,12 @@ class Exchanger:
         if wrong:
             raise self._ended("exchange_values_invalid", f"not finite: {', '.join(sorted(wrong))}")
         self._ledger.gave(mean, until - t)
-        self._made(Exchanged(t, until, received, mean, end))
+        self._made(Exchanged(t, until, received, mean, end, self.snapshot))
+        self.snapshot = None
         values = {flow.parameter: mean[name] for name, flow in given.flows.items()}
+        self.exchanging = True
         self._regroup.exchanged(f"exchange:{given.instance}", values)
+        self.exchanging = False
 
     @contextmanager
     def _failing(self) -> Iterator[None]:

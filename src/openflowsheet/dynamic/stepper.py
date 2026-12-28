@@ -22,6 +22,8 @@ them.
 
 from __future__ import annotations
 
+import functools
+import hashlib
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -39,7 +41,7 @@ from openflowsheet.dynamic.control import (
     StepControl,
 )
 from openflowsheet.dynamic.corrector import CorrectorSettings, Solved
-from openflowsheet.dynamic.exchange import Exchange, Exchanged, Exchanger
+from openflowsheet.dynamic.exchange import Exchange, Exchanged, Exchanger, not_exported
 from openflowsheet.dynamic.formula import (
     BDF_FIXED1,
     HistoryRow,
@@ -113,12 +115,14 @@ class Along:
     """What goes along with a run. `on_row` sees the state at each accepted row, its `history[0]`;
     after a checkpoint, the states after it. `checkpoints` are written as the run goes. `control`
     chooses the steps; without one each has the length `settings.h` and the integrator's order.
-    `on_exchange` sees each exchange with a co-simulated unit."""
+    `on_exchange` sees each exchange with a co-simulated unit. `child_state` is what that unit had
+    exported for the checkpoint that `resume` goes on from."""
 
     on_row: Callable[[RunState], None] | None = None
     checkpoints: Checkpoints | None = None
     control: StepControl | None = None
     on_exchange: Callable[[Exchanged], None] | None = None
+    child_state: bytes | None = None
 
 
 #: `Along()`: a run with nothing beside it.
@@ -178,6 +182,8 @@ class RunResult:
     #: The exchanges with a co-simulated unit. It is at the `until` of the last one, ahead of a run
     #: that ended before that.
     exchanges: list[Exchanged] = field(default_factory=list)
+    #: `cosimulation_state_not_exported`, when a checkpoint was due and the unit gave no state.
+    unsaved: tuple[float, Coded] | None = None
     #: Of a resumed run: its first row (`run_rows.first_row`), and the groups and the notices before
     #: the checkpoint.
     start: TrajectoryRow | None = None
@@ -198,7 +204,7 @@ class RunResult:
         included."""
         opened = self.opened_near_singular
         start = [] if opened is None else [(self.first.t, opened)]
-        start = [*self.notices_before, *start]
+        start = [*self.notices_before, *start, *([] if self.unsaved is None else [self.unsaved])]
         return start + [(g.t, g.limitation) for g in self.groups if g.limitation is not None]
 
     @property
@@ -226,11 +232,10 @@ def run(
 ) -> RunResult:
     """The run from `opening` (`opening.open_run`) to the horizon or its typed
     end, with what goes `along` (`Along`). A checkpoint holds what an `ErrorControl` remembers, no
-    other control's memory: with one, `checkpoints` raises `CheckpointError("integrator")`. Nor
-    does it hold the state of a co-simulated unit yet: `CheckpointError("exchange")`."""
+    other control's memory: with one, `checkpoints` raises `CheckpointError("integrator")`. Of a
+    run with a co-simulated unit they need a `put_child`, else `CheckpointError("child_state")`."""
     checkpoints, control = along.checkpoints, along.control
-    if checkpoints is not None and given.exchange is not None:
-        raise CheckpointError("exchange")
+    _keeps_the_child(given, checkpoints)
     if checkpoints is not None and not isinstance(control, ErrorControl | None):
         raise CheckpointError("integrator")
     loop = _Loop(given, Beginning.at(given, opening), settings, along)
@@ -258,10 +263,11 @@ def resume(
     """The rest of the run whose checkpoint has the transient `body`, bit for bit. `along.on_row`
     sees the states after the checkpoint; `result.rows` begins with the checkpoint's.
     `along.control` is an `ErrorControl`, a new one with the settings of the run's; the start is
-    not refined again (`held_state`). Raises `CheckpointError`."""
+    not refined again (`held_state`). A co-simulated unit is restored from `along.child_state` and
+    the exchange at the checkpoint comes first. Raises `CheckpointError`."""
     checkpoints, control = along.checkpoints, cast("ErrorControl | None", along.control)
-    if given.exchange is not None:
-        raise CheckpointError("exchange")
+    _keeps_the_child(given, checkpoints)
+    child, sha256 = _child_of(given, body, along.child_state)
     named, used = body["integrator"], settings.integrator
     own = (used.order, settings.h) if control is None else (named["order"], named["h_next"])
     if (named["id"], named["version"], named["order"], named["h_next"]) != (
@@ -291,7 +297,31 @@ def resume(
     result.counts_before = Counts.read(body["counters"])
     if isinstance(settings.corrector, RowCorrectorSettings):
         result.closure = loop.state.closure
-    return loop.run()
+    if given.exchange is None or loop.exchanger is None:
+        return loop.run()
+    if "given" not in partial or loop.state.t not in given.exchange.times[:-1]:
+        raise CheckpointError("body")
+    result.ledger.given[:] = decoded(partial["given"])
+    return loop.run(functools.partial(loop.exchanger.resume, child, sha256))
+
+
+def _keeps_the_child(given: RunProblem, checkpoints: Checkpoints | None) -> None:
+    """A checkpoint without the state of the co-simulated unit could not be resumed."""
+    if given.exchange is not None and checkpoints is not None and checkpoints.put_child is None:
+        raise CheckpointError("child_state")
+
+
+def _child_of(
+    given: RunProblem, body: Mapping[str, Any], exported: bytes | None
+) -> tuple[bytes, str]:
+    """`exported` with its SHA-256, which is that of `body`; both empty of a run without a
+    co-simulated unit, whose body has none."""
+    if given.exchange is None and "child_state" not in body:
+        return b"", ""
+    sha256 = hashlib.sha256(exported or b"").hexdigest()
+    if given.exchange is None or exported is None or sha256 != body.get("child_state"):
+        raise CheckpointError("child_state")
+    return exported, sha256
 
 
 @dataclass(frozen=True, slots=True)
@@ -450,8 +480,21 @@ class _Loop:
         """The place of a checkpoint: an accepted step that ends in no group. Of a run with a
         co-simulated unit, whose state is known at an exchange only, it is the exchange, after the
         other groups of the instant and before the child advances."""
-        if self._checkpoints is not None and self._may_stop():
+        if self._checkpoints is None or not self._may_stop():
+            return
+        if self.exchanger is None:
             self._checkpoints.stepped(self.state, self._body)
+        elif self.result.unsaved is None:
+            found = self._checkpoints.stepped(self.state, self._body, self._exported)
+            self.exchanger.snapshot = found
+
+    def _exported(self) -> bytes | None:
+        """The state of the co-simulated unit. One that gives none is not asked again."""
+        assert self.exchanger is not None
+        found = self.exchanger.exported()
+        if found is None:
+            self.result.unsaved = (self.state.t, not_exported(self.exchanger.instance))
+        return found
 
     def _may_stop(self) -> bool:
         """Not at a state that waits for something a body does not hold; `opened`, what a group
@@ -563,7 +606,7 @@ class _Loop:
 
     def _restarted(self, x: npt.NDArray[np.float64]) -> None:
         """A re-initialised state at the present instant: the history is that one row."""
-        if self._checkpoints is not None:
+        if self._checkpoints is not None and not (self.exchanger and self.exchanger.exchanging):
             self._checkpoints.restarted()
         self._again = True
         row = HistoryRow(0.0, 0, x, x[self._columns], self.state.history[0].q)

@@ -69,7 +69,7 @@
       "type": "object"
     },
     "files": {
-      "description": "The SHA-256 of the files of the run so far, of their bytes: the trajectory's manifest, which has that of every chunk, and the index of the decision record, which has that of every part (null: nothing was recorded). A resume reads them all before its first step; one that is not there, or is another, is refused `checkpoint_incompatible(trajectory)` or `(decisions)`. Null for a kind without a trajectory.",
+      "description": "The SHA-256 of the files of the run so far, of their bytes: the trajectory's manifest, which has that of every chunk, and the index of the decision record, which has that of every part (null: nothing was recorded). A resume reads them all before its first step; one that is not there, or is another, is refused `checkpoint_incompatible(trajectory)` or `(decisions)`. `exchanges`, of a run with a co-simulated unit only: the part of the exchange record that was written with the checkpoint, which has the SHA-256 of the part before it. Null for a kind without a trajectory.",
       "type": [
         "object",
         "null"
@@ -89,6 +89,10 @@
             "string",
             "null"
           ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "exchanges": {
+          "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         }
       }

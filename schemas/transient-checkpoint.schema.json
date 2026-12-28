@@ -274,6 +274,11 @@
           "type": "array",
           "maxItems": 0,
           "description": "D15's removals; no event takes a holdup out in this version."
+        },
+        "given": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Of a run with a co-simulated unit only: per interface, the sum of what the unit said it gave."
         }
       },
       "description": "The running integrals are those of `history`'s first row."
@@ -314,6 +319,11 @@
           "description": "The accepted steps of each order."
         }
       }
+    },
+    "child_state": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of a run with a co-simulated unit only: the SHA-256 of the state that the unit exported at the checkpoint's exchange, before it advanced. The bytes are a file of the job beside the checkpoint; their format is the unit's own."
     }
   }
 }

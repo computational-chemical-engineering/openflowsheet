@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/exchange-record.schema.json",
   "title": "ExchangeRecord",
-  "description": "Preview. ADR 0067 D10: every exchange of a run in time with a co-simulated unit, in order. SI units; times in s. Closed objects.",
+  "description": "Preview. ADR 0067 D10: every exchange of a run in time with a co-simulated unit, in order, or a part of them that a checkpoint wrote. SI units; times in s. Closed objects.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -48,6 +48,25 @@
         "minLength": 1
       }
     },
+    "previous": {
+      "description": "Of a part that a checkpoint wrote (`exchange-records/part-<part>.json`), but for the first: the part before it, by its number and the SHA-256 of its bytes. A part has the exchanges since that one. Absent from a whole record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "sha256"
+      ],
+      "properties": {
+        "part": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
     "exchanges": {
       "type": "array",
       "items": {
@@ -91,7 +110,7 @@
             }
           },
           "snapshot": {
-            "description": "The SHA-256 of the child's state at `t`, before it advanced; `null` where none was stored.",
+            "description": "The SHA-256 of the child's state at `t`, before it advanced, where a checkpoint was taken there; `null` elsewhere.",
             "oneOf": [
               {
                 "type": "null"
