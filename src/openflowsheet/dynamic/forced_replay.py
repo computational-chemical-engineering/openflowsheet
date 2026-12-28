@@ -5,24 +5,31 @@ The recorded lengths, orders and start steps are imposed and nothing is tested f
 another platform the difference stays at rounding. Inside each step the events are looked for as in
 the run itself. The replay writes a decision record of its own; the first entry in which the two do
 not agree is `forced_replay_divergence(<seq>)`.
+
+Of a run with a co-simulated unit the replay makes no child. `Recorded` stands in its place and
+gives the values of the exchange record, after it has compared the time, the length and what it
+receives exactly. At the first that differs the replay ends, as with a child that fails:
+`time_step_refused(cosimulated_unit_failed)`, whose detail names the exchange.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import zip_longest
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.dynamic.control import ControlSettings, Imposed, ImposedControl
 from openflowsheet.dynamic.decisions import DecisionLog
+from openflowsheet.dynamic.exchange import Exchanged, Given
+from openflowsheet.dynamic.exchange_record import exchanges_in
 from openflowsheet.dynamic.stepper import Along, RunProblem, RunResult, StepSettings, run
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.opening import Opening
 
-__all__ = ["Replayed", "divergence", "forced_replay", "imposed"]
+__all__ = ["Recorded", "Replayed", "divergence", "forced_replay", "imposed"]
 
 #: The refused attempts that gave another opening, and are made again.
 _REOPENED: Final = ("kernel", "rejected")
@@ -40,15 +47,54 @@ class Replayed:
     divergence: Coded | None
 
 
+class Recorded:
+    """The child whose exchanges are `made`; it has no state of its own."""
+
+    def __init__(self, made: Sequence[Exchanged]) -> None:
+        self._made, self._count = made, 0
+
+    def start(self, t0: float, received: Mapping[str, float]) -> None: ...
+
+    def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
+        """Raises `ValueError` where the record has another exchange here."""
+        at = self._count
+        if at == len(self._made):
+            raise ValueError(f"exchange {at} at t = {t!r} s is not in the record")
+        one, self._count = self._made[at], at + 1
+        asked = {"t": t, "h": h, **{f"received {name}": v for name, v in received.items()}}
+        had = {"t": one.t, "h": one.until - one.t}
+        had |= {f"received {name}": v for name, v in one.received.items()}
+        for name in [*had, *asked]:
+            if had.get(name) != asked.get(name):
+                raise ValueError(
+                    f"exchange {at} at t = {t!r} s differs from the record: {name} is "
+                    f"{asked.get(name)!r}, recorded {had.get(name)!r}"
+                )
+        return Given(one.mean, one.end)
+
+    def export_state(self) -> bytes | None:
+        return None
+
+    def restore(self, state: bytes) -> None:
+        raise ValueError("the child of a replay has no state")
+
+    def close(self) -> None: ...
+
+
 def forced_replay(
     given: RunProblem,
     opening: Opening,
     settings: StepSettings,
     control: ControlSettings,
     entries: Sequence[Entry],
+    exchanges: Mapping[str, Any] | None = None,
 ) -> Replayed:
     """The run whose whole decision record is `entries`, from its start. `settings` and `control`
-    are the run's."""
+    are the run's. `exchanges` is its whole exchange record; without one the replay of a run with a
+    co-simulated unit ends at the first exchange."""
+    if given.exchange is not None:
+        made = [] if exchanges is None else exchanges_in(exchanges)
+        given = replace(given, exchange=replace(given.exchange, child=Recorded(made)))
     log = DecisionLog(given.spec.assigned.values)
     along = Along(control=ImposedControl(imposed(entries), control, log))
     found = run(given, opening, settings, along)
