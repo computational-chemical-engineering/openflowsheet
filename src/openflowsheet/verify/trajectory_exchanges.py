@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.trajectory import TrajectoryRow
     from openflowsheet.verify.trajectory_steps import Group
 
-__all__ = ["CLOSURE", "Exchanges"]
+__all__ = ["CLOSURE", "exchanges_of"]
 
 #: TX-A14.
 CLOSURE: Final = 1e-12
@@ -59,12 +59,38 @@ class _Written:
     exchanged: bool = True
 
 
-class Exchanges:
-    """Of the bound `exchange` and the stored `record`, `None` where a run has none."""
+class NoExchanges:
+    """A run without a co-simulated unit: nothing changes."""
+
+    limitations: Sequence[Coded] = ()
+
+    def groups(self, groups: Sequence[Group]) -> Sequence[Group]:
+        return groups
+
+    def found(
+        self,
+        rows: Sequence[TrajectoryRow],
+        groups: Sequence[Group],
+        names: Sequence[str],
+        ledger: Mapping[str, Any],
+    ) -> dict[str, Worst]:
+        return {}
+
+    def statements(self, last: float) -> list[str]:
+        return []
+
+
+class Exchanges(NoExchanges):
+    """Of the bound `exchange` and the stored `record`, `None` where a job wrote none."""
 
     def __init__(self, exchange: Exchange, record: Mapping[str, Any] | None) -> None:
         self._exchange, self._record = exchange, record
         self._made: list[Exchanged] = [] if record is None else exchanges_in(record)
+        unit, step = exchange.instance, f"{exchange.step:g}"
+        self.limitations = (
+            Coded("not_rechecked", {"subject": unit, "reason": "cosimulated_interior"}),
+            Coded("splitting_error_uncontrolled", {"unit": unit, "step": step, "hold": HOLD}),
+        )
 
     def groups(self, groups: Sequence[Group]) -> list[Group]:
         """`groups` with the record's values in those of the exchanges."""
@@ -127,19 +153,16 @@ class Exchanges:
             for name, column in own.received.items():
                 yield one.received.get(name) != float(row.x[names.index(column)]), name, one.t
 
-    @property
-    def limitations(self) -> list[Coded]:
-        unit, step = self._exchange.instance, f"{self._exchange.step:g}"
-        return [
-            Coded("not_rechecked", {"subject": unit, "reason": "cosimulated_interior"}),
-            Coded("splitting_error_uncontrolled", {"unit": unit, "step": step, "hold": HOLD}),
-        ]
-
     def statements(self, last: float) -> list[str]:
         """Of a run whose last state is at `last`."""
         unit, until = self._exchange.instance, self._made[-1].until if self._made else last
         found = [_SYSTEM.format(unit=unit, step=self._exchange.step), _INTERFACE.format(unit=unit)]
         return found + ([_AHEAD.format(unit=unit, until=until)] if until > last else [])
+
+
+def exchanges_of(exchange: Exchange | None, record: Mapping[str, Any] | None) -> NoExchanges:
+    """What the certificate reads of the exchanges of a run."""
+    return NoExchanges() if exchange is None else Exchanges(exchange, record)
 
 
 def _before(rows: Sequence[TrajectoryRow], groups: Sequence[Group]) -> list[TrajectoryRow]:

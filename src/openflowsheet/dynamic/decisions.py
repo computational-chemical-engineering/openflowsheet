@@ -216,15 +216,20 @@ def groups_in(entries: Sequence[Mapping[str, Any]]) -> list[RecordedGroup]:
         elif entry["kind"] == "exchange":
             found[-1].exchanged = True
         elif entry["kind"] == "event":
-            new = r0["to"]
-            if any(isinstance(value, str) for value in new.values()):
-                ((subject, value),) = new.items()
-                coordinate = r0["id"].removesuffix(f":{subject}")
-                found[-1].changes.append((coordinate, subject, r0["from"][subject], value))
-            else:
-                writes = tuple((target, float(value)) for target, value in new.items())
-                found[-1].events.append((r0["id"], writes))
+            _take(found[-1], r0)
     return found
+
+
+def _take(group: RecordedGroup, event: Mapping[str, Any]) -> None:
+    """The entry `event` as a change of the signature or a declared event of `group`."""
+    new = event["to"]
+    if any(isinstance(value, str) for value in new.values()):
+        ((subject, value),) = new.items()
+        coordinate = event["id"].removesuffix(f":{subject}")
+        group.changes.append((coordinate, subject, event["from"][subject], value))
+    else:
+        writes = tuple((target, float(value)) for target, value in new.items())
+        group.events.append((event["id"], writes))
 
 
 def events_in(entries: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

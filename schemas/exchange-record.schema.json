@@ -59,7 +59,7 @@
           "received",
           "mean",
           "end",
-          "snapshot_sha256"
+          "snapshot"
         ],
         "properties": {
           "t": {
@@ -90,15 +90,24 @@
               "type": "number"
             }
           },
-          "snapshot_sha256": {
+          "snapshot": {
             "description": "The SHA-256 of the child's state at `t`, before it advanced; `null` where none was stored.",
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
               }
             ]
           }

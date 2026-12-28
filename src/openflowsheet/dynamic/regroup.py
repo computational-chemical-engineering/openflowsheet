@@ -244,9 +244,7 @@ class Regroup:
             attempts, self._limitation, self._deficient = 0, None, None
             further = self._kept(hits)
         else:
-            given = {name: value for _, writes in result.sequence for name, value in writes}
-            if at_break:
-                given |= input_values(state.spec.time_inputs, state.segments, state.t)
+            given = self._new_values(result, at_break)
             attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], given)
             further = self._remembered(hits)
         limitation = None if further else self._at_the_end()
@@ -326,6 +324,12 @@ class Regroup:
             return applied(events, state.assigned, outputs, state.spec.discrete_states)
         except EventConflictError as error:
             raise RunEndError(error.coded) from error
+
+    def _new_values(self, result: GroupResult, at_break: bool) -> dict[str, float]:
+        """The parameters that the group wrote, and those of the inputs at a breakpoint."""
+        state = self._state
+        inputs = input_values(state.spec.time_inputs, state.segments, state.t) if at_break else {}
+        return {name: value for _, writes in result.sequence for name, value in writes} | inputs
 
     def _reinitialised(self, hits: Sequence[Hit], given: Mapping[str, float]) -> int:
         """The held solve at the present instant, at which the parameters `given` have new values;

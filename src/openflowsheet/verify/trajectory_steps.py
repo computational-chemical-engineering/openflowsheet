@@ -91,7 +91,7 @@ class Group(Protocol):
 def starts_again(group: Group) -> bool:
     """Whether the integrator starts again after `group`: not where its events had no action, nor
     where the set changed at the same history."""
-    return not group.recorded and (group.breakpoint or group.located or group.exchanged)
+    return not group.recorded and any((group.breakpoint, group.located, group.exchanged))
 
 
 @dataclass

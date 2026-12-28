@@ -15,7 +15,7 @@ import numpy as np
 
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.verify.trajectory_checks import Checks, Outcome, Worst, finite
-from openflowsheet.verify.trajectory_exchanges import Exchanges
+from openflowsheet.verify.trajectory_exchanges import exchanges_of
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.stepper import RunProblem
@@ -178,15 +178,14 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     stored = given.spec.horizon.interval is None
     ended = record.end is not None
     by_event = record.end is not None and record.end.code in _AT_AN_EVENT
-    own = None if given.exchange is None else Exchanges(given.exchange, record.exchanges)
-    groups = record.groups if own is None else own.groups(record.groups)
+    own = exchanges_of(given.exchange, record.exchanges)
+    groups = own.groups(record.groups)
     checks.run(record.rows, groups, record.signature, stored, ended, by_event)
     ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
-    found = {**checks.found, **ledger}
-    if own is not None:
-        found |= own.found(record.rows, groups, given.problem.variable_ids, record.ledger)
+    exchanged = own.found(record.rows, groups, given.problem.variable_ids, record.ledger)
+    found = {**checks.found, **ledger, **exchanged}
     limitations = [Coded("not_rechecked", {"subject": s, "reason": r}) for s, r in checks.left_out]
-    limitations += [] if own is None else own.limitations
+    limitations += own.limitations
     items = tuple(_item(name, worst) for name, worst in found.items())
     if not stored:
         reason = Coded("not_rechecked", {"subject": "balance_rows", "reason": _NOT_STORED})
@@ -201,7 +200,7 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
     if not stored:
         statements.append(NOT_RECHECKED)
-    statements += [] if own is None else own.statements(record.rows[-1].t)
+    statements += own.statements(record.rows[-1].t)
     if record.resumed_at is not None:
         statements.append(RESUMED.format(t=record.resumed_at))
     return TrajectoryCertificate(

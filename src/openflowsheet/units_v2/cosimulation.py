@@ -19,7 +19,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
-from openflowsheet.material.vid import VariableId
 from openflowsheet.units_v2.types import DiscreteState, UnitModelV2
 
 if TYPE_CHECKING:
@@ -41,8 +40,7 @@ class CosimulatedUnit(UnitModelV2, Protocol):
 def given_flow(instance: str, port: str, quantity_kind: str = "heat_rate") -> DiscreteState:
     """The state that holds what the child gives at `port`, 0 until the first exchange. A unit
     contributes it with its parameter `(id, initial)`."""
-    name = VariableId(tuple(instance.split("/")), "z", (port,)).render()
-    return DiscreteState(name, instance, None, 0.0, quantity_kind=quantity_kind)
+    return DiscreteState(f"{instance}~z[{port}]", instance, None, 0.0, quantity_kind=quantity_kind)
 
 
 def exchanges(unit: Registered) -> bool:

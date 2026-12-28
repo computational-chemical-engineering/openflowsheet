@@ -40,7 +40,7 @@ from openflowsheet.dynamic.exchange import Exchange, Flow, joined
 from openflowsheet.dynamic.ledger import ConnectionTerm
 from openflowsheet.dynamic.options import options_of
 from openflowsheet.dynamic.trajectory import TrajectoryReader
-from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import validate_document
@@ -237,7 +237,7 @@ def test_the_record_of_the_exchanges() -> None:
     assert [(one["t"], one["until"]) for one in made] == [
         (10.0 * n, 10.0 * (n + 1)) for n in range(20)
     ]
-    assert {one["snapshot_sha256"] for one in made} == {None}
+    assert {one["snapshot"] for one in made} == {None}
     assert made[-1]["end"] == {"T_j": found.child.temperature}
     given = math.fsum(10.0 * one["mean"]["heat"] for one in made)
     assert given == pytest.approx(found.child.lost, rel=1e-13, abs=0.0)

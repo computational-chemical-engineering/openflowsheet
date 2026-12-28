@@ -5,7 +5,7 @@
 is what the job stores, and `exchanges_in` reads that back for the certificate, which takes the
 child's values from nowhere else. The document has nothing of the job that made it.
 
-`snapshot_sha256` is the place of the child's state at the exchange. It is `null` until a run with a
+`snapshot` is the place of the child's state at the exchange. It is `null` until a run with a
 child has checkpoints (TX-WO8c).
 """
 
@@ -48,7 +48,7 @@ class ExchangeLog:
                     "received": dict(one.received),
                     "mean": dict(one.mean),
                     "end": dict(one.end),
-                    "snapshot_sha256": None,
+                    "snapshot": None,
                 }
                 for one in self.made
             ],
