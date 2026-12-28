@@ -1249,3 +1249,79 @@ Estimate, not measured: 25 to 45 minutes, by the runner's speed at the ten point
 | K red | a regression since run 51950670749, or the merge |
 
 **Not known after this order:** anything on Windows, macOS or aarch64; the time there; whether the runner's `LongPathsEnabled` hides a path over 260 characters (the record holds the setting and the length for a long user name).
+
+## X07B-9b: the platform records committed, the refusal on Windows lifted (2026-12-28; R-1440)
+
+Both dispatches ran at a0843ec40 and were green in every step: 52209884939 (Windows), 52212487652 (all three). The orchestrator judged them; the verdict stands here, the records keep `judged: false`, as the script writes them. The records of the second dispatch are committed
+unchanged (the SHA-256 of the committed blob equals that of the artifact); the form check reads four and passes.
+
+| Record | Dispatch | SHA-256 |
+| --- | --- | --- |
+| `reactor-platform-linux-aarch64.json` | 52212487652 | `2923182143532a912d9ce47fe64304010dcb54a843f73c2ce200fb0badfbd1a8` |
+| `reactor-platform-macos-arm64.json` | 52212487652 | `71e9bdf580fa7c1e33dbfc5fdff4edae09254ee346a009ef0eae027a08cc133f` |
+| `reactor-platform-windows-x86_64.json` | 52212487652 | `cbb26a7461a5a5c9656c1e0614ff61dd0ce9f251858c8efe443ed1dbaa6997ff` |
+| the first Windows run, not committed | 52209884939 | `eeda5c7b9a2a9f5de66c54b35ca698471b4a27e3197f42ffaf702a9e096bd9f7` |
+
+R3, largest relative difference from the stored Linux x86-64 record per point (bound 1e-6):
+
+| Point | Windows, first run | Windows, second run | aarch64 | macOS |
+| --- | --- | --- | --- | --- |
+| direct nominal, and with the backflow switch | 9.7e-9 | 9.6e-9 | 1.4e-8 | 1.4e-8 |
+| direct S2, `dt_init` 1e-1 | 4.0e-11 | 1.4e-8 | 9.6e-9 | 1.5e-8 |
+| 653.15 K | 1.9e-10 | 1.0e-8 | 9.9e-9 | 1.5e-8 |
+| 673.15 K, and both repeats | 5.3e-9 | 1.0e-8 | 1.9e-8 | 4.5e-10 |
+| 693.15 K | 9.5e-9 | 1.5e-8 | 9.5e-9 | 1.7e-8 |
+| `i28` | 2.6e-8 | 1.7e-10 | 8.8e-9 | 1.1e-11 |
+| `i14` | 7.8e-9 | 7.7e-9 | 1.3e-8 | 4.6e-9 |
+| largest | 2.6e-8 | 1.5e-8 | 1.9e-8 | 1.7e-8 |
+
+**FINDING X07B-9b-1: the two Windows runs were on two processors.** No point has equal bits between them. Same image (`win25-vs2026`, 20261213.340.1), AMD family 25, model 1 and model 17. The fingerprints differ (`8bcf13f2...`, `31d2377a...`), only in
+`cpu_model`, `OFS_CPU_FEATURES` and `PROCESSOR_IDENTIFIER`: so the experiment keys differ too, and neither machine would have been given the other's cached result. That the processor causes the other bits is likely, not shown. The profile promises repeatability on one machine only (the launcher's docstring).
+
+**The four skipped kill-chain tests on Windows.** They put a fake job under the launcher to judge its Windows path on POSIX.
+
+| Skipped | What ran on Windows with the real job, 3 times in each dispatch | Gate |
+| --- | --- | --- |
+| `test_the_bootstrap_runs_the_child_unchanged` | `test_k1_numpy_imports_while_the_lifeline_reads` (20 of 20, slowest 0.44 s in the first module run) and `test_the_handshake_reports_the_scrubbed_environment` (the child's and the bootstrap's hashes, the variables). The literal `-I -B -X utf8` is asserted off Windows only | K1 |
+| `test_the_bootstraps_lifeline_exits_70` | `test_k4_without_a_job_the_lifeline_ends_the_child` (0.005 s), under the bootstrap, from a venv | K4 |
+| `test_a_timeout_ends_the_job_without_a_grace` | `test_g3b_*`, `test_g3c_*`, `test_k2_*` (exit code 137; `test_g3c` 0.011 and 0.012 s after the deadline). `test_g3c`'s bound of 2.5 s would have let a grace step of 2 s pass: on Windows it is 2.0 s now | K2 |
+| `test_a_child_without_its_job_is_killed_unless_it_has_ended` | **none** | none |
+
+**FINDING X07B-9b-2: the last one had no partner.** What the launcher does when Windows refuses the job was judged only with a POSIX child. It needs no new mechanism, so the test now runs everywhere: the refusal while the child runs is injected; for a child that has ended the real `child_job` is asked. Three stay skipped. Not run on Windows yet.
+
+**The refusal.** `launcher.REGISTERED_PLATFORM_IDS` is the one definition: the four platforms on which K1 to K5 passed. A test holds it equal to the set of committed records. A Windows outside it (ARM64 has no platform id) is refused before spawn, `environment_unavailable` with `external_execution_unsupported_platform`,
+as before; the message now names the machine. Another Linux or macOS stays best effort. `test_only_an_unregistered_windows_is_refused` plants Windows ARM64, Windows x86-64 and macOS x86-64. `allow_unregistered` is gone. X07B-9-1's replacement of `backends.launch` stays, for the time bound and the record.
+
+**Searched for other refusals:** in `src/`: `is_windows`, `sys.platform`, `os.name`, `platform_id`, `windows` (any case), `UNSUPPORTED_PLATFORM`; in `src`, `tests`, `web`, `scripts`, `docs-site`, `benchmarks` and the documents: "refuses Windows", "best effort", "external child"; in `tests/`: `skipif` with `win32` or `WINDOWS`. **Found in code:** the launcher's refusal only; `env build`, the backends,
+the capability list and the jobs have none. **Found in text, left for X07B-10:** `messages/catalogue/limitations.yaml:427` (from `support_envelope.yaml:1029`; also its lines 382 and 404), `docs-site/getting-started/install.md:86` and `:116`, `docs-site/messages/limitations.md:907` ("measured on Linux x86-64 only"), ADR 0033 line 43. No served text and no pin moved here.
+
+**`NEEDS_EXTERNAL_CHILD` is gone** (18, 8 and 10 tests, each read). Repaired, all in `tests/test_m02_experiments.py`: `test_g4d` and the cancel test read a signal (Windows: the abort's code, 3 or 0xC0000409; 137); `test_r251_an_exception_*` read LF line ends.
+
+**FINDING X07B-9b-3: `traceback_sha256` is not the hash of the stderr file on Windows.** The child hashes the traceback's text; its stream writes CRLF there, so the stored log has other bytes than the hash. Read in `child.py` (lines 233 and 709), not measured. `child.py` may not change. The attempt's `stderr_sha256` is taken from the file and is right. For the review: a sentence in the documents, or nothing.
+
+**What differs from a0843ec40 under `src/` and `benchmarks/m02/`:**
+
+| File | Change | Read by a gate of the dispatches |
+| --- | --- | --- |
+| `src/openflowsheet/adapters/external/launcher.py` | the condition of the refusal, its message, one argument fewer, docstrings | yes: K1 to K5, E2, R1 to R4 start their child through it |
+| `src/openflowsheet/application/jobs/worker.py` | the test hook's argument dropped | yes: K3 |
+| `benchmarks/m02/reactor_platform.py` | the argument dropped, docstring | yes: E1, E2, R1 to R4 run in it |
+| `benchmarks/m02/reactor-platform-{linux-aarch64,macos-arm64,windows-x86_64}.json` | new | no: they are its output |
+
+Outside these: `tests/test_m02_kill_chain.py` and `tests/support/bare_launcher.py` (K1 to K5), a comment in `ci.yml`. `child.py`, `child_cont.py`, `windows_child.py`, `child_process.py`, the lock, the variants and the stored results have no diff. On Linux x86-64 the child's command, its variables, the synthetic child's fingerprint
+and v4's (`00c7ca35...`) were computed with the code of a0843ec40 and with this one: equal bytes.
+
+**What to expect on Windows, where nothing of this order has run.** First, by likelihood: the cancel test (its 1.5 s must hold a handshake and the start of the evaluation; a slow runner fails it before the request exists); `test_g4d` if the abort's code is a third one; `test_a_child_without_its_job_*`.
+
+**MEASURED X07B-9b: acceptance.**
+
+| Check | Result |
+| --- | --- |
+| the brief's test files and `test_x02_wo4_external`, one process each | 108 files, 3881 passed, 29 skipped; none red. `test_m02_pymrm_env.py` has only deselected tests (exit 5); with `-m pymrm`: 1 passed, 1 skipped |
+| the six changed test files in `default-venv` | exit 0 each, 140 passed |
+| ruff check and format; mypy for linux, win32 and darwin | clean; 669 files each |
+| `generator_checks.py --affected a0843ec40` | 29 pass, 1 fail of 30: `wo_ledger`, three merges of SCALE-B without a row (15df50b4, 1e612054, 724fa3a1), none in this branch's history |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| `codehealth diff --base a0843ec40` | PASS, debt 11.00 to 10.20, 0 failures |
+
+**Not verified:** anything of this order on Windows, macOS or aarch64; the refusal on a real Windows ARM64.

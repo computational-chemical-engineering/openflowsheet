@@ -23182,3 +23182,9 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 ## R-1412: ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are Accepted (2026-12-27; X07B-16)
 
 (2026-12-27; LINE08-X07B-16; the user.) Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED: "Accept ADR 0032 Amendment 2 and ADR 0025 Amendment 1 as written at wp/X07b 33c642c06, and merge wp/X07b into main when its CI is green." Only the status lines changed. The merge waits for green CI.
+
+## R-1440: `external-subprocess-v1` is registered on four platforms, by one list; another Windows stays refused (2026-12-28; X07B-9b)
+
+(2026-12-28; LINE08-X07B-9b; build lane.) Authority: ADR 0033 Amendment 1, D2 (c). `launcher.REGISTERED_PLATFORM_IDS` names Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64, where gates K1 to K5 passed (dispatches 52209884939 and 52212487652 at a0843ec40). A Windows outside the list, as ARM64, is refused before spawn with the code of before; another Linux or macOS is best effort. The argument `allow_unregistered` is gone, and the 36 external-child tests run on Windows. Repeatability is promised on one machine only: two Windows runners with different processors gave no point with equal bits, and different experiment keys.
+
+**Rejected.** Registering every Windows: no gate ran on ARM64. **What would reopen it.** A gate that fails on a listed platform at the merge head, or a pass on another one. Evidence: `docs/X07b_DECISIONS.md`, part X07B-9b; `benchmarks/m02/reactor-platform-*.json`; `test_only_an_unregistered_windows_is_refused`.
