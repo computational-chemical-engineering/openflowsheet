@@ -189,10 +189,10 @@ class _March:
         flow = extensive(self.provider, "h", found, amounts)[0]
         return _Fluid(flow, ln_phi, read.volume)
 
-    def stage(self, y: Array) -> tuple[Array, float]:
-        """The rates and the enthalpy flow at y = (ξ, T)."""
+    def stage(self, y: Array, raised: float = 0.0) -> tuple[Array, float]:
+        """The rates and the enthalpy flow at y = (ξ, T), with every amount `raised`."""
         one, temperature = self.one, float(y[-1])
-        amounts = np.array(one.feed) + self.nu @ y[:-1]
+        amounts = np.array(one.feed) + self.nu @ y[:-1] + raised
         low, high = self.provider.describe().domain["T"]
         if float(amounts.min()) < 0.0 or not low <= temperature <= high:
             raise MarchError("a stage has a negative amount or leaves the method's domain")
@@ -225,17 +225,25 @@ class _March:
             found[:, -1] = (np.array([h for _, h in read]) - aims) / (100.0 * sum(one.feed))
         return found
 
-    def _shifted(self, row: Array, m: int) -> tuple[float, Array, float]:
-        """`stage` of the state `row` with its entry `m` moved, and by how much: upwards, or
-        downwards where that leaves a negative amount."""
+    def _shifted(self, row: Array, m: int, rates: Array, h: float) -> tuple[float, Array, float]:
+        """By how much the entry `m` of the state `row` is moved, and what that changes of its
+        `rates` and its enthalpy flow `h`: upwards, or downwards where that leaves a negative
+        amount. Where both do (a reactant and a product of a reaction are absent), upwards with
+        every amount raised, in both states; only the slope of Newton's method has that."""
         size = 1e-7 * (self.scale if m < len(row) - 1 else row[-1])
         moved = row.copy()
-        moved[m] += size
-        try:
-            return (size, *self.stage(moved))
-        except MarchError:
-            moved[m] = row[m] - size
-            return (-size, *self.stage(moved))
+        for move in (size, -size):
+            moved[m] = row[m] + move
+            try:
+                up, h_up = self.stage(moved)
+            except MarchError:
+                continue
+            return move, up - rates, h_up - h
+        raised = 2.0 * size * float(np.abs(self.nu).max())
+        moved[m] = row[m] + size
+        rates, h = self.stage(row, raised)
+        up, h_up = self.stage(moved, raised)
+        return size, up - rates, h_up - h
 
     def _slope(self, y: Array, step: float) -> Array:
         """d(residuals)/dy by differences at each stage, on the side with positive amounts."""
@@ -245,14 +253,12 @@ class _March:
         for j, row in enumerate(y):
             rates, h = self.stage(row)
             for m in range(width):
-                size, up, h_up = self._shifted(row, m)
+                size, change, h_change = self._shifted(row, m, rates, h)
                 at = j * width + m
                 for i in range(stages):
-                    found[i * width : (i + 1) * width - 1, at] -= (
-                        step * a[i, j] * (up - rates) / size
-                    )
+                    found[i * width : (i + 1) * width - 1, at] -= step * a[i, j] * change / size
                 if self.one.temperature is None:
-                    slope = (h_up - h) / size / (100.0 * sum(self.one.feed))
+                    slope = h_change / size / (100.0 * sum(self.one.feed))
                     found[j * width + width - 1, at] += slope
                 elif m == width - 1:
                     found[at, at] += 1.0
