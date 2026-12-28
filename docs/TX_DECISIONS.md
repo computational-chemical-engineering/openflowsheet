@@ -1124,6 +1124,10 @@ Brief `LINE08-TX-WO8b`; register R-1443. Scripts and logs: `~/.cache/line07/txwo
 
 **Controls,** each planted, seen to fail and taken out: the limitations left out (`VERIFIED`, (e) fails); one mean value 1e-6 off (certificate `FAILED`, `algebraic_rows` names `jacket.heat_given`; stays as a test); the flux of the start of the interval ((b) off by more than 1e-3, the certificate passes; stays as a test); an exchange taken for a set changed at the same history (`FAILED`); the repair of item 6 taken out (4 of 12 fail).
 
+**Closing battery** (`final.sh` at e00efaf03). 747 hashes of runs compared with TX-WO6C's: `GroupRecord` has a new member, `exchanged`, so each has one new key; in the members that the base has, 744 are equal, and three (names with a memory address) have no partner. The three that moved are `test_a_child_that_gives_other_flows`, which has an exchange: it raised `ValueError` and now ends typed. New files: `test_cosimulated_unit.py`, `test_written_flows.py`. 17 of 17 certificate documents equal. F0 PASS, M1 to M9. Generator checks 30 of 31, `wo_ledger` fails on the merge d01955c13, which is in the base. The changed test files pass in `default-venv`. **Two failures, repaired after it:** `test_of_dynamic_the_certificate_reads_the_inputs_and_the_reopening_only` (the certificate imported `dynamic.exchange_record`; it has its own reader now, the test is as it was), and the message fixtures (next line). What uses the two repairs was run again (`again.sum`).
+
+**Pins moved,** in one commit: the catalogue's digest in `tests/fixtures/schemas/application_results/message_entry/` (`valid/phase_regime_mismatch.json`, `invalid/missing_code.json`), 22e6f0a4 to 444f7a5c, for the new message entries. No pin of the scenario or manifest schema moved. New: `schemas/exchange-record.schema.json` and its line in `schemas/registry.json`.
+
 **For TX-WO8c.**
 
 1. `v2_time_route.py`: the refusal of `resume_from` and `checkpoints=None` of a run with a child are the two places. The notice then goes only with a child whose `export_state` gives `None`.
