@@ -1,7 +1,8 @@
 """A v2 revision's view of the registry's v2 units: the validation context and admission (ADR
 0065 D5, D15; LINE07 slice SL-11, D-S5).
 
-`validation_context(revision)` is F2's context (`application.validation.revision_context`) plus,
+`application.v2_findings.validation_context(revision)` is F2's context
+(`application.revision_context`) plus,
 for every `unit_model` descriptor whose payload is a v2 manifest, its ports and manipulable
 parameters from the manifest. `admit(revision)` is the compiler's admission of a revision that
 did not lower: the typed refusals of what the slice does not build (I4), the D15 role check and
@@ -134,8 +135,8 @@ __all__ = [
     "signal_rows",
     "specification_rows",
     "steady_refusals",
+    "unit_facts",
     "v2_units",
-    "validation_context",
     "with_record_components",
 ]
 
@@ -187,16 +188,10 @@ def _facts(manifest: Mapping[str, Any]) -> ModelFacts:
     return ModelFacts(ports, manipulable, h_mass=True)
 
 
-def validation_context(revision: RevisionV2, registry: Registry | None = None) -> ValidationContext:
-    """F2's context of `revision` plus the registry's v2 units (D-S5 step 1). A v2 unit's id
-    shadows a v1 builder of the same id."""
-    from openflowsheet.application.validation import revision_context
-
-    base = revision_context(revision)
-    models = dict(base.models)
-    for (identifier, _), entry in sorted(v2_units(registry).items()):
-        models[identifier] = _facts(entry.document["payload"])
-    return replace(base, models=models)
+def unit_facts(registry: Registry | None = None) -> dict[str, ModelFacts]:
+    """What F2 reads of each of the registry's v2 units, by id."""
+    found = sorted(v2_units(registry).items())
+    return {identifier: _facts(entry.document["payload"]) for (identifier, _), entry in found}
 
 
 def record_component_facts(component_id: str, record: Mapping[str, Any]) -> ComponentFacts:

@@ -34,6 +34,7 @@ import scipy.sparse as sp
 
 from openflowsheet.application import v2_compiled_run as route
 from openflowsheet.application.v2_controllers import RateRow, loop_refusals
+from openflowsheet.application.v2_findings import compiled_errors
 from openflowsheet.application.v2_scenario import (
     DynamicRefusedError,
     Refusal,
@@ -47,7 +48,6 @@ from openflowsheet.application.v2_scenario import (
 )
 from openflowsheet.application.v2_separation import separations
 from openflowsheet.application.v2_templates import flattened
-from openflowsheet.application.validation import compiled_errors
 from openflowsheet.compile.casadi_backend import TwinEvaluationError, compile_parametric_twin
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.events import Event

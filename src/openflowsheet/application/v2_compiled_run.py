@@ -122,6 +122,7 @@ import numpy.typing as npt
 import scipy.sparse as sp
 
 from openflowsheet.application.plugin_identity import misdeclared
+from openflowsheet.application.revision_context import revision_context
 from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
@@ -263,7 +264,6 @@ from openflowsheet.units_v2.binding import (
     record_component_facts,
     signal_rows,
     specification_rows,
-    validation_context,
 )
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
@@ -2787,6 +2787,4 @@ def _facts(revision: RevisionV2, lock: DataLock) -> MaterialFacts:
     components = {}
     for entry in revision.document["component_set"]["components"]:
         components[entry["id"]] = record_component_facts(entry["id"], lock.record(entry["record"]))
-    return MaterialFacts(
-        tuple(components), components, validation_context(revision).attribute_kinds
-    )
+    return MaterialFacts(tuple(components), components, revision_context(revision).attribute_kinds)
