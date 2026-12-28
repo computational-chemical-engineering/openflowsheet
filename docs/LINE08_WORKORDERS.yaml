@@ -1662,11 +1662,11 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['records committed; the refusal on Windows lifted; the external-child tests run on Windows']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 267
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-9b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:448'
     merge: null
     note: 'before X07B-10; 0.8.0 does not wait for it'
   - id: 'X07B-10'
@@ -1675,10 +1675,10 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['documents, envelope, evidence, then one review']
     lane: Sonnet
-    status: open
+    status: running
     order: 256
     branch: 'wp/X07b-WIN'
-    brief: null
+    brief: 'docs/briefs/LINE08-X07B-10.md'
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
