@@ -422,10 +422,12 @@ def test_the_ci_workflow_pins_threads_and_compares_two_platforms() -> None:
     for variable in THREAD_VARIABLES:
         assert check["env"][variable] == "1", variable
 
-    runners = check["strategy"]["matrix"]["runner"]
+    # A leg that runs in parts stands in `include`, once per part (LINE08-CI-SPLIT).
+    matrix = check["strategy"]["matrix"]
+    runners = [*matrix["runner"], *(leg["runner"] for leg in matrix["include"])]
     assert len(runners) >= 2, "G05 needs two platforms"
 
-    _assert_matrix_registers(list(runners))
+    _assert_matrix_registers(runners)
     # The guard is not vacuous: without the aarch64 leg the registered pair is not measured.
     with pytest.raises(AssertionError):
         _assert_matrix_registers([runner for runner in runners if runner != "ubuntu-24.04-arm"])

@@ -11,11 +11,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
-import ci_join_junit
 import ci_parts
 import pytest
 import yaml
 from conftest import REPO_ROOT
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import ci_join_junit  # noqa: E402
 
 
 def _pytest(part: str | None, *arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
