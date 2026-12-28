@@ -1714,11 +1714,11 @@ workorders:
     source: 'docs/reviews/LINE08-X07b-win-review.md (wp/X07b-WIN)'
     closes: ['S1 to S6 and N1 to N5 of the review; before the last dispatch']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 271
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-20.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:458'
     merge: null
     note: '0.8.0 does not wait for it'
   - id: 'X07B-11'
