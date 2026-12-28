@@ -85,12 +85,10 @@ class TimeFiles:
         policy: DynamicPolicy,
         every: int = DEFAULT_EVERY,
         optional: Sequence[str] = (),
-        exchange: Exchange | None = None,
     ) -> None:
         """`every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
         fields (`TrajectoryWriter`). The three decide what the files hold, so they are an input of
-        the run beside those of `envelope`, by the role `TIME_FILES`. `exchange` is that of a run
-        with a co-simulated unit. Raises `CheckpointError` when
+        the run beside those of `envelope`, by the role `TIME_FILES`. Raises `CheckpointError` when
         the job resumes from a checkpoint of another run or one whose files are not all there."""
         own = {"every": every, "policy": policy.as_document(), "optional": list(optional)}
         inputs = {**envelope.inputs, TIME_FILES: document_sha256(own)}
@@ -104,16 +102,13 @@ class TimeFiles:
         self._writer = TrajectoryWriter(
             self._chunk, host.job_id, envelope.model_version, variable_ids, optional, earlier
         )
-        #: The exchanges of the whole run with a co-simulated unit, how many of them the parts have,
-        #: the newest part, and what the unit exported for the checkpoint to resume from.
-        self.exchanges = None if exchange is None else ExchangeLog(exchange)
-        self.child_state: bytes | None = None
+        #: Of a run with a co-simulated unit (`exchange`): the exchanges of the whole run, how many
+        #: of them the parts have, the newest part, what the unit exported for the checkpoint that
+        #: the job resumes from, and for the one that is being written.
+        self.exchanges: ExchangeLog | None = None
+        self._in_parts = 0
         self._previous: dict[str, Any] | None = None
-        if found is not None and self.exchanges is not None:
-            self.exchanges.made += self._exchanged_before(found)
-            upto, sha256 = found["trajectory_upto_chunk"], found["body"].get("child_state", "")
-            self.child_state = self._read("child_state", _child(upto), sha256)
-        self._in_parts = 0 if self.exchanges is None else len(self.exchanges.made)
+        self.child_state: bytes | None = None
         self._exported: bytes | None = None
         #: The last chunk that a manifest has, and the files that a checkpoint pins.
         self._named: int | None = None
@@ -131,6 +126,16 @@ class TimeFiles:
         self._decisions = DecisionParts(self.log, self._decision, *run, parts)
         self.recorder = Recorder(self._writer.append, policy, optional)
         self.checkpoints = Checkpoints(self._checkpoint, every, put_child=self._keep_child)
+
+    def exchange(self, exchange: Exchange) -> None:
+        """The run has `exchange`. Raises `CheckpointError` as the constructor does, for the parts
+        of the exchange record before the checkpoint and for the state of the unit."""
+        self.exchanges, found = ExchangeLog(exchange), self._host.checkpoint()
+        if found is not None:
+            self.exchanges.made += self._exchanged_before(found)
+            self._in_parts = len(self.exchanges.made)
+            upto, sha256 = found["trajectory_upto_chunk"], found["body"].get("child_state", "")
+            self.child_state = self._read("child_state", _child(upto), sha256)
 
     @property
     def program(self) -> str:

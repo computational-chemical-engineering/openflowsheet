@@ -29,7 +29,7 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.dynamic.opening import Opening
 
-__all__ = ["Recorded", "Replayed", "divergence", "forced_replay", "imposed"]
+__all__ = ["Recorded", "Replayed", "divergence", "forced_replay", "imposed", "recorded"]
 
 #: The refused attempts that gave another opening, and are made again.
 _REOPENED: Final = ("kernel", "rejected")
@@ -81,20 +81,26 @@ class Recorded:
     def close(self) -> None: ...
 
 
+def recorded(given: RunProblem, exchanges: Mapping[str, Any]) -> RunProblem:
+    """`given` with the values of the whole exchange record `exchanges` in place of its child. It
+    serves one run."""
+    assert given.exchange is not None  # the record is of such a run
+    child = Recorded(exchanges_in(exchanges))
+    return replace(given, exchange=replace(given.exchange, child=child))
+
+
 def forced_replay(
     given: RunProblem,
     opening: Opening,
     settings: StepSettings,
     control: ControlSettings,
     entries: Sequence[Entry],
-    exchanges: Mapping[str, Any] | None = None,
 ) -> Replayed:
     """The run whose whole decision record is `entries`, from its start. `settings` and `control`
-    are the run's. `exchanges` is its whole exchange record; without one the replay of a run with a
-    co-simulated unit ends at the first exchange."""
-    if given.exchange is not None:
-        made = [] if exchanges is None else exchanges_in(exchanges)
-        given = replace(given, exchange=replace(given.exchange, child=Recorded(made)))
+    are the run's. Of a run with a co-simulated unit `given` is what `recorded` gives, else this
+    raises `ValueError`: a replay never makes the unit's own child."""
+    if given.exchange is not None and not isinstance(given.exchange.child, Recorded):
+        raise ValueError("a replay takes the exchanges from their record")
     log = DecisionLog(given.spec.assigned.values)
     along = Along(control=ImposedControl(imposed(entries), control, log))
     found = run(given, opening, settings, along)

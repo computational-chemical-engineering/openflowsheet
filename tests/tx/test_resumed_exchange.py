@@ -35,7 +35,7 @@ from openflowsheet.dynamic.decisions import DecisionLog
 from openflowsheet.dynamic.events import Event
 from openflowsheet.dynamic.exchange import Deferred
 from openflowsheet.dynamic.exchange_record import ExchangeLog
-from openflowsheet.dynamic.forced_replay import Replayed, forced_replay
+from openflowsheet.dynamic.forced_replay import Replayed, forced_replay, recorded
 from openflowsheet.dynamic.resume import Checkpoints
 from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, resume, run
 from openflowsheet.schema_check import validate_document
@@ -235,7 +235,8 @@ def test_a_body_that_is_not_of_an_exchange_is_refused() -> None:
     body, state = _whole("breakpoint", 1).at(370.0)
     ledger = {name: value for name, value in body["ledger"].items() if name != "given"}
     assert _refused({**body, "ledger": ledger}, state) == "body"
-    assert _refused({**body, "t_r": body["t_r"] - 1.0}, state) == "body"
+    body["history"][0]["s"] *= 0.5
+    assert _refused(body, state) == "body"
 
 
 def test_checkpoints_need_a_place_for_the_state() -> None:
@@ -281,8 +282,8 @@ def _replayed(name: str, record: Any) -> tuple[Replayed, list[Any]]:
         return made[-1]
 
     given, opening, settings, numbers = _posed(name, Deferred(make))
-    entries = _recorded(name)[1]
-    return forced_replay(given, opening, settings, numbers, entries, record), made
+    served = recorded(given, record)
+    return forced_replay(served, opening, settings, numbers, _recorded(name)[1]), made
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -313,7 +314,15 @@ def test_a_replay_that_asks_for_something_else_ends_there(of: str) -> None:
     assert again.divergence.params == {"seq": str(there - 1)}  # the group that has the exchange
 
 
-def test_a_replay_without_the_record_ends_at_once() -> None:
-    again, children = _replayed("breakpoint", None)
-    assert again.result.end is not None and children == []
-    assert "exchange 0 at t = 0.0 s is not in the record" in again.result.end.params["detail"]
+def test_a_replay_with_a_record_that_is_too_short_ends_there() -> None:
+    record = json.loads(json.dumps(_recorded("breakpoint")[2]))
+    del record["exchanges"][99:]
+    end = _replayed("breakpoint", record)[0].result.end
+    assert end is not None
+    assert "exchange 99 at t = 990.0 s is not in the record" in end.params["detail"]
+
+
+def test_a_replay_does_not_take_the_unit_s_own_child() -> None:
+    given, opening, settings, numbers = _posed("breakpoint", Deferred(Jacket))
+    with pytest.raises(ValueError, match="from their record"):
+        forced_replay(given, opening, settings, numbers, [])

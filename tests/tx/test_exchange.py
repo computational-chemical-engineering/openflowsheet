@@ -344,7 +344,6 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
     assert (len(body["history"]) == 1) == (n == 50)
 
     again = Jacket()
-    again.restore(state)
     given, _, rest = _parts(again, None)
     given.problem.set_values(mean)
     control, history = rest[1].control, read_history(body)
@@ -353,14 +352,17 @@ def test_a_checkpoint_at_an_exchange_is_before_the_child(n: int) -> None:
     later = _Loop(given, Beginning(history[0], (), body["t_r"]), *rest)
     restored(later.state, body)
     later.result.ledger.given[:] = sums
-    result = later.run(later.exchanger.exchange)
+    result = later.run(lambda: later.exchanger.resume(state, body["child_state"]))
     assert later.state.t == DATA["t_end"] and len(again.calls) == 100 - n
 
     def bits(rows: Any) -> list[Any]:
         return [(row.t, row.s, row.order, row.x.tobytes(), row.q.tobytes()) for row in rows]
 
     assert bits(result.rows[1:]) == bits(whole.rows[-len(result.rows) + 1 :])
-    assert result.exchanges == whole.exchanges[n:]
+    # the later run has no checkpoints, so its exchanges name no state after the first
+    assert result.exchanges[0] == whole.exchanges[n]
+    later_ones = [dataclasses.replace(made, snapshot=None) for made in whole.exchanges[n + 1 :]]
+    assert result.exchanges[1:] == later_ones
     assert result.ledger.given.tobytes() == whole.ledger.given.tobytes()
     assert again.export_state() == child.export_state()
 

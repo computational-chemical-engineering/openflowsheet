@@ -117,12 +117,15 @@ def _files(host: RunHost, binding: DynamicBinding, options: TransientOptions) ->
     own, exchange = _envelope(host, binding), binding.exchange
     ids, every = binding.problem.variable_ids, options.checkpoint_every
     try:
-        return TimeFiles(host, own, ids, TX_DYNAMIC_V1, every, SLOPED, exchange)
+        files = TimeFiles(host, own, ids, TX_DYNAMIC_V1, every, SLOPED)
+        if exchange is not None:
+            files.exchange(exchange)
     except CheckpointError as error:
         if exchange is None or not stateless(exchange.child):
             raise
         coded = not_exported(exchange.instance)
         raise _refused([(coded, "/body/resume_from", "")], str(error)) from error
+    return files
 
 
 # -- the run ---------------------------------------------------------------------------------------
