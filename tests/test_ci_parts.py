@@ -38,9 +38,10 @@ def _pytest(part: str | None, *arguments: str, **extra: str) -> subprocess.Compl
 def _collected(part: str | None, *arguments: str, **extra: str) -> list[str]:
     done = _pytest(part, "--collect-only", "-q", *arguments, **extra)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
-    # A parameter without a name of its own is shown by its `repr`, address included.
+    # A parameter without a name of its own is shown by its `repr`, address included
+    # (in capitals on Windows).
     return [
-        re.sub(r" at 0x[0-9a-f]+>", ">", line)
+        re.sub(r" at 0x[0-9a-fA-F]+>", ">", line)
         for line in done.stdout.splitlines()
         if line.startswith("tests/") and "::" in line
     ]
@@ -178,6 +179,24 @@ def test_the_joined_junit_has_the_cases_of_both_parts(tmp_path: Path) -> None:
         "tests.c",
     ]
     assert "1" in (tmp_path / "out" / "node.xml").read_text(encoding="utf-8")
+
+
+def test_a_file_skipped_at_collection_is_in_every_part_and_kept_once(tmp_path: Path) -> None:
+    for k, own in ((1, "a"), (2, "b")):
+        _part(tmp_path / "in", k, own)
+        path = tmp_path / "in" / f"junit-part-Windows-X64-{k}" / "pytest.xml"
+        path.write_text(
+            '<testsuites><testsuite name="pytest" tests="2" skipped="1">'
+            '<testcase classname="" name="tests.no_wheel"><skipped message="collection skipped" />'
+            f'</testcase><testcase classname="tests.{own}" name="t" /></testsuite></testsuites>',
+            encoding="utf-8",
+        )
+    assert ci_join_junit.main(tmp_path / "in", tmp_path / "out") == 0
+    root = ElementTree.parse(tmp_path / "out" / "pytest.xml").getroot()
+    names = [case.get("classname") or case.get("name") for case in root.iter("testcase")]
+    assert names == ["tests.no_wheel", "tests.a", "tests.b"]
+    counts = [(suite.get("tests"), suite.get("skipped")) for suite in root.iter("testsuite")]
+    assert counts == [("2", "1"), ("1", "0")]
 
 
 @pytest.mark.parametrize("second", [None, (), ("a",)], ids=["missing", "empty", "in both"])

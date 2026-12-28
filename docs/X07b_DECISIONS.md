@@ -1077,3 +1077,8 @@ minutes); the steps after it run in part 1 only. The parts upload `junit-part-Wi
 of the other. `release_rc.py` is unchanged. Tried on the junit of run 52163123606: halved by the rule and joined, its
 28376 cases are the same. Test (e) fails when part 2 is dropped, when part 1 stands twice, and when Windows also runs
 whole. `tests/test_rel_ci_release_rc.py` states the new matrix and uploads.
+
+**The first run on CI (52235744299, efa67944a; 2026-12-28), red, and what it showed.** Two Windows parts of 158 and 162 min (limit 300). No test in both parts, none missing: 28400 cases, 4 of them
+files skipped at collection that both parts report, so 28396, the number of the macOS leg. Four faults, none of the selection: (1) `test_ci_parts.py` found `ci_join_junit` only when another test had put `scripts` on the
+path; (2) `test_k05_replay.py` read the matrix without its `include`; (3) Windows prints addresses in capitals, which the comparison of collected names did not take out; (4) the join took the 4 files for an overlap and would have failed:
+such a file is now kept once, a test in two parts still fails. The join was tried on the two real parts of this run: 28396 cases.

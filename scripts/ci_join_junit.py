@@ -3,7 +3,9 @@
 `python scripts/ci_join_junit.py <parts> <out>`: `<parts>` holds one directory per part, as
 `actions/download-artifact` lays them, named `...-<k>`. The suites of every `pytest.xml` go under
 one `<testsuites>`; `node.xml` is that of part 1. Fails when a part or a file is missing, or when a
-test file's cases are in two parts, so that a reader never takes a half for the whole.
+test file's cases are in two parts, so that a reader never takes a half for the whole. A file that
+is skipped while it is collected is reported by every part, since no part has tests of it to select:
+it is kept once.
 """
 
 from __future__ import annotations
@@ -15,6 +17,21 @@ from xml.etree import ElementTree
 PARTS = 2
 
 
+def _key(case: ElementTree.Element) -> tuple[str, str]:
+    return case.get("classname", ""), case.get("name", "")
+
+
+def _drop_repeated_files(found: ElementTree.Element, seen: set[tuple[str, str]]) -> None:
+    """Take out of `found` the files skipped at collection (no class name) that are in `seen`."""
+    for suite in found.iter("testsuite"):
+        for case in suite.findall("testcase"):
+            if case.get("classname") or case.find("skipped") is None or _key(case) not in seen:
+                continue
+            suite.remove(case)
+            for count in ("tests", "skipped"):
+                suite.set(count, str(int(suite.get(count, "0")) - 1))
+
+
 def joined(documents: list[bytes]) -> bytes:
     """One junit document with the suites of `documents`. Raises `ValueError` for a case that is in
     two of them."""
@@ -22,9 +39,10 @@ def joined(documents: list[bytes]) -> bytes:
     seen: set[tuple[str, str]] = set()
     for data in documents:
         found = ElementTree.fromstring(data)
-        cases = {(c.get("classname", ""), c.get("name", "")) for c in found.iter("testcase")}
-        if not cases:
+        if found.find(".//testcase") is None:
             raise ValueError("a part without a testcase")
+        _drop_repeated_files(found, seen)
+        cases = {_key(case) for case in found.iter("testcase")}
         if seen & cases:
             raise ValueError(f"in two parts: {sorted(seen & cases)[0]}")
         seen |= cases
