@@ -82,7 +82,8 @@ def step(b: float, x: float, w: float) -> str:
     def df(u: Any) -> Any:
         return (1 - (1 + u) / b) * np.exp(u)
 
-    h, y = w / df(x), np.full(3, x)
+    y: Any = np.full(3, x)
+    h = w / df(x)
     for _ in range(60):
         move = np.linalg.solve(np.eye(3) - h * A * df(y)[None, :], h * A @ f(y) + x - y)
         part = 1.0

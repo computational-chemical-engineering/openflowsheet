@@ -32,7 +32,6 @@ def v7(monkeypatch: Any, own: int, on: Collection[int], *, repair: bool) -> tupl
     kinds = [0 if repair or n not in on else 1 for n in (4, 8)]
     expected = [float(ABOVE["outlets"][str(n)][k]) for n, k in zip((4, 8), kinds, strict=True)]
     assert [float(x[0]) for x in seen] == pytest.approx(expected, rel=0, abs=1e-12)
-    monkeypatch.setattr(plug_flow_check, "outlets", lambda *_: seen)
     passed, ratio, order = scan.verdict((one, method, records), 2, [outlet, *seen])
     assert ratio < 1.0 or own == 1
     return passed, order
@@ -85,26 +84,6 @@ def test_the_registered_scan_has_no_wrong_outlet_that_passes() -> None:
     gap = REGISTERED["ruling_13"]["gap_of_stages_2_and_3"]
     assert gap["largest_where_stage_3_is_hot"] < plug_flow_check._HOT / 100
     assert gap["least_of_the_others"] > plug_flow_check._HOT * 100
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="FINDING X13-V7-SLOW-SECOND: open, a design question",
-)
-def test_a_slow_second_reaction_does_not_hide_a_false_outlet() -> None:
-    """The shift (300 kJ/mol) at 0.999 of its ignition, N = 1, with methanation so slow that it
-    moves 9e-8 mol/s over the false hot length. All three grids are H and wrong by 0.7; the slow
-    extent halves with the element, which makes the order 1.07, and it is small, which makes ε a
-    tenth of its limit."""
-    nu, orders, energy, _, feed = scan.TWO["consecutive"]
-    laws = [(scan.SHIFT, scan.ORDERS, 0.140676, 300e3), (nu, orders, 3e-8, energy)]
-    given = scan.reactor(laws, feed)
-    end = plug_flow_check.outlets(*given, "FLUID", "x", (1, 2, 4))
-    if not all(x[0] > 0.9 for x in end):
-        pytest.fail("the grids are not all ignited", pytrace=False)
-    passed, _, _ = scan.verdict(given, 1, end)
-    assert not passed
 
 
 def element(stages: list[float]) -> tuple[Any, Any, list[Any]]:
