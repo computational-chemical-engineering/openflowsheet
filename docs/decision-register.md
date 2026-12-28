@@ -23407,3 +23407,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 **What would reopen it.** A child that must give material; two such units in a run; a child outside Python.
 
+
+## R-1446: a run with a co-simulated unit is resumed at an exchange, from the unit's own bytes (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO8c; ADR 0083 D8, D9; ADR 0067 D10; ADR 0066 D14; TX-A12.) A checkpoint of such a run is taken at an exchange, before the child advances, when `checkpoint_every` steps have passed or an event has restarted the run; the restart of an exchange makes none due. Its body has the SHA-256 of what the child exported and the ledger's `given`; the bytes are a file of the job. The exchange record goes on in parts, each with the hash of the one before, and `files.exchanges` pins the newest. A unit that gives no state has a run without checkpoints and one notice. The forced replay on the problem level takes the child's values from the record. The details are in `docs/TX_DECISIONS.md`, part TX-WO8c.
+
+**Rejected.** A checkpoint at every exchange: a child's export and the opening of the points each time. The whole record beside each checkpoint: its size grows as the square of the number of exchanges. An artifact kind for the unit's bytes: the served surface would change.
+
+**What would reopen it.** A unit whose state is dear to make even once; the ruling on FINDING TX-WO8c-A (the closure of many short exchanges).
