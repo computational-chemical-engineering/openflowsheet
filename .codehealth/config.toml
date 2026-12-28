@@ -262,10 +262,11 @@ order = [
     "openflowsheet.assessment",
     "openflowsheet.studies.nlp.tolerances",
     "openflowsheet.adapters",
-    # ADR 0066 (F7-WO3, DECISION F7-WO3-7): runs in time; reads `verify`'s rcond1 estimate (D7),
-    # `graph`'s matching and `registry`'s `Coded`; `application` starts it.
-    "openflowsheet.dynamic",
     "openflowsheet.verify",
+    # ADR 0066 (F7-WO3): runs in time; reads `numerics`' rcond_1 estimate (D7, TX-design 14.3),
+    # `graph`'s matching and `registry`'s `Coded`; `application` starts it. `verify` stands above it:
+    # the certificate of a run in time reads what the calculation left behind.
+    "openflowsheet.dynamic",
     "openflowsheet.run",
     "openflowsheet.models.syn001.column_unit",
     "openflowsheet.models.syn001.column_solve",
@@ -330,6 +331,26 @@ to = [
     "openflowsheet.orchestrator.region_phase", "openflowsheet.orchestrator.region_problem",
 ]
 reason = "R-016: the verifier shares no solve code (it may read structure: rank, splits, tear)"
+
+[[architecture.forbid]]
+name = "trajectory-certificate-not-through-the-integrator"
+from = ["openflowsheet.verify.trajectory", "openflowsheet.verify.trajectory_checks", "openflowsheet.verify.trajectory_state", "openflowsheet.verify.trajectory_steps"]
+to = [
+    "openflowsheet.dynamic.formula",
+    "openflowsheet.dynamic.control",
+    "openflowsheet.dynamic.corrector",
+    "openflowsheet.dynamic.row_corrector",
+    "openflowsheet.dynamic.slope",
+    "openflowsheet.dynamic.start",
+    "openflowsheet.dynamic.trials",
+    "openflowsheet.dynamic.search",
+    "openflowsheet.dynamic.location",
+    "openflowsheet.dynamic.held_state",
+    "openflowsheet.dynamic.entering",
+    "openflowsheet.dynamic.run_rows",
+    "openflowsheet.dynamic.zero_crossing",
+]
+reason = "TX-design 14.3: the certificate of a run in time reads of `dynamic` the inputs and the reopening only, never the formula, the control, the corrector or the search"
 
 [[architecture.forbid]]
 name = "transports-through-operations"
