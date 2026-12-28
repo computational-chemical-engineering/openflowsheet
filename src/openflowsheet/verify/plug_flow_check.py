@@ -49,6 +49,11 @@ _ITERATIONS: Final = 50
 #: An element is solved when its last step is below this part of the feed, or at rounding.
 _STEP: Final = 1e-13
 _ROUNDING: Final = 1e-11
+#: Stage 3 of an element is hot, at the state where the reactions end, where the extents of stages 2
+#: and 3 differ by less than this part of their change over the element. Measured on one reaction
+#: (X13-WO13, 120 to 350 kJ/mol): at most 2e-6 where it is hot, and at least 2e-3 elsewhere (0.3
+#: from 260 kJ/mol). False outlets in between have an ε of 1e4 times its limit or more.
+_HOT: Final = 1e-3
 
 
 def _collocation() -> tuple[Array, Array]:
@@ -231,9 +236,24 @@ class _March:
         do not converge (an ignition), they start again from the state far downstream."""
         y = np.tile(start, (3, 1))
         try:
-            return self._newton(y, start[:-1], z, step)
+            found = self._newton(y, start[:-1], z, step)
         except MarchError:
-            return self._newton(self._spent(start, z, step), start[:-1], z, step)
+            found = self._newton(self._spent(start, z, step), start[:-1], z, step)
+        return self._all_hot(found, start[:-1], z, step)
+
+    def _all_hot(self, y: Array, before: Array, z: Array, step: float) -> Array:
+        """The solution of an element with all its stages hot, where `y` has stage 3 hot and stage 1
+        cold. An element that ignites has both, and rounding decides which one Newton's steps reach
+        (X13-rulings 13); any other `y` is returned as it is."""
+        first, second, third = y[:, :-1]
+        moved = float(np.abs(third - before).max())
+        near = _HOT * moved
+        if moved <= _LIMIT * float(np.abs(third).max()) or np.abs(third - second).max() >= near:
+            return y
+        if np.abs(third - first).max() < near:
+            return y
+        found = self._newton(np.tile(y[-1], (3, 1)), before, z, step)
+        return found if np.abs(found[0] - y[0])[:-1].max() >= near else y
 
     def _spent(self, start: Array, z: Array, step: float) -> Array:
         """The state far downstream of `start`, by implicit Euler steps that grow threefold."""
