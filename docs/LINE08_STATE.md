@@ -8,20 +8,20 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-28 16:20Z; clock `date -u`)
+## Position (2026-12-28 16:58Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 165 (merged 87, judged-pass 45, running 2, briefed 0, open 12, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 2, open 4); problems 0`
+`WO-LEDGER 0.8: wo 166 (merged 87, judged-pass 45, running 2, briefed 0, open 13, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 2, open 4); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b, SCALE-B, CI-SPLIT (b0bc051b9), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1447.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), txwo4 (wp/TX-WO8c from wp/TX-WO8b 0bae880ac = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), x07bwin (wp/X07b-WIN 6683e272f, pushed), k0, k1p, codex-review-20261212.
-- main's Windows leg stopped at 300 min twice since X07b; main's run after CI-SPLIT is the first that can judge it there. Until then it rests on the package runs 52143521240, 52163123606 and 52259761955.
+- main's CI is green on every job at cc3200298 (run 52293195388), Windows included, in two jobs. `check (ubuntu-latest)` took 273 of its 300 min (FINDING CI-SPLIT-A).
 
 ## Next action
 
 **Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Two run: TX-WO8c (txwo4) and D08-X13-CHECK3 (x13v), launched 12-28; judge each on its brief's acceptance.
 
-1. **main's CI run 52293195388** at cc3200298, after CI-SPLIT (watcher: background shell of this session, `~/.cache/line07/main-ci-split/now`): green on all jobs means Windows is judged on main again; log it. CI-SPLIT itself is merged.
+1. **CI-SPLIT-2** (Sonnet, open): `ubuntu-latest` in two parts as Windows has, before TX is pushed.
 2. **TX-WO8c** (Opus, running since 12-28 15:06Z, txwo4): the child's state in checkpoints, resume (A12 at an exchange), replay on the problem level, the closure's limit in long runs. TX-WO8b is judged PASS (0bae880ac); base hashes for what follows: `~/.cache/line07/txwo8b/out/fin/`, certificates `out/certs/end/`.
 3. **X07b-WIN, full CI run 52308766097** at 6683e272f (watcher: background shell of this session, `~/.cache/line07/x07b-win-ci/now`; 0.8.0 does not wait for it). M1 is met (dispatch 52304169727) and its records are committed. Green on all jobs: merge into main by the standing approval, F0, push; ledger rows of X07B-7 to -10, -20 and the review to `merged`; card `ofs-08-c1-windows` (valid to 01-02 10:58 local; fetch and VERIFY again) `executed`. Red: a repair may not touch `env.py`, `launcher.py`, `worker.py`, `reactor_platform.py` or the job `reactor` without a new dispatch.
    **D08-X13-CHECK3** (`derivation-checker`, running, x13v; 0.8.0 needs it): the claim of ruling 16, the jump rule of V7 (D08-X13-R9 judged PASS, 91bff57a3). Then X13-WO20 (the ruling's W10, Opus: the rule, `_shifted`, the two reasons and L-X13-4, A53 to A59), one review, merge of wp/X13-WO13 (X13-WO13 is judged PASS, not merged alone).
