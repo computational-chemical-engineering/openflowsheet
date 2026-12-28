@@ -1015,3 +1015,31 @@ Brief `LINE08-TX-WO12`. Scripts and logs: `~/.cache/line07/txwo12/` (`measure.py
 **FINDING TX-WO12-A, the count.** In the battery 1694 steps were made of a refused one, 623 of them without a move of x: all in `test_short_steps.py`, 597 at the four breakpoints without an end and 26 under refusals at random. The proposed rule would have acted in no other run of `tests/f7` and `tests/tx`. That does not settle the open question on first steps: no case has one that stands and is sound.
 
 **RULED TX-WO12-A (the orchestrator, 2026-12-28; R-1433).** The proposed rule is taken, narrower at two points: only after a refusal by the model (`domain`, `below_bound`), where the longer length meets the same refusal from the same state; and not for the first step after a restart (s_0 = 0), which closes the open question on the safe side: a step later s_0 > 0 and the rule holds. Built in `StepSearch._stands`; the four xfails of `tests/tx/test_short_steps.py` are ordinary tests now, all eleven pass, each breakpoint in at most 500 solves. A run whose model refuses by the time alone (a window of time) is not covered by the argument; none exists here.
+
+## TX-WO13 (an event of the scenario that sets a parameter sets it), 2026-12-28, branch wp/TX-WO13, base 9ade3f812
+
+Brief `LINE08-TX-WO13`; register R-1438; ADR 0066 D5 (its text is unchanged). wp/TX-WO12 (f16aeb6bd) is joined at ee138117c. Scripts and logs: `~/.cache/line07/txwo13/`.
+
+- **REPAIRED, FINDING TX-WO11-A.** `DynamicSpec.assigned` (`dynamic/spec.py`) is the one definition of what an event of a run may write, and its value at the start: the units' discrete states at `initial`, and the targets of the `set` actions at the value the problem was compiled with. `RunState` begins with it and writes all of it. `run_problem`, the certificate (`StoredStates`), the forced replay and the first `from` of the log read it too. The filters in `RunState.write_assigned` and `StoredStates._write` are gone.
+- **DECISION TX-WO13-1 (a checkpoint names every parameter that an event may write).** `assigned.parameters` has a parameter from the first checkpoint on, at its first value until the event. Before, it was there only once it was written. The schema is the same. Rejected: only what was written, because a resumed run would then need the first values from a second place.
+- **DECISION TX-WO13-2 (a write that no event can make).** The certificate fails with the target as the subject of `phase_sets`, the item that has the other faults of the group record. Before, the filter dropped such a write without a word.
+- **DECISION TX-WO13-3 (a parameter given twice in a specification).** `DynamicSpec` raises `ValueError` for a parameter that has both a time input and a `set`, and for a `set` of an unknown one. A document is refused before that by the binder, `parameter_binding_conflict`.
+- **The forced replay** gave `from: null` for the first set of a parameter where the job's record has its value, so a job with such an event would have been called a divergence. It reads the definition now. That is read in the code, not run.
+- **Caches.** An event writes by `set_values`, as a time input does. The rows, the separation's rows, the programs and the controller's reading take the parameter from there at each evaluation. A flash never has a parameter as input: its inputs are columns of x, and its key is their exact values.
+
+**The tank of the tests** (`tests/tx/test_set_events.py`). 1 m3 of the liquid of TX-registration 3.4, a pump of 60 mol/s and a feed F, no vapour outlet. The amount is N = N(0) + (F - 60) t whatever the phases do, and N(0) = V/(v_0 (1 - kappa (P - P_r))) = 10000.5 mol. So the instants and the whole curve follow from the documents' numbers.
+
+| run | what is set | largest relative error of N(t) |
+| --- | --- | --- |
+| `to 75` | the feed of A to 75 mol/s where N falls through 9000 mol, at 20.010 s | 1.5e-13 |
+| `twice` | to 95 there, and to 45 where N rises through 9400 mol, at 30.010 s | 1.5e-13 |
+
+The level after the event has the slope 2.004e-3 1/s; v_0 (F - 60)/V is 2.000e-3, and the vapour that is displaced and condenses is the rest.
+
+**Accepted and then ignored, or not judged, elsewhere on this path (reported, not repaired).**
+1. `zero_crossing.with_the_inputs` looks at the time inputs only. An event that takes a specified flow between 0 and a value within the tolerance of its specification (1e-9 mol/s) is not seen by the held solve. The step after it has the value; the zero-flow form may open late. TX-WO8a has the same point for an exchange (its item 6).
+2. The values of an exchange with a co-simulated unit are not written by the certificate (TX-WO8b, item 3). They now fail it, by DECISION 2, where they were dropped.
+3. A unit's own event with a `set` action is not made a parameter that changes in time by the binder. No shipped unit has one. It was dropped; now `run_problem` raises `ValueError` before the run.
+4. Neither an event's value nor a time input's is held against the domain of the parameter (an opening of 5.0 is bound). Read in the binder and in a test that has one; not run.
+
+**F7 in `main` has the same fault in the library** (`RunState.write_assigned`; `main` has no run kind `transient` and no certificate of a trajectory, so no job shows it). The repair does not apply there unchanged: the changes of `events.py` and `spec.py` do, those of `run_state.py` and `run_problem` do not, and `run_problem` in `main` does not put a problem back to its start at all.

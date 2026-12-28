@@ -23382,3 +23382,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** 2^-48 of t in place of s: it ends sound first steps at large t (ADR 0083 D2). A limit on shortened steps in a row: a new number, and sound approaches have some 25 of them. No doubling after a refusal: the same step is repeated at the shorter length. The rule after any refusal (as the finding proposed): the error test and the corrector can pass a shorter length at a state that does not move.
 
 **What would reopen it.** A sound run that it ends, for example one whose model refuses by the time and not by the state.
+
+## R-1438: what an event may write has one definition, `DynamicSpec.assigned`, with the values at the start (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO13, on FINDING TX-WO11-A; ADR 0066 D5.) The units' discrete states at `initial` and the targets of the scenario's `set` actions at the value the problem was compiled with. The run, its resumption, its certificate, the forced replay, the log's first `from` and `run_problem` read it, and none of them has a filter of its own. Before, the run and its certificate each dropped every `set` of a scenario, so a wrong run was `VERIFIED`. A write that is not in the definition fails the certificate. Evidence: `docs/TX_DECISIONS.md`, part TX-WO13; `tests/tx/test_set_events.py`.
+
+**Rejected.** To take out the two filters alone: a second run on the same binding would start at the last value of the first, and a checkpoint before the event would not say the value. To declare a real-valued state for each `set`: a state belongs to a unit, and a parameter of the scenario does not.
+
+**What would reopen it.** A unit whose own event sets a parameter; the exchange's values in the certificate (TX-WO8b).
