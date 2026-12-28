@@ -10,20 +10,21 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-28 12:16Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 162 (merged 87, judged-pass 42, running 2, briefed 0, open 12, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 2, open 4); problems 0`
+`WO-LEDGER 0.8: wo 163 (merged 87, judged-pass 43, running 2, briefed 0, open 12, moved 0, dropped 0, judged-miss 19); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 2, open 4); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b, SCALE-B, CI-SPLIT (b0bc051b9), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1445.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
+- **Next free register number: R-1446.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), txwo4 (wp/TX-WO8b from wp/TX-WO6C 5cca79223 = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), x13v (wp/X13-WO13), d08tx (wp/D08-TX9), x07bwin (wp/X07b-WIN 0ae5aefe8, pushed), k0, k1p, codex-review-20261212.
 - main's Windows leg stopped at 300 min twice since X07b; main's run after CI-SPLIT is the first that can judge it there. Until then it rests on the package runs 52143521240, 52163123606 and 52259761955.
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Two run: TX-WO8b (txwo4) and X13-WO13 (x13v, from main), launched 12-28; judge each on its brief's acceptance.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** Two run: TX-WO8b (txwo4) and D08-X13-R9 (x13v), launched 12-28; judge each on its brief's acceptance.
 
 1. **main's CI run 52293195388** at cc3200298, after CI-SPLIT (watcher: background shell of this session, `~/.cache/line07/main-ci-split/now`): green on all jobs means Windows is judged on main again; log it. CI-SPLIT itself is merged.
 2. **TX-WO8b** (Opus, running, txwo4): the co-simulated unit, its scenario member, record and certificate; no checkpoints. Then **TX-WO8c** (Opus, same tree): the child's state in checkpoints, resume, replay (A12 at an exchange), from its list "For TX-WO8c". TX-WO6C is judged PASS (5cca79223); base hashes for what follows: `~/.cache/line07/txwo6c/out/fin/`, certificates `out/certs/end/`.
 3. **X07b-WIN, reactor run 52304169727** (`reactor=all` at 0ae5aefe8, M1; watcher: background shell of this session, `~/.cache/line07/x07b-reactor5/now`; 0.8.0 does not wait for it). X07B-20 is judged PASS and main with CI-SPLIT is in the branch. When it ends: read K1 to K5 and every gate of the records; commit its three records, L44's commit and the manifest's run id; no change of `env.py`, `launcher.py`, `worker.py`, `reactor_platform.py` or the job `reactor` after 0ae5aefe8; push (this one with the full CI: the first run of 36 external-child tests on Windows); then the merge; card `ofs-08-c1-windows` `executed`.
+   **D08-X13-R9** (`specifier`, running, x13v; 0.8.0 needs it): the rule that makes V7 refuse a false ignition with two or more reactions (X13-V7-SLOW-SECOND), and X13-V7-NO-INTERMEDIATE. Then `derivation-checker` on its numbered claim, one build order, one review, merge of wp/X13-WO13 (X13-WO13 is judged PASS at 90fa287b0, not merged alone).
 4. **After TX-WO8c:** main into TX (pins, `_canonical_number` in `canonical.py`, served-list link c_29 taken twice: renumber TX's) -> TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
    - TX-WO9: `submit_run.md` text SHA-256 0649311f, REVIEW.json, `transient` implemented, then card `ofs-08-scenario-request` `executed` (ifVersion 2; valid to 01-03 15:56Z; if late, tell hub). TX-design section 9, row WO4: order 2, not `bdf.fixed1`. Documentation: no replay bundle for runs in time; an event exactly on an exchange reaches the child one H later; registered flowsheets through the public door also on a real method.
    - Closing review: R-1433; what else the route accepts and ignores; a unit's own `set` (untyped `ValueError`); TX-R9-1; WO8a-A/B/C; TX-WO10-1; v2_separation, v2_controllers, the binder; R-1391; R7's rules; `zeros_passed`; FINDING TX-WO6A-3; typed ends not shown by a flowsheet; ADR 0083's mention of "the state stands".

@@ -196,13 +196,26 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
     closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 251
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO13.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:460'
     merge: null
     note: 'after the merge of X13, before REL080'
+  - id: 'D08-X13-R9'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md, X13-V7-SLOW-SECOND and X13-V7-NO-INTERMEDIATE (wp/X13-WO13)'
+    closes: ['V7 refuses a false ignition for any number of reactions']
+    lane: specifier
+    status: running
+    order: 261
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-D08-X13-R9.md'
+    judgment: null
+    merge: null
+    note: 'then derivation-checker and one build order; before REL080'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
