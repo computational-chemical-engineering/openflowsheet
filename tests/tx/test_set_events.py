@@ -27,7 +27,11 @@ from synthetic_method import store  # type: ignore[import-not-found]
 
 from openflowsheet.application.v2_dynamic import bind_dynamic
 from openflowsheet.application.v2_dynamic_run import run_problem
+from openflowsheet.application.v2_time_run import prepared
 from openflowsheet.canonical import canonical_json
+from openflowsheet.dynamic.decisions import DecisionLog
+from openflowsheet.dynamic.forced_replay import forced_replay
+from openflowsheet.dynamic.options import options_of
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.verify.trajectory import certify_trajectory
@@ -295,6 +299,24 @@ def test_a_binding_is_run_and_certified_again() -> None:
         runs.append((rows.tobytes(), canonical_json(made.stored.ledger)))
     assert runs[0] == runs[1]
     assert run_problem(found).problem.values["n_A~p"] == FEED_A
+
+
+def test_the_forced_replay_has_the_value_before_the_first_set() -> None:
+    given, stack = papers("to 65")
+
+    def posed() -> Any:
+        found = bind_dynamic(*given.values(), stack, policy=TX_DYNAMIC_V1)
+        return prepared(found, options_of({"rtol": 1e-6}), TX_DYNAMIC_V1)
+
+    made, again = posed(), posed()
+    made.control.log = DecisionLog({"n_A~p": FEED_A})
+    result = made.run()
+    entries = made.control.log.entries
+    replayed = forced_replay(
+        again.given, again.opening, again.settings, again.control.settings, entries
+    )
+    assert replayed.divergence is None
+    assert [r.x.tobytes() for r in replayed.result.rows] == [r.x.tobytes() for r in result.rows]
 
 
 def test_a_time_input_and_an_event_on_one_parameter_are_refused(tmp_path: Path) -> None:
