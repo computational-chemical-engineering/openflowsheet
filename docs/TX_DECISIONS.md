@@ -1043,3 +1043,17 @@ The level after the event has the slope 2.004e-3 1/s; v_0 (F - 60)/V is 2.000e-3
 4. Neither an event's value nor a time input's is held against the domain of the parameter (an opening of 5.0 is bound). Read in the binder and in a test that has one; not run.
 
 **F7 in `main` has the same fault in the library** (`RunState.write_assigned`; `main` has no run kind `transient` and no certificate of a trajectory, so no job shows it). The repair does not apply there unchanged: the changes of `events.py` and `spec.py` do, those of `run_state.py` and `run_problem` do not, and `run_problem` in `main` does not put a problem back to its start at all.
+
+**Closing results of TX-WO13** (at 76d52696c and 93b6f4dac, which differ in two assertions of tests; logs in `~/.cache/line07/txwo13/out/`).
+
+- `tests/f7` and `tests/tx`, one process per file: 66 of 66 files exit 0, 1452 passed. `DOMAIN_ERROR` of MSG-G3 is gone.
+- Hash per run against the head of TX-WO11: 654 compared, 644 equal. The 10 that moved are all runs of the steam drum in which a `set` event fired:
+
+| runs | what is set | end state before | end state now |
+| --- | --- | --- | --- |
+| `test_resumed_certificate.py`, "an event of the scenario" (6), and `test_resumed_job.py::test_a_condition_of_the_scenario_goes_on` (3) | duty 1.7e6 W to 0 at 96.747 s | 150 s: duty 1.7e6 W, P 9.853 bar, level 0.5173, 55 steps | duty 0, P 6.980 bar, level 0.5284, 71 steps |
+| `test_submit_run_conditions.py::test_a_condition_of_the_scenario_trips` (1) | duty to half, by a program, at 96.747 s | 200 s: duty 1.7e6 W, P 9.835 bar, level 0.5254, 60 steps | duty 0.85e6 W, P 7.777 bar, level 0.5484, 78 steps |
+
+- Not compared: three runs whose test ids hold a memory address, and those of the two new files. No expected number of an existing test moved. The strict `xfail` is an ordinary test.
+- **Each old filter put back at run time** (`plug/mutate.py`): that of the run makes (a) to (f) red; that of the certificate too, once (b) and (c) also ask for `VERIFIED` (93b6f4dac); with both, (a) to (f) again. `run_problem` without the set targets makes (f) red. (g), the refusal with a time input, is the binder's: no filter can turn it red.
+- Suites: f7 90, surface 478 (3 xfailed), jobs 2370 (28 skipped), replay 870 (1 skipped) passed. The four changed test files pass in the default environment. ruff and mypy clean. `generator_checks --affected 9ade3f812`: 30 of 31, `wo_ledger` red for merges without a row. F0 passes, M1 to M9. Code-health debt 20 to 20.
