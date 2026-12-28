@@ -464,7 +464,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`, and that check does not bound the error unless two doublings gain a factor of 4.
+- **Summary:** `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`, and that check does not bound the error unless two doublings gain a factor of 4. Where the profile jumps the check follows it in shorter steps; a reactor that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind an ignition, can fail with every number of elements. A cooled reactor, or one with an endothermic reaction beside an exothermic one, that stands close to the point where cooling just takes away the heat of reaction, can be reported with that steady profile while the real one ignites or goes out; a small change of the duty shows it.
 
 <a id="L01"></a>
 
