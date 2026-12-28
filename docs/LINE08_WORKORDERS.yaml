@@ -1701,10 +1701,23 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the one review of the reactor on four platforms']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 269
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-WIN-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:454'
+    merge: null
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-20'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/reviews/LINE08-X07b-win-review.md (wp/X07b-WIN)'
+    closes: ['S1 to S6 and N1 to N5 of the review; before the last dispatch']
+    lane: Sonnet
+    status: running
+    order: 271
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-20.md'
     judgment: null
     merge: null
     note: '0.8.0 does not wait for it'
