@@ -57,11 +57,11 @@ from openflowsheet.application.jobs.interrupt import (
 )
 from openflowsheet.application.revision_binding import RevisionBinding, bind_revision_flowsheet
 from openflowsheet.canonical import canonical_json
+from openflowsheet.numerics import conditioning
 from openflowsheet.numerics.solve_record import INTERRUPT_CHECK, Trace
 from openflowsheet.orchestrator.execution import ExecutionPlan
 from openflowsheet.orchestrator.executor import PlanResult, execute_plan
 from openflowsheet.orchestrator.revision import plan_revision
-from openflowsheet.verify import regularity
 from openflowsheet.verify.certificate import verify_revision
 
 #: G5's record indices.
@@ -324,7 +324,7 @@ def test_interrupt_inside_verify(
 
     cancel = threading.Event()
     now = [0.0]
-    real = regularity.onenormest
+    real = conditioning.onenormest
     fired: list[bool] = []
 
     def interrupted_onenormest(operator: Any) -> Any:
@@ -339,7 +339,7 @@ def test_interrupt_inside_verify(
         check()
         return estimate
 
-    monkeypatch.setattr(regularity, "onenormest", interrupted_onenormest)
+    monkeypatch.setattr(conditioning, "onenormest", interrupted_onenormest)
     before = rng_state()
     with interruptible(
         cancel,

@@ -8,7 +8,7 @@ import dataclasses
 import functools
 import itertools
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -362,6 +362,38 @@ def test_the_verifier_takes_nothing_from_the_integrator_s_formula() -> None:
                 assert not (node.module == "openflowsheet.dynamic" and "formula" in names)
             if isinstance(node, ast.Import):
                 assert "openflowsheet.dynamic.formula" not in {alias.name for alias in node.names}
+
+
+#: What the four modules of the certificate may read of `dynamic` (TX-design 14.3): the scenario's
+#: inputs at a time and the opening of rows in a recorded set. Neither reaches the integrator.
+READ_OF_DYNAMIC = {"openflowsheet.dynamic.inputs", "openflowsheet.dynamic.reopening"}
+
+
+def _at_run_time(tree: ast.AST) -> Iterator[str]:
+    """The modules that `tree` imports when it runs: every import outside `if TYPE_CHECKING:`."""
+    pending = [tree]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING":
+            pending.extend(node.orelse)
+            continue
+        if isinstance(node, ast.ImportFrom) and node.module == "openflowsheet.dynamic":
+            yield from (f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            yield node.module
+        elif isinstance(node, ast.Import):
+            yield from (alias.name for alias in node.names)
+        pending.extend(ast.iter_child_nodes(node))
+
+
+def test_of_dynamic_the_certificate_reads_the_inputs_and_the_reopening_only() -> None:
+    (directory,) = verify.__path__
+    paths = sorted(Path(directory).glob("trajectory*.py"))
+    assert paths
+    for path in paths:
+        read = set(_at_run_time(ast.parse(path.read_text(encoding="utf-8"))))
+        dynamic = {name for name in read if name.startswith("openflowsheet.dynamic")}
+        assert dynamic <= READ_OF_DYNAMIC, (path.name, dynamic - READ_OF_DYNAMIC)
 
 
 @pytest.mark.parametrize("order", [1, 2, 3, 4, 5])

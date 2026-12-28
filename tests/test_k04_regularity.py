@@ -26,10 +26,9 @@ import scipy.sparse as sp
 from conftest import REPO_ROOT, load_yaml
 from test_k04_checks import CASE_IDS, flowsheet_for
 
+from openflowsheet.numerics.conditioning import SVD_DIMENSION_CAP, TAU_ILL
 from openflowsheet.orchestrator.tear import Syn001TearProblem, solve_tear
 from openflowsheet.verify.regularity import (
-    SVD_DIMENSION_CAP,
-    TAU_ILL,
     TAU_SCALED_MIN,
     absolute_conditioning_threshold,
     screen,

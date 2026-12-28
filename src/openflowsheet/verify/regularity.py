@@ -49,44 +49,18 @@ from typing import Any, Final, Literal
 import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
-from scipy.sparse.linalg import LinearOperator, onenormest
 
-from openflowsheet.numerics.linear import SUPERLU_OPTIONS, factorize
+from openflowsheet.numerics.conditioning import SVD_DIMENSION_CAP, TAU_ILL, conditioning, one_norm
+from openflowsheet.numerics.linear import SUPERLU_OPTIONS
 from openflowsheet.numerics.scaling import REGISTERED_NOMINALS
 from openflowsheet.verify import RegularityStatus
 from openflowsheet.verify.zero_flow import ZeroFlowSplit
 
-#: §7.2. Six orders above the Jacobian's own entry error (~n eps, measured 5.3e-15 against
-#: closed forms), so nonsingularity is decided rather than guessed; and `kappa <= 1e8` keeps a
-#: sensitivity computed from this Jacobian within 1e-6 relative of exact.
-TAU_ILL: Final = 1e-8
-#: §7.2. Above this the dense SVD is not attempted and the status is `INCONCLUSIVE`, retained.
-SVD_DIMENSION_CAP: Final = 2000
 #: §5.3: the smallest scaled tolerance in the registered table, at the temperature rows.
 TAU_SCALED_MIN: Final = 1e-8
-#: T06 spec §8.1 (ADR 0014 D4; register R-069): numpy's legacy global generator is seeded with
-#: this around each `onenormest` call, so the estimate is a function of the matrix alone.
-ONENORMEST_SEED: Final = 20260925
 #: ADR 0008 D2.4's pairing fields: a Jacobian is the target's only if all four are the target's
 #: (T06 spec §8.4 (A2), register R-084).
 PAIRING_FIELDS: Final = ("model_version", "constants_sha256", "state_sha256", "phase_signature")
-
-
-def inverse_one_norm_estimate(operator: LinearOperator) -> float:
-    """Plan §6.3's `onenormest` (`t = 2`) of `operator`, with numpy's legacy global generator
-    saved, seeded with `ONENORMEST_SEED` and restored (T06 spec §8.1).
-
-    scipy draws the estimator's random starting columns from `np.random` with no generator
-    argument, so unguarded the estimate — and `rcond₁` and `b` with it — depended on whatever the
-    caller had drawn before (M5: C2's `b` took two values over 20 global seeds, C3's three), and
-    the call moved the caller's stream. The recipe, the method string, the thresholds and the
-    statuses are unchanged; only which of the estimator's answers is returned is now fixed."""
-    saved = np.random.get_state()
-    try:
-        np.random.seed(ONENORMEST_SEED)
-        return float(onenormest(operator))
-    finally:
-        np.random.set_state(saved)
 
 
 def absolute_conditioning_threshold(
@@ -219,39 +193,25 @@ def _measure(
     dimension = csc.shape[0]
     if csc.shape[0] != csc.shape[1]:
         raise ValueError(f"the regularity screen needs a square matrix, got {csc.shape}")
-    one_norm = float(abs(csc).sum(axis=0).max()) if csc.nnz else 0.0
+    norm = one_norm(csc)
 
     common: dict[str, Any] = {
         "matrix": "target_after_alias_elimination",
         "dimension": dimension,
         "nnz": int(csc.nnz),
         "scales_provenance": scales_provenance,
-        "one_norm": one_norm,
+        "one_norm": norm,
         "jacobian_identity": dict(jacobian_identity or {}),
     }
 
-    try:
-        factorization = factorize(csc)
-    except RuntimeError:
+    found = conditioning(csc)
+    if found is None:
         # Exactly singular. The rank is whatever the SVD says; `x^2 = 0` at the root is the
         # registered case and has rank 0.
         return _escalate(
             csc, dict(common, inverse_one_norm_estimate=float("inf"), rcond_1=None), None
         )
-
-    diagonal = np.abs(factorization.U.diagonal())
-    smallest = float(np.min(diagonal)) if diagonal.size else 0.0
-    largest = float(np.max(diagonal)) if diagonal.size else 0.0
-    ratio = (smallest / largest) if largest > 0.0 else None
-
-    operator = LinearOperator(
-        csc.shape,
-        matvec=lambda b: factorization.solve(b),
-        rmatvec=lambda b: factorization.solve(b, trans="T"),
-        dtype=np.float64,
-    )
-    estimate = inverse_one_norm_estimate(operator)
-    rcond = None if not np.isfinite(estimate) or estimate == 0.0 else 1.0 / (one_norm * estimate)
+    estimate, rcond, ratio = found.inverse_one_norm, found.rcond_1, found.u_diagonal_ratio
 
     limit = absolute_conditioning_threshold(dimension, tau_scaled_min)
     bound = (
@@ -330,19 +290,11 @@ def solution_error_bound(
     test reports a perfectly regular matrix — and it is right to.
     """
     csc = sp.csc_matrix(matrix)
-    try:
-        factorization = factorize(csc)
-    except RuntimeError:
+    found = conditioning(csc)
+    if found is None:
         return None
-    operator = LinearOperator(
-        csc.shape,
-        matvec=lambda b: factorization.solve(b),
-        rmatvec=lambda b: factorization.solve(b, trans="T"),
-        dtype=np.float64,
-    )
-    estimate = inverse_one_norm_estimate(operator)
     residual_inf = float(np.max(np.abs(scaled_residual))) if scaled_residual.size else 0.0
-    return estimate * residual_inf
+    return found.inverse_one_norm * residual_inf
 
 
 def target_jacobian(

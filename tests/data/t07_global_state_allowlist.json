@@ -2,21 +2,21 @@
   "description": "T07 design note §9.5 (1), gate G20: every line of src/openflowsheet whose code (comments and strings excluded, W0.5's proposal) matches one of §9.5's patterns, with why it is not process-global mutable state that two jobs in one interpreter could share. Keyed by file and stripped line text; `occurrences` is how many lines of that file carry that text. A hit not listed here, or an entry with no hit, fails tests/test_t07_global_state.py.",
   "entries": [
     {
-      "file": "verify/regularity.py",
+      "file": "numerics/conditioning.py",
       "line": "saved = np.random.get_state()",
       "patterns": ["np.random"],
       "occurrences": 1,
       "justification": "T06 spec §8.1 (ADR 0014 D4, R-069): save/seed/restore of numpy's legacy generator around onenormest; safe with one computation per interpreter at a time, which the process executor guarantees (§9.4, R-088 Q27)."
     },
     {
-      "file": "verify/regularity.py",
+      "file": "numerics/conditioning.py",
       "line": "np.random.seed(ONENORMEST_SEED)",
       "patterns": ["np.random", "random"],
       "occurrences": 1,
       "justification": "As the save above: the seeding, restored in a finally (JobInterrupted included)."
     },
     {
-      "file": "verify/regularity.py",
+      "file": "numerics/conditioning.py",
       "line": "np.random.set_state(saved)",
       "patterns": ["np.random"],
       "occurrences": 1,

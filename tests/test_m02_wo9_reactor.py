@@ -48,6 +48,7 @@ from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.models.c1 import NU
 from openflowsheet.models.c1.reactor import MODEL_IDS, C1Reactor
+from openflowsheet.numerics.conditioning import TAU_ILL
 from openflowsheet.orchestrator.executor import PlanResult, execute_plan
 from openflowsheet.orchestrator.revision import INITIALIZER_ID, plan_revision, traversal_start
 from openflowsheet.thermo import PropertyRequest, StreamState
@@ -55,7 +56,6 @@ from openflowsheet.thermo.pr_c1 import COMPONENTS, PrC1Provider
 from openflowsheet.verify import pr_c1
 from openflowsheet.verify.certificate import verify_revision
 from openflowsheet.verify.flowsheet_rows import EXTERNAL_DUTY_MODELS, REACTING_MODELS
-from openflowsheet.verify.regularity import TAU_ILL
 from openflowsheet.verify.unit_checks import MODEL_CHECKS, _c1_reactor_material, _reactor_energy
 from openflowsheet.verify.verdict import SolutionCertificate
 

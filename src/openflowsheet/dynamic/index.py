@@ -48,8 +48,8 @@ import scipy.sparse as sp
 
 from openflowsheet.dynamic.own_scales import own_scales
 from openflowsheet.graph.matching import DulmageMendelsohn, dulmage_mendelsohn
+from openflowsheet.numerics.conditioning import SVD_DIMENSION_CAP, TAU_ILL, conditioning
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.verify.regularity import SVD_DIMENSION_CAP, TAU_ILL, screen
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -244,11 +244,12 @@ def _without_rounding(block: sp.csc_matrix, sure: sp.csc_matrix) -> BlockConditi
 
 def _own_estimate(block: sp.csc_matrix) -> float | None:
     own = own_scales(block)
-    return None if own is None else _estimate(own[0], "own_scales")
+    return None if own is None else _estimate(own[0])
 
 
-def _estimate(matrix: sp.csc_matrix, scales: str = "CompiledProblem.scaling") -> float | None:
-    return screen(matrix, scales_provenance=scales).rcond_1
+def _estimate(matrix: sp.csc_matrix) -> float | None:
+    found = conditioning(matrix)
+    return None if found is None else found.rcond_1
 
 
 def _dependent(block: sp.csc_matrix, rows: Sequence[str]) -> Sequence[str]:
