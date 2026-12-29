@@ -137,7 +137,8 @@ FAULTS: dict[str, Callable[[], Any]] = {
 
 def main() -> int:
     passed = 0
-    for name, make in {"sound": drum, "sound, with an event": cubic, **FAULTS}.items():
+    cases: dict[str, Callable[[], Any]] = {"sound": drum, "sound, with an event": cubic, **FAULTS}
+    for name, make in cases.items():
         found = certify_trajectory(make().stored)
         failed = {i.id: i.subject for i in found.items if i.outcome == "fail"}
         print(f"{name:40s} {found.status:10s} {failed or ''}", flush=True)
