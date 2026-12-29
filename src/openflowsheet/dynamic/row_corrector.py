@@ -18,6 +18,11 @@ last one happened to gain. Where a declared event reads an algebraic column that
 the event's band (2.6, "Band"), so there a settled state gets one more update with the matrix it
 has, and is judged again. The state after it is the solution: it is stored, booked and read.
 
+**The algebraic rows.** A settled state in which one is over its own tolerance, that of a held
+solve, gets a further update too: the weights grow with rtol and that tolerance does not. An update
+that does not halve the excess asks for the other matrix of the attempt; where that one does not
+halve it either, what is left is rounding, and the state is taken as it is.
+
 The bounds are those of `Corrector`, as are the exact zeros that the solution passes on; its rule 4
 comes before the row test. An amount lost to
 `amount_underflow` is +0.0 in both values.
@@ -28,7 +33,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import numpy as np
 import scipy.sparse as sp
@@ -54,6 +59,9 @@ if TYPE_CHECKING:
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
 __all__ = ["RowCorrector", "RowCorrectorSettings", "corrector_for", "settled"]
+
+#: An update that leaves more than this part of an open algebraic row does not close it.
+_GAIN: Final = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,15 +109,39 @@ class _Update:
     size: float
 
 
+@dataclass(slots=True)
+class _AlgebraicRows:
+    """The algebraic rows at the settled states of an attempt. `tolerance` is infinite in the rows
+    of the differential map; `last` is said of the attempt's last matrix. `worst` is the largest row
+    over its tolerance at the settled state before, and `stalled` that a matrix which is not the
+    last one takes it no further."""
+
+    tolerance: npt.NDArray[np.float64]
+    last: bool = False
+    worst: float = math.inf
+    stalled: bool = False
+
+    def open(self, residual: npt.NDArray[np.float64]) -> bool:
+        """Whether a row is open that a further update may close."""
+        worst = float(np.max(np.abs(residual) / self.tolerance))
+        if worst <= 1.0:
+            return False
+        gained, self.worst = worst <= _GAIN * self.worst, worst
+        self.stalled = not (gained or self.last)
+        return gained or self.stalled
+
+
 @dataclass(frozen=True, slots=True)
 class _Step:
-    """What an attempt solves: `x'_c = a x_c + psi`, `places` the rows of the differential map."""
+    """What an attempt solves: `x'_c = a x_c + psi`, `places` the rows of the differential map, and
+    the other rows."""
 
     a: float
     psi: npt.NDArray[np.float64]
     places: npt.NDArray[np.int64]
     old: npt.NDArray[np.float64]
     weights: npt.NDArray[np.float64]
+    algebraic: _AlgebraicRows
 
 
 class _Newton:
@@ -177,10 +209,14 @@ class RowCorrector(Corrector):
     ) -> Solved:
         row = {name: at for at, name in enumerate(self.problem.row_ids)}
         places = np.array([row[pair.row] for pair in self.pairs], dtype=np.int64)
-        step = _Step(a, psi, places, old, self._norm.weights(old))
+        given = self.problem.row_tolerance
+        tolerance = np.array([given[name] for name in self.problem.row_ids], dtype=np.float64)
+        tolerance[places] = math.inf
+        step = _Step(a, psi, places, old, self._norm.weights(old), _AlgebraicRows(tolerance))
         point = self._point(step, self._flushed(np.maximum(guess, self._lower)))
         made, open_row = 0, None
-        for _ in range(self._numbers.jacobians):
+        for left in reversed(range(self._numbers.jacobians)):
+            step.algebraic.last, step.algebraic.stalled = left == 0, False
             newton = _Newton(self, step, point.x, self._lower)
             found, point, open_row, count = self._iterated(step, newton, point)
             made += count
@@ -209,6 +245,8 @@ class RowCorrector(Corrector):
                     return *self._further(step, newton, point, found), None, count + 1
                 if found is not None:
                     return found, point, None, count
+                if step.algebraic.stalled:
+                    break
             elif last is not None and update.size > self._numbers.diverging * last:
                 break
             last = update.size
@@ -241,7 +279,8 @@ class RowCorrector(Corrector):
         self, step: _Step, newton: _Newton, point: _Point, update: _Update
     ) -> tuple[Solved | None, str | None]:
         """`point`, where the updates have settled, as the solution with its exact zeros passed on
-        (`zero_passing`), or the row that is open."""
+        (`zero_passing`), or the balance row that is open; neither where an algebraic one is. A
+        column held on its bound has a row that no update closes: the search reads that."""
         x = zeros_passed(self.problem, point.x)
         if x is not point.x:
             point = self._point(step, x)
@@ -251,9 +290,11 @@ class RowCorrector(Corrector):
         open_row = self._open_row(step, newton, point, lost)
         if open_row is not None:
             return None, open_row
+        held_back = self._held_back(update.blocked, update.scaled)
+        if not held_back and step.algebraic.open(point.residual):
+            return None, None
         own = np.where(lost, 0.0, (point.rates - step.psi) / step.a) + 0.0
         names = tuple(self.pairs[k].column for k in np.flatnonzero(lost))
-        held_back = self._held_back(update.blocked, update.scaled)
         return Solved(point.x, point.rates, own, 0, names, held_back), None
 
     def _point(self, step: _Step, x: npt.NDArray[np.float64]) -> _Point:

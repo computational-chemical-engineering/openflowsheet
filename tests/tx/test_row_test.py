@@ -267,6 +267,65 @@ def test_a_wrong_matrix_is_made_anew_once() -> None:
     assert refused.value.reason == "not_converged" and case.problem.made == 2
 
 
+# -- the algebraic rows of a settled state ---------------------------------------------------------
+
+
+class _Rounding(SpecProblem):  # type: ignore[misc]
+    """Its algebraic row carries `noise`, of the other sign at every evaluation."""
+
+    noise, made = 0.0, 0
+
+    def residual(self, x: Any) -> tuple[float, ...]:
+        mass, outflow = super().residual(x)
+        self.noise = -self.noise
+        return mass, outflow + self.noise
+
+    def jacobian(self, x: Any) -> Any:
+        self.made += 1
+        return super().jacobian(x)
+
+
+def _rounding_step(noise: float, tolerance: float) -> tuple[Solved, _Rounding, float]:
+    """10 s of the tank in one step of order 1, and its algebraic row there without the noise."""
+    case = tank(_Rounding)
+    problem = case.problem
+    problem.noise, problem.row_tolerance = noise, {"mass": 1e-9, "outflow": tolerance}
+    start = opened(problem, case.start).x
+    problem.made = 0
+    corrector = RowCorrector(problem, problem.pairs, case.settings(1e-4))
+    solved = corrector.solve(0.1, -0.1 * start[:1], start, start)
+    return solved, problem, abs(float(SpecProblem.residual(problem, solved.x)[1]))
+
+
+@pytest.mark.parametrize("rtol", [1e-3, 1e-4])
+def test_a_settled_state_with_an_open_algebraic_row_gets_a_further_update(rtol: float) -> None:
+    """The weights are wide at a loose rtol, the tolerance of a row is not."""
+
+    def step(tolerance: float) -> tuple[int, float]:
+        case = dimer()
+        problem = case.problem
+        problem.row_tolerance = dict.fromkeys(problem.row_ids, tolerance)
+        start = opened(problem, case.start).x
+        corrector = RowCorrector(problem, problem.pairs, case.settings(rtol))
+        solved = corrector.solve(0.5, -0.5 * start[:1], start, start)
+        return solved.iterations, float(np.abs(problem.residual(solved.x)[1:]).max())
+
+    (plain, left), (more, less) = step(math.inf), step(1e-9)
+    assert left > 1e-9 >= less and more > plain
+
+
+def test_a_row_whose_rounding_is_over_its_tolerance_does_not_use_the_updates_up() -> None:
+    """An update more with the matrix gains nothing, nor does the other matrix of the attempt: the
+    state is taken with 3 updates more and not refused after 8, with the row as near as its rounding
+    lets it. Where the rounding is below the tolerance nothing more is made."""
+    noise = 1e-8
+    quiet, problem, _ = _rounding_step(noise, 1e-7)
+    assert problem.made == 1
+    loud, problem, left = _rounding_step(noise, 1e-9)
+    assert problem.made == 2 and loud.iterations == quiet.iterations + 3
+    assert left <= 1.01 * noise
+
+
 # -- once more, where an event reads an algebraic column (2.6, "Band") -----------------------------
 
 
@@ -283,11 +342,12 @@ class _Refusing(SpecProblem):  # type: ignore[misc]
 
 
 def _dimer_step(rtol: float, once_more: bool, refused: int = 0) -> tuple[Solved, _Refusing]:
-    """2 s from the start of TX-3 in one step of order 1."""
+    """2 s from the start of TX-3 in one step of order 1, its algebraic rows not judged."""
     case = dimer()
     problem = case.problem
     problem.__class__ = _Refusing
     problem.calls, problem.refused = 0, refused
+    problem.row_tolerance = dict.fromkeys(problem.row_ids, math.inf)
     corrector = RowCorrector(problem, problem.pairs, case.settings(rtol), once_more)
     start = opened(problem, case.start).x
     return corrector.solve(0.5, -0.5 * start[:1], start, start), problem

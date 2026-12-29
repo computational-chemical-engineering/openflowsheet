@@ -88,6 +88,12 @@ def test_a_sound_run_is_verified(name: str) -> None:
     assert found.as_document()["certificate_class"] == "trajectory"
 
 
+def test_a_sound_run_at_the_loosest_rtol_is_verified() -> None:
+    """R-1453. The row `drum.energy_state` of the last step was 29.3 times its tolerance."""
+    found = certify_trajectory(stored_runs.drum(1e-3).stored)
+    assert found.clean, [item for item in found.items if item.outcome != "pass"]
+
+
 @pytest.mark.parametrize("name", ["TX-4", "TX-9B", "the drum that floods", "a trace"])
 def test_s_increases_between_restarts(name: str) -> None:
     rows = SOUND[name]().stored.rows
