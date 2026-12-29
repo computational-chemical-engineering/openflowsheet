@@ -520,14 +520,12 @@ class _Loop:
     def _body(self) -> dict[str, Any]:
         """The checkpoint's body at the accepted state. A run without a control of its own has no
         numbers but its rows."""
-        settings, control = self._settings, self._control
+        control = self._control
         assert self._checkpoints is not None
         self._count()
         own = control.memory() if isinstance(control, ErrorControl) else None
         notices = self._checkpoints.notices(self.result)
-        return write_checkpoint(
-            self.state, self.result, settings.integrator, settings.h, own, notices
-        )
+        return write_checkpoint(self.state, self.result, self._settings, own, notices)
 
     def _attempted(self) -> Found:
         stop = self.state.s_stop
