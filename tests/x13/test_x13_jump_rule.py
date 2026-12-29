@@ -151,13 +151,14 @@ def test_a55_an_ignition_that_every_grid_places_at_the_same_wrong_node(monkeypat
     assert found.row.result == "fail"
     one = replace(given[0], elements=elements, outlet=tuple(row["outlet"]))
     plain = plug_flow_check.estimated(one, *map(np.array, PLACED))
-    assert plain.result == "pass"
+    assert plain.result == "pass" and plain.value <= plain.tolerance
     if not found.added:
         assert "observed order" in str(found.row.reason)
         march = _March(one, *given[1:], "FLUID", "x")
         march.outlet(4 * elements)
         assert march.jump is not None
         found.row = plug_flow_check._followed(march, *march.jump, plain)
+    assert found.row.value is not None and found.row.value <= found.row.tolerance
     ((first, end),) = found.added
     assert first == 22 and end == pytest.approx([0.922045, 0.007644], rel=0, abs=1e-5)
     assert abs(end[1] - row["outlet"][1]) == pytest.approx(6.8e-4, rel=0.01)
@@ -274,6 +275,28 @@ def test_rounding_does_not_stop_the_added_march(row: Any) -> None:
     given, elements = jump_rule_review2.series_reactor(row), row[1]
     own = jump_rule_review2.march(given).outlet(elements)
     assert jump_rule_review2.judged(given, elements, own) == "pass"
+
+
+@pytest.mark.usefixtures("cheap")
+def test_an_extent_ten_times_the_limit_off_is_refused(monkeypatch: Any) -> None:
+    """The shift by two rate laws, fast at the inlet, with 2 elements: the grids agree on a split of
+    the extent between the two laws that is 7.3e-6 mol/s off. The other refused cases are at 1000
+    times the limit or more, so this one holds the limit itself."""
+    laws = [
+        (scan.SHIFT, scan.ORDERS, 295.75270978683346, 114941.31726137527),
+        (scan.SHIFT, {"CO": 1.0}, 1.6601996242633672e-06, 146445.80323805296),
+    ]
+    one, *rest = jump_rule_review2.reactor(laws, scan.FEED, 472.35649285650135)
+    rates = (one.rates[0], replace(one.rates[1], reversible=False))
+    given = (replace(one, duty=-1997.9207800994657, rates=rates), *rest)
+    own = jump_rule_review2.march(given).outlet(2)
+    found = Seen(given, 2, own, monkeypatch)
+    assert found.plain.result == "pass" and found.plain.value < 0.01 * found.plain.tolerance
+    ((first, end),) = found.added
+    assert first == 0
+    over = 4 / 3 * np.abs(own - end).max() / (1e-6 * np.abs(end).max())
+    assert over == pytest.approx(10.3, rel=0.05)
+    assert found.row.result == "fail" and "differs by 7.3e-06 mol/s" in str(found.row.reason)
 
 
 def test_only_rounding_is_read_as_a_zero_amount() -> None:
