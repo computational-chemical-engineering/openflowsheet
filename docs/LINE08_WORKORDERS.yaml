@@ -1753,11 +1753,11 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: integrator, events, ledger, certificate']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 232
     branch: 'wp/TX-REVC1'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:509'
     merge: null
     note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
   - id: 'TX-REVIEW-C2'
@@ -1773,6 +1773,19 @@ workorders:
     judgment: null
     merge: null
     note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
+  - id: 'TX-FIX-C'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-C1.md (wp/TX-REVC1)'
+    closes: ['findings 1 to 5 of TX-REVIEW-C1; ADR 0083 Amendment 2 as Proposed']
+    lane: Opus
+    status: running
+    order: 232
+    branch: 'wp/TX-FIX-C'
+    brief: 'docs/briefs/LINE08-TX-FIX-C.md'
+    judgment: null
+    merge: null
+    note: 'beside TX-REVIEW-C2, whose fixes are a later order'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
