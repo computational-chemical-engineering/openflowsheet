@@ -212,7 +212,7 @@ function, a registered digest and Frank's carry extended to name it):
   (`tests/test_t08_w2_surface_digest.py`'s `TX_TEXT_SERVED_SHA256`), onto c_30. It moves that
   tool's description only.
 - c_32, R-1458 (ADR 0066 Amendment 5, E-2; TX-WO17): the tool `get_trajectory`, taken out by
-  `tests/tx_read_schema_support.py`'s `without_tx_read`; `D_32` = `dcdaaf3d…`
+  `tests/tx_read_schema_support.py`'s `without_tx_read`; `D_32` = `8553835c…`
   (`TX_READ_SERVED_SHA256` there), onto c_31. Its one new file is pinned at its own hash
   (`TX_READ_FILE_SHA256`); it changes no existing text and no other tool.
 
@@ -328,7 +328,7 @@ F7_SUBMIT_FILE_SHA256: Final = {
 #: c_32 (R-1458, ADR 0066 Amendment 5): the one tool TX added, `get_trajectory`, its file pinned as
 #: F7's is. Its reviews (design lane; the user's) are pending in `REVIEW.json`.
 TX_READ_FILE_SHA256: Final = {
-    "get_trajectory": "171af63c081c1be122e6748b073cbebf1425e1ea92c8add040261a44146df7b1",
+    "get_trajectory": "7342fbb29dcd0e1711c8c6268188b0d327af8066490e895e2c64fd42dcc30761",
 }
 #: The two changed files as R-133 carried them: their reviewed hashes in `REVIEW.json` as v0.1.0
 #: released it (`PUBLIC_ROOT`).
@@ -888,7 +888,7 @@ LINKS: Final = (
         "c_32",
         "R-1458",
         strip_tx_read,
-        "dcdaaf3ddcf670e13ed90380753001eddd8e1dc3d486b388e1d3b42e9c68911d",
+        "8553835c5a79033ebaaa49a5f8af2ae1b17ad3cbf9eb66dc14d3b1377ebe7691",
     ),
 )
 

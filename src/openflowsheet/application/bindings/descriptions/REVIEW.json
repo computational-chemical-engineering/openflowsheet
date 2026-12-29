@@ -744,8 +744,8 @@
     "get_trajectory": {
       "tool": "get_trajectory",
       "file": "get_trajectory.md",
-      "sha256": "171af63c081c1be122e6748b073cbebf1425e1ea92c8add040261a44146df7b1",
-      "characters": 1484,
+      "sha256": "7342fbb29dcd0e1711c8c6268188b0d327af8066490e895e2c64fd42dcc30761",
+      "characters": 1499,
       "reviews": [
         {
           "review_kind": "design-lane",

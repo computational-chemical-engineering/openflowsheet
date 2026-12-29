@@ -38,7 +38,8 @@ MAX_LISTED_MEMBERS: Final[int] = 64
 STREAM_TABLE_DEPTH: Final[int] = 12
 
 #: ADR 0066 Amendment 5 (E-3): the published schemas `get_artifact` serves, by `schema:<name>`. No
-#: stored artifact has such an id.
+#: stored artifact has one of these ids; another `schema:` id is looked up in the store first (a
+#: revision named `schema` has `schema:model_replacement:<instance>`).
 SCHEMA_PREFIX: Final[str] = "schema:"
 SERVED_SCHEMAS: Final[tuple[str, ...]] = (
     "dynamic-scenario",
@@ -109,7 +110,14 @@ class ArtifactService:
         operation = "get_artifact"
         self._core.authorize(operation)
         self._revisions.check_view(operation, pointer, depth, cursor, limit)
-        if isinstance(artifact_id, str) and artifact_id.startswith(SCHEMA_PREFIX):
+        if (
+            isinstance(artifact_id, str)
+            and artifact_id.startswith(SCHEMA_PREFIX)
+            and (
+                artifact_id.removeprefix(SCHEMA_PREFIX) in SERVED_SCHEMAS
+                or self._core.store.artifact(artifact_id) is None
+            )
+        ):
             document, sha256 = self._schema(artifact_id, operation)
             return self._revisions.project(
                 operation, document, artifact_id, sha256, pointer, depth, cursor, limit

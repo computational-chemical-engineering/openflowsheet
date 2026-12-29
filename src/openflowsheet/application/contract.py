@@ -202,7 +202,8 @@ class Inspection(Protocol):
     or all principals', need `policy` as well. `explain` is ADR 0058 D7's: a message-catalogue
     entry, which reads no project state. `get_stream_table` is ADR 0068's (ADR 0019 Amendment
     13): an ended job's stream table and energy summary, computed on read from its bundle.
-    `get_trajectory` is ADR 0066 Amendment 5's: the stored rows of a run in time.
+    `get_trajectory` is ADR 0066 Amendment 5's: the stored rows of a run in time; the
+    operation makes none.
     `list_capabilities` and `check_admission` are ADR 0060 D11's (ADR 0019 Amendment 7): the
     extension registry's descriptors, and D5's admission verdict on a (unit, method, definition)
     pair; both read the registry, not the project."""
