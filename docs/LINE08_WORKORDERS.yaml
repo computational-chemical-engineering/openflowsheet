@@ -1779,11 +1779,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C1.md (wp/TX-REVC1)'
     closes: ['findings 1 to 5 of TX-REVIEW-C1; ADR 0083 Amendment 2 as Proposed']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 232
     branch: 'wp/TX-FIX-C'
     brief: 'docs/briefs/LINE08-TX-FIX-C.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:511'
     merge: null
     note: 'beside TX-REVIEW-C2, whose fixes are a later order'
   - id: 'TX-FIX-D'
