@@ -148,6 +148,13 @@
       "instance": "drum",
       "parameter": "liquid_opening"
      }
+    ],
+    [
+     "/inputs/0/trajectory/values",
+     [
+      0.5,
+      0.6
+     ]
     ]
    ]
   },

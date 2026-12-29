@@ -338,7 +338,7 @@ def test_an_event_is_bound_and_leaves_the_problem_alone() -> None:
     ids=["specification", "parameter"],
 )
 def test_one_event_sets_one_target_once(target: dict[str, str], name: str) -> None:
-    actions = [{"set": target, "value": 0.0}, {"set": target, "value": 5.0}]
+    actions = [{"set": target, "value": 0.0}, {"set": target, "value": 1.0}]
     scenario = {**WITH_EVENT, "events": [{**EVENT, "actions": actions}]}
     with pytest.raises(DynamicRefusedError) as refused:
         bound(scenario=scenario)
