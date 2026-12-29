@@ -404,7 +404,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `phase/{trials,reuse,multiphase}.py`, `methods/{cubic_pr,phase_model}.py` and
 #: `compile/structure_v2.py`; no computed bit moves; old ff700815; `docs/PERF_DECISIONS.md`
 #: "SCALE-B2-PIN").
-COMPILER_SHA256_PIN = "875b9656dcfff8a577d88c6a7bce182eac5ccac5830c9cbda367ac25eb6b904f"
+#: -> 7b22066b (TX-MRG, `main` into TX: `canonical.py` spells a float of numpy as its binary64;
+#: TX's `units_v2/manifest.py`, and `units_v2/cosimulation.py`, which joins the set, with
+#: `compile/structure_v2.py`; no computed bit moves; old 875b9656; `docs/TX_DECISIONS.md`
+#: "TX-MRG-PIN").
+COMPILER_SHA256_PIN = "7b22066b995f6255c0add8051241f21115fe8704eb744d4b5d12c06b02c13552"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
