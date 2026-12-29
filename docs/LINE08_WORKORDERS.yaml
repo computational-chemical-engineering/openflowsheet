@@ -1792,11 +1792,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['M1, M2, S1, S2, S7 of TX-REVIEW-C2']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 233
     branch: 'wp/TX-FIX-D'
     brief: 'docs/briefs/LINE08-TX-FIX-D.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:513'
     merge: null
     note: 'beside TX-FIX-C and -E'
   - id: 'TX-FIX-E'
