@@ -394,7 +394,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the default `rtol` with no breakpoint near (measured once, TX-REVIEW-C2 S7), and at `rtol` 1e-8 with a breakpoint shortly before (measured once, FINDING TX-WO14-A). Neither has a test and the cause is not known.
+- **Summary:** A run can end `time_step_refused` (`step_too_short`) in two known cases. Where the property method has no answer (steam from 647 to 648 K at 22.0 MPa, near its critical point) the results hold, but the reason should be `domain` (FINDING TX-FIX-D-S7). At `rtol` 1e-8 with a breakpoint 0.1 s before a phase disappears, every first step after that event is solved and none is accepted; without the breakpoint the run goes on (FINDING TX-WO14-A). Each has a test that is expected to fail.
 
 <a id="L-TX-7"></a>
 
