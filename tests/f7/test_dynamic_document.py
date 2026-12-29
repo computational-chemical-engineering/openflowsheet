@@ -78,7 +78,8 @@ def _boiling(pressure: float) -> float:
 
 
 def test_the_example_binds() -> None:
-    found = bound()
+    assert SCENARIO["record"] == "every_step"  # so that the first run can be `VERIFIED`
+    found = bound(scenario={**SCENARIO, "record": {"interval_s": 10.0}})
     spec, problem = found.spec, found.problem
     assert tuple(pair.column for pair in spec.differential_map) == HELD
     assert len(problem.variable_ids) == len(problem.row_ids) == 21
