@@ -565,3 +565,30 @@ The id of an output stays `<program SHA-256>:<output id>`.
 **D-4 (D11). The certificate of a resumed run** covers the whole run, the earlier jobs' rows included, and names the time of the checkpoint.
 
 *Migration.* None: no release writes a checkpoint of a run (`schemas/run-checkpoint.schema.json` is not in 0.7). *Surfaces:* none. *Acceptance:* the tests of TX-WO11 (`TX-design.md`, section 9).
+
+## Amendment 5: how a client reads a run in time (2026-12-29)
+
+**Status: Proposed, 2026-12-29** (build lane, LINE08-TX-WO17; the card's text: `docs/design/TX-WO17-card.md`). Specification: `docs/reviews/LINE08-TX-review-C2.md`, question 0, C-1 to C-3. Register R-1458. Where an item differs from D11 or D13, the item governs.
+
+**E-1 (D13). The manifest names its columns.** It gains `variables`, `[{id, kind, unit}]` in column order: the id of the variable, its quantity kind and the SI unit of the kind. `variable_ids_sha256` stays and is the hash of these ids. The schema does not require the member, so a manifest without it stays valid.
+
+**E-2 (D11, D13). The operation `get_trajectory`** (right `read`, all four transports, `POST /v1/jobs/{job_id}/trajectory`): `{job_id, variables, t_from, t_to, max_rows, every, cursor}` gives `{job_id, complete, span, variables, fields, rows, summary, thinned, returned, stored, next_cursor}`.
+- *Rows.* Each is a stored row: `t`, `order` and the values of the variables asked for (at most 100), in SI. Nothing is interpolated; a time between two rows has none. `t_from` and `t_to` are included. Without `variables` the answer lists the columns, in pages, and has no rows.
+- *Thinning.* An answer has at most `max_rows` rows (200, at most 2000) and at most the 64 KiB of the other operations. More stored rows are thinned, evenly by their number. Kept before the others, in this order: the first and the last row, the rows with the least and the greatest value of each variable, both rows at each restart.
+  `thinned` is null when no stored row is left out, else it counts the restarts and the extremes that did not fit. `every: true` thins nothing and pages.
+- *Summary.* For each variable the first, last, least and greatest value, each with its time (of equal values the earliest), over all stored rows between `t_from` and `t_to`; null on a later page and without a row.
+- *Jobs that did not finish.* The rows are those of the newest manifest, which stands beside a checkpoint or at an interruption, and `complete` is false. A resumed job has the rows of the earlier jobs too.
+- *Refusals.* `not_ready` for a job that runs and has no manifest yet; `not_found` for a job without a trajectory; `invalid_request` for an unknown variable, with the nearest ids; `internal_error` with `trajectory_chunk_corrupt` or `trajectory_incomplete` for a chunk that is not the registered one. Only the chunks that the answer needs are read, and each is checked before it is decoded.
+- *A job of 0.8's development whose manifest has no names* is refused `unsupported`: submit the run again. No release wrote such a manifest.
+
+**E-3 (D11). Reserved artifact ids `schema:<name>`.** `get_artifact` serves a published schema under them, paged as any document: `dynamic-scenario`, `functional-program`, `expression`, `transient-options`, `transient-result`. No stored artifact has such an id. In the kind's descriptor the `document_kind` of the role `dynamic_scenario` is the `$id` of its schema.
+
+**Alternatives rejected.**
+- *A projection of a chunk in `get_artifact`:* it serves stored documents and knows neither a variable nor a time.
+- *The names from binding the revision again, at each read:* it needs the program that ran, and takes the time of a start.
+- *A second file with the names:* a client would have two files to keep together; the manifest is small beside its chunks.
+- *`GET`, as `get_stream_table`:* a query member carries one value, and `variables` is a list.
+- *Interpolation to times that the client names:* an algebraic quantity jumps at a restart, and a number that no step solved is not covered by the certificate.
+- *The scenario's schema in the input schema of `submit_run`:* it is recursive, and clients refuse that.
+
+*Migration.* None: 0.7 has no trajectory. *Surfaces:* one tool more; the texts of `submit_run` and `get_artifact` change with the card's signature and not before. *Acceptance:* `tests/tx/test_tools_only.py`, `tests/tx/test_get_trajectory.py`.
