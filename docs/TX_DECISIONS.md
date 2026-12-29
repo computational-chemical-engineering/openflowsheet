@@ -1185,6 +1185,7 @@ Design lane; brief `LINE08-D08-TX-R10`; the rulings are section 16 of `docs/desi
 - **FINDING TX-R10-1.** The limit of the certificate's `ledger_closure` is 1e-10 (`verify/trajectory.py:42`), not the 1e-12 that the brief names; `_CLOSED` of `ledger.py` is the limit of `unexplained` only, and its comment ("the limit of a closure") says otherwise.
 - **FINDING TX-R10-2.** TX-A14 is not met on TX-8 itself at H = 1 s: 3.4e-12 after 100 exchanges. The registered H of 10 s hides it.
 - **FINDING TX-R10-3 (STOP, open).** The balances: section 16.3, 1b. The repair moves the rows of every run of `bdf.variable`.
+  *Closed (note of 2026-12-29, TX-FIX-C):* built as TX-WO8d (R-1448): `StepFormula.past` (`formula.py:61`) is form (e) of TX-design 16.1.
 - **MEASURED, the gain of a quiet content per restart** (`scan.py`, a tank with a residence time of 1e5 s, 40 restarts, 22 to 26 lengths H from 0.1 to 5000 s), largest, in 2^-53 of the content: rtol 1e-6 686 (H = 15 s); 1e-4 540 (200 s); 1e-8 6878 (50 s; 2833 over 100 restarts, 258 over 1000: it stops). With `CURE=diff` 38, with `w0` 35 (10 lengths, 1e-6).
 - **MEASURED, tests with `CURE=diff`** (the plugin `cure`, nothing edited): 18 test files of `tests/tx` (control, cubic_drum, certificate, event_band, exchange, forced_replay, held_state, idas, location, order_table, q1, registered, restart_time, resumed_exchange, row_test, set_events, small_cases, start_step), 17 pass, `resumed_exchange` with the plugin in its spawned process too. One test fails, `test_doubling_without_a_wait_loses_the_closure`: its planted fault gives 4.2e-11 in place of 1.5e-9 and the test wants more than 1e-9.
 - **MEASURED, the registered cases with `CURE=diff`** (`reg.py`, TX-1, 2, 3, 5, 6, 7B at 1e-4, 1e-6, 1e-8): the same ends and rejections; steps differ by at most 4 (TX-1 at 1e-8, 172 to 168); E at most 1.22 times (TX-6 at 1e-6, 1.35 to 1.64 rtol). TX-4 and TX-9B pass `test_registered` with it.
@@ -1497,3 +1498,64 @@ The two files of `verify` are one commit, since a call changes with its signatur
 **FINDING TX-WO16-B, not repaired.** `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2` fails on `tests/tx/test_held_screen.py:244`. It fails the same at b6abe6deb (run in a copy), so it is not this work order's; TX-WO9's battery did not have the file. CI would be red on it.
 
 **Not verified:** CI, the three other platforms, the nlp environment, the test files that read none of the changed modules.
+
+## Part TX-FIX-C: the repairs of the closing review (2026-12-29)
+
+Brief `LINE08-TX-FIX-C`, from findings 1 to 5 of `docs/reviews/LINE08-TX-review-C1.md`; registers R-1453 and R-1454. Branch `wp/TX-FIX-C` from a83fa2977. Scripts and logs: `~/.cache/line07/txfixc/`.
+
+**1. The corrector (R-1453; finding 2).** *How a row that is only rounding ends:* a further update that does not halve the excess of the largest row asks for the attempt's other Jacobian, and where that one does not halve it either the state is taken. So it costs at most one matrix and never the limit of updates (`test_row_test`).
+
+**MEASURED, the six cases at three tolerances** (`loose.py`): steps with an algebraic row over its tolerance 0 of all at 1e-3, 1e-4 and 1e-5 (before: up to 2.1e3 tolerances at 1e-3, one run of six `FAILED`); the largest row now 0.80, 0.82 and 0.023; all 18 `VERIFIED`, the drum of 1 m3 at 1e-3 with them.
+
+**MEASURED, the runs that moved** (against `txwo16/out/hash`; every other one is equal in every member):
+
+| run | rtol | cause and size |
+| --- | --- | --- |
+| TX-3; TX-4; TX-9B as problems | 1e-4 | E/rtol unchanged to three digits (4.810, 2.669, 5.397); steps 34 to 33, 150, 168 to 169; states by at most 6.6e-6, 4.4e-14, 3.3e-6 of their scales; event times by at most 1.0e-3 s (TX-9B, of 4000 s) |
+| cubic drum (`test_the_blocks_are_the_instances`); TX-4 twice in `test_options` | 1e-4 | the same steps; last digits and event times; no assertion touched |
+| a drum before a chain of heaters whose feed stops (`test_with_f7`, six runs) | **1e-6** | `drum.flow_liquid` 157 and 8.3e3 tolerances open in the first step after the stop at 5 s: two more updates; the last row by at most 1.1e-7 relative |
+| TX-4 at fixed steps of 20 s, P off at the start (`test_held_state`) | **1e-8** | the length is imposed and no error test asks for more: `drum.flow_vapor` and `drum.volume_state` up to 274 tolerances open, 74 more updates; rows by at most 8.9e-5 relative at the event, 7.3e-12 at the end |
+| boiling water (`test_start_step`, two runs) | **1e-6** | see below |
+
+**FINDING TX-FIX-C-1: the jump at the collapse of the last bubble was the corrector's.** TX-design 2.5 and TX-WO2d-12 call it a jump of the model. In the steps that locate the collapse the settled states had `V1.volume_state` 5e4 tolerances (5e-6 of the volume) open, so the old set still "had a solution" up to 2.5 ms past the last bubble. With the row closed those trials are refused (`removed VAPOR`) and the event is where the bubble goes:
+
+| rtol | collapse, s: before | now | jump of P, weights: before | now | end: before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1e-4 | none | 7.4710791 | none | 0.08 | `domain` at 7.676 s | 15 s |
+| 1e-5 | 7.4714176 | 7.4710572 | 272 | 0.35 | 15 s | 15 s |
+| 1e-6 | 7.4735416 | 7.4710510 | 1.88e4 | 4.8 | 15 s | 15 s |
+| 1e-7 | 7.4710513 | 7.4710508 | none | 44 | `reinitialisation_failed` | 15 s |
+| 1e-8 | 7.4710510 | 7.4710506 | none | 337 | `event_chattering` here, `time_step_refused` in WO2d | 15 s |
+
+`test_water_boils_and_the_bubble_collapses` therefore asserts another thing: the instant within max(0.4 rtol, 1e-5) s at five tolerances, and no notice at 1e-4 to 1e-6, in place of "P jumps by more than 30 weights at 1e-6". TX-design 2.5 has the correction beside its text. The jump in weights grows as the weights shrink, and at 1e-7 and 1e-8 the notice `state_jump` still comes.
+
+**2 to 5. The certificate (R-1454; finding 1).** Items and limits: TX-design section 7, items 5 to 9. DECISION: `dynamic.functional` is read by `verify/trajectory_state.py` (14.3 allowed `inputs` and `reopening`); alternative: a second evaluator of the programs, about 100 lines that would be the same compiler; reversible by dropping `declared_events` and the read values of `event_values`. DECISION: items 2 to 5 are one commit, because the walk over the rows is one.
+
+**MEASURED, the error estimate** (`err.py`): 20 sound runs at 1e-3 to 1e-8 have at most 2.25 (TX-4, 1e-4); the limit is 100, a margin of 44. A loosened error test: 0.97 where the loop sees 0.1 of the error, 13 where it sees 0.01 (both still `VERIFIED`), 551 at 1e-4, 1.2e4 at 1e-8.
+
+**6. Planted faults** (`benchmarks/tx/certificate_faults.py --check`, 115 s; each also a test):
+
+| fault | found by |
+| --- | --- |
+| a breakpoint never met (also resumed; also with a co-simulated unit); met 1 s late; one that no document has | `breakpoints` |
+| the run stops at 30 of 60 s; one stored t moved | `instants` |
+| an event missed; located at its step's end; before its level | `declared_events` |
+| an event writes another value | `event_values` |
+| the error test sees 1e-8 of the error | `step_errors` |
+| a ramp read early; one accepted step with another level | `algebraic_rows` |
+
+Sound: the drum, with an event, resumed (`VERIFIED`), co-simulated (`UNVERIFIED`, by its own limitation).
+
+**What is still not found, and that the certificate says:** the regime of a controller (taken as recorded: its trigger has a memory that no row has); a phase set wrong between two events; an event without an action; the start state against the initial condition; an event that comes and goes inside a step; the last state of a typed end; whatever is shared with the integrator (binding, rows, kernels, inputs, programs). *Said by the number only:* a local error below 100 tolerances, thus an error test that is 100 times too lax. *Not said:* the location of an event is judged to 100 times the loop's own resolution; the balance columns only are in the error estimate (the sentence says "for the balance columns").
+
+**7. FINDING TX-WO14-A stands** as a strict `xfail`, `test_short_steps::test_a_stop_just_before_a_phase_disappears`; also after R-1453 the run ends `step_too_short` (2490.7246 s and 2490.75 s), and with 2490.8 s or no breakpoint it reaches 2495 s. TX-A16, TX-A17 and the 1.5 times the probe's steps are asserted on TX-8, so the table of TX-WO9 that says "partly" for them is met. TX-A18 runs in CI, 75 s, on `ubuntu-latest` only: `scripts/generator_checks.yaml` has no CI job, so the step stands with the other references' checks in `ci.yml`. Not run in CI.
+
+**8.** ADR 0083 Amendment 2, **proposed**.
+
+**Closing battery** (`fin/`, at 139d26d99; three corrections of tests after it, each file run again). 274 test files by exit code: 272 with 0. `test_f7_optimize_resume_nlp.py` 5 (its one test is deselected); `test_t08_w2_description_reviews.py` 1, red on purpose until the closing review. On the way three tests of altered records failed because the new items find the same fault as well, and one that counts the items of a job's certificate (6, now 11): the expected sets are widened, no limit is.
+F0 PASS. `generator_checks.py --affected wp/TX-REVC1`: 31 of 31. Runs after items 2 to 5 against those after item 1: 831 of 831 equal in every member. The 17 dumped certificates (TX-4, TX-9B, the drums; as problems, jobs and resumed jobs) keep their status, and every old item but `algebraic_rows`, which now counts every step, is the same.
+Every certificate that `tests/tx` makes in its own process, before and after items 2 to 5: 142 compared (89 `VERIFIED`, 28 `UNVERIFIED`, 25 `FAILED` on purpose), none with another status or limitation; `tests/f7` makes none.
+The certificate of TX-9B: 7.5 to 7.8 s before, 7.8 to 8.1 s after (387 steps, one core).
+`codehealth diff --base main`: debt 130.30, as before; **one failure more than the seven named:** `verify.trajectory_state` on `dynamic.functional`, of the same kind as its two on `dynamic` (an edge against the layers of `main`'s config, none with TX's own).
+
+**Not verified:** CI and the new CI step, the other platforms, the nlp environment, test files that read none of the changed modules.
