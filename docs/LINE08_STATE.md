@@ -8,26 +8,26 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-29 07:44Z; clock `date -u`)
+## Position (2026-12-29 10:08Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 173 (merged 102, judged-pass 39, running 1, briefed 0, open 11, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 174 (merged 102, judged-pass 40, running 1, briefed 0, open 11, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1450.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
-- Worktrees: d08f7c (records), txwo4 (wp/TX-WO14 06f4d8ab1 = TX's head, with TX-WO10 to -WO13), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), d08tx (wp/D08-TX9), cisplit2 (merged), x07bwin (merged), k0, k1p, codex-review-20261212.
+- **Next free register number: R-1451.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
+- Worktrees: d08f7c (records), txwo4 (wp/TX-WO9 from cbc601eeb = TX's head with main in it), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), d08tx (wp/D08-TX9), cisplit2 (merged), x07bwin (merged), k0, k1p, codex-review-20261212.
 - main's CI is green on every job at 64b9817ef (run 52402206455), with CI-SPLIT-2. With CI-SPLIT-2 the Linux legs take 148 min (x86-64) and 74 min (aarch64).
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** TX-WO15 runs (launched 12-29 07:46Z, point 2); judge it on the brief's acceptance.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** TX-WO9 runs (point 2); judge it on the brief's acceptance.
 
 1. **main is pushed at bdce5583a** (X13-WO13 in it); its CI run 52474742754: `~/.cache/line07/main-x13/now` (a red job is repaired first; the watcher was started by the segment before).
-2. **TX-WO15** (Opus, RUNNING: `docs/briefs/LINE08-TX-WO15.md`, txwo4, new branch wp/TX-WO15 from 06f4d8ab1 = TX's head): main into TX. TX-WO8d is judged PASS; TX-WO14's repair is accepted (one miss, no follow-up). Base hashes: `~/.cache/line07/txwo14/out`.
+2. **TX-WO9** (Sonnet, RUNNING: `docs/briefs/LINE08-TX-WO9.md`, txwo4, wp/TX-WO9 from cbc601eeb): the switch, texts, pins. TX-WO15 is judged PASS. Base hashes: `~/.cache/line07/txwo15/out/hash`.
 3. X07b-WIN is merged (367deb77e), main's CI after it green.
    **X13-WO13 is merged** (d16e8beb6, F0 PASS). main is pushed after it; its CI run: `~/.cache/line07/main-x13/now` (a red job is repaired first). The rule changes that X13-REVIEW2 proposes are D08-X13-R10, open.
-4. **After TX-WO15:** TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
+4. **After TX-WO9:** the card `executed` -> TX-WO9b (Sonnet, brief to write on the model of `LINE08-F7-WO9.md`: TX-A1 to A18 as a table, support envelope U06 and :1480, manifest `evidence/TX`) -> one session of a client with the tools only (TX-design 14.4) -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.
    - TX-WO9: `submit_run.md` text SHA-256 0649311f, REVIEW.json, `transient` implemented, then card `ofs-08-scenario-request` `executed` (ifVersion 2; valid to 01-03 15:56Z; if late, tell hub). TX-design section 9, row WO4: order 2, not `bdf.fixed1`. Documentation: the list "For TX-WO9" of part TX-WO8c; no replay bundle for runs in time; an event exactly on an exchange reaches the child one H later; registered flowsheets through the public door also on a real method.
-   - Closing review: FINDING TX-WO14-A (`step_too_short` near a disappearance at rtol 1e-8); FINDING TX-WO8d-1 (the control of E-TX-3 in ADR 0083); R-1433; TX-WO8b's "FOR THE REVIEWER" and its DECISIONS -3, -4, -6; what else the route accepts and ignores; a unit's own `set` (untyped `ValueError`); TX-R9-1; WO8a-A/B/C; TX-WO10-1; v2_separation, v2_controllers, the binder; R-1391; R7's rules; `zeros_passed`; FINDING TX-WO6A-3; typed ends not shown by a flowsheet; ADR 0083's mention of "the state stands".
+   - Closing review: five layer failures of codehealth (std/*_dynamic, units_v2/differential); the design-lane review of `submit_run.md`; FINDING TX-WO14-A (`step_too_short` near a disappearance at rtol 1e-8); FINDING TX-WO8d-1 (the control of E-TX-3 in ADR 0083); R-1433; TX-WO8b's "FOR THE REVIEWER" and its DECISIONS -3, -4, -6; what else the route accepts and ignores; a unit's own `set` (untyped `ValueError`); TX-R9-1; WO8a-A/B/C; TX-WO10-1; v2_separation, v2_controllers, the binder; R-1391; R7's rules; `zeros_passed`; FINDING TX-WO6A-3; typed ends not shown by a flowsheet; ADR 0083's mention of "the state stands".
 5. **As the budget allows:** TX-WO4-C (a parameter, an event's value or a time input outside its `domain` is accepted: show by a run, then the design lane), W3-VCKEY, X13-WO2c (with FINDING SCALE-B2-1), X13-WO1, the trial figures of X13-UNITS to hub, F7-WO10, F4R-4, F5-TAIL, X11-EST, CH08. REL080: the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted. `.venv-nlp` of the root checkout is to be built again; M03 N1 lapses at the next release candidate.
 
 **Cards.** None waits for the user. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>", and one sentence why if the debt rises (hub, 12-28; `~/session_communicator/shared/procedures/decision-desk.md` v2). `ofs-08-c1-windows` is executed. To prepare: ADR 0079 for SCALE-C (hub waits for the DECISION-REQUEST: the last digits that move, compiled code on four platforms); what of the moved items stays in 0.8; after 0.8, re-check of old results and resume across versions (ORCH-VER-1), with the replay bundle.

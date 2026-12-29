@@ -1675,11 +1675,11 @@ workorders:
     source: 'docs/LINE08_STATE.md, Next action 4'
     closes: ['main into TX, with the pins, the served-list link and the CI parts']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 231
     branch: 'wp/TX-WO15'
     brief: 'docs/briefs/LINE08-TX-WO15.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:499'
     merge: null
     note: 'after TX-WO14; before TX-WO9'
   - id: 'CI-SPLIT'
@@ -1712,15 +1712,28 @@ workorders:
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
-    closes: ['close-out; transient set implemented']
+    closes: ['transient and dae-bdf set implemented, with their texts and pins']
+    lane: Sonnet
+    status: running
+    order: 232
+    branch: 'wp/TX-WO9'
+    brief: 'docs/briefs/LINE08-TX-WO9.md'
+    judgment: null
+    merge: null
+    note: 'split 12-29: the evidence is TX-WO9b'
+  - id: 'TX-WO9b'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9, row WO9'
+    closes: ['close-out: TX-A1 to A18 listed, support matrix, evidence manifest']
     lane: Sonnet
     status: open
-    order: 232
+    order: 233
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'needs all; then one reviewer pass'
+    note: 'after TX-WO9; then one reviewer pass'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
