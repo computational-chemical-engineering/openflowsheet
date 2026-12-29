@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from openflowsheet.dynamic.corrector import StepRefusedError
+from openflowsheet.dynamic.corrector import Solved, StepRefusedError
 from openflowsheet.dynamic.found import Found
 from openflowsheet.dynamic.search import StepSearch
 from openflowsheet.dynamic.trials import Trial, Trials
@@ -61,7 +61,8 @@ class Planted:
                     raise StepRefusedError("domain", "planted")
                 flow = planted.flow(asked)
                 back = ((FLOW, -flow),) if flow < 0.0 else ()
-                solved: Any = SimpleNamespace(x=np.array([max(flow, 0.0)]), held_back=back)
+                x = np.array([max(flow, 0.0)])
+                solved = Solved(x, np.zeros(0), np.zeros(0), 1, (), back)
                 nothing: Any = None
                 return Trial(asked, s, s, nothing, solved, planted.watches(asked))
 
@@ -93,6 +94,8 @@ class Planted:
             reader=SimpleNamespace(events=actions, location_tolerance=lambda key, t, h: self.tau),
             outlets={FLOW: ("U", "out")},
             turned=lambda solved: tuple(name for name, size in solved.held_back),
+            leaves=lambda name, solved: False,  # each flow below 0 has `turned`
+            open_part=lambda x: 0.0,  # the planted flow has no rows
             unproven=(),
             witnessed=lambda x: {},
             problem=SimpleNamespace(
