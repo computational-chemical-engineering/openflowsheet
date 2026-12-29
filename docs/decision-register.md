@@ -23771,18 +23771,26 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A sound run whose distance is not monotone on the line between the last two rows.
 
-## R-1458: the values of a run in time are read by `get_trajectory`, which makes no row of its own (2026-12-29; Proposed)
+## R-1458: the values of a run in time are read by `get_trajectory`, which makes no row of its own (2026-12-29; accepted)
 
-(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Proposed: it waits for the user's card `ofs-08-read-a-run`.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `8553835c…` (`dcdaaf3d…` before the text review): one tool added.
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Accepted 2026-12-29: the user, card `ofs-08-read-a-run`, A.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `8553835c…` (`dcdaaf3d…` before the text review): one tool added.
 
 **Rejected.** A projection of a chunk in `get_artifact`; the names from binding the revision again; a second file with the names; `GET`; interpolation to times that a client names. The reasons are in the amendment.
 
 **What would reopen it.** A run whose rows do not fit the tool's limits in a use that matters, or a need for values between rows (then with the integrator's own polynomial and a statement of what the certificate covers).
 
-## R-1459: published schemas are read as `schema:<name>`; a refused scenario states the rule, before there is a job (2026-12-29; the ids Proposed)
+## R-1459: published schemas are read as `schema:<name>`; a refused scenario states the rule, before there is a job (2026-12-29; accepted)
 
-(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-3; TX-REVIEW-C2 C-3 to C-7. **The ids wait for the same card.**) `get_artifact` serves five published schemas under reserved ids; the scenario's has an example that a test runs. `submit_run` refuses what the scenario alone shows (its schema, `t_end`, the order and count of a trajectory, times outside the horizon) with the member to correct and the rule, and makes no job. `schema_invalid` has the optional parameter `rule`.
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-3; TX-REVIEW-C2 C-3 to C-7. **The ids are accepted by the same card.**) `get_artifact` serves five published schemas under reserved ids; the scenario's has an example that a test runs. `submit_run` refuses what the scenario alone shows (its schema, `t_end`, the order and count of a trajectory, times outside the horizon) with the member to correct and the rule, and makes no job. `schema_invalid` has the optional parameter `rule`.
 
 **Rejected.** The better pointer in `schema_check` itself: it is a source of `compiler_sha256`, and the pointers of steady refusals would move. The scenario's schema in the input schema of `submit_run`: it is recursive, and clients refuse that.
 
 **What would reopen it.** A client that cannot resolve a `$ref` in a schema it reads as a result.
+
+## R-1461: `submit_run` and `get_artifact` are served with the texts signed for reading a run in time (2026-12-29)
+
+(2026-12-29; the user, Decision Desk `ofs-08-read-a-run`, choice A; TX; ADR 0066 Amendment 5.) The two texts are `docs/design/TX-WO17-submit_run.md` and `docs/design/TX-WO17-get_artifact.md`, byte for byte; `REVIEW.json` has both reviews of these and of `get_trajectory`. Served list link c_33, `f4776213…`, onto c_32: two descriptions move and nothing else.
+
+**Rejected.** Keeping the texts signed before: they do not say where a run's values and the scenario's schema are.
+
+**What would reopen it.** A change of the operations that the texts describe; each new text needs both reviews again.

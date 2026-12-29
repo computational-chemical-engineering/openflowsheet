@@ -568,7 +568,7 @@ The id of an output stays `<program SHA-256>:<output id>`.
 
 ## Amendment 5: how a client reads a run in time (2026-12-29)
 
-**Status: Proposed, 2026-12-29** (build lane, LINE08-TX-WO17; the card's text: `docs/design/TX-WO17-card.md`). Specification: `docs/reviews/LINE08-TX-review-C2.md`, question 0, C-1 to C-3. Register R-1458. Where an item differs from D11 or D13, the item governs.
+**Status: Accepted, 2026-12-29** (the user, Decision Desk `ofs-08-read-a-run`, choice A, no note; the text of commit b167c25e2). Written by the build lane, LINE08-TX-WO17; the card's text: `docs/design/TX-WO17-card.md`; design review `docs/reviews/LINE08-TX-review-T.md`. Specification: `docs/reviews/LINE08-TX-review-C2.md`, question 0, C-1 to C-3. Register R-1458. Where an item differs from D11 or D13, the item governs.
 
 **E-1 (D13). The manifest names its columns.** It gains `variables`, `[{id, kind, unit}]` in column order: the id of the variable, its quantity kind and the SI unit of the kind. `variable_ids_sha256` stays and is the hash of these ids. The schema does not require the member, so a manifest without it stays valid.
 

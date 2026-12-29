@@ -28,6 +28,7 @@ import pytest
 import yaml
 from conftest import PUBLIC_ROOT, REPO_ROOT
 from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text
+from tx_signed_schema_support import TX_SIGNED_DESCRIPTIONS, pre_wo17_text
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import m07a_rc  # noqa: E402
@@ -76,6 +77,7 @@ REGISTER = REPO_ROOT / "docs" / "decision-register.md"
     L29,
     L30,
     L31,
+    L32,
 ) = m07a_rc.LINKS
 
 
@@ -96,14 +98,18 @@ def _fixd(served: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _c29(served: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """X07b's served list: `served` without TX's three links."""
-    return m07a_rc.strip_tx_scenario(m07a_rc.strip_tx_text(m07a_rc.strip_tx_read(served)))
+    """X07b's served list: `served` without TX's four links."""
+    return m07a_rc.strip_tx_scenario(
+        m07a_rc.strip_tx_text(m07a_rc.strip_tx_read(m07a_rc.strip_tx_signed(served)))
+    )
 
 
 def _wo8_texts() -> dict[str, str]:
-    """The description files, `submit_run.md` as F7-WO7b wrote it."""
+    """The description files, `get_artifact.md` as before c_33, `submit_run.md` as F7-WO7b wrote
+    it."""
     texts = m07a_rc.description_texts()
-    return texts | {name: pre_fixd_text(name) for name in FIXD_DESCRIPTIONS}
+    signed = {name: pre_wo17_text(name) for name in TX_SIGNED_DESCRIPTIONS}
+    return texts | signed | {name: pre_fixd_text(name) for name in FIXD_DESCRIPTIONS}
 
 
 def assert_the_unmodified_list_passes(served: list[dict[str, Any]]) -> None:
@@ -114,7 +120,8 @@ def assert_the_unmodified_list_passes(served: list[dict[str, Any]]) -> None:
 def test_m07a_a37_the_chain_holds_on_the_served_list(served: list[dict[str, Any]]) -> None:
     rows = m07a_rc.chain(served)
     assert [(r["item"], r["link"]) for r in rows] == [
-        (1, "c_32"),
+        (1, "c_33"),
+        (2, "c_33"),
         (2, "c_32"),
         (2, "c_31"),
         (2, "c_30"),
@@ -172,7 +179,7 @@ def test_m07a_a37_control_i_a_member_added_to_another_tools_output_schema(
     (tool,) = [t for t in served if t["name"] == "get_project"]
     tool["outputSchema"]["properties"]["probe"] = {"type": "string"}
     rows = m07a_rc.chain(served)
-    assert m07a_rc.first_failure(rows) == "c_32 (R-1458)"
+    assert m07a_rc.first_failure(rows) == "c_33 (R-1461)"
     assert [r["pass"] for r in rows[:28]] == [False] * 28
 
 
@@ -226,6 +233,7 @@ def test_m07a_a37_control_ii_s_m_strips_one_member_too_many(
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:23])
@@ -270,6 +278,7 @@ def test_m07a_a37_control_ii_prime_an_inner_link_strips_one_member_too_many(
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:24])
@@ -320,6 +329,7 @@ def test_m07a_a37_control_iv_elements_left_in_place(served: list[dict[str, Any]]
             L29,
             L30,
             L31,
+            L32,
         ),
     )
     rows = m07a_rc.chain(served, links)
@@ -456,6 +466,7 @@ def test_msg_g10_control_c_4_left_in_place(served: list[dict[str, Any]]) -> None
             L29,
             L30,
             L31,
+            L32,
         ),
     )
     rows = m07a_rc.chain(served, links)
@@ -513,6 +524,7 @@ def test_x02_control_c_5_left_in_place(served: list[dict[str, Any]]) -> None:
             L29,
             L30,
             L31,
+            L32,
         ),
     )
     rows = m07a_rc.chain(served, links)
@@ -570,6 +582,7 @@ def test_opt_control_c_6_left_in_place(served: list[dict[str, Any]]) -> None:
             L29,
             L30,
             L31,
+            L32,
         ),
     )
     rows = m07a_rc.chain(served, links)
@@ -622,6 +635,7 @@ def test_opt_control_c_6_restores_the_texts_only_with_the_strip(
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert all(row["pass"] for row in rows[:3])
@@ -733,6 +747,7 @@ def test_st_g12_control_c_7_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"] and rows[1]["pass"]
@@ -807,6 +822,7 @@ def test_x04_the_changed_descriptions_are_pinned_at_their_recorded_hash() -> Non
             *F2_DESCRIPTIONS,
             *X06_DESCRIPTIONS,
             *FIXD_DESCRIPTIONS,
+            *TX_SIGNED_DESCRIPTIONS,
         }
     )
     assert m07a_rc.description_problems(before) == []
@@ -842,6 +858,7 @@ def test_x04_control_c_8_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -887,6 +904,7 @@ def test_x04_control_c_8_restores_the_texts_only_with_the_strip(
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1002,6 +1020,7 @@ def test_f1_control_c_9_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1100,6 +1119,7 @@ def test_f3_control_c_10_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1182,6 +1202,7 @@ def test_f2_control_c_11_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1237,6 +1258,7 @@ def test_f2_control_c_11_restores_the_text_only_with_the_strip(
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1337,6 +1359,7 @@ def test_x06_control_c_12_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1413,6 +1436,7 @@ def test_f8_control_c_13_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1484,6 +1508,7 @@ def test_f5_control_c_14_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1552,6 +1577,7 @@ def test_f4_control_c_15_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1619,6 +1645,7 @@ def test_f6_control_c_16_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1681,6 +1708,7 @@ def test_f8_route_control_c_17_left_in_place(served: list[dict[str, Any]]) -> No
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1754,6 +1782,7 @@ def test_x11_control_c_18_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_18 (R-1109)"
@@ -1807,6 +1836,7 @@ def test_prisma_control_c_19_left_in_place(served: list[dict[str, Any]]) -> None
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert rows[0]["pass"]
@@ -1861,6 +1891,7 @@ def test_x17_control_c_20_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_20 (R-1101)"
@@ -1906,6 +1937,7 @@ def test_f6_cycle_control_c_21_left_in_place(served: list[dict[str, Any]]) -> No
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_21 (F5-A11)"
@@ -1943,6 +1975,7 @@ def test_f7_control_c_22_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_22 (F7-A1)"
@@ -1979,6 +2012,7 @@ def test_x13_control_c_23_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_23 (R-1166)"
@@ -2014,6 +2048,7 @@ def test_f7_runs_control_c_24_left_in_place(served: list[dict[str, Any]]) -> Non
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_24 (R-1280)"
@@ -2052,6 +2087,7 @@ def test_f7_submit_control_c_25_left_in_place(served: list[dict[str, Any]]) -> N
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_25 (R-1314)"
@@ -2083,6 +2119,7 @@ def test_f7_checkpoint_control_c_26_left_in_place(served: list[dict[str, Any]]) 
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_26 (R-1326)"
@@ -2111,6 +2148,7 @@ def test_f7_text_link_c_27_is_the_reviewed_text(served: list[dict[str, Any]]) ->
         L29,
         L30,
         L31,
+        L32,
     )
     assert m07a_rc.first_failure(m07a_rc.chain(served, links)) == "c_27 (R-1353)"
 
@@ -2131,6 +2169,7 @@ def test_f7_documents_link_c_28_is_b_5(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     assert m07a_rc.first_failure(m07a_rc.chain(served, links)) == "c_28 (R-1354)"
 
@@ -2164,6 +2203,7 @@ def test_x07b_control_c_29_left_in_place(served: list[dict[str, Any]]) -> None:
         L29,
         L30,
         L31,
+        L32,
     )
     rows = m07a_rc.chain(served, links)
     assert m07a_rc.first_failure(rows) == "c_29 (R-1349)"
@@ -2176,7 +2216,9 @@ def test_tx_scenario_link_c_30_is_c_1(served: list[dict[str, Any]]) -> None:
     import test_t08_w2_surface_digest as surface
 
     assert (L29.name, L29.register) == ("c_30", "R-1424")
-    after = m07a_rc.strip_tx_text(m07a_rc.strip_tx_read(served))  # R-1450's c_31 postdates it
+    after = m07a_rc.strip_tx_text(
+        m07a_rc.strip_tx_read(m07a_rc.strip_tx_signed(served))
+    )  # R-1450's c_31 postdates it
     assert L29.digest == surface.TX_SCENARIO_SERVED_SHA256 == m07a_rc.digest(after)
     assert m07a_rc.digest(m07a_rc.strip_tx_scenario(after)) == L28.digest
     links = (
@@ -2184,6 +2226,7 @@ def test_tx_scenario_link_c_30_is_c_1(served: list[dict[str, Any]]) -> None:
         m07a_rc.Link("c_30", "R-1424", lambda tools: tools, L29.digest),
         L30,
         L31,
+        L32,
     )
     assert m07a_rc.first_failure(m07a_rc.chain(served, links)) == "c_30 (R-1424)"
 
@@ -2191,19 +2234,20 @@ def test_tx_scenario_link_c_30_is_c_1(served: list[dict[str, Any]]) -> None:
 def test_tx_text_link_c_31_is_the_signed_text(served: list[dict[str, Any]]) -> None:
     """c_31 (card `ofs-08-scenario-request`, A; R-1450): `without_tx_text` is the strip, `D_31` the
     served digest the surface-digest test registers, `D_30` is what the strip leaves. The served
-    text is `docs/design/TX-WO9-submit_run.md` byte for byte and the one `REVIEW.json` records;
+    text is `docs/design/TX-WO9-submit_run.md` byte for byte (c_33 replaced it later);
     without the strip the chain fails at c_31."""
     import test_t08_w2_surface_digest as surface
 
-    after, served = served, m07a_rc.strip_tx_read(served)  # R-1458's c_32 postdates it
+    after, served = (
+        served,
+        m07a_rc.strip_tx_read(m07a_rc.strip_tx_signed(served)),
+    )  # R-1458's c_32 postdates it
     assert (L30.name, L30.register) == ("c_31", "R-1450")
     assert L30.digest == surface.TX_TEXT_SERVED_SHA256 == m07a_rc.digest(served)
     assert m07a_rc.digest(m07a_rc.strip_tx_text(served)) == L29.digest
     (text,) = [tool["description"] for tool in served if tool["name"] == "submit_run"]
     signed = (REGISTER.parent / "design/TX-WO9-submit_run.md").read_bytes()
     assert text.encode("utf-8") == signed
-    review = json.loads((m07a_rc.DESCRIPTIONS / "REVIEW.json").read_text("utf-8"))
-    assert review["operations"]["submit_run"]["sha256"] == hashlib.sha256(signed).hexdigest()
     links = (
         *m07a_rc.LINKS[:30],
         m07a_rc.Link("c_31", "R-1450", lambda tools: tools, L30.digest),
@@ -2218,11 +2262,36 @@ def test_tx_read_link_c_32_is_the_trajectory_tool(served: list[dict[str, Any]]) 
     pinned at the hash `REVIEW.json` records. Without the strip the chain fails at c_32."""
     import test_t08_w2_surface_digest as surface
 
+    after, served = served, m07a_rc.strip_tx_signed(served)  # R-1461's c_33 postdates it
     assert (L31.name, L31.register) == ("c_32", "R-1458")
     assert L31.digest == surface.TX_READ_SERVED_SHA256 == m07a_rc.digest(served)
     assert m07a_rc.digest(m07a_rc.strip_tx_read(served)) == L30.digest
     ((name, pinned),) = m07a_rc.TX_READ_FILE_SHA256.items()
     review = json.loads((m07a_rc.DESCRIPTIONS / "REVIEW.json").read_text("utf-8"))
     assert review["operations"][name]["sha256"] == pinned
-    links = (*m07a_rc.LINKS[:31], m07a_rc.Link("c_32", "R-1458", lambda tools: tools, L31.digest))
-    assert m07a_rc.first_failure(m07a_rc.chain(served, links)) == "c_32 (R-1458)"
+    links = (
+        *m07a_rc.LINKS[:31],
+        m07a_rc.Link("c_32", "R-1458", lambda tools: tools, L31.digest),
+        L32,
+    )
+    assert m07a_rc.first_failure(m07a_rc.chain(after, links)) == "c_32 (R-1458)"
+
+
+def test_tx_signed_link_c_33_is_the_two_signed_texts(served: list[dict[str, Any]]) -> None:
+    """c_33 (card `ofs-08-read-a-run`, A; R-1461): `without_tx_signed` is the strip, `D_33` the
+    served digest the surface-digest test registers, `D_32` is what the strip leaves. The served
+    texts are those of the card byte for byte and the ones `REVIEW.json` records; without the strip
+    the chain fails at c_33."""
+    import test_t08_w2_surface_digest as surface
+
+    assert (L32.name, L32.register) == ("c_33", "R-1461")
+    assert L32.digest == surface.TX_SIGNED_SERVED_SHA256 == m07a_rc.digest(served)
+    assert m07a_rc.digest(m07a_rc.strip_tx_signed(served)) == L31.digest
+    review = json.loads((m07a_rc.DESCRIPTIONS / "REVIEW.json").read_text("utf-8"))
+    for name in ("submit_run", "get_artifact"):
+        (text,) = [tool["description"] for tool in served if tool["name"] == name]
+        signed = (REGISTER.parent / f"design/TX-WO17-{name}.md").read_bytes()
+        assert text.encode("utf-8") == signed
+        assert review["operations"][name]["sha256"] == hashlib.sha256(signed).hexdigest()
+    links = (*m07a_rc.LINKS[:32], m07a_rc.Link("c_33", "R-1461", lambda tools: tools, L32.digest))
+    assert m07a_rc.first_failure(m07a_rc.chain(served, links)) == "c_33 (R-1461)"

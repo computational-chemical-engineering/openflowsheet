@@ -215,6 +215,10 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/tx_read_schema_support.py`'s `without_tx_read`; `D_32` = `8553835c…`
   (`TX_READ_SERVED_SHA256` there), onto c_31. Its one new file is pinned at its own hash
   (`TX_READ_FILE_SHA256`); it changes no existing text and no other tool.
+- c_33, R-1461 (card `ofs-08-read-a-run`, A): the signed texts of `submit_run` and
+  `get_artifact`, taken out by `tests/tx_signed_schema_support.py`'s `without_tx_signed`;
+  `D_33` = `f4776213…` (`TX_SIGNED_SERVED_SHA256` there), onto c_32. It moves the two
+  descriptions only.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -326,7 +330,7 @@ F7_SUBMIT_FILE_SHA256: Final = {
     "submit_run": "9cc5b1627e7e3a50301dc54dd3d68f3a0bc4e011cd9c0b0484121aaabeb529ea"
 }
 #: c_32 (R-1458, ADR 0066 Amendment 5): the one tool TX added, `get_trajectory`, its file pinned as
-#: F7's is. Its reviews (design lane; the user's) are pending in `REVIEW.json`.
+#: F7's is. Its reviews (design lane; the user's) are `REVIEW.json`'s.
 TX_READ_FILE_SHA256: Final = {
     "get_trajectory": "7342fbb29dcd0e1711c8c6268188b0d327af8066490e895e2c64fd42dcc30761",
 }
@@ -686,6 +690,14 @@ def strip_tx_read(tools: Tools) -> Tools:
     return without_tx_read(copy.deepcopy(tools))
 
 
+def strip_tx_signed(tools: Tools) -> Tools:
+    """s_33 (R-1461): `without_tx_signed` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_signed_schema_support import without_tx_signed  # noqa: PLC0415
+
+    return without_tx_signed(copy.deepcopy(tools))
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -890,6 +902,12 @@ LINKS: Final = (
         strip_tx_read,
         "8553835c5a79033ebaaa49a5f8af2ae1b17ad3cbf9eb66dc14d3b1377ebe7691",
     ),
+    Link(
+        "c_33",
+        "R-1461",
+        strip_tx_signed,
+        "f47762139e9d1e06a7f0c08b432ffba9b8981575b86a84ef922bf4cb15bfd2b6",
+    ),
 )
 
 
@@ -986,17 +1004,21 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
     c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed;
     X07b's c_29 and TX's c_30 changed no file and added none; TX's c_31 changed `submit_run.md`,
-    which c_27's undoing restores to F7-WO7b's; TX's c_32 added `get_trajectory.md`)."""
+    which c_27's undoing restores to F7-WO7b's; TX's c_32 added `get_trajectory.md`; TX's c_33
+    changed `submit_run.md`, restored with c_27's, and `get_artifact.md`, restored here)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
+    from tx_signed_schema_support import TX_SIGNED_DESCRIPTIONS, pre_wo17_text  # noqa: PLC0415
     from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text  # noqa: PLC0415
     from x06_schema_support import X06_DESCRIPTIONS, pre_x06_text  # noqa: PLC0415
 
     def before(name: str, text: str) -> str:
         if name in FIXD_DESCRIPTIONS:
             return pre_fixd_text(name)
+        if name in TX_SIGNED_DESCRIPTIONS:
+            return pre_wo17_text(name)
         if name in X06_DESCRIPTIONS:
             return pre_x06_text(name)
         if name in F2_DESCRIPTIONS:

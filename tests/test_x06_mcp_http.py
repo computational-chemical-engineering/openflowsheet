@@ -437,6 +437,7 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     from t07_mcp_support import in_session
     from tx_read_schema_support import without_tx_read
     from tx_scenario_schema_support import without_scenario_document
+    from tx_signed_schema_support import without_tx_signed
     from x07b_schema_support import without_x07b
     from x11_schema_support import without_x11
     from x13_schema_support import without_x13
@@ -469,9 +470,11 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     # PRISMA's (c_19), X17's (R-1101, c_20), F6-SATB's (F5-A11, c_21) and
     # F7's (F7-A1, c_22), X13's (R-1166, c_23) and F7's later ones (R-1280, c_24; R-1314, c_25;
     # R-1326, c_26; R-1353, c_27; R-1354, c_28), X07b's (R-1349, c_29) and TX's (R-1424, c_30;
-    # R-1450, c_31; R-1458, c_32).
-    assert digest == harness.tool_descriptions_sha256() == surface.TX_READ_SERVED_SHA256
-    before_x07b = without_x07b(without_scenario_document(without_tx_read(copy.deepcopy(over_http))))
+    # R-1450, c_31; R-1458, c_32; R-1461, c_33).
+    assert digest == harness.tool_descriptions_sha256() == surface.TX_SIGNED_SERVED_SHA256
+    before_x07b = without_x07b(
+        without_scenario_document(without_tx_read(without_tx_signed(copy.deepcopy(over_http))))
+    )
     before_f7_fixd = without_f7_text(with_document_sha256(before_x07b))
     before_f7_runs = without_f7_runs(without_f7_submit(without_f7_checkpoint(before_f7_fixd)))
     before_x17 = without_x17(without_f6_cycle(without_f7(without_x13(before_f7_runs))))

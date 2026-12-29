@@ -186,6 +186,11 @@ TX-WO17 (ADR 0066 Amendment 5, E-2; R-1458) added the tool `get_trajectory`; the
 to `TX_READ_SERVED_SHA256`. Without it (`without_tx_read`, `tests/tx_read_schema_support.py`) the
 list is TX-WO9's `983bf9dc…` exactly
 (`test_the_trajectory_tool_decomposes_onto_the_signed_text`; c_32 onto c_31).
+
+TX, card `ofs-08-read-a-run` A (R-1461): the signed texts of `submit_run` and `get_artifact`; the
+served digest moves to `TX_SIGNED_SERVED_SHA256`. With the texts before them
+(`without_tx_signed`, `tests/tx_signed_schema_support.py`) the list is TX-WO17's `8553835c…`
+exactly (`test_the_two_signed_texts_decompose_onto_the_trajectory_tool`; c_33 onto c_32).
 """
 
 from __future__ import annotations
@@ -225,6 +230,7 @@ from prisma_schema_support import PRISMA_KIND_NOTE, PRISMA_KINDS, without_prisma
 from st_schema_support import ST_OPERATIONS, without_st
 from tx_read_schema_support import TX_READ_OPERATIONS, without_tx_read
 from tx_scenario_schema_support import without_scenario_document
+from tx_signed_schema_support import TX_SIGNED_DESCRIPTIONS, pre_wo17_text, without_tx_signed
 from tx_text_schema_support import without_tx_text
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
@@ -409,6 +415,10 @@ TX_TEXT_SERVED_SHA256 = "983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52
 #: TX-WO17 (R-1458) added the tool `get_trajectory` (`scripts/m07a_rc.py`'s `D_32`). Without it, it
 #: is `TX_TEXT_SERVED_SHA256` (c_32 onto c_31).
 TX_READ_SERVED_SHA256 = "8553835c5a79033ebaaa49a5f8af2ae1b17ad3cbf9eb66dc14d3b1377ebe7691"
+#: TX (R-1461): the served digest with the signed texts of `submit_run` and `get_artifact`
+#: (`scripts/m07a_rc.py`'s `D_33`). With those before, it is `TX_READ_SERVED_SHA256` (c_33 onto
+#: c_32).
+TX_SIGNED_SERVED_SHA256 = "f47762139e9d1e06a7f0c08b432ffba9b8981575b86a84ef922bf4cb15bfd2b6"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -444,9 +454,14 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_tx_signed(mcp: ModuleType) -> list[dict[str, Any]]:
+    """TX-WO17's served list: the texts of `submit_run` and `get_artifact` before the card."""
+    return without_tx_signed(_tools(mcp))
+
+
 def _before_tx_read(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list without `get_trajectory`, TX-WO9's list."""
-    return without_tx_read(_tools(mcp))
+    return without_tx_read(_before_tx_signed(mcp))
 
 
 def _before_tx_text(mcp: ModuleType) -> list[dict[str, Any]]:
@@ -707,7 +722,10 @@ def test_m02s_surface_move_decomposes_onto_the_base(mcp: ModuleType) -> None:
 
 def _pre_opt_file(name: str) -> str:
     """Operation `name`'s description file, OPT's two in their pre-OPT form, X04's two in their
-    pre-X04 form, F2's one in its pre-F2 form and X06's two in their pre-X06 form."""
+    pre-X04 form, F2's one in its pre-F2 form, X06's two in their pre-X06 form and TX's two as they
+    were before c_33."""
+    if name in TX_SIGNED_DESCRIPTIONS:
+        return pre_wo17_text(name)
     if name in X06_DESCRIPTIONS:
         return pre_x06_text(name)
     if name in F2_DESCRIPTIONS:
@@ -727,7 +745,13 @@ def test_the_served_files_differ_from_v17_c2_in_exactly_the_two_reviewed_files()
     served = {name: _sha256(_pre_opt_file(name)) for name in PRE_MSG_MCP_OPERATIONS}
     files = {name: (DESCRIPTIONS / f"{name}.md").read_text("utf-8") for name in MCP_OPERATIONS}
     assert sorted(n for n in MCP_OPERATIONS if files[n] != _pre_opt_file(n)) == sorted(
-        {*OPT_DESCRIPTIONS, *X04_DESCRIPTIONS, *F2_DESCRIPTIONS, *X06_DESCRIPTIONS}
+        {
+            *OPT_DESCRIPTIONS,
+            *X04_DESCRIPTIONS,
+            *F2_DESCRIPTIONS,
+            *X06_DESCRIPTIONS,
+            *TX_SIGNED_DESCRIPTIONS,
+        }
     )
     changed = sorted(
         name for name in PRE_MSG_MCP_OPERATIONS if served[name] != V17_C2_FILE_SHA256[name]
@@ -1413,12 +1437,25 @@ def test_the_signed_text_surface_move_decomposes_onto_the_scenarios(mcp: ModuleT
 def test_the_trajectory_tool_decomposes_onto_the_signed_text(mcp: ModuleType) -> None:
     """TX-WO17 (R-1458): the served list is `TX_READ_SERVED_SHA256`; without `get_trajectory` it is
     TX-WO9's (c_32 onto c_31). One tool is added, after `get_stream_table`; none moves."""
-    served, stripped = _tools(mcp), _before_tx_read(mcp)
+    served, stripped = _before_tx_signed(mcp), _before_tx_read(mcp)
     assert _digest(served) == TX_READ_SERVED_SHA256
     assert _digest(stripped) == TX_TEXT_SERVED_SHA256
     names = [tool["name"] for tool in served]
     assert names.index("get_trajectory") == names.index("get_stream_table") + 1
     assert len(served) == len(stripped) + 1
+
+
+def test_the_two_signed_texts_decompose_onto_the_trajectory_tool(mcp: ModuleType) -> None:
+    """TX (R-1461): the served list is `TX_SIGNED_SERVED_SHA256`; with the texts before the card
+    it is TX-WO17's (c_33 onto c_32). Two tools move, in their descriptions only."""
+    served, stripped = _tools(mcp), _before_tx_signed(mcp)
+    assert _digest(served) == TX_SIGNED_SERVED_SHA256
+    assert _digest(stripped) == TX_READ_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == {name: {"description"} for name in TX_SIGNED_DESCRIPTIONS}
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
