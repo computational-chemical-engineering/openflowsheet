@@ -1439,3 +1439,11 @@ IDAS is no route of the product and no user can run a case with it. The agreemen
 | E-TX-7 | partly: **the altered step is shown on TX-4, not on TX-9B** | `test_forced_replay::test_a_record_changes_no_bit_and_its_replay_has_every_one` (TX-4, TX-9B), `::test_an_altered_record_is_a_divergence_at_its_entry` | equal bits; `forced_replay_divergence` |
 | E-TX-8 | met | `test_certificate::test_an_altered_holdup`, `::test_an_integrator_whose_coefficients_are_too_large`; refusals: `test_submit_run::test_an_option_that_is_not_one`, `test_cosimulated_unit::test_the_refusals_of_a_scenario`, `::test_a_scenario_without_the_member`, `::test_a_second_unit_is_refused`, `test_resumed_cosimulation`, `test_small_cases`, `test_row_test` | each `FAILED` on `balance_rows` |
 | E-TX-9 | partly: **"`tests/f7` passes unedited" and "`model_version` byte-equal" do not hold as written** | `scripts/corpus_identity.py --check`; `tests/f7` | F0 PASS, M1 to M9; 18 files of `tests/f7` edited since the merge base (the units moved to `std`, the checkpoint body and the dynamic document changed); `bdf.fixed1` runs equal by hash (196 of 196, TX-WO8d); the version of `composed.iapws95-v1` and PERF-2's F1 and F5D certificates moved with `compiler_sha256` (TX-WO15) |
+
+**The other items.** Rows U06, L-F7-1 and L-F7-2 corrected, L-TX-1 to L-TX-8 new; L-TX-3 rests on the guide and on a
+test of the replay mode only (no test tries to pack a `run` job), the one-interval delay of L-TX-2 and L-TX-6 have no
+test. Pin moved: the catalogue digest in two `message_entry` fixtures, fda7960b to 17bf0df1. The example records
+`every_step`: its certificate is `VERIFIED` (86 steps); against the interval record, end, events, ledger, step count and
+the state at 1800 s are equal, and the statistic `jacobians` is 93 against 264 (not looked into). The README's
+`change.json` lacked `expected_revision` and `idempotency_key`; the command line refuses it without them. CI's
+`default-install` job runs the two halves at once; not run in CI yet.
