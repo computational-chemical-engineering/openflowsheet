@@ -1632,3 +1632,36 @@ Duty -2, -1, -0.5, -0.1 MW, 0, and the event of the review: before 5 of 6 `FAILE
 Cause of all: the location goes on until the rows hold, and a flow that passes 0 by less than counts is taken to its 0 first (R-1455). So this is a miss on "no run moves that ended as it should", by these nine. No run of `tests/tx` moved.
 
 **Not verified:** CI, other platforms; the join with TX-FIX-C, whose row test of the algebraic rows meets `held_back` in the same corrector; a run in which a flow turns back within its band many times (cost of the locations); more than two loops.
+
+## TX-FIX-F (what the join of the three fix orders shows), 2026-12-29, branch wp/TX-FIX-F, base 6cd244f80
+
+Brief `docs/briefs/LINE08-TX-FIX-F.md`; register R-1460. Scripts and logs: `~/.cache/line07/txfixf/` (`p/rest.py`, `p/vary.sh`, `p/cases`). The vessel is the drum of `examples/level-loop-*.json` without feed and duty from 60 s.
+
+**1. The vessel at rest, MEASURED.** The brief's reading holds in part. At the default rtol (1e-6) three accepted steps have `drum.route_vapor_0` open: from 3146.4 s (order 4, 1.49 tolerances), 3327.7 s (order 3, 1.96), 3509.0 s (order 2, 1.42). Each starts and ends with the flow at 0; `held_back` is the same number, `unclosed` is empty, nothing counts as turned (that needs 3.98e-5 mol/s), and the pressure is 2.5e-5 Pa below the back pressure. At rtol 1e-5 it is 37 steps, up to 14 tolerances, and the run ended `balance_row_not_closed` at 5098.7 s.
+*Cause:* the contents fall as long as there is a flow. From the instant at which the flow is 0, a formula of order 2 or more goes on with that fall, since it reads the older rows: contents leave without a flow, and the pressure passes the back pressure. No shorter step repairs that, because the contents are then too low. At order 1 and with nothing in or out, the new contents are the old ones bit for bit.
+*Repair:* a step from rest that leaves a row open and does not count as turned is made again at order 1, as a step refused `below_bound` is. Where the row is open at order 1 as well, the flow does turn, and the reversal is located.
+
+| case (20000 s; back pressure 5 bar unless said) | before | now |
+| --- | --- | --- |
+| rtol 1e-6; 1e-5; liquid side at 4 bar; 2 bar | `FAILED` (1.96; 14, ended at 5099 s; 4.65; 7.79) | `VERIFIED`, 20000 s |
+| rtol 1e-3, 1e-8; 10 bar | `VERIFIED` | `VERIFIED`, the same number of steps |
+| rtol 1e-4; 1e-3 at 2 bar; 1e-8 with 4 bar; 200000 s | the last `FAILED`, the others not run | `VERIFIED` |
+| duty 1e4 W from 5000, 10000 or 15000 s, rtol 1e-4 to 1e-8, also 10 bar | `outlet_flow_reversal` at the duty's step (two run) | 20000 s, `VERIFIED` |
+| duty -1e4, -1, -0.01 W from 10000 s | `outlet_flow_reversal` at 10000 s, `FAILED` | the same end, `VERIFIED` |
+| duty 1e6 W from 10000 s | `outlet_flow_reversal` at 10000 s | `step_too_short` at 11667.8 s, `VERIFIED`: the drum is dry and its steam is at 1273.15 K, the end of the method's range (FINDING TX-FIX-D-S7 again: the reason should be `domain`) |
+
+**The held solve at rest, a second cause.** At any breakpoint after the rest the solve starts with the flow on its bound and its row asking for -3e-11 mol/s, a thirtieth of the tolerance. Newton is blocked there, and the run ended `outlet_flow_reversal`, or `reinitialisation_failed(ACTIVE_SET_CYCLING)`, although the drum was being heated. *Repair, a commit of its own:* a blocked solve is made once more with the lower bound of each outlet at rest at -1e-9 of its column's scale; the flow is then set to 0, and the answer stands only if every row holds within its own tolerance. Else all goes on as before.
+
+`DECISION TX-FIX-F-1: a flow that turns slowly behind an outlet at rest -> the run ends at the reversal as soon as the row is open at order 1, in steps under error control. Alternative: go on until 1e-6 of the largest flow, as F7 rulings R4-7 pins for fixed steps (its two tests stay as they are): the rows are then open by up to 4e4 tolerances and the certificate is FAILED. Reversible by: _passes in search.py.` For the design lane: whether fixed steps should follow.
+
+`DECISION TX-FIX-F-2: the held solve at rest is repaired here, although the brief names the rows only -> built, since the brief's own case (a small duty after the rest) ends falsely without it. Alternative: a finding. Reversible by: one commit.`
+
+**Tried and dropped.** Order 1 for every step from rest with a flow held back by more than rounding: also right, but it moves runs whose rows hold (10 bar: 219 to 261 steps, 222 to 321 solves).
+
+**2. The two binder tests.** Their values were out of the parameters' domains, which R-1457 refuses at binding: a time input on `drum.liquid_opening` kept the duty's values (now 0.5 and 0.6), and an event set `drum.vapor_opening` to 5.0 (now 1.0). No assertion changed.
+
+**3. L-TX-6 and the guide** state the two measured cases (TX-FIX-D-S7, TX-WO14-A) and the envelope names their strict `xfail` tests.
+
+**Closing checks.** All 77 test files of `tests/tx` and `tests/f7`: exit 0. 873 runs compared with the join's hashes, 873 equal; the only runs without a partner are those of `test_submit_run_reversal.py` (new parameters) and three pairs with a memory address in the test's name. So no run moves but the vessel at rest, which was `FAILED`. A first battery failed in nine files: the row was read before asking whether an outlet is past 0, and fixed steps ended at the reversal against R4-7; both corrected. Planted faults: 0 of 18 wrong. `generator_checks.py --affected 6cd244f80`: 32 PASS. F0 PASS, M1 to M9. ruff, format, mypy clean. `codehealth diff --base 6cd244f80`: debt 1.00 to 1.00. The base is given by its hash, since `wp/TX-FIX-C` has moved on to 41a76f556 with TX-WO17.
+
+**Not verified:** the join with TX-WO17, which changes the message catalogue as well, so `catalogue` texts, their pages and the digest in the two `message_entry` fixtures are to be made again there; more than one outlet at rest that is asked for a flow back; a vessel of several components at rest; CI; the whole battery.

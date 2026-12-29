@@ -23747,6 +23747,14 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A sound run that is `FAILED` by one of the new items. Evidence: `docs/TX_DECISIONS.md`, part TX-FIX-C.
 
+## R-1460: a step from rest whose row is open is made again at order 1, and a held solve lets a flow at rest go below 0 by its tolerance (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-F; adds to R-1455; `dynamic/search.py`, `run_state.py`, `regroup.py`, `operators.py`.) A formula of order 2 or more goes on with the fall of a vessel's contents after the flow is 0 and takes the pressure below the back pressure. Under error control a step from rest that leaves a row open is therefore made at order 1; if the row is open there too, the flow turns and the reversal is located. A held solve that is blocked at an outlet at rest is made once more with that flow free to go below 0 by 1e-9 of its scale; the flow is then 0 and the answer stands only if every row holds. No tolerance and no item of the certificate changed. Evidence: `tests/tx/test_submit_run_reversal.py`; `docs/TX_DECISIONS.md`, part TX-FIX-F.
+
+**Rejected.** A shorter step: the contents are already too low, so the row stays open. Order 1 for every step from rest: it moves runs whose rows hold.
+
+**What would reopen it.** A ruling that fixed steps end there too (F7 rulings R4-7 lets them go on to 1e-6 of the largest flow); a check valve (X26).
+
 ## R-1457: a value of an input or of an event's `set` outside its parameter's domain is refused (2026-12-29)
 
 (2026-12-29; TX; build lane, LINE08-TX-FIX-E; TX-REVIEW-C2 M3.) In a run in time every value of a time input's trajectory and every number an event's `set` gives is compared with the `domain` of its parameter (limits included) at binding, and refused `parameter_quantity_invalid` at `/inputs/<i>/trajectory/values/<k>` or `/events/<i>/actions/<k>/value`. A value from a program is known only in the run and is not compared; a specification's value has no domain and nothing compares it at binding.
