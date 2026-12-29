@@ -61,9 +61,10 @@ class Trials:
     second: npt.NDArray[np.float64] | None = None
     #: A shorter length is refused without a solve (`StepControl.too_short`).
     shortest: float = 0.0
-    #: Whether a solution past a reversal (`Solved.unclosed`) is one of a flow that has turned
-    #: round; `locating`: every such solution is read. Else its step has no solution.
-    turned: Callable[[Solved], bool] = lambda _: False
+    #: Whether a solution whose outlet's flow is below 0 (`Solved.unclosed`) is past an instant
+    #: that is located in the step. `locating`: one was, and every such solution is read; else its
+    #: step has no solution.
+    crosses: Callable[[Solved, Mapping[Key, Watch]], bool] = lambda *_: False
     locating: bool = False
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
@@ -87,7 +88,10 @@ class Trials:
 
     def _read(self, trial: Trial) -> Trial:
         row = trial.solved.unclosed
-        if row is None or self.locating or self.turned(trial.solved):
+        if row is None:
+            return trial
+        self.locating = self.locating or self.crosses(trial.solved, trial.watches)
+        if self.locating:
             return trial
         raise StepRefusedError("balance_row_not_closed", row)
 

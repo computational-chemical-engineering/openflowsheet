@@ -227,8 +227,12 @@ class RunState:
         there = float(self.x[self.problem.variable_ids.index(name)])
         return there > 0.0 and name in dict(solved.held_back) and self._within(solved.x)
 
-    def reverses(self, solved: Solved) -> bool:
-        """Whether `solved` is past the reversal of an outlet's flow."""
+    def crosses(self, solved: Solved, watches: Mapping[Any, Watch]) -> bool:
+        """Whether `solved` is past an instant that is located in its step: the reversal of an
+        outlet's flow, or the limit at which a loop shuts the outlet's valve."""
+        limits = (w for key, w in watches.items() if key[0] == controller.COORDINATE)
+        if any(limit.state == "below" for limit in limits):
+            return True
         turned = set(self.turned(solved)) & self.outlets.keys()
         return any(self.leaves(name, solved) for name in self.outlets) or (
             bool(turned) and self._within(solved.x)

@@ -182,7 +182,7 @@ class StepSearch:
             state.beyond,
             None if state.start is None else state.start.x,
             self._control.too_short(state.history[0].s),
-            state.reverses,
+            state.crosses,
         )
 
     def _judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:

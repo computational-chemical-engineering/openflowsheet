@@ -55,3 +55,14 @@ def test_a_vessel_comes_to_rest(app: LocalApplication) -> None:
     result = _run(app, 2e4, _duty(0.0), _step({"specification": "n_feed"}, 100.0, 0.0))
     assert (result["t_reached"], result["end"]) == (2e4, None)
     assert result["certificate"]["status"] == "VERIFIED"
+
+
+@pytest.mark.parametrize("setpoint", [0.7499, 0.74999, 0.7501])
+def test_a_valve_that_shuts_from_almost_shut(app: LocalApplication, setpoint: float) -> None:
+    """The setpoint leaves the valve open by 1e-4 of its travel or less, and the loop shuts it soon
+    after. The first ended `time_step_refused(balance_row_not_closed, drum.u_hold)` at 64.07 s."""
+    result = _run(app, 70.0, _step({"instance": "lic", "parameter": "sp"}, 0.5, setpoint))
+    assert (result["end"], result["certificate"]["status"]) == (None, "VERIFIED")
+    (event,) = result["events"]
+    assert (event["id"], event["to"]) == ("controller_regime:lic", {"lic": "saturated_low"})
+    assert 63.7 < event["t"] < 64.1
