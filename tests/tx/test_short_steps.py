@@ -9,7 +9,9 @@ import random
 from collections.abc import Iterator
 from typing import Any
 
+import documents  # type: ignore[import-not-found]
 import pytest
+import stored_runs  # type: ignore[import-not-found]
 from cases import Case, Chosen, chosen  # type: ignore[import-not-found]
 from loop_support import SpecProblem, output  # type: ignore[import-not-found]
 
@@ -118,3 +120,16 @@ def test_refusals_at_random(
             assert after.s > before.s or after.s == 0.0
     assert ends <= {None, "step_too_short", "step_limit", *REASONS}
     assert part == 0.5 or "step_too_short" in ends
+
+
+@pytest.mark.xfail(strict=True, reason="FINDING TX-WO14-A: a stated limit of 0.8.0")
+def test_a_stop_just_before_a_phase_disappears() -> None:
+    """TX-4 at rtol = 1e-8 with an idle breakpoint 0.1 s before its vapour is gone: the event is
+    found, and no first step after it is accepted. Without the breakpoint the run reaches the
+    horizon."""
+    (own,) = documents.scenario("TX-4", {})["inputs"]
+    times, values = own["trajectory"]["times"], own["trajectory"]["values"]
+    held = {**own["trajectory"], "times": [*times, 2490.7246], "values": [*values, values[-1]]}
+    made = stored_runs.flowsheet("TX-4", 1e-8, t_end=2495.0, inputs=[{**own, "trajectory": held}])
+    assert made.result.rows[-1].t > 2490.8 and made.stored.groups[-1].changes
+    assert made.result.end is None

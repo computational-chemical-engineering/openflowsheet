@@ -258,6 +258,15 @@ jobs:
         if: ${{ !cancelled() && matrix.part != '2/2' }}
         run: python docs/derivations/scripts/s11_thermal_reference.py --check
 
+      # TX-A18 (docs/derivations/TX-registration.md section 8): the reference of the runs in time,
+      # byte for byte, and IDAS against it. About 75 s; one architecture, since the reference is
+      # made in 50-digit arithmetic and IDAS's numbers are one platform's.
+      - name: TX-A18 reference of the runs in time
+        if: ${{ !cancelled() && matrix.runner == 'ubuntu-latest' }}
+        run: |
+          python docs/derivations/scripts/tx_reference.py --check
+          python docs/derivations/scripts/tx_idas_probe.py --check
+
       # F1 (ADR 0060 E-F1-5, F1-WO5): the built-in registry's registry_sha256 equals the committed
       # constant (tests/fixtures/registry/builtin-sha256.txt) on each architecture, in fresh
       # processes with PYTHONHASHSEED=0 and =random, as its own step so that each leg's result is

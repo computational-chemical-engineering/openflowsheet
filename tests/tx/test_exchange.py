@@ -28,13 +28,14 @@ from jacket import (  # type: ignore[import-not-found]
     tank,
 )
 from loop_support import output  # type: ignore[import-not-found]
-from registered import IDAS  # type: ignore[import-not-found]
+from registered import IDAS, PROBE  # type: ignore[import-not-found]
 
 from openflowsheet.dynamic import exchange as exchanges
 from openflowsheet.dynamic.control import ErrorControl
 from openflowsheet.dynamic.decisions import DecisionLog
 from openflowsheet.dynamic.events import Event
 from openflowsheet.dynamic.exchange import Given, joined, times_of
+from openflowsheet.dynamic.index import IndexGuard
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.regroup import Regroup
 from openflowsheet.dynamic.resume import Checkpoints, restored
@@ -67,11 +68,24 @@ def got(made: Exchanging, name: str) -> dict[float, float]:
 
 @pytest.mark.parametrize("rtol", [1e-4, 1e-6, 1e-8])
 def test_the_registered_case(rtol: float) -> None:
-    """TX-A1, or A5 at 1e-4, and A6."""
+    """TX-A1, or A5 at 1e-4, A6, and the steps of E-TX-2."""
     made = tx8(rtol=rtol)
     assert made.result.end is None
     assert made.error() <= 100.0 * rtol
     assert made.result.steps <= 5 * IDAS["cases"]["TX-8"][f"{rtol:g}"]["steps"]
+    assert made.result.steps <= 1.5 * PROBE["TX-8"][rtol][0]
+
+
+@pytest.mark.parametrize("rtol", [1e-6, 1e-8])
+def test_the_condition_after_every_exchange(rtol: float) -> None:
+    """TX-A17."""
+    made = tx8(rtol=rtol)
+    problem = made.case.problem
+    first = IndexGuard(problem, problem.pairs).algebraic_condition(made.result.rows[0].x)
+    groups = [group.algebraic for group in made.result.groups]
+    assert len(groups) == 100
+    for found in (first, *groups):
+        assert found.rcond_1 > 1e-7 and found.notice is None
 
 
 @pytest.mark.parametrize(("part", "name"), [(1, "H"), (2, "H/2"), (4, "H/4")])
