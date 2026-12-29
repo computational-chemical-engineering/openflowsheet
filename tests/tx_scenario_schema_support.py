@@ -1,7 +1,8 @@
 """TX-WO6B (ADR 0066 Amendment 3, C-1; TX-design 14.1): the decomposition function of its surface
 move. Not collected.
 
-- c_29 (R-1424): `submit_run` takes the scenario of a run in time as the document itself.
+- c_30 (R-1424; c_29 before the merge of `main`, TX-WO15): `submit_run` takes the scenario of a run
+  in time as the document itself.
   `without_scenario_document(tools)` takes the member `dynamic_scenario` out of that tool's
   `documents`, in a served list.
 """
@@ -12,7 +13,7 @@ from typing import Any
 
 
 def without_scenario_document(tools: list[Any]) -> list[Any]:
-    """The served MCP tool list `tools` with F7-FIX-D's `documents` in `submit_run`."""
+    """The served MCP tool list `tools` with X07b's `documents`, F7-FIX-D's own, in `submit_run`."""
     return [_without(tool) if tool["name"] == "submit_run" else tool for tool in tools]
 
 

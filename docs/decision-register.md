@@ -23321,6 +23321,8 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 
 **What would reopen it.** A second role with a document of its own; a clean-up of stored documents that no job names (one is left when the limit of active jobs refuses in a race).
 
+**2026-12-29, the merge of `main` (TX-WO15).** X07b's R-1349 is link c_29 on `main`, so this link is c_30 (it was c_29) and its strip leaves X07b's list, `77c7b1ab…`; the served digest `40f0a6d2…` is now `4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91`. Nothing else of the decision changes.
+
 ## R-1425: a fault in a program of the scenario is reported where it stands in the scenario, and a limit is a constant of the program's own rows (2026-12-27)
 
 (2026-12-27; TX; build lane, LINE08-TX-WO6B; ADR 0066 Amendment 3, C-2 and C-3; builds R-1420.) `dynamic/functional.py`, `application/v2_dynamic.py`. A value with its kind is a number in the compiled row, checked for its dimension as a parameter is; it is no parameter of the problem, so no input can set it and "P less a limit" stays linear in the state (TX-design 2.6). Every program is bound, also one that no event names. Codes stay those of before; the pointer is `/programs/<name>` and the place in the program.
