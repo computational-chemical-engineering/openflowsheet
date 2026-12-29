@@ -196,12 +196,12 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
     closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 251
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO13.md'
     judgment: 'docs/LINE08_DECISIONS.md:460'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'after the merge of X13, before REL080'
   - id: 'D08-X13-R9'
     aliases: []
@@ -209,12 +209,12 @@ workorders:
     source: 'docs/X13_DECISIONS.md, X13-V7-SLOW-SECOND and X13-V7-NO-INTERMEDIATE (wp/X13-WO13)'
     closes: ['V7 refuses a false ignition for any number of reactions']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 261
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-D08-X13-R9.md'
     judgment: 'docs/LINE08_DECISIONS.md:465'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'then derivation-checker and one build order; before REL080'
   - id: 'D08-X13-CHECK3'
     aliases: []
@@ -222,12 +222,12 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 16 (wp/X13-WO13)'
     closes: ['independent check of the jump rule of V7']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 272
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-D08-X13-CHECK3.md'
     judgment: 'docs/LINE08_DECISIONS.md:468'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'before X13-WO20'
   - id: 'X13-WO20'
     aliases: ['W10']
@@ -235,12 +235,12 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
     closes: ['V7 refuses a false or misplaced ignition; V7 judges a series whose intermediate is not fed']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 273
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO20.md'
     judgment: 'docs/LINE08_DECISIONS.md:480'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'after D08-X13-CHECK3; then one review and the merge of wp/X13-WO13; before REL080'
   - id: 'X13-REVIEW2'
     aliases: []
@@ -248,12 +248,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, X13-WO20 judged'
     closes: ['independent review of wp/X13-WO13; the growth-number test; X13-V7-PLACE-ROUNDING']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 276
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-REVIEW2.md'
     judgment: 'docs/LINE08_DECISIONS.md:484'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'gates the merge of wp/X13-WO13; before REL080'
   - id: 'X13-WO21'
     aliases: []
@@ -261,12 +261,12 @@ workorders:
     source: 'docs/reviews/LINE08-X13-review2.md (wp/X13-WO13)'
     closes: ['V7 neither crashes nor gives up by rounding on a reactor fast at its inlet; its words and tests; main into wp/X13-WO13']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 277
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO21.md'
     judgment: 'docs/LINE08_DECISIONS.md:492'
-    merge: null
+    merge: 'd16e8beb6'
     note: 'after X13-REVIEW2; then the merge of wp/X13-WO13; before REL080'
   - id: 'D08-X13-R10'
     aliases: []
@@ -2508,3 +2508,5 @@ non_wo_merges:
     reason: 'the records branch takes main (X07b-WIN); no work order'
   - merge: 'd03a0d5d'
     reason: 'the records branch takes main (CI-SPLIT-2); no work order'
+  - merge: 'ca05f69d'
+    reason: 'package-branch sync merge (main into wp/X13-WO13); no work order'
