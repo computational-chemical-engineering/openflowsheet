@@ -23746,3 +23746,11 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** To compare with the run's arming of an event: it is the run's memory, so an own re-arming from the rows stands in its place. A limit of 10 for the error estimate: 4 times the largest sound value, and one column of n may have sqrt(n) of a unit's mean.
 
 **What would reopen it.** A sound run that is `FAILED` by one of the new items. Evidence: `docs/TX_DECISIONS.md`, part TX-FIX-C.
+
+## R-1457: a value of an input or of an event's `set` outside its parameter's domain is refused (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-E; TX-REVIEW-C2 M3.) In a run in time every value of a time input's trajectory and every number an event's `set` gives is compared with the `domain` of its parameter (limits included) at binding, and refused `parameter_quantity_invalid` at `/inputs/<i>/trajectory/values/<k>` or `/events/<i>/actions/<k>/value`. A value from a program is known only in the run and is not compared; a specification's value has no domain and nothing compares it at binding.
+
+**Rejected.** A check in the run of a program's value: it would need a new end reason (a change of numerics and of the served codes).
+
+**What would reopen it.** A program-set value outside its domain that a run takes as sound.

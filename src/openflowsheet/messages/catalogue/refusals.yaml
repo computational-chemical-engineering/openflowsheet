@@ -1401,9 +1401,15 @@ entries:
   - code: schema_invalid
     family: refusal
     kind: input
-    complete: false
-    title: Schema invalid
-    summary: 'Refused: schema invalid.'
+    complete: true
+    title: A document does not have the required form
+    args: [pointer]
+    params: {pointer: {type: text, optional: true, label: place in the document}}
+    summary: "The document is not valid[ at {pointer!raw}]."
+    why: "Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it."
+    action: "Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide."
+    examples:
+      - params: {pointer: /inputs/0/trajectory/values}
   - code: single_phase_admissible
     family: refusal
     kind: input
@@ -3439,8 +3445,8 @@ entries:
       unit: {type: text, optional: true, label: co-simulated unit}
       detail: {type: text, optional: true, label: what happened}
     summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw}[, row {row!raw}])."
-    why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
-    action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+    why: "A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept."
+    action: "For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
     variants:
       - when: {has: [row]}
         why: "In every solved step the balance row {row!raw} missed by more than the solver's tolerance allows, at every step length tried. The results up to this moment are kept."
@@ -3588,7 +3594,7 @@ entries:
     args: [pointer]
     params: {pointer: {type: text, label: place in the document}}
     summary: "The functional program is not valid at {pointer!raw}."
-    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's."
+    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event."
     action: "Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters."
     see_also: [expression_invalid]
     examples:

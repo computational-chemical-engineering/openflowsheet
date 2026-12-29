@@ -379,14 +379,17 @@ class _TimedTargets:
     def __init__(self, run: Effective, scenario: Mapping[str, Any], registry: Registry) -> None:
         document = run.revision.document
         units = v2_units(registry)
-        self._manipulable = {
-            i["id"]: {
-                p["name"]: p["manipulable"]
-                for p in units[(i["model"]["id"], i["model"]["version"])].document["payload"][
-                    "parameters"
-                ]
-            }
+        declared = {
+            i["id"]: units[(i["model"]["id"], i["model"]["version"])].document["payload"][
+                "parameters"
+            ]
             for i in document["instances"]
+        }
+        self._manipulable = {
+            name: {p["name"]: p["manipulable"] for p in found} for name, found in declared.items()
+        }
+        self._domains = {
+            (name, p["name"]): p["domain"] for name, found in declared.items() for p in found
         }
         self._specifications = {s["id"] for s in document["specifications"]}
         self._refusals: list[Refusal] = []
@@ -405,9 +408,33 @@ class _TimedTargets:
             for k, action in enumerate(event["actions"])
             if "set" in action
         }
+        late += self._outside_domains(scenario)
         if self._refusals or late:
             raise DynamicRefusedError([*self._refusals, *late])
         self.ids = tuple(dict.fromkeys((*targets, *self.actions.values())))
+
+    def _outside_domains(self, scenario: Mapping[str, Any]) -> list[Refusal]:
+        """Each value of an input's trajectory, and each number an action sets, outside the
+        `domain` of its parameter. A value from a program is not known before the run."""
+        given = [
+            (entry["target"], value, f"/inputs/{at}/trajectory/values/{k}")
+            for at, entry in enumerate(scenario["inputs"])
+            for k, value in enumerate(entry["trajectory"]["values"])
+        ]
+        given += [
+            (action["set"], action["value"], f"/events/{at}/actions/{k}/value")
+            for at, event in enumerate(scenario["events"])
+            for k, action in enumerate(event["actions"])
+            if "set" in action and not isinstance(action["value"], Mapping)
+        ]
+        found = []
+        for target, value, pointer in given:
+            key = (target.get("instance", ""), target.get("parameter", ""))
+            domain = self._domains.get(key, {})  # a specification has none
+            if not domain.get("min", -math.inf) <= value <= domain.get("max", math.inf):
+                params = {"instance": key[0], "parameter": key[1]}
+                found.append(refused("parameter_quantity_invalid", params, "scenario", pointer))
+        return found
 
     def _free(self, target: Mapping[str, str], pointer: str) -> str:
         """`parameter`, refused where something else gives it; "" stands for a refused one."""
@@ -524,7 +551,7 @@ class _Events:
         pointer: str,
     ) -> None:
         """Event `at` of the scenario, at `pointer`."""
-        function = self._output(event["function"], known, f"{pointer}/function")
+        function = self._function(event["function"], known, f"{pointer}/function")
         if function is not None:
             self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
         actions = [
@@ -593,6 +620,14 @@ class _Events:
             return None
         self.outputs[output.id] = output
         return output.id
+
+    def _function(self, named: Mapping[str, str], known: _Outputs, pointer: str) -> str | None:
+        """An event's function: an output of the role `event`."""
+        output = self._output(named, known, pointer)
+        if output is not None and self.outputs[output].role != "event":
+            self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
+            return None
+        return output
 
     def _action(
         self,

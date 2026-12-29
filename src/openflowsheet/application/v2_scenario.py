@@ -66,9 +66,10 @@ class DynamicRefusedError(ValueError):
     """A dynamic document refused, by one or more `Refusal`s."""
 
     def __init__(self, refusals: Sequence[Refusal]) -> None:
-        super().__init__(
-            "; ".join(f"{r.coded.code} at {r.document}#{r.pointer}: {r.coded}" for r in refusals)
-        )
+        first = refusals[0]
+        more = f" and {len(refusals) - 1} more" if len(refusals) > 1 else ""
+        told = f"{first.coded.code}({', '.join(first.coded.params.values())})"
+        super().__init__(f"{told} at {first.document}#{first.pointer}{more}")
         self.refusals = tuple(refusals)
 
 

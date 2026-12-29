@@ -116,11 +116,15 @@ state only the law `pi` is available. When you only need a target value, specify
 ## Units that run in time
 
 This version has the first two models of units that hold material or a state in time. Submit them with `submit_run`,
-run kind `transient`, with a scenario; see [Runs in time](runs-in-time.md). A steady solve or `validate` of a flowsheet
-with such a unit answers [`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name. A request
+run kind `transient`, with a scenario; see [Runs in time](runs-in-time.md). A steady solve of a flowsheet with such a
+unit, and `validate` with the task `simulation`, answer
+[`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name; `validate` with the task
+`transient` answers `READY_FOR_TRANSIENT` when the flowsheet can run in time. A request
 names a run kind as `{"id": ..., "version": ...}`; the result of its job names it as the pair `[id, version]`. A quantity
 outside its range below is refused in a run in time with
-[`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid).
+[`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid): in the revision, in
+`variant_parameters`, in each value of an input's trajectory and in each number that an event sets. A value that a
+program computes is known only in the run, and is not checked against the range.
 
 **`std.flash.dynamic`** is a vertical drum of one volume. It holds the amounts of the components and the internal energy;
 its pressure, temperature and phases follow from them. It is a variant of `std.flash`, with the same ports.
@@ -142,8 +146,9 @@ pressure `x[p]`; a signal can probe both.
 
 **`std.pid.dynamic`** is a controller with limits. With the error e = `sp` - `pv` and its integral r in time, the output is
 `out_bias` + K (e + r/`tau_i`), where K = `gain` (`out_max` - `out_min`)/`pv_span` for `reverse` and minus that for
-`direct`. `law: p` leaves r out. At a limit the integral moves, with the time constant `tau_t`, to the value that gives
-the limit, so the output does not stay at the limit after the error has turned. `gain`, `tau_i`, `tau_t` and `pv_span`
+`direct`. `law: p` leaves r out. At a limit the integral moves, with the time constant `tau_t`, to the value at which the
+output without limits is u = limit + (`tau_t`/`tau_i`) K e. That is the limit itself only at e = 0, so the output does
+not stay at the limit after the error has turned. `gain`, `tau_i`, `tau_t` and `pv_span`
 are above 0, and `out_min` is below `out_max`.
 
 The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair of
