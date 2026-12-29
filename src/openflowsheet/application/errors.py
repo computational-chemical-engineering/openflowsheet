@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, Literal, Self
 
 # ADR 0076 I-14: importing the registry installs the catalogue's before-freeze hook.
@@ -43,6 +43,9 @@ ApiErrorCode = Literal[
     "model_replacement_incompatible",
 ]
 
+
+#: `message`'s `maxLength` in `api-error.schema.json`, in characters.
+MESSAGE_LENGTH: Final = 2048
 
 #: §5.8's HTTP status of each code.
 API_ERROR_HTTP_STATUS: Final[Mapping[str, int]] = {
@@ -104,6 +107,13 @@ class ApiError:
             "detail": dict(self.detail),
             "retryable": self.retryable,
         }
+
+    def bounded(self) -> Self:
+        """This error with its message cut to the length that `api-error.schema.json` allows, for
+        what is stored: a stored error is validated on every read of its job."""
+        if len(self.message) <= MESSAGE_LENGTH:
+            return self
+        return replace(self, message=f"{self.message[: MESSAGE_LENGTH - 3]}...")
 
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> Self:

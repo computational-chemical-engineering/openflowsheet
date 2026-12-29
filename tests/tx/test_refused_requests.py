@@ -99,3 +99,32 @@ def test_the_limits_of_a_domain_are_inside_it(app: LocalApplication) -> None:
     opening = _input("piecewise_constant", [5.0], [0.0, 1.0])
     job = _ended(app, inputs=[opening], t_end=10.0)
     assert job.error is None, job.error
+
+
+# -- M5: a long refusal -----------------------------------------------------------------------
+
+
+def _readable(app: LocalApplication, job: Any) -> None:
+    assert app.get_job(job.job_id).error == job.error
+    assert job.job_id in {found.job_id for found in app.list_jobs().items}
+
+
+def test_many_findings_give_the_first_and_a_count(app: LocalApplication) -> None:
+    steady = ("/instances/1/model/id", "std.flash")
+    given = support.drum(app, steady, inputs=[], quasi_steady=["drum"])
+    job = support.submitted(app, support.request(given))
+    found = job.error.detail["refusals"]
+    assert len(found) > 12
+    assert job.error.message.endswith(f" and {len(found) - 1} more")
+    assert found[0]["code"] in job.error.message and len(job.error.message) <= 2048
+    _readable(app, job)
+
+
+@pytest.mark.parametrize("letter", ["x", "é"])
+def test_one_very_long_message_is_cut(app: LocalApplication, letter: str) -> None:
+    options = {"atol_columns": {letter * 3000: 1e-9}}
+    asked = support.request(support.drum(app), options=options)
+    job = support.submitted(app, asked)
+    assert job.error is not None and job.error.detail["code"] == "tolerance_target_unknown"
+    assert len(job.error.message) == 2048 and job.error.message.endswith("...")
+    _readable(app, job)
