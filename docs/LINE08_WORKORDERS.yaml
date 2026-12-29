@@ -1831,11 +1831,11 @@ workorders:
     source: 'the battery of the join of TX-FIX-C, D and E at 6cd244f80'
     closes: ['the vessel at rest certified; the refusal tests of test_dynamic_document; the text of L-TX-6']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 230
     branch: 'wp/TX-FIX-F'
     brief: 'docs/briefs/LINE08-TX-FIX-F.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:519'
     merge: null
     note: 'before the merge of TX'
   - id: 'TX-FIX-T'
