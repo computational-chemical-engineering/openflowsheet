@@ -540,6 +540,9 @@ def _v2_stage(
             provenance={"produced_by": V2_COMPILED_PRODUCED_BY, "timestamp": now()},
         )
     rendered = [rendered_coded(coded) for coded in admission.refusals]
+    reason = _absent_reason(admission.refusals)
+    if reason is NO_STEADY_STRUCTURE:
+        rendered.append(RUNS_IN_TIME)
     return ValidationReport(
         revision_id=_revision_id(document),
         task=task,
@@ -554,7 +557,7 @@ def _v2_stage(
             ),
         ),
         structural_counts=None,
-        structural_counts_absent_reason=_absent_reason(admission.refusals),
+        structural_counts_absent_reason=reason,
         provenance={"produced_by": SCHEMA_ONLY_PRODUCED_BY, "timestamp": now()},
     )
 
@@ -575,6 +578,10 @@ def _absent_reason(refusals: Sequence[Coded]) -> str:
 NO_STEADY_STRUCTURE: Final[str] = (
     "a unit of the flowsheet runs in time only, so it has no steady structure; run it in time "
     "(`submit_run` with the run kind `transient`, or `validate` with the task `transient`)"
+)
+#: What `SCHEMA-01` adds where that is all that is refused (TX review C2, C-7).
+RUNS_IN_TIME: Final[str] = (
+    "it runs in time: `submit_run`, run kind `transient`; `validate` with the task `transient`"
 )
 
 

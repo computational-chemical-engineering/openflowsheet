@@ -9,7 +9,10 @@ from typing import Any
 import pytest
 import transient_support as support  # type: ignore[import-not-found]
 
+from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.operations import dispatch
+from openflowsheet.application.validation import RUNS_IN_TIME
 from openflowsheet.messages.render import render_code
 
 WHERE = "/documents/dynamic_scenario"
@@ -134,8 +137,9 @@ def test_one_very_long_message_is_cut(app: LocalApplication, letter: str) -> Non
 
 
 def test_a_refusal_says_what_and_where_without_python(app: LocalApplication) -> None:
-    job = _ended(app, t_end=-1.0)
-    assert job.error.message == "schema_invalid(/t_end) at scenario#/t_end"
+    steady = ("/instances/1/model/id", "std.flash")
+    job = support.submitted(app, support.request(support.drum(app, steady, quasi_steady=["drum"])))
+    assert "Coded" not in job.error.message and "mappingproxy" not in job.error.message
     explained = app.explain("schema_invalid")
     assert explained.summary != "Refused: schema invalid." and explained.complete
 
@@ -186,3 +190,115 @@ def test_the_structure_of_a_flowsheet_in_time_names_the_run(app: LocalApplicatio
     reason = found["not_run_reason"]
     assert "no steady structure" in reason and "submit_run" in reason and "transient" in reason
     assert "well formed" not in reason
+
+
+# -- C-4, C-5, C-6: what the scenario alone shows is refused before there is a job --------------
+
+DOCUMENT = f"{WHERE}/document"
+
+
+def _refused(app: LocalApplication, **scenario: Any) -> tuple[str, str]:
+    """The pointer and the message of the refusal of a scenario; no job is made."""
+    with pytest.raises(ApplicationError) as error:
+        dispatch(app, "submit_run", support.request(support.drum(app, **scenario)))
+    refusal = error.value.error
+    assert refusal.code == "invalid_request" and app.list_jobs().items == ()
+    return refusal.detail["pointer"], refusal.message
+
+
+@pytest.mark.parametrize(
+    ("scenario", "pointer", "told"),
+    [
+        ({"t_end": -1.0}, "/t_end", "t_end is after t0: -1.0, t0 0.0"),
+        (
+            {"inputs": [_input("piecewise_constant", [60.0], [0.5])]},
+            "/inputs/0/trajectory/values",
+            "piecewise_constant has one value more than times: 1 time, 1 value",
+        ),
+        (
+            {"inputs": [_input("piecewise_linear", [1.0, 2.0], [0.5])]},
+            "/inputs/0/trajectory/values",
+            "piecewise_linear has one value per time: 2 times, 1 value",
+        ),
+        (
+            {"inputs": [_input("piecewise_constant", [9.0, 4.0], [0.5, 0.6, 0.7])]},
+            "/inputs/0/trajectory/times",
+            "the times increase: 4.0 comes after 9.0",
+        ),
+        (
+            {"inputs": [_input("piecewise_constant", [9e9], [0.5, 0.6])]},
+            "/inputs/0/trajectory/times/0",
+            "every time is before t_end: 9000000000.0",
+        ),
+        (
+            {"inputs": [_input("piecewise_constant", [0.0], [0.5, 0.6])]},
+            "/inputs/0/trajectory/times/0",
+            "time_input_at_start",
+        ),
+    ],
+)
+def test_a_rule_on_the_times_is_stated_at_submission(
+    app: LocalApplication, scenario: dict[str, Any], pointer: str, told: str
+) -> None:
+    where, message = _refused(app, **scenario)
+    assert where == DOCUMENT + pointer and told in message
+
+
+STEP = {"kind": "piecewise_constant", "times": [60.0], "values": [100.0, 120.0]}
+
+
+@pytest.mark.parametrize(
+    ("scenario", "pointer", "told"),
+    [
+        (
+            {"inputs": [{"target": {"id": "n_feed"}, "trajectory": STEP}]},
+            "/inputs/0/target",
+            "none of the forms fits: `{instance, parameter}`, `{specification}`",
+        ),
+        (
+            {"inputs": [{"target": {"specification": 5}, "trajectory": STEP}]},
+            "/inputs/0/target/specification",
+            "5 is not of type 'string'",
+        ),
+        (
+            {"initial_condition": {"kind": "steady"}},
+            "/initial_condition",
+            "none of the forms fits: `{kind: 'steady_at_t0'}`, `{kind: 'specified'}`",
+        ),
+        ({"initial_condition": {"kind": "specified"}}, "/initial_condition", "`{values}`"),
+        ({"record": {"interval_s": 0}}, "/record/interval_s", "0 is less than or equal to"),
+        (
+            {"events": [_event({"set": OPENING})]},
+            "/events/0/actions/0",
+            "'value' is a required property",
+        ),
+        (
+            {"events": [{"id": "e1"}]},
+            "/events/0",
+            "required: 'function', 'direction', 'priority', 'actions'",
+        ),
+    ],
+)
+def test_the_schema_points_at_the_member_to_correct(
+    app: LocalApplication, scenario: dict[str, Any], pointer: str, told: str
+) -> None:
+    where, message = _refused(app, **scenario)
+    assert where == DOCUMENT + pointer and told in message
+
+
+def test_a_binder_states_its_rule(app: LocalApplication) -> None:
+    twice = [_event(), _event()]
+    job = _ended(app, inputs=[], events=twice, programs={"p": _level_program()})
+    assert job.error.detail["rule"] == "an event before it has this id"
+    assert job.error.detail["pointer"] == f"{WHERE}/events/1/id"
+
+
+# -- C-7: a flowsheet that runs in time only ---------------------------------------------------
+
+
+def test_a_steady_check_of_a_flowsheet_in_time_says_where_it_runs(app: LocalApplication) -> None:
+    revision_id = support.drum(app)["revision"]["revision_id"]
+    asked = {"revision_id": revision_id, "task": "simulation"}
+    (check,) = dispatch(app, "validate", asked)["checks"]
+    assert check["message"].startswith("mode_unsupported(steady, ")
+    assert check["message"].endswith(f"; {RUNS_IN_TIME}")

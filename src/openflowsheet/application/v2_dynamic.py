@@ -42,6 +42,7 @@ from openflowsheet.application.v2_scenario import (
     Refusal,
     effective,
     in_program,
+    invalid,
     located,
     parsed_scenario,
     refused,
@@ -539,7 +540,7 @@ class _Events:
         for at, event in enumerate(self._scenario["events"]):
             pointer = f"/events/{at}"
             if event["id"] in seen:
-                self._refuse("schema_invalid", {"pointer": f"{pointer}/id"}, f"{pointer}/id")
+                self.refusals.append(invalid(f"{pointer}/id", "an event before it has this id"))
             seen.add(event["id"])
             self._event(at, event, known, pointer)
 
@@ -651,7 +652,7 @@ class _Events:
             return EventAction("set", self._timed.actions[place], value)
         if action["assign"] not in self._states:
             at = f"{pointer}/assign"
-            self._refuse("schema_invalid", {"pointer": at}, at)
+            self.refusals.append(invalid(at, "not a variable with a balance in time"))
             return None
         return EventAction("assign", action["assign"], value)
 
@@ -710,7 +711,7 @@ class _Start:
 
     def give(self, column: str, value: float, pointer: str) -> None:
         if column not in self._held:
-            self._refuse("schema_invalid", {"pointer": pointer}, pointer)
+            self.refusals.append(invalid(pointer, "not a variable that the start gives"))
         elif column in self._values:
             self._refuse("parameter_binding_conflict", {"target": column}, pointer)
         self._values[column] = value
@@ -752,8 +753,8 @@ def _filled(
     components = model.composition(methods).provider.describe().components
     total = sum(fill.composition.values())
     if not set(fill.composition) <= set(components) or total <= 0.0:
-        at = f"{pointer}/composition"
-        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+        rule = f"fractions with a sum above 0, of {', '.join(components)}"
+        return invalid(f"{pointer}/composition", rule)
     fractions = [fill.composition.get(c, 0.0) / total for c in components]
     single = sum(1 for z in fractions if z) == 1
     try:
@@ -781,8 +782,8 @@ def _volume(
     holdups = contributed[fill.instance].holdups
     volume = next((v for v in holdups if v.cv == fill.cv), None)
     if volume is None or volume.volume is None:
-        at = f"{pointer}/cv"
-        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+        rule = f"not a control volume of a given size of {fill.instance}"
+        return invalid(f"{pointer}/cv", rule)
     return volume
 
 

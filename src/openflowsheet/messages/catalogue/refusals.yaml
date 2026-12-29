@@ -1403,13 +1403,17 @@ entries:
     kind: input
     complete: true
     title: A document does not have the required form
-    args: [pointer]
-    params: {pointer: {type: text, optional: true, label: place in the document}}
-    summary: "The document is not valid[ at {pointer!raw}]."
+    args: [pointer, rule]
+    params:
+      pointer: {type: text, optional: true, label: place in the document}
+      # TX-WO17 (review C2, C-5): the rule that is broken, where the judge states one
+      rule: {type: text, optional: true, label: rule}
+    summary: "The document is not valid[ at {pointer!raw}][ ({rule!raw})]."
     why: "Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it."
     action: "Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide."
     examples:
       - params: {pointer: /inputs/0/trajectory/values}
+      - params: {pointer: /inputs/0/trajectory/values, rule: "piecewise_constant has one value more than times: 1 time, 1 value"}
   - code: single_phase_admissible
     family: refusal
     kind: input

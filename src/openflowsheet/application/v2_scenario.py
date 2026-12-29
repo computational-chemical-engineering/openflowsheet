@@ -32,7 +32,8 @@ from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, content_hash
 from openflowsheet.revision_v2.parse import parse
-from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.schema_check import DocumentSchemaError
+from openflowsheet.schema_findings import judged
 from openflowsheet.units import UnitConversionError, convert_input_value
 from openflowsheet.units_v2.binding import v2_units
 
@@ -46,8 +47,10 @@ __all__ = [
     "Refusal",
     "effective",
     "in_program",
+    "invalid",
     "located",
     "parsed_scenario",
+    "time_refusals",
     "trajectories",
 ]
 
@@ -77,13 +80,18 @@ def refused(code: str, params: Mapping[str, str], document: Source, pointer: str
     return Refusal(Coded(code, dict(params)), document, pointer)
 
 
-def _schema(pointer: str) -> Refusal:
+def invalid(pointer: str, rule: str, document: Source = "scenario") -> Refusal:
+    """The member at `pointer` breaks `rule`, one that a reader can act on."""
+    return refused("schema_invalid", {"pointer": pointer, "rule": rule}, document, pointer)
+
+
+def _schema(pointer: str, rule: str) -> Refusal:
     """What the scenario's schema refuses; in a functional program it is the program's code."""
     if pointer.startswith("/programs/"):
         name, *within = pointer.removeprefix("/programs/").split("/")
         coded = Coded("functional_program_invalid", {})
         return in_program(name, coded, "".join(f"/{member}" for member in within))
-    return refused("schema_invalid", {"pointer": pointer}, "scenario", pointer)
+    return invalid(pointer, rule)
 
 
 def in_program(name: str, coded: Coded, pointer: str) -> Refusal:
@@ -101,12 +109,11 @@ def in_program(name: str, coded: Coded, pointer: str) -> Refusal:
 def parsed_scenario(document: Any, revision: RevisionV2) -> Mapping[str, Any]:
     """`document`, valid against the schema, of `revision`, with finite and ordered times."""
     try:
-        validate_document(SCHEMA, document)
+        judged(SCHEMA, document)
     except DocumentSchemaError as error:
-        raise DynamicRefusedError([_schema(error.pointer)]) from error
-    found = [_schema(pointer) for pointer in _not_finite(document, "")]
-    if not found and not document["t0"] < document["t_end"]:
-        found = [_schema("/t_end")]
+        raise DynamicRefusedError([_schema(error.pointer, error.message)]) from error
+    found = [_schema(pointer, "a finite number") for pointer in _not_finite(document, "")]
+    found = found or _horizon(document)
     held = content_hash(revision.document)
     if document["revision"] != held:
         params = {"expected": held, "found": document["revision"]}
@@ -114,6 +121,16 @@ def parsed_scenario(document: Any, revision: RevisionV2) -> Mapping[str, Any]:
     if found:
         raise DynamicRefusedError(found)
     return document  # type: ignore[no-any-return]
+
+
+def _horizon(document: Mapping[str, Any]) -> list[Refusal]:
+    t0, t_end = document["t0"], document["t_end"]
+    return [] if t0 < t_end else [invalid("/t_end", f"t_end is after t0: {t_end!r}, t0 {t0!r}")]
+
+
+def time_refusals(document: Mapping[str, Any]) -> list[Refusal]:
+    """The rules on the times of `document`, valid against its schema, that need no revision."""
+    return _horizon(document) or trajectories(document, [""] * len(document["inputs"]))[1]
 
 
 def _not_finite(node: Any, pointer: str) -> Iterator[str]:
@@ -157,15 +174,16 @@ def _trajectory_refusal(
     made: TimeInput, target: Mapping[str, str], scenario: Mapping[str, Any], pointer: str
 ) -> Refusal | None:
     """The first rule `made`, at `pointer`, breaks."""
-    if (member := made.problem()) is not None:
-        return _schema(f"{pointer}/{member}")
+    if (problem := made.problem()) is not None:
+        return invalid(f"{pointer}/{problem[0]}", problem[1])
     times = made.times
     if times and times[0] <= scenario["t0"]:
         params = {"target": target_name(target)}
         return refused("time_input_at_start", params, "scenario", f"{pointer}/times/0")
     if times and times[-1] >= scenario["t_end"]:
         late = next(i for i, t in enumerate(times) if t >= scenario["t_end"])
-        return _schema(f"{pointer}/times/{late}")
+        rule = f"every time is before t_end: {times[late]!r}, t_end {scenario['t_end']!r}"
+        return invalid(f"{pointer}/times/{late}", rule)
     return None
 
 
@@ -356,7 +374,7 @@ def _unit_refusals(
         if isinstance(value, Mapping) and "unit" in value and not _convertible(value):
             source, pointer = place(parameter)
             pointer = f"{pointer}/unit"
-            found.append(refused("schema_invalid", {"pointer": pointer}, source, pointer))
+            found.append(invalid(pointer, f"not a unit of the kind {value['kind']}", source))
     return found
 
 

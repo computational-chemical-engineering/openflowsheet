@@ -5050,15 +5050,26 @@ The scenario names the revision 9ab0, but the revision given is 3f1c.
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-- **Summary:** The document is not valid at &lt;pointer&gt;.
+- **Summary:** The document is not valid at &lt;pointer&gt; (&lt;rule&gt;).
 - **Why:** Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
 - **Do:** Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
-- **Parameters:** `pointer` (text, optional)
+- **Parameters:** `pointer` (text, optional), `rule` (text, optional)
 
 Example:
 
 ```text
 The document is not valid at /inputs/0/trajectory/values.
+  Why:     Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+  Do:      Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    schema_invalid (openflowsheet explain schema_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#schema_invalid
+```
+
+Example:
+
+```text
+The document is not valid at /inputs/0/trajectory/values (piecewise_constant has one value more than times: 1 time, 1 value).
   Why:     Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
   Do:      Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
   Kind:    Input problem: something in the flowsheet or the request needs to change.

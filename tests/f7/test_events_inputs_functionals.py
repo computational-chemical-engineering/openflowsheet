@@ -117,7 +117,7 @@ def test_a_line_to_or_from_zero_stays_off_it(values: tuple[float, float]) -> Non
 def test_an_inconsistent_trajectory_names_its_member(
     kind: Any, times: Any, values: Any, member: str
 ) -> None:
-    assert TimeInput("a", kind, times, values).problem() == member
+    assert TimeInput("a", kind, times, values).problem()[0] == member
 
 
 # -- E-F7-11 --
