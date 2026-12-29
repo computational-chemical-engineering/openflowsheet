@@ -1818,10 +1818,10 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['C-1 to C-7: get_trajectory, the names in the manifest, the schemas served']
     lane: Opus
-    status: open
+    status: briefed
     order: 236
     branch: null
-    brief: null
+    brief: 'docs/briefs/LINE08-TX-WO17.md'
     judgment: null
     merge: null
     note: 'blocks the release; a card for the served surface and submit_run.md'
