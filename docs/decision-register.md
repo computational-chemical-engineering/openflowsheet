@@ -23721,3 +23721,10 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **Rejected.** A comparison in the handshake: `child.py` is pinned. The review's 5.0 s form of K2: it would replace the gate. **What would reopen it.** A file that differs from its `RECORD` in a sound environment on a listed platform. Evidence: `docs/X07b_DECISIONS.md`, part X07B-20.
 
+## R-1450: runs in time are switched on, and the served list takes the signed text of `submit_run` (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO9; the user's card `ofs-08-scenario-request`, A, 2026-12-27.) `transient` and `dae-bdf` are `implemented` in `scripts/registry_builtin.py`. `submit_run.md` is `docs/design/TX-WO9-submit_run.md` byte for byte. The surface link c_31: `without_tx_text` puts F7-FIX-D's text back and leaves c_30's list `4d061fd6…` exactly; the served digest is `983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f`. The design-lane review of the new text is `pending_design_review`.
+
+**Rejected.** Any change to the signed text. A new `model_version`, metadata document or digest of a steady run: none moves.
+
+**What would reopen it.** A sentence of the text that stops being true (a changed text voids both reviews).

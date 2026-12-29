@@ -207,6 +207,10 @@ function, a registered digest and Frank's carry extended to name it):
   time as the document itself, taken out by `tests/tx_scenario_schema_support.py`'s
   `without_scenario_document`; `D_30` = `4d061fd6…` (`TX_SCENARIO_SERVED_SHA256` there), onto
   X07b's c_29. It moves the tool's `inputSchema` only.
+- c_31, R-1450 (TX-WO9; card `ofs-08-scenario-request`, A): the signed text of `submit_run`,
+  taken out by `tests/tx_text_schema_support.py`'s `without_tx_text`; `D_31` = `983bf9dc…`
+  (`tests/test_t08_w2_surface_digest.py`'s `TX_TEXT_SERVED_SHA256`), onto c_30. It moves that
+  tool's description only.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -657,6 +661,14 @@ def strip_tx_scenario(tools: Tools) -> Tools:
     return without_scenario_document(copy.deepcopy(tools))
 
 
+def strip_tx_text(tools: Tools) -> Tools:
+    """s_31 (R-1450): `without_tx_text` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_text_schema_support import without_tx_text  # noqa: PLC0415
+
+    return without_tx_text(copy.deepcopy(tools))
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -849,6 +861,12 @@ LINKS: Final = (
         strip_tx_scenario,
         "4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91",
     ),
+    Link(
+        "c_31",
+        "R-1450",
+        strip_tx_text,
+        "983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f",
+    ),
 )
 
 
@@ -944,7 +962,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
     c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed;
-    X07b's c_29 and TX's c_30 changed no file and added none)."""
+    X07b's c_29 and TX's c_30 changed no file and added none; TX's c_31 changed `submit_run.md`,
+    which c_27's undoing restores to F7-WO7b's)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415

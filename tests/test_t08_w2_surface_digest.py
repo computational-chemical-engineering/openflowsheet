@@ -176,6 +176,11 @@ onto c_28).
 a document, in its input schema; the served digest moves to `TX_SCENARIO_SERVED_SHA256`. With it
 removed first (`without_scenario_document`, `tests/tx_scenario_schema_support.py`) the list is
 X07b's `77c7b1ab…` exactly (`test_the_scenario_surface_move_decomposes_onto_x07bs`; c_30 onto c_29).
+
+**TX-WO9** (R-1450; card `ofs-08-scenario-request`, A). The signed text of `submit_run` moves the
+served digest to `TX_TEXT_SERVED_SHA256`. With F7-FIX-D's text put back (`without_tx_text`,
+`tests/tx_text_schema_support.py`) the list is TX-WO6B's `4d061fd6…` exactly
+(`test_the_signed_text_surface_move_decomposes_onto_the_scenarios`; c_31 onto c_30).
 """
 
 from __future__ import annotations
@@ -214,6 +219,7 @@ from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text, without_opt
 from prisma_schema_support import PRISMA_KIND_NOTE, PRISMA_KINDS, without_prisma
 from st_schema_support import ST_OPERATIONS, without_st
 from tx_scenario_schema_support import without_scenario_document
+from tx_text_schema_support import without_tx_text
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
 from x06_schema_support import X06_DESCRIPTIONS, X06_OPERATIONS, pre_x06_text, without_x06
@@ -390,6 +396,9 @@ X07B_SERVED_SHA256 = "77c7b1ab44c3b1ca347185441c570946575c342a17bfc1cae28e077d37
 #: `submit_run` (`scripts/m07a_rc.py`'s `D_30`). Without it, it is
 #: `X07B_SERVED_SHA256` (c_30 onto c_29).
 TX_SCENARIO_SERVED_SHA256 = "4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91"
+#: TX-WO9 (R-1450): the served digest with the signed text of `submit_run` (`scripts/m07a_rc.py`'s
+#: `D_31`). With F7-FIX-D's text it is `TX_SCENARIO_SERVED_SHA256` (c_31 onto c_30).
+TX_TEXT_SERVED_SHA256 = "983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -425,9 +434,14 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_tx_text(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list with F7-FIX-D's text of `submit_run`, TX-WO6B's list."""
+    return without_tx_text(_tools(mcp))
+
+
 def _before_tx_scenario(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list without the scenario as a document in `submit_run`, X07b's list."""
-    return without_scenario_document(_tools(mcp))
+    return without_scenario_document(_before_tx_text(mcp))
 
 
 def _before_x07b(mcp: ModuleType) -> list[dict[str, Any]]:
@@ -1358,7 +1372,7 @@ def test_x07bs_surface_move_decomposes_onto_f7_documents(mcp: ModuleType) -> Non
 def test_the_scenario_surface_move_decomposes_onto_x07bs(mcp: ModuleType) -> None:
     """TX-WO6B (ADR 0066 Amendment 3, C-1): the served list is `TX_SCENARIO_SERVED_SHA256`; without
     the scenario as a document it is X07b's (c_30 onto c_29). One tool moves, in its input only."""
-    served, stripped = _tools(mcp), _before_tx_scenario(mcp)
+    served, stripped = _before_tx_text(mcp), _before_tx_scenario(mcp)
     assert _digest(served) == TX_SCENARIO_SERVED_SHA256
     assert _digest(stripped) == X07B_SERVED_SHA256
     assert {
@@ -1366,6 +1380,19 @@ def test_the_scenario_surface_move_decomposes_onto_x07bs(mcp: ModuleType) -> Non
         for tool, before in zip(served, stripped, strict=True)
         if tool != before
     } == {"submit_run": {"inputSchema"}}
+
+
+def test_the_signed_text_surface_move_decomposes_onto_the_scenarios(mcp: ModuleType) -> None:
+    """TX-WO9 (R-1450): the served list is `TX_TEXT_SERVED_SHA256`; with F7-FIX-D's text of
+    `submit_run` it is TX-WO6B's (c_31 onto c_30). One tool moves, in its description only."""
+    served, stripped = _tools(mcp), _before_tx_text(mcp)
+    assert _digest(served) == TX_TEXT_SERVED_SHA256
+    assert _digest(stripped) == TX_SCENARIO_SERVED_SHA256
+    assert {
+        tool["name"]: {key for key in tool if tool[key] != before[key]}
+        for tool, before in zip(served, stripped, strict=True)
+        if tool != before
+    } == {"submit_run": {"description"}}
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

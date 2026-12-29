@@ -467,8 +467,9 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     # F4's (R-1078, c_15), F6's (R-1079, c_16) F8-SL-18d's (R-1081, c_17), X11's (R-1109, c_18),
     # PRISMA's (c_19), X17's (R-1101, c_20), F6-SATB's (F5-A11, c_21) and
     # F7's (F7-A1, c_22), X13's (R-1166, c_23) and F7's later ones (R-1280, c_24; R-1314, c_25;
-    # R-1326, c_26; R-1353, c_27; R-1354, c_28), X07b's (R-1349, c_29) and TX's (R-1424, c_30).
-    assert digest == harness.tool_descriptions_sha256() == surface.TX_SCENARIO_SERVED_SHA256
+    # R-1326, c_26; R-1353, c_27; R-1354, c_28), X07b's (R-1349, c_29) and TX's (R-1424, c_30;
+    # R-1450, c_31).
+    assert digest == harness.tool_descriptions_sha256() == surface.TX_TEXT_SERVED_SHA256
     before_x07b = without_x07b(without_scenario_document(copy.deepcopy(over_http)))
     before_f7_fixd = without_f7_text(with_document_sha256(before_x07b))
     before_f7_runs = without_f7_runs(without_f7_submit(without_f7_checkpoint(before_f7_fixd)))
