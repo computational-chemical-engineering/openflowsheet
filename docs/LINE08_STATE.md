@@ -10,16 +10,16 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-29 12:00Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 178 (merged 102, judged-pass 44, running 2, briefed 0, open 10, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 181 (merged 102, judged-pass 45, running 3, briefed 0, open 11, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1455 (R-1453 and R-1454 are given to TX-FIX-C).** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
+- **Next free register number: R-1458 (R-1453 to R-1457 are given to TX-FIX-C, -D and -E).** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), txwo4 (wp/TX-WO9 b6abe6deb = TX's head, main bdce5583a in it), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), d08tx (wp/D08-TX9), cisplit2 (merged), x07bwin (merged), k0, k1p, codex-review-20261212.
 - main's CI is green on every job at bdce5583a (run 52474742754). Longest: `default-install` 244 min; TX adds to it, its limit is the default 360 min: two halves at once by TX-WO9b item 4, before TX is pushed.
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** **TX-WO9b and TX-WO16 are judged PASS and joined in txwo4 (wp/TX-WO9b = TX's head).** **TX-REVIEW-C1 is done: two must-fixes; TX-FIX-C repairs them (Opus, RUNNING, txfixc, wp/TX-FIX-C from a83fa2977; `docs/briefs/LINE08-TX-FIX-C.md`). TX-REVIEW-C2 (txrevc2) runs** at TX's head f83c1f9ba. The tools-only client is done, its server stopped: `docs/reviews/LINE08-TX-client.md`; **no tool returns a trajectory's values (C-1)**, C2 proposes the repair. Then: C2's fixes as a second order from TX-FIX-C's head, a card for what changes a served surface or a signed text, with ADR 0083 Amendment 2.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** **TX-WO9b and TX-WO16 are judged PASS and joined in txwo4 (wp/TX-WO9b = TX's head).** **TX-REVIEW-C1 is done: two must-fixes; TX-FIX-C repairs them (Opus, RUNNING, txfixc, wp/TX-FIX-C from a83fa2977; `docs/briefs/LINE08-TX-FIX-C.md`). TX-REVIEW-C2 is done: five must-fixes; TX-FIX-D (Opus, RUNNING, txfixd: step loop and the certificate at an appearance) and TX-FIX-E (Sonnet, RUNNING, txfixe: route and texts)** repair them, both from 60e9f1469. The tools-only client is done, its server stopped: `docs/reviews/LINE08-TX-client.md`; **no tool returns a trajectory's values (C-1)**, C2 proposes the repair. Then: join C, D, E (first D's `verify/` with C's), one battery; brief TX-WO17 (C-1 to C-7; review C2, question 0) as soon as a slot is free; the card for ADR 0083 Amendment 2, the served surface and `submit_run.md`.
 
 1. main is pushed at bdce5583a and its CI is green; nothing to do.
 2. **TX-WO9b** (Sonnet, PASS at 13feea7ae: `docs/briefs/LINE08-TX-WO9b.md`, txwo4, wp/TX-WO9b from b6abe6deb) and **TX-WO16** (Opus, PASS at 661663229: `docs/briefs/LINE08-TX-WO16.md`, worktree txwo16, wp/TX-WO16 from b6abe6deb). Their agents' prompt: the brief's path, the worktree and branch, no sub-agents, no push. TX-WO9 is judged PASS, its card is `executed`. Base hashes: `~/.cache/line07/txwo9/out/hash`.

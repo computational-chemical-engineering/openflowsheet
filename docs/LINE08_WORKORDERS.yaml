@@ -1766,11 +1766,11 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: route, units, co-simulation, what a user reads']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 233
     branch: 'wp/TX-REVC2'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:510'
     merge: null
     note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
   - id: 'TX-FIX-C'
@@ -1786,6 +1786,45 @@ workorders:
     judgment: null
     merge: null
     note: 'beside TX-REVIEW-C2, whose fixes are a later order'
+  - id: 'TX-FIX-D'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
+    closes: ['M1, M2, S1, S2, S7 of TX-REVIEW-C2']
+    lane: Opus
+    status: running
+    order: 233
+    branch: 'wp/TX-FIX-D'
+    brief: 'docs/briefs/LINE08-TX-FIX-D.md'
+    judgment: null
+    merge: null
+    note: 'beside TX-FIX-C and -E'
+  - id: 'TX-FIX-E'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
+    closes: ['M3 to M5, S3 to S6, S8 and the notes of TX-REVIEW-C2']
+    lane: Sonnet
+    status: running
+    order: 235
+    branch: 'wp/TX-FIX-E'
+    brief: 'docs/briefs/LINE08-TX-FIX-E.md'
+    judgment: null
+    merge: null
+    note: 'beside TX-FIX-C and -D'
+  - id: 'TX-WO17'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
+    closes: ['C-1 to C-7: get_trajectory, the names in the manifest, the schemas served']
+    lane: Opus
+    status: open
+    order: 236
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'blocks the release; a card for the served surface and submit_run.md'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
