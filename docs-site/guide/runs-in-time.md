@@ -53,7 +53,8 @@ method, and it does not bound the error in time.
 ## Stop and go on
 
 `cancel_job` stops a run; the rows written until then are kept. A job writes checkpoints as it goes (the option
-`checkpoint_every` counts accepted steps; a run shorter than `checkpoint_every` steps leaves no checkpoint). Give a `run_checkpoint` output of a job as `resume_from` of a new request
+`checkpoint_every` counts accepted steps). It writes one more at the step after an input or an event has made the
+integrator start again. A run with fewer than `checkpoint_every` steps and no such change leaves no checkpoint. Give a `run_checkpoint` output of a job as `resume_from` of a new request
 with the same revision, scenario, options and policy; the run goes on from there under the same program version. Else
 it is refused [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start
 the run again.
