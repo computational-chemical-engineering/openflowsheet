@@ -1364,3 +1364,35 @@ Proof: with `main`'s hashes of those four files forced (`force/sitecustomize.py`
 **FINDING TX-WO15-B, not repaired.** `tests/tx/transient_support.py` joins `PYTHONPATH` with `":"`; on Windows the separator is `;`, so the tests that start a job's worker with it should fail on that leg. Read, not run. `os.pathsep` is the repair.
 
 **Not verified.** `test_e01_b_brightway`, `test_m02_pymrm_env`, `test_m05_g10_replay`, `test_m05_trf` (their environments); the seconds on the Windows leg; every platform but this one; CI.
+
+## TX-WO9 (runs in time are switched on), 2026-12-29, branch wp/TX-WO9, base cbc601eeb
+
+Brief `LINE08-TX-WO9`; register R-1450. Scripts and logs: `~/.cache/line07/txwo9/`.
+
+- **BUILT.** Item 1: `os.pathsep` in `tests/tx/transient_support.py`; no other POSIX-only path or signal in the files TX added. Item 2: `transient` and `dae-bdf` are `implemented`; no code under `src/` changed but the generated tables and the texts. Item 3: the signed `submit_run.md`, link c_31. Items 4 and 5: the texts and the dated correction of TX-design section 9.
+- **READING TX-WO9-1.** "TX-4 and TX-9B with the unchanged built-in registry": their fluid is the tests' `tx.synthetic-drum`, which no built-in table has. `offer` now adds that package to the built-in tables as they are (no status is changed), so `test_a_registered_case_in_the_worker` is that test; its name is unchanged. The real method is `test_a_run_on_a_real_method_has_its_result` (`cubic.pr-v1`), now with nothing patched; `test_the_shipped_registry_runs_it` (new name of `test_the_shipped_registry_offers_none_of_it`) runs the level loop on `composed.iapws95-v1` with nothing patched.
+- **READING TX-WO9-2.** `mode_unsupported`: the sentence that said the run is not offered is replaced by the one of part TX-WO6; the sentence about the steady controller, which follows it, stays.
+- **Renamed:** `test_no_surface_offers_the_declared_kind` to `test_no_surface_offers_a_declared_kind` (kind `synthesis`). Tests of a declared route take `loa`.
+- **Red on purpose:** `tests/test_t08_w2_description_reviews.py::test_every_description_is_reviewed_by_both_lanes` (`submit_run: design-lane pending_design_review`), until the closing review.
+- **The signed text** names four of the options; `atol_columns`, `max_order`, `h_initial` and `checkpoint_every` are also taken. It does not say "only", so it is not held untrue.
+- **Left for TX-WO9b:** rows U06 and L-F7-1 of `benchmarks/t08/support_envelope.yaml`, so `docs/support-matrix.md`, the catalogue entry `L-F7-1` (generated from the row) and `docs-site/messages/limitations.md` still say that `transient` is refused.
+- **The example pair** through the command line (`project init`, `api commit_change`, `api submit_run`): 1800 s, `end` null, 86 steps, certificate `UNVERIFIED` with `not_rechecked(balance_rows, steps_not_stored)`, because the scenario records every 10 s. The texts say so.
+
+**The new statements and what holds them** (`tests/tx/` unless said).
+
+| statement | test |
+| --- | --- |
+| runs with the shipped registry; `validate` answers `READY_FOR_TRANSIENT` | `test_submit_run.py::test_the_shipped_registry_runs_it`, `test_a_validation_needs_no_scenario` |
+| default policy; options; the scenario names the content hash | `test_the_default_policy_is_the_kinds_one`, `test_an_option_that_is_not_one`, `test_documents_that_do_not_run` |
+| every surface; `{artifact_id}` to use it again | `test_submit_run_cases.py::test_one_scenario_in_both_forms_over_every_surface` |
+| a stop with a reason is a completed job; cancel keeps the rows | `test_a_typed_end_is_a_completed_job`, `test_a_cancelled_job_keeps_its_rows` |
+| interval record gives `UNVERIFIED` | `test_certificate.py::test_without_the_accepted_steps`, and the example above |
+| resume, checkpoints, program, `checkpoint_incompatible` | `test_resumed_job.py` (`test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from`, `test_a_checkpoint_of_another_run_is_refused_by_field`) |
+| same request, same bits | `test_the_same_request_twice_has_the_same_bits` |
+| co-simulated: never `VERIFIED`; checkpoints need the state; all files needed | `test_cosimulated_unit.py::test_the_result_names_what_was_not_checked`, `test_resumed_cosimulation.py::test_a_unit_that_gives_no_state`, `test_a_file_that_is_not_the_one_it_was` |
+| a trace of gas that ends the run | `test_start_step.py`, the run of `gas_into_liquid(1e-8, 0.0)` |
+| no replay bundle | the mode only: `tests/test_f8_manifest_v2.py::test_d8_a_forced_replay_report_is_refused_construct_unavailable`; no test tries to pack a `run` job |
+| an event exactly on an exchange reaches the child one H later | **no test found**; the rule is stated in `tests/tx/jacket_unit.py` and `plugins.md` |
+| `step_too_short` at rtol 1e-8 before a phase disappears | **no test**; measured once, FINDING TX-WO14-A |
+
+**Not verified at the time of this entry:** the closing battery (below), CI, the three other platforms.
