@@ -1,6 +1,6 @@
 """A unit that integrates itself, execution class `cosimulation` (ADR 0065 D14; ADR 0083 D8).
 
-What such a unit keeps in time is not in x but in its *child* (`dynamic.exchange.Child`), an object
+What such a unit keeps in time is not in x but in its *child* (`Child`), an object
 that the unit's model makes for a run (`CosimulatedUnit.child`). Its manifest names in `exchange`
 the signal inlets whose values the child `receives` and the energy ports of which it `gives` the
 mean flow over an interval. Each such flow is a real discrete state of the unit, `z[<port>]`
@@ -17,17 +17,56 @@ one interval later.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from openflowsheet.units_v2.types import DiscreteState, UnitModelV2
 
 if TYPE_CHECKING:
-    from openflowsheet.dynamic.exchange import Child
     from openflowsheet.registry.descriptor import Registered
 
-__all__ = ["COSIMULATION", "CosimulatedUnit", "exchange_problem", "exchanges", "given_flow"]
+__all__ = [
+    "COSIMULATION",
+    "Child",
+    "CosimulatedUnit",
+    "Given",
+    "exchange_problem",
+    "exchanges",
+    "given_flow",
+]
 
 COSIMULATION: Final = "cosimulation"
+
+
+@dataclass(frozen=True, slots=True)
+class Given:
+    """What a child gives for an interval: the `mean` of each flow over it, and its outputs at its
+    `end`, which are recorded only."""
+
+    mean: Mapping[str, float]
+    end: Mapping[str, float]
+
+
+class Child(Protocol):
+    """A unit that integrates itself. `received` has the owner's values by the names of
+    `dynamic.exchange.Exchange.received`; the child holds them over the interval. A child is made,
+    then either started or restored, and advanced."""
+
+    def start(self, t0: float, received: Mapping[str, float]) -> None: ...
+
+    def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
+        """From `t` over the length `h`."""
+
+    def export_state(self) -> bytes | None:
+        """All that `restore` needs to go on bit for bit; `None` where it cannot be given, also of
+        a child that was made and not started. The format is the unit's own: the run compares the
+        SHA-256 and reads nothing of it."""
+
+    def restore(self, state: bytes) -> None:
+        """Goes on from what `export_state` gave, in place of `start`. The bytes come from the
+        files of a job: a format that can run code, as `pickle` does, trusts whoever wrote them."""
+
+    def close(self) -> None: ...
 
 
 class CosimulatedUnit(UnitModelV2, Protocol):

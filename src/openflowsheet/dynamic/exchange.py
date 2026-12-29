@@ -30,11 +30,12 @@ import math
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Final
 
 from openflowsheet.dynamic.ledger import ConnectionTerm, Interface, Ledger
 from openflowsheet.dynamic.run_state import RunEndError
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2.cosimulation import Child, Given
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.inputs import TimeInput
@@ -63,37 +64,6 @@ __all__ = [
 _SAME: Final = 1e-9
 #: The most that a run's end repeats of what a child raised, in characters.
 _SAID: Final = 200
-
-
-@dataclass(frozen=True, slots=True)
-class Given:
-    """What a child gives for an interval: the `mean` of each flow over it, and its outputs at its
-    `end`, which are recorded only."""
-
-    mean: Mapping[str, float]
-    end: Mapping[str, float]
-
-
-class Child(Protocol):
-    """A unit that integrates itself. `received` has the owner's values by the names of
-    `Exchange.received`; the child holds them over the interval. A child is made, then either
-    started or restored, and advanced."""
-
-    def start(self, t0: float, received: Mapping[str, float]) -> None: ...
-
-    def advance(self, t: float, h: float, received: Mapping[str, float]) -> Given:
-        """From `t` over the length `h`."""
-
-    def export_state(self) -> bytes | None:
-        """All that `restore` needs to go on bit for bit; `None` where it cannot be given, also of
-        a child that was made and not started. The format is the unit's own: the run compares the
-        SHA-256 and reads nothing of it."""
-
-    def restore(self, state: bytes) -> None:
-        """Goes on from what `export_state` gave, in place of `start`. The bytes come from the
-        files of a job: a format that can run code, as `pickle` does, trusts whoever wrote them."""
-
-    def close(self) -> None: ...
 
 
 class RecordDiffersError(ValueError):
