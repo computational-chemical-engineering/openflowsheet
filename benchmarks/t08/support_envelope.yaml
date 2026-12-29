@@ -1509,8 +1509,8 @@ limitations:
     text: >-
       A co-simulated unit (one per run, written in Python inside the program; no FMU or other
       program) gives energy only, no material stream. Its result is never `VERIFIED`: its inside is
-      not checked and the error of the exchange is not controlled. An event that falls exactly on an
-      exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and
+      not checked and the error of the exchange is not controlled. An event that a quantity of the
+      run sets off exactly at an exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and
       only if the unit exports its state.
     evidence:
       - tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked

@@ -64,8 +64,9 @@ The same request on the same machine with the same version gives the same result
 ## Co-simulated units
 
 A unit whose program keeps its own time steps takes part by exchanging values every step H; see
-[A unit that integrates itself](plugins.md). Its result is never `VERIFIED`, and an event that falls exactly on an
-exchange reaches the unit one interval H later. Such a run has checkpoints, at exchanges only, if the unit exports its
+[A unit that integrates itself](plugins.md). Its result is never `VERIFIED`. An event that a quantity of the run sets off
+exactly at an exchange reaches the unit one interval H later; an event that a change of an input sets off there comes
+before the exchange. Such a run has checkpoints, at exchanges only, if the unit exports its
 state.
 
 ## What is not there
