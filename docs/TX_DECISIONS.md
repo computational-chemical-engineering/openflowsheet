@@ -1442,3 +1442,9 @@ The two files of `verify` are one commit, since a call changes with its signatur
 **The two of `verify.trajectory_state` on `dynamic`:** none with TX's own config, two with `main`'s, as TX-design 14.3 has it. So the diff still says FAIL, for seven imports, and no longer for the debt.
 
 **No pin moves:** `registry_builtin.py --check` holds `3f5e25ad...`; none of the changed files is in a hashed module set. `program_sha256` of a checkpoint is over every module, so it changes as with each commit; no file pins it.
+
+**Closing battery** (`bat.sh` at 3ec54825f, two workers; after it only this entry). 272 test files, by exit code: 269 with 0. `test_f7_optimize_resume_nlp.py` 5 (its one test is deselected, nlp marker). `test_t08_w2_description_reviews.py` 1, red on purpose until the closing review. `tests/test_t05b_literal.py` 1, see below. Run hashes against TX-WO9's: 830 compared, 830 equal, and `test_the_shipped_registry_runs_it` equal to its own later record; three pairs have a memory address in the test's name and were not compared. The 17 certificate documents: byte-equal. F0 PASS, M1 to M9. Generator checks against `wp/TX-WO9`: 29 of 29. `mypy`, `ruff check .`, `ruff format --check .`, `registry_builtin.py --check` clean.
+
+**FINDING TX-WO16-B, not repaired.** `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2` fails on `tests/tx/test_held_screen.py:244`. It fails the same at b6abe6deb (run in a copy), so it is not this work order's; TX-WO9's battery did not have the file. CI would be red on it.
+
+**Not verified:** CI, the three other platforms, the nlp environment, the test files that read none of the changed modules.
