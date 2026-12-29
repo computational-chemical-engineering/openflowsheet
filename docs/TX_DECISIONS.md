@@ -1497,3 +1497,27 @@ The two files of `verify` are one commit, since a call changes with its signatur
 **FINDING TX-WO16-B, not repaired.** `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2` fails on `tests/tx/test_held_screen.py:244`. It fails the same at b6abe6deb (run in a copy), so it is not this work order's; TX-WO9's battery did not have the file. CI would be red on it.
 
 **Not verified:** CI, the three other platforms, the nlp environment, the test files that read none of the changed modules.
+
+## TX-FIX-E (values out of range, a long refusal, the texts), 2026-12-29, branch wp/TX-FIX-E, base 60e9f1469
+
+The specification is `docs/reviews/LINE08-TX-review-C2.md`. Tests: `tests/tx/test_refused_requests.py`.
+
+- **M3** (R-1457). Every trajectory value and every numeric `set` is compared with the parameter's `domain`. A specification's target has no domain and nothing judges it at binding: the run judges its effect (`time_step_refused(domain)`, `outlet_flow_reversal`; the review's negative `p_liq` ended `time_step_refused(domain)`). A value from a program is not compared.
+- **M5.** The message is the first refusal and "and N more"; `ApiError.bounded()` cuts to 2048 characters where `end_job` stores the error (row and `ended` event). A store already holding a longer message stays unreadable.
+- **S3, S4.** No `Coded` repr in the message; `schema_invalid` has its entry. The variants for S4's three reasons were already there and render with `unit` and `detail`; what misled was the base `why` and `action`, which `explain` shows for the code. Those are rewritten.
+- **S8.** Only an event's function needs the role `event`; an action's value may come from any role. No shipped document used another role for a function.
+- **S5.** `validate` and `inspect_structure` give the new reason when every refusal is `mode_unsupported(steady, <instance>)`; codes and pointers unchanged.
+- **N6, the review's premise is wrong.** A checkpoint is also due after every restart of the integrator: the level-loop example (86 steps) leaves one at 60.0018 s. The guide says so. L-TX-3 and the guide: a new `idempotency_key`.
+
+**Item 8, what was run.**
+
+- **L-TX-5:** `gas_into_liquid(1e-8, 0)` ends `reinitialisation_failed` at `t_end` 5 and 7 s and runs at 8, 10 and 100 s; 0.05 mol N2 in the vessel runs at 5 s. With an input change at 5 s in a 100 s run it fails, at 8 s it runs. So "lengthen the run" was wrong where an input changes first. Corrected.
+- **L-TX-2:** the jacket case (H = 10 s), an event at the tank's T(10 s) and 1e-9 K either side is located at 10.000006 s; the unit holds the old power until 20 s. True for an event of the state; an input's change and its events come before the exchange (`test_exchange`). Corrected.
+- **L-TX-8:** not reproduced by me; only its evidence was run (`test_event_band`, with `test_exchange`: 56 passed). `events.md` also gives two cases in which a linear condition can be counted on rounding; L-TX-8 was not changed.
+- **`examples/README.md`:** `project init`, `commit_change`, `submit_run` run as written; 1800 s, `VERIFIED`.
+
+**Not touched.** `submit_run.md`; `dynamic/`, `verify/`; `explain`'s schema. `test_every_description_is_reviewed_by_both_lanes` fails as at the base (`submit_run: design-lane pending_design_review`).
+
+**Gates.** 121 test files, one process each: the two failures were that one and the `message_entry` fixtures (re-taken, then 87 passed); `test_opt_job_nlp` deselects all. F0 PASS (M1 to M9); `generator_checks --affected wp/TX-REVC2` 32 PASS, 0 FAIL (both before the fixture commit, which changes two fixtures only); mypy clean.
+
+**Debt** (`codehealth diff`): against `wp/TX-REVC2` 14.40 -> 14.40, pass. Against `main` 135.80 over 79 touched files: 130.30 as at the base plus 5.50 that two files newly touched here already had at `main`. The 7 failures against `main` are the base's.
