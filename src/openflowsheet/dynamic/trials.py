@@ -61,6 +61,11 @@ class Trials:
     second: npt.NDArray[np.float64] | None = None
     #: A shorter length is refused without a solve (`StepControl.too_short`).
     shortest: float = 0.0
+    #: Whether a solution whose outlet's flow is below 0 (`Solved.unclosed`) is past an instant
+    #: that is located in the step. `locating`: one was, and every such solution is read; else its
+    #: step has no solution.
+    crosses: Callable[[Solved, Mapping[Key, Watch]], bool] = lambda *_: False
+    locating: bool = False
     solves: int = 0
     refused: dict[float, StepRefusedError] = field(default_factory=dict)
     _found: dict[float, Trial] = field(default_factory=dict)
@@ -69,7 +74,7 @@ class Trials:
         """The trial of length `h`, which ends at `end` (an s; default s + h). Raises
         `StepRefusedError`."""
         if h in self._found:
-            return self._found[h]
+            return self._read(self._found[h])
         if h in self.refused:
             raise self.refused[h]
         try:
@@ -79,7 +84,16 @@ class Trials:
         except StepRefusedError as error:
             self.refused[h] = error
             raise
-        return self._found[h]
+        return self._read(self._found[h])
+
+    def _read(self, trial: Trial) -> Trial:
+        row = trial.solved.unclosed
+        if row is None:
+            return trial
+        self.locating = self.locating or self.crosses(trial.solved, trial.watches)
+        if self.locating:
+            return trial
+        raise StepRefusedError("balance_row_not_closed", row)
 
     def tried(self, h: float) -> Trial | None:
         """`solve`, with `None` for a refused step."""

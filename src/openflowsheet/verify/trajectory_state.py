@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.dynamic.ledger import ConnectionTerm
     from openflowsheet.dynamic.stepper import RunProblem
+    from openflowsheet.verify.trajectory_appearance import Appearing
     from openflowsheet.verify.trajectory_steps import Group
 
 __all__ = ["Evaluated", "Others", "StoredStates", "UnreadableStateError"]
@@ -217,15 +218,25 @@ class StoredStates:
             except _REFUSALS:
                 continue
 
-    def unstable(self, held: Mapping[tuple[str, str], str], x: Array) -> str | None:
-        """The first point whose open set the stability test refuses at `x`."""
+    def unstable(
+        self,
+        held: Mapping[tuple[str, str], str],
+        x: Array,
+        born: Mapping[str, Appearing] | None = None,
+    ) -> str | None:
+        """The first point whose open set the stability test refuses at `x`, but for a phase
+        that appears there (`born`) and that it does not name a moment earlier."""
         model: Any = self.problem.model if held else None
         try:
             for coordinate, subject in held:
                 if coordinate != "phase_set":
                     continue
-                report = model.stability(subject, self.problem.point_inputs(subject, x))
-                if report.witness is not None:
+                witness = model.stability(subject, self.problem.point_inputs(subject, x)).witness
+                new = None if born is None else born.get(subject)
+                if witness is not None and new is not None and witness.family in new.families:
+                    earlier = self.problem.point_inputs(subject, new.earlier)
+                    witness = model.stability(subject, earlier).witness
+                if witness is not None:
                     return subject
         except _REFUSALS:
             return subject

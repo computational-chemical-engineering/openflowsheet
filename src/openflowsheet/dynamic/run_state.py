@@ -24,6 +24,7 @@ from openflowsheet.dynamic.reopening import rendered
 from openflowsheet.dynamic.start import Origin, Start, StartRow
 from openflowsheet.phase.labels import label
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import controller
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -219,6 +220,38 @@ class RunState:
     def turned(self, solved: Solved) -> tuple[str, ...]:
         """The columns that `solved` holds on their bound and whose flow has turned round."""
         return tuple(name for name, size in solved.held_back if size > self._still(name))
+
+    def leaves(self, name: str, solved: Solved) -> bool:
+        """Whether the flow of the outlet amount `name`, there at the present state, turns round
+        before `solved`. It does not where a loop that tracks is past a limit: its valve shuts."""
+        there = float(self.x[self.problem.variable_ids.index(name)])
+        return there > 0.0 and name in dict(solved.held_back) and self._within(solved.x)
+
+    def crosses(self, solved: Solved, watches: Mapping[Any, Watch]) -> bool:
+        """Whether `solved` is past an instant that is located in its step: the reversal of an
+        outlet's flow, or the limit at which a loop shuts the outlet's valve."""
+        limits = (w for key, w in watches.items() if key[0] == controller.COORDINATE)
+        if any(limit.state == "below" for limit in limits):
+            return True
+        turned = set(self.turned(solved)) & self.outlets.keys()
+        return any(self.leaves(name, solved) for name in self.outlets) or (
+            bool(turned) and self._within(solved.x)
+        )
+
+    def _within(self, x: npt.NDArray[np.float64]) -> bool:
+        """Whether every loop that tracks has its unlimited output between its limits at `x`."""
+        return all(
+            reading.out_min <= reading.limited <= reading.out_max
+            for name, reading in self.reader.readings(x).items()
+            if self.held[controller.COORDINATE, name] == controller.TRACKING
+        )
+
+    def open_part(self, x: npt.NDArray[np.float64]) -> float:
+        """The largest algebraic row at `x`, over its tolerance."""
+        problem = self.problem
+        balances = {pair.row for pair in self.spec.differential_map}
+        rows = zip(problem.row_ids, problem.residual(x), strict=True)
+        return float(max(abs(f) / problem.row_tolerance[r] for r, f in rows if r not in balances))
 
     def _still(self, name: str) -> float:
         if name not in self.outlets:
