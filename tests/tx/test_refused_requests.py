@@ -1,5 +1,4 @@
-"""What `submit_run` refuses of a run in time and how it says so (TX-REVIEW-C2: M3, M5, S3, S8).
-"""
+"""What `submit_run` refuses of a run in time and how it says so (TX-REVIEW-C2: M3, M5, S3, S8)."""
 
 from __future__ import annotations
 
