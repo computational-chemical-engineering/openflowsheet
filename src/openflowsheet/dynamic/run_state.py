@@ -222,10 +222,13 @@ class RunState:
         return tuple(name for name, size in solved.held_back if size > self._still(name))
 
     def leaves(self, name: str, solved: Solved) -> bool:
-        """Whether the flow of the outlet amount `name`, there at the present state, turns round
-        before `solved`. It does not where a loop that tracks is past a limit: its valve shuts."""
-        there = float(self.x[self.problem.variable_ids.index(name)])
-        return there > 0.0 and name in dict(solved.held_back) and self._within(solved.x)
+        """Whether the flow of the outlet amount `name` is past 0 at `solved`. It does not turn
+        round where a loop that tracks is past a limit: its valve shuts."""
+        return name in dict(solved.held_back) and self._within(solved.x)
+
+    def rests(self, name: str) -> bool:
+        """Whether the flow of the outlet amount `name` is 0 at the present state."""
+        return float(self.x[self._outlets[name]]) == 0.0
 
     def crosses(self, solved: Solved, watches: Mapping[Any, Watch]) -> bool:
         """Whether `solved` is past an instant that is located in its step: the reversal of an

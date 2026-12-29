@@ -105,15 +105,17 @@ class StepSearch:
                     found = self._with_events(trials, full, ())
                 else:
                     found = Found(None, trials.solves)
-                break
             except StepRefusedError as refused:
                 if refused.reason == "below_bound" and trials.order_made > 1:
                     order, solves = 1, solves + trials.solves
                     continue
                 found = self._refused(trials, h, refused, smallest)
-                break
-        found = self._turned(trials, self._proven(found))
-        return replace(found, solves=solves + trials.solves)
+            found = self._proven(found)
+            if self._overshot(found.trial) and trials.order_made > 1:
+                order, solves = 1, solves + trials.solves
+                continue
+            found = self._turned(trials, found)
+            return replace(found, solves=solves + trials.solves)
 
     def _turned(self, trials: Trials, found: Found) -> Found:
         """`found`, or the step to the first reversal of an outlet's flow in it. The corrector gives
@@ -121,15 +123,19 @@ class StepSearch:
 
         A flow that ends past 0 by less than counts as turned does not end the run. Where the rows
         do not hold there the step goes to its 0, and the next one shows whether it turns or is at
-        rest."""
+        rest: from 0 a step of order 1 leaves no row open but where it turns. Fixed steps go on
+        there until it counts as turned (F7 rulings R4-7)."""
         trial, name = found.trial, None
         if trial is None or found.hits:
             return found
         for column in self._state.outlets:  # each location leaves only what turns round earlier
             if column in self._state.turned(trial.solved):
                 trial, name = self._reversal(trials, trial, column), column
-            elif self._state.leaves(column, trial.solved) and self._opens(trial):
-                trial = self._reversal(trials, trial, column)
+            elif self._state.leaves(column, trial.solved):
+                rests = self._state.rests(column)
+                if (rests and not self._control.by_error) or not self._opens(trial):
+                    continue
+                trial, name = self._reversal(trials, trial, column), column if rests else name
         if trial is found.trial:
             return found
         recorded = tuple(hit for hit in found.recorded if hit.length <= trial.h)
@@ -137,6 +143,17 @@ class StepSearch:
         return self._with_unlocated(
             found, trials, [u.key for u in (*found.unlocated, *found.failed)]
         )
+
+    def _overshot(self, trial: Trial | None) -> bool:
+        """Whether a row does not hold at the end of `trial` for an outlet that was at rest and does
+        not count as turned. A formula of higher order goes on with the fall of the contents that
+        ended with the flow, and takes the pressure below the back pressure. At order 1 contents
+        that nothing changes stay bit for bit."""
+        if trial is None or not self._control.by_error:
+            return False
+        state, turned = self._state, self._state.turned(trial.solved)
+        past = [n for n in state.outlets if n not in turned and state.leaves(n, trial.solved)]
+        return any(state.rests(name) for name in past) and self._opens(trial)
 
     def _opens(self, trial: Trial) -> bool:
         """Whether a row does not hold at the end of `trial`."""
