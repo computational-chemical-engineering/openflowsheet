@@ -1727,11 +1727,11 @@ workorders:
     source: 'docs/design/TX-design.md section 9, row WO9'
     closes: ['close-out: TX-A1 to A18 listed, support matrix; default-install in two halves']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 231
     branch: 'wp/TX-WO9b'
     brief: 'docs/briefs/LINE08-TX-WO9b.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:506'
     merge: null
     note: 'beside TX-WO16; the manifest comes after the review fixes'
   - id: 'TX-WO16'
