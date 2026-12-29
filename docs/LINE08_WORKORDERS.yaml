@@ -1714,26 +1714,39 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['transient and dae-bdf set implemented, with their texts and pins']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 232
     branch: 'wp/TX-WO9'
     brief: 'docs/briefs/LINE08-TX-WO9.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:502'
     merge: null
     note: 'split 12-29: the evidence is TX-WO9b'
   - id: 'TX-WO9b'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9, row WO9'
-    closes: ['close-out: TX-A1 to A18 listed, support matrix, evidence manifest']
+    closes: ['close-out: TX-A1 to A18 listed, support matrix; default-install in two halves']
     lane: Sonnet
-    status: open
+    status: briefed
     order: 233
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO9b'
+    brief: 'docs/briefs/LINE08-TX-WO9b.md'
     judgment: null
     merge: null
-    note: 'after TX-WO9; then one reviewer pass'
+    note: 'beside TX-WO16; the manifest comes after the review fixes'
+  - id: 'TX-WO16'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md:504'
+    closes: ['the code debt that TX adds; a table of layer places for units_v2 and std']
+    lane: Opus
+    status: briefed
+    order: 232
+    branch: 'wp/TX-WO16'
+    brief: 'docs/briefs/LINE08-TX-WO16.md'
+    judgment: null
+    merge: null
+    note: 'beside TX-WO9b; before the closing review'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
