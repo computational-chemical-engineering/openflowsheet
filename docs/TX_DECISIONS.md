@@ -1189,3 +1189,67 @@ Design lane; brief `LINE08-D08-TX-R10`; the rulings are section 16 of `docs/desi
 - **MEASURED, tests with `CURE=diff`** (the plugin `cure`, nothing edited): 18 test files of `tests/tx` (control, cubic_drum, certificate, event_band, exchange, forced_replay, held_state, idas, location, order_table, q1, registered, restart_time, resumed_exchange, row_test, set_events, small_cases, start_step), 17 pass, `resumed_exchange` with the plugin in its spawned process too. One test fails, `test_doubling_without_a_wait_loses_the_closure`: its planted fault gives 4.2e-11 in place of 1.5e-9 and the test wants more than 1e-9.
 - **MEASURED, the registered cases with `CURE=diff`** (`reg.py`, TX-1, 2, 3, 5, 6, 7B at 1e-4, 1e-6, 1e-8): the same ends and rejections; steps differ by at most 4 (TX-1 at 1e-8, 172 to 168); E at most 1.22 times (TX-6 at 1e-6, 1.35 to 1.64 rtol). TX-4 and TX-9B pass `test_registered` with it.
 - **Not run:** the drum beyond 1000 exchanges, `tests/f7` and the job suites with the cure, F0 (no program file changed).
+
+## TX-WO8d (a sound run with many restarts or exchanges is not called FAILED), 2026-12-29, branch wp/TX-WO8d, base 67151bf6a
+
+Brief `LINE08-TX-WO8d`; register R-1448; rulings in section 16 of `docs/design/TX-design.md`. Scripts and logs: `~/.cache/line07/txwo8d/`. Tests: `tests/tx/test_restart_rounding.py` (R10-A1, A2, A3, A5, A7, A8, the script's `--check`), `tests/tx/test_resumed_exchange.py` (R10-A4).
+
+- **Part A (28f2508ab).** `Ledger.restarted` takes the interfaces' integrals into `received` and gives them back as 0; `Ledger.whole` is the integral from the start of the run, which `TrajectoryRow.q` holds; `given` and `received` are (sums, corrections), Neumaier. The body has both, sums first; `resume.interface_sums` refuses a body with a unit that lacks one, or has one without its correction, `checkpoint_incompatible(body)`, before the loop is made.
+- **2a to 2d (2e583d0aa).** `exchange.RecordDiffersError` tells a record that differs from a unit that fails. `Exchanger.exported` gives the bytes or the notice. The refusal of `resume_from` comes only after a `None`, so it has no `detail`.
+- **Part B (844e3bfcb), alone.** `StepFormula.past` by (e).
+- **Tests of before that changed.** `test_exchange.py: test_a_checkpoint_at_an_exchange_is_before_the_child` hands over both sums (it builds the loop itself); `test_resumed_exchange.py`: the size of a sum in the body, the new reason of a replay; `test_resumed_cosimulation.py`: the `detail`. No bound was changed but that of `test_doubling_without_a_wait_loses_the_closure`: 1e-9 to 2e-11. MEASURED: with the planted fault 4.2e-11 (1.5e-9 with the plain sum), without it 2.1e-12 (both), so the test fails without its fault.
+- **FINDING TX-WO8d-1 (for the design lane).** ADR 0083, E-TX-3 (Accepted) says that without the doubling rule the closure exceeds 1e-10. With part B it is 4.2e-11, so that control no longer holds as written. Design 16.5 expected the number and keeps the rule; the ADR has a dated remark and no other change.
+- **R10-A2 sees more than the ruling asks (47f264e0a).** An integral that is taken in at exchanges only is still whole to rounding after an event, so the test also looks at the history's row: 0 at every restart.
+
+**R10-A6, part A alone** (`cmp.py`, against `txwo8c/out/fin`): 814 runs compared, 735 equal in every member. The other 79 all have a co-simulated unit; 78 moved in `rows` (which hashes q) and `ledger` only, and one is a test of refused bodies whose refusal now comes before its loop. Of TX-8 at three tolerances, TX-8 with an event and a breakpoint, and the drum with the jacket, t, s, order, x and the balances' q were compared with the base: equal bits (`xq.py`). Three names with a memory address have no partner. 17 of 17 certificate documents equal.
+
+**What part B moved, the registered cases** (`table.py`, `tcmp.py`; before, after; E over rtol; closure over the registration's gross, 1.0 on TX-7B's r at rest):
+
+| Case | rtol | steps | rejected | E/rtol | closure | largest shift of an event, s | ends, events, order, phase sets |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TX-1 | 0.0001 | 48, 48 | 0, 0 | 2.235, 2.235 | 5.7e-13, 5.8e-13 | 0.0e+00 | same |
+| TX-1 | 1e-06 | 92, 92 | 0, 0 | 1.233, 1.233 | 3.4e-14, 2.2e-15 | 0.0e+00 | same |
+| TX-1 | 1e-08 | 172, 168 | 0, 0 | 2.201, 1.933 | 1.3e-14, 2.2e-15 | 0.0e+00 | same |
+| TX-2 | 0.0001 | 68, 67 | 0, 0 | 1.922, 1.922 | 2.6e-14, 1.9e-15 | 0.0e+00 | same |
+| TX-2 | 1e-06 | 122, 122 | 2, 2 | 3.455, 3.455 | 3.2e-14, 2.3e-15 | 0.0e+00 | same |
+| TX-2 | 1e-08 | 226, 225 | 1, 1 | 5.810, 5.810 | 5.4e-14, 2.1e-15 | 0.0e+00 | same |
+| TX-3 | 0.0001 | 34, 34 | 2, 2 | 4.810, 4.810 | 4.3e-14, 1.7e-15 | 0.0e+00 | same |
+| TX-3 | 1e-06 | 64, 64 | 1, 1 | 7.448, 7.448 | 4.2e-15, 8.7e-15 | 0.0e+00 | same |
+| TX-3 | 1e-08 | 121, 120 | 1, 1 | 5.776, 5.776 | 9.6e-14, 5.5e-15 | 0.0e+00 | same |
+| TX-4 | 0.0001 | 149, 150 | 0, 0 | 2.669, 2.669 | 2.6e-14, 1.8e-15 | 5.2e-04 | same |
+| TX-4 | 1e-06 | 294, 292 | 0, 0 | 7.966, 12.418 | 4.6e-14, 1.4e-15 | 1.5e-03 | same |
+| TX-4 | 1e-08 | 535, 535 | 1, 1 | 14.655, 14.655 | 7.2e-14, 2.4e-15 | 9.3e-09 | same |
+| TX-5 | 0.0001 | 30, 30 | 3, 3 | 1.027, 1.027 | 6.9e-15, 1.1e-15 | 1.6e-13 | same |
+| TX-5 | 1e-06 | 48, 48 | 3, 3 | 3.763, 3.763 | 3.2e-14, 2.3e-15 | 1.9e-10 | same |
+| TX-5 | 1e-08 | 82, 80 | 4, 4 | 3.977, 4.874 | 1.2e-14, 8.0e-15 | 4.5e-07 | same |
+| TX-6 | 0.0001 | 243, 243 | 0, 0 | 1.559, 1.559 | 7.7e-12, 7.7e-12 | 3.8e-13 | same |
+| TX-6 | 1e-06 | 436, 433 | 2, 2 | 1.347, 1.641 | 3.5e-12, 2.0e-12 | 8.4e-07 | same |
+| TX-6 | 1e-08 | 869, 869 | 1, 1 | 3.191, 3.191 | 1.7e-13, 1.7e-13 | 2.8e-14 | same |
+| TX-7B | 0.0001 | 114, 113 | 0, 0 | 2.313, 2.283 | 1.0e+00, 1.0e+00 | 2.0e-05 | same |
+| TX-7B | 1e-06 | 204, 201 | 0, 0 | 2.263, 2.298 | 1.0e+00, 1.0e+00 | 2.9e-06 | same |
+| TX-7B | 1e-08 | 363, 366 | 0, 0 | 3.275, 3.358 | 1.0e+00, 1.0e+00 | 2.3e-07 | same |
+| TX-9B | 0.0001 | 168, 168 | 1, 1 | 5.397, 5.397 | 2.2e-14, 3.6e-15 | 1.5e-08 | same |
+| TX-9B | 1e-06 | 338, 334 | 0, 0 | 6.291, 7.056 | 6.6e-14, 3.9e-15 | 8.9e-04 | same |
+| TX-9B | 1e-08 | 624, 618 | 0, 0 | 7.365, 7.365 | 3.4e-14, 2.7e-15 | 7.1e-08 | same |
+
+Steps differ by at most 6. E is at most 1.56 times that of before (TX-4 at 1e-6: 7.97 to 12.42; the ruling had seen 1.3 without TX-4 and TX-9B); the registered bounds hold.
+
+**Time per step on the cubic drum** (rtol 1e-6, CPU time, twice three runs each, alternating): 207 to 212 ms before, 206 to 210 ms after.
+
+**3000 restarts of 0.2 s, as jobs with their certificate** (`p5.py`, rtol 1e-6, the drum of TX-4, 600 s):
+
+| Run | steps | `ledger_closure`, limit 1e-10 | `interface_closure`, limit 1e-12 | time |
+| --- | --- | --- | --- | --- |
+| with the jacket, 3000 exchanges | 30 002 | 6.2e-14 | 0 | 15 min |
+| without it, 3000 breakpoints of its duty (5 % up and down) | 30 017 | 7.4e-14 | none | 41 min |
+| the same before this work order (67151bf6a) | 30 347 | 6.8e-11 | none | 42 min |
+
+The second run took more than the 20 min of the brief (a checkpoint is due after every breakpoint); it was not cut to 2000.
+
+- **FINDING TX-WO8d-2 (a sound run is `FAILED` by `algebraic_rows`; older than this work order, not repaired).** Both runs without the jacket end `FAILED`, before and after, by the row `drum.flow_vapor` at 1937 times its tolerance, 1.1 ms after the vapour appears (t = 357.877 s). It is no matter of many restarts: three breakpoints at 357.8, 358.0 and 358.2 s give it too (`loc.py 1789 1792`, 1938.8, in the tree of 67151bf6a), three at 357.2, 357.4 and 357.6 s do not (0.004). So a breakpoint shortly before the phase event does it. The state that the certificate judges there is not that of the event but one shortly after it. The cause (the certificate's reading or the run's state) was not looked for. The 300 breakpoints of 2 s are `VERIFIED`. Which is wrong decides whether a result is, so it needs an owner before TX is merged.
+
+**Controls,** each planted, seen to fail and taken out (`controls.sh`): no return to 0 (R10-A1 1.1e-13, A2, A3, A5 fail); the return at exchanges only (A2); a plain sum (A3; A1 passes with it); a correction at 0 after a resume (TX-A12 at exchanges 37, 50 and 99, and A4; `rows`, `ledger`, `bodies` differ); `ledger.received` missing from the body (A4 and TX-A12); part B out (A7 at orders 2 to 5; A8 1.5e-12, 1.1e-12, 1.1e-12).
+
+**Pins moved,** in one commit (4434a605d): the catalogue's digest in the two message fixtures, e35595d5 to e2b5c8ae. New optional member `ledger.received` in `transient-checkpoint`; no pin names its bytes.
+
+**For TX-WO9.** The list of TX-WO8c holds without its item 5: ~~until FINDING TX-WO8c-A is ruled on, a run of many short exchanges can be `FAILED` by `interface_closure` alone~~ (repaired here). New: a unit that integrates itself gives energy only (the sentence is in `plugins.md`).
