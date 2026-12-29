@@ -1740,11 +1740,11 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md:504'
     closes: ['the code debt that TX adds; a table of layer places for units_v2 and std']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 230
     branch: 'wp/TX-WO16'
     brief: 'docs/briefs/LINE08-TX-WO16.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:507'
     merge: null
     note: 'beside TX-WO9b; before the closing review'
   - id: 'TX-REVIEW-C1'
