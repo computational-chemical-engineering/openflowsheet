@@ -289,7 +289,7 @@ def _canonical_number(value: float | int) -> str:
         return "0"  # covers -0.0, which is the canonical-form half of ADR 0001 D1.5
 
     sign = "-" if value < 0.0 else ""
-    text = repr(abs(value))
+    text = repr(abs(float(value)))  # `float`: a subclass, as numpy's float64, has its own `repr`
 
     mantissa, _, exponent = text.partition("e")
     exponent_value = int(exponent) if exponent else 0
