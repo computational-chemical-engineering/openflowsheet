@@ -198,10 +198,15 @@ function, a registered digest and Frank's carry extended to name it):
 - c_28, R-1354 (ADR 0066 Amendment 2, B-5; F7-FIX-D): a run's document is no longer named by
   `{sha256}`, put back by `tests/f7_fixd_schema_support.py`'s `with_document_sha256`; `D_28` =
   `a6fafa0c…` (`F7_DOCUMENTS_SERVED_SHA256` there), onto c_27. It changes no description text.
-- c_29, R-1424 (ADR 0066 Amendment 3, C-1; TX-WO6B): `submit_run` takes the scenario of a run in
+- c_29, R-1349 (X07b design section 4.4; X07B-3a): the optional member `environment_record` of the
+  optimization report's `solver.environment`, served in `get_job_result`'s output schema, stripped
+  by `tests/x07b_schema_support.py`'s `without_x07b`; `D_29` = `77c7b1ab…`
+  (`tests/test_t08_w2_surface_digest.py`'s `X07B_SERVED_SHA256`), onto F7-FIX-D's c_28. It adds no
+  tool and changes no description text, so item 4 is unchanged by it.
+- c_30, R-1424 (ADR 0066 Amendment 3, C-1; TX-WO6B): `submit_run` takes the scenario of a run in
   time as the document itself, taken out by `tests/tx_scenario_schema_support.py`'s
-  `without_scenario_document`; `D_29` = `40f0a6d2…` (`TX_SCENARIO_SERVED_SHA256` there), onto c_28.
-  It moves the tool's `inputSchema` only.
+  `without_scenario_document`; `D_30` = `4d061fd6…` (`TX_SCENARIO_SERVED_SHA256` there), onto
+  X07b's c_29. It moves the tool's `inputSchema` only.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -633,8 +638,19 @@ def strip_f7_documents(tools: Tools) -> Tools:
     return restored
 
 
+def strip_x07b(tools: Tools) -> Tools:
+    """s_29 (R-1349): `tools` without the report's member `environment_record`
+    (`x07b_schema_support.without_x07b`)."""
+    t08_rc._tests_on_path()
+    from x07b_schema_support import without_x07b  # noqa: PLC0415
+
+    stripped = without_x07b(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def strip_tx_scenario(tools: Tools) -> Tools:
-    """s_29 (R-1424): `without_scenario_document` on a copy."""
+    """s_30 (R-1424): `without_scenario_document` on a copy."""
     t08_rc._tests_on_path()
     from tx_scenario_schema_support import without_scenario_document  # noqa: PLC0415
 
@@ -823,9 +839,15 @@ LINKS: Final = (
     ),
     Link(
         "c_29",
+        "R-1349",
+        strip_x07b,
+        "77c7b1ab44c3b1ca347185441c570946575c342a17bfc1cae28e077d3727b675",
+    ),
+    Link(
+        "c_30",
         "R-1424",
         strip_tx_scenario,
-        "40f0a6d239a9a8f9667ccbc493081343b9a113181ab041b006a4339ae821bad2",
+        "4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91",
     ),
 )
 
@@ -921,8 +943,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
-    c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed; TX's
-    c_29 changed none)."""
+    c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed;
+    X07b's c_29 and TX's c_30 changed no file and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415

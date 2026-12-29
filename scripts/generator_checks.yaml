@@ -41,7 +41,7 @@ requires:
     what: iapws 1.5.5 (GPL-3, run as a comparison), in a scratch environment only
     module: iapws
   nlp_env:
-    what: the audited NLP environment (scripts/build-m03-ipopt-env.sh)
+    what: the audited NLP environment (python -m openflowsheet.environments build nlp)
     path: .venv-nlp/bin/python
   w27_archive:
     what: the extracted OpenIDAES-450 archive (scripts/m06_w27_acquire.py)
@@ -1040,7 +1040,7 @@ checks:
       - assessment/index/frb-g5a-annual-v1.json
       - assessment/lca/gwp100-ipcc-ar6-v1.json
       - assessment/lca/test-background-v1.json
-      - benchmarks/e01/brightway/lca-pip.lock
+      - src/openflowsheet/environments/locks/lca.pip.lock
       - pyproject.toml
       - src/openflowsheet/_data/assessment/**
     cost_s: 0.1
@@ -1139,6 +1139,60 @@ checks:
     outputs: [benchmarks/m05/trsp-inventory-x86_64.json]
     inputs: [scripts/p03_binary_inventory.py]
     cost_s: 10
+    expect: 0
+  # Judge the committed records without the environment; scripts/m03_nlp_check.sh makes Linux
+  # x86-64's again, and the CI job `environments` those of the other platforms.
+  - id: x07b_environment_inventory
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", linux-x86_64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-linux-x86_64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_linux_aarch64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", linux-aarch64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-linux-aarch64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_macos_arm64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", macos-arm64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-macos-arm64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
+    expect: 0
+  - id: x07b_environment_inventory_windows_x86_64
+    argv: [python, scripts/environment_inventory.py, "--check", "--recorded", windows-x86_64]
+    env: {}
+    requires: []
+    outputs: [benchmarks/x07b/nlp-inventory-windows-x86_64.json]
+    inputs:
+      - scripts/m03_ipopt_inventory.py
+      - scripts/p03_binary_inventory.py
+      - scripts/t07_licence_inventory.py
+      - src/openflowsheet/_platform.py
+      - src/openflowsheet/environments/**
+    cost_s: 1
     expect: 0
   - id: m06_w27_acquire
     argv: [python, scripts/m06_w27_acquire.py, "--check"]

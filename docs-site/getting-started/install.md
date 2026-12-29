@@ -36,13 +36,55 @@ SciPy, PyYAML, jsonschema and [CasADi](https://web.casadi.org/), all pinned to e
 | --- | --- | --- | --- |
 | `coolprop` | `pip install "openflowsheet[coolprop]"` | The CoolProp pure-fluid basis (`coolprop-heos-v1`): one of 123 fluids per flowsheet, for the `thermal.*` units | CoolProp (MIT), inventoried in `docs/s07-coolprop-licences.json` |
 | `server` | `pip install "openflowsheet[server]"` | The HTTP server (`openflowsheet serve-http`, with the optional web shell) and the MCP server (`openflowsheet serve-mcp`) | mcp (MIT), Starlette and Uvicorn (BSD-3-Clause) and their dependencies, all permissive; the closure is inventoried in the repository (`docs/t07-server-licences.json`) |
-| `nlp` | see below | The general NLP bridge of the studies layer (Pyomo and Ipopt through cyipopt) | Pyomo (BSD-3-Clause), cyipopt and Ipopt (EPL-2.0); the audited environment's binaries are inventoried in `docs/m03-ipopt-audit.md` |
+| `nlp` | see below | Optimisation and the NLP bridge of the studies layer (Ipopt through cyipopt); the trust-region study, on Linux x86-64 only, also uses Pyomo | cyipopt and Ipopt (EPL-2.0); Pyomo (BSD-3-Clause) on Linux x86-64. The environments' binaries are inventoried per platform in `benchmarks/x07b/`, and the Linux x86-64 audit is `docs/m03-ipopt-audit.md` |
 | `lca` | `pip install "openflowsheet[lca]"` | The offline Brightway adapter that builds unit-score tables for the LCA from a database you have prepared (see [Cost estimation and LCA](../guide/assessment.md#building-a-table-the-lca-extra)); assessments evaluate without it | Brightway's `bw2data` and `bw2calc` (BSD-3-Clause) and their dependencies, inventoried in `docs/e01-lca-licences.json` |
 | `dev` | `pip install -e ".[dev]"` | The test and lint tools, for working on OpenFlowsheet itself | — |
 
 The `nlp` extra cannot be installed from PyPI alone: PyPI has no cyipopt wheel for CPython 3.13. It
-installs into a conda-forge environment that provides cyipopt and the Ipopt libraries; the
-repository's `scripts/build-m03-ipopt-env.sh` builds exactly the audited one.
+installs into a conda-forge environment that provides cyipopt and the Ipopt libraries. The
+package builds exactly the audited one from hash-pinned locks it carries, with no compiler and no
+administrator's right, on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64:
+
+```bash
+python -m openflowsheet.environments build nlp --prefix ./ofs-nlp
+python -m openflowsheet.environments verify ./ofs-nlp
+```
+
+- The folder given to `--prefix` must not exist yet. The build downloads the packages; with
+  `--cache DIR` it keeps them for the next build.
+- The build installs this version of OpenFlowsheet from PyPI. For a version that is not on PyPI (a
+  source checkout), give `--project` a wheel file, or `none` to leave OpenFlowsheet out.
+- Then run OpenFlowsheet with the environment's Python: `./ofs-nlp/bin/python`, on Windows
+  `.\ofs-nlp\python.exe`.
+- With the python.org Python on macOS, run its `Install Certificates` command first; without it the
+  download fails (`environment_download_failed`).
+- On any other platform, Intel Macs included, no environment is built.
+
+## The C1 reactor's environment
+
+The reactor `c1.reactor` runs in a separate process, in an environment of its own that you build;
+OpenFlowsheet never builds it. It is built and tested by a CI job on Linux aarch64, macOS arm64 and
+Windows x86-64 (run by hand, not on every change), and it is the reference environment on Linux
+x86-64. You need exactly Python 3.13.5, `git` and network access (it clones the reactor's public
+repository and downloads hash-pinned wheels). Run it with the Python you installed OpenFlowsheet
+into:
+
+```bash
+python -m openflowsheet.adapters.pymrm.env build --variant pymrm-6089593-g2-nz800-s123-v4
+python -m openflowsheet.adapters.pymrm.env verify --variant pymrm-6089593-g2-nz800-s123-v4
+```
+
+- The environment goes to `$OPENFLOWSHEET_EXTERNAL_ROOT`, by default
+  `~/.cache/openflowsheet/external`. On Windows, with that default and a user name of up to 20
+  characters, the longest path in it is 234 characters (computed), under the 260-character limit.
+- Verify with the variant you built with: the environment is shared by the reactor's variants,
+  but `verify` with another one fails.
+- On a GitHub Windows runner the libraries the reactor uses import (numpy, scipy, pandas, numba,
+  pymrm). Whether a Windows without
+  the Microsoft Visual C++ runtime needs `vcomp140.dll` was not tested.
+- On those three platforms `c1.reactor` agrees with the Linux x86-64 record within 1e-6 at ten
+  points. Equal bits, speed and replay across platforms are not claimed, and the coupled C1 loop was
+  measured on Linux x86-64 only (limitation L44).
 
 ## From source
 
@@ -66,10 +108,13 @@ py -3.13 -m pip install openflowsheet
 
 What differs from Linux:
 
-- **External models** (isolation profile `external-subprocess-v1`) are refused before any process
-  starts, `environment_unavailable` with `external_execution_unsupported_platform` (ADR 0033 D2);
-  the `nlp` and reactor environments are not built or tested there. Both are planned for a later
-  release.
+- **External models** (isolation profile `external-subprocess-v1`) run on Windows x86-64, with
+  each attempt and its worker held in Windows Job Objects (ADR 0033 Amendment 1). Windows on ARM
+  is refused before any process starts, `environment_unavailable` with
+  `external_execution_unsupported_platform`. See
+  [The C1 reactor's environment](#the-c1-reactors-environment).
+- The `nlp` environment is built and tested in CI on Windows x86-64 (see
+  [Optional extras](#optional-extras)).
 - **Jobs** run in worker processes as on Linux. A worker puts itself in a Windows Job Object, so
   that a forced kill also ends every process it started.
 - **Project directories** should be on a local NTFS drive. A path longer than 260 characters needs
@@ -82,8 +127,8 @@ What differs from Linux:
 - **Replay.** macOS arm64 and Windows x86-64: bundles made on the same platform identity replay
   exactly; bundles from another platform are inspected, not reproduced (ADR 0007 D3.3,
   Amendment 3).
-- The `coolprop` extra installs from PyPI's Windows wheel, but its wheel audit and its tests cover
-  Linux only.
+- The `coolprop` extra installs from PyPI's Windows wheel. It is tested on Windows x86-64, as on
+  Linux x86-64, Linux aarch64 and macOS arm64.
 
 ## macOS
 
@@ -96,15 +141,15 @@ python3.13 -m pip install openflowsheet
 
 What differs from Linux:
 
-- **External models** run with the same process-group kill chain as on Linux but are best effort
-  (ADR 0033 D2: Linux is the registered platform); the `nlp` and reactor environments are not
-  built or tested on macOS yet.
+- **External models** run on macOS arm64 with the same process-group kill chain as on Linux
+  (registered: ADR 0033 Amendment 1). See
+  [The C1 reactor's environment](#the-c1-reactors-environment).
+- The `nlp` environment is built and tested in CI on macOS arm64 (see
+  [Optional extras](#optional-extras)).
 - Floating-point results can differ from the Linux reference in their last bits.
 - **Replay.** macOS arm64 and Windows x86-64: bundles made on the same platform identity replay
   exactly; bundles from another platform are inspected, not reproduced (ADR 0007 D3.3,
   Amendment 3).
-- The `coolprop` extra installs from PyPI's macOS wheel, but its wheel audit and its tests cover
-  Linux only.
 - Intel Macs are not tested.
 
 ## Verify the installation

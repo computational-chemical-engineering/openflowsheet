@@ -5,7 +5,7 @@ notices. Split out of `v2_compiled_run`."""
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
@@ -236,11 +236,15 @@ def _element_flows(reverse: _Reverse) -> dict[str, tuple[float, str]]:
 
 
 def kinetic_notices(
-    problem: V2Problem, resting: frozenset[tuple[str, str]], settling: Mapping[str, str]
+    problem: V2Problem,
+    resting: frozenset[tuple[str, str]],
+    settling: Mapping[str, str],
+    unresolved: Collection[str],
 ) -> tuple[Coded, ...]:
     """Of each unit with rates `steady_state_not_unique_checked(<instance>)`, and
     `reaction_at_rest(<instance>, <r>)` of each of the `resting` reactions. `settling` says of a run
-    that failed from both starts how the march of each `std.cstr` ended (`V2Problem.settling`)."""
+    that failed from both starts how the march of each `std.cstr` ended (`V2Problem.settling`), and
+    `unresolved` holds the instances that `rate_beyond_resolution` names."""
     kinetic = [u.binding.instance for u in problem.units if is_kinetic(u.binding)]
     return (
         *(Coded("steady_state_not_unique_checked", {"instance": name}) for name in kinetic),
@@ -248,17 +252,19 @@ def kinetic_notices(
             Coded("reaction_at_rest", {"instance": name, "reaction": r})
             for name, r in sorted(resting)
         ),
-        *_unsettled(settling),
+        *_unsettled(settling, unresolved),
     )
 
 
-def _unsettled(settling: Mapping[str, str]) -> tuple[Coded, ...]:
+def _unsettled(settling: Mapping[str, str], unresolved: Collection[str]) -> tuple[Coded, ...]:
     """`steady_state_not_found(<instance>, <reason>)` of the tanks whose march found no steady
-    state, or, where every tank has one, `flowsheet` of each."""
+    state, or, where every tank has one, `flowsheet` of each but the `unresolved`: rounding ends
+    the run there, and a better start of the other units does not help (X13-rulings 15)."""
     stopped = {name: reason for name, reason in settling.items() if reason != STEADY}
+    others = dict.fromkeys(settling.keys() - set(unresolved), "flowsheet")
     return tuple(
         Coded("steady_state_not_found", {"instance": name, "reason": reason})
-        for name, reason in sorted((stopped or dict.fromkeys(settling, "flowsheet")).items())
+        for name, reason in sorted((stopped or others).items())
     )
 
 
@@ -270,10 +276,12 @@ def solve_notices(
 ) -> tuple[Coded, ...]:
     """The notices of a solve: `trace_notices`, `kinetic_notices` (the `settling` of a converged
     run is not told) and `resolution_notices`."""
+    resolution = resolution_notices(problem, result)
+    unresolved = {str(notice.params["instance"]) for notice in resolution}
     return (
         *trace_notices(problem, result),
-        *kinetic_notices(problem, resting, {} if result.converged else settling),
-        *resolution_notices(problem, result),
+        *kinetic_notices(problem, resting, {} if result.converged else settling, unresolved),
+        *resolution,
     )
 
 

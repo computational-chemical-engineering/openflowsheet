@@ -5,6 +5,7 @@ report is the uninterrupted job's but for run ids and running times."""
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -151,6 +152,16 @@ def test_killed_after_two_starts_it_computes_the_other_two(
         assert (other.status, solved) == ("failed", []), name
         assert other.error is not None
         assert other.error.message == f"checkpoint_incompatible({role})"
+
+    # another environment made its starts (X07B-MRG, R-1407): the report names one
+    record = greybox.read_record(Path(sys.prefix))
+    assert record is not None
+    with monkeypatch.context() as patch:
+        patch.setattr(greybox, "read_record", lambda _: {**record, "platform": "another"})
+        other = _submit(app, revision, "environment", resume_from=last.as_document())
+    assert (other.status, solved) == ("failed", [])
+    assert other.error is not None
+    assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
 
     # another request or another policy (F7-REVIEW-C, C-3)
     for key, change, role in (

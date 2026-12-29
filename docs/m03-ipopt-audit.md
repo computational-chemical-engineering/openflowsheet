@@ -9,13 +9,16 @@ helpers the inventory script reuses.
 
 **Extended by §11 (M05 WO-1, 2026-10-09, branch `wp/M05-audit`)** to the Ipopt *executable*
 (`bin/ipopt`) that M05's trust-region subproblems run through Pyomo's `SolverFactory('ipopt')`.
+**Superseded in part by §12 (X07B-1, 2026-12-26):** the solve path no longer loads PyNumero's library.
+**And by §13 (X07B-2, 2026-12-26):** the build script and the two locks of §3 and §8 moved into the package.
 
 This document is the inventory and the gate verdict. It is not a legal opinion, and it does not
 accept the licences: that is Frank's N1 (§7). Every number and hash quoted here is read from
 `benchmarks/m03/ipopt-inventory-x86_64.json`, which the script writes and checks:
 
 ```bash
-scripts/build-m03-ipopt-env.sh [prefix] [cache]          # default .venv-nlp, .reference-downloads/m03-ipopt
+PYTHONPATH=src .venv/bin/python -m openflowsheet.environments build nlp --prefix .venv-nlp \
+    --cache .reference-downloads/m03-ipopt --project none
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp            # write the inventory
 .venv/bin/python scripts/m03_ipopt_inventory.py --env .venv-nlp --check    # reproduce it (NLP-1, §9)
 ```
@@ -360,6 +363,9 @@ interactive prompt (§9.3).
   make 4.4.1), never loaded at run time.
 - In the build script: micromamba 2.9.0 and the three recipe-named upstream sources, by SHA-256.
 
+**Addition of 2026-12-26 (R-1343).** The user accepted Microsoft's C++ runtime (`vc14_runtime`, `vcomp14`) and `ucrt`, under Microsoft's terms, for the optional `nlp` environment on Windows (Decision Desk card
+`ofs-08-x07b-platforms`, choice C). They are downloaded by the user of the program from conda-forge; the project does not distribute them. Intel MKL stays excluded. This accepts licences only: Windows is supported when its checks pass (`docs/design/X07b-environments.md` 3.1).
+
 The `nlp` extra was **not** added by WO-6 (N1 pending). Drafted for WO-8, which declared it verbatim
 in a commit of its own on `wp/M03` (then pending N1; accepted 2026-10-16, R-450):
 
@@ -373,6 +379,9 @@ nlp = [
     "packaging==26.3",  # Pyomo detects numpy through packaging.version and does not declare it
 ]
 ```
+
+**Change of 2026-12-26 (X07b).** The extra is `nlp = ["cyipopt==1.7.0"]`. Pyomo and `packaging` serve the trust-region study only; the audited environment installs them, at the same versions, from
+`src/openflowsheet/environments/locks/trust-region.pip.lock`. The adapter now runs only in an environment whose record (`share/openflowsheet/environment.json`) names the packaged locks.
 
 `packaging` is in the draft because **measured**: without it, PyNumero reports numpy unavailable
 (`DeferredImportError … No module named 'packaging'`).
@@ -441,7 +450,8 @@ the inventory.
 - Mode B (an artifact that contains these bytes) is not covered: the route installs from
   conda-forge and PyPI into the user's own prefix (mode A). Vendoring any of it would need the
   notice bundle of ADR 0006 D5 and a fresh audit.
-- aarch64 and any Python other than 3.13.5 are not audited.
+- aarch64 and any Python other than 3.13.5 are not audited. (Since 2026-12-26 section 14 admits
+  Linux aarch64, macOS arm64 and Windows x86-64; any other Python stays outside.)
 - Object-level attribution inside a conda package is package-level (each object gets its package's
   notices), except for the three objects of §6.5; that is an inference, as P03's name rule was.
 - It says nothing about Ipopt's numerical behaviour on NLP-1 (WO-8, Q-F2) or about PyNumero's
@@ -569,3 +579,54 @@ audit records that fact and makes no legal reading of it. `libiconv` remains LGP
   for an option this workload does not set (for example a different `linear_solver`) would not be
   in the record; the executable's `dlopen` path is only the `hsllib` loader, which is not asked.
 - aarch64 and any other `_openmp_mutex` build are not audited; mode B is not covered (§10).
+
+## 12. PyNumero's library removed (X07B-1, 2026-12-26)
+
+The adapter hands the problem to cyipopt directly (ADR 0032 Amendment 2, Proposed). What §4.3, §6.6, §8 and §9
+item 2 say about `libpynumero_ASL.so`, its toolchain lock, its SHA-256 and the `stand-in` workload is history: the build
+script no longer compiles it, `benchmarks/m03/nlp-build-conda-explicit.txt` is gone, and the adapter checks no such
+hash. Both inventories were re-taken in the existing environment: the NLP-1 workload maps 179 objects, the former
+181 less that one and the `libasl.so` it needed (the Ipopt executable of §11 still maps `libasl.so`); both records' `locks` name the conda and pip locks only, and G1 to G6 stay PASS. The licence list of §7 loses
+the use of Pyomo's sources as a compiled object; Pyomo itself stays in the environment for the trust-region study.
+`PYOMO_CONFIG_DIR` is still set, so that Pyomo does not read the account's `~/.pyomo`. Not measured: a new build.
+
+## 13. The builder and the locks moved into the package (X07B-2, 2026-12-26)
+
+`python -m openflowsheet.environments build nlp` replaces `scripts/build-m03-ipopt-env.sh`. The locks are now
+`src/openflowsheet/environments/locks/`: `nlp-linux-x86_64.conda.txt` (the 41 packages of
+`benchmarks/m03/nlp-conda-explicit.txt`, each by the SHA-256 this inventory recorded for it in place of its MD5; not solved
+again), `nlp.pip.lock` (ten of the 12 wheels) and `trust-region.pip.lock` (pyomo and packaging). The Linux x86-64
+package set is the same: two new builds and the environment of §12 hold equal conda and pip sets (measured).
+
+The three notices of §6.5 are no longer fetched into the environment at each build: they are committed at
+`benchmarks/m03/notices/`, copied from the environment of §12, each with its `SOURCE` (URL, SHA-256 of the archive and
+member), and the inventory reads them there. Both inventories were re-taken in a new build: besides the
+paths of those notices only `locks` moved, and G1 to G6 stay PASS. The locks of the three other platforms
+are outside this audit: nothing has been built from them. (True on that day; section 14 admits them.)
+
+## 14. Linux aarch64, macOS arm64 and Windows x86-64 admitted (X07B-12-8 and X07B-ADMIT-1, 2026-12-26)
+
+The `PASS` of G-A10 covers these three platforms too, each by its own record: the environment built from the packaged
+lock (CPython 3.13.5, Ipopt 3.14.20, cyipopt 1.7.0), its packages and the libraries loaded by a solve of NLP-1.
+
+| Platform | Record in `benchmarks/x07b/` | conda packages | pip distributions | Libraries loaded | `failures` |
+| --- | --- | --- | --- | --- | --- |
+| Linux aarch64 | `nlp-inventory-linux-aarch64.json` | 41 | 10 | 150 | none |
+| macOS arm64 | `nlp-inventory-macos-arm64.json` | 33 | 10 | 486 | none |
+| Windows x86-64 | `nlp-inventory-windows-x86_64.json` | 27 | 10 | 150 | none |
+
+**Runs of the CI job `environments`.** 52013540335 (at 52a898a65) made the records of macOS and Windows and reproduced that
+of aarch64. 52048769117 (at c9ac53607) built each environment, reproduced all three records (step `inventory`) and passed
+the steps `tests` and `runs`. The runs and their decisions: `docs/X07b_DECISIONS.md` (X07B-12-8, X07B-ADMIT-1 and the fifth environments run).
+
+**What the records are judged by** (`scripts/environment_inventory.py`): each loaded library is a package's or the operating
+system's; its licence is accepted, in section 7 or by the card `ofs-08-casadi-runtime` (R-1380), or is read from its text; no package is `mkl` or `intel*`; a loaded
+METIS is conda-forge's `metis` 5.1.0; no name is HSL's. On Windows no library named METIS is loaded.
+
+**What differs from Linux x86-64.** G1 to G6 of `scripts/m03_ipopt_inventory.py`, which read the symbols of each object, were
+run on Linux x86-64 only. On the three platforms METIS, MKL and HSL are known by file and package names. The Ipopt executable
+and the trust-region study (section 11) stay Linux x86-64's.
+
+**Refused before every solve, on all four platforms** (`studies/nlp/loaded_stack.py`): an HSL or MKL library, CasADi's own
+Ipopt, MUMPS or METIS, an Ipopt, MUMPS or METIS from outside the environment, and cyipopt, numpy, scipy or casadi from outside
+it. A file `ipopt.opt` in the working directory is not read, so it cannot name another linear solver (R-1403).

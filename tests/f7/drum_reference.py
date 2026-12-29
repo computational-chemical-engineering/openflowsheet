@@ -30,6 +30,10 @@ TOL = 1e-11
 _FIRST: Final = (1e-3, 1e-2, 1e-4, 1e-5, 1e-6, 1e-7, 1e-1, 1.0)
 
 
+class _GaveUpError(Exception):
+    """IDAS has no answer from any of `_FIRST`."""
+
+
 class _Slopes(ca.Callback):  # type: ignore[misc]
     """The derivatives of `_Saturated` along the saturation line."""
 
@@ -147,7 +151,8 @@ class Loop:
                 break
             except RuntimeError:
                 continue
-        assert found is not None, (regime, times[0], times[-1])
+        if found is None:
+            raise _GaveUpError(regime, times[0], times[-1])
         xs, zs = np.array(found["xf"]), np.array(found["zf"])[0]
         outputs = [float(read(xs[:, k], zs[k], feed)[0]) for k in range(len(zs))]
         return xs, zs, outputs
@@ -159,13 +164,22 @@ class Loop:
         found, regime = Reference(), "tracking"
         x, z = self.start(pressure, level)
         for t, stop, feed in zip((0.0, *breaks), (*breaks, t_end), feeds, strict=True):
+            points = 41
             while t < stop:
-                grid = np.linspace(t, stop, 41)
-                xs, zs, outputs = self._to(regime, x, z, feed, grid)
+                grid = np.linspace(t, stop, 41)[:points]
+                try:
+                    xs, zs, outputs = self._to(regime, x, z, feed, grid)
+                except _GaveUpError:
+                    # The regime can end long before the grid does, and its rows break down
+                    # beyond that: the first half of the same grid.
+                    points = points // 2 + 1
+                    if points < 6:
+                        raise
+                    continue
                 past = [self._past(regime, u) for u in outputs]
                 k = next((k for k, g in enumerate(past) if g > 0.0), None)
                 if k is None:
-                    x, z, t = xs[:, -1], float(zs[-1]), stop
+                    x, z, t, points = xs[:, -1], float(zs[-1]), float(grid[-1]), 41
                     continue
                 at = (xs[:, k - 1], float(zs[k - 1]), grid[k]) if k else (x, z, grid[0])
                 low = float(grid[k])
@@ -182,7 +196,7 @@ class Loop:
 
                 event = float(brentq(beyond, low + 1e-9, float(grid[k + 1]), xtol=1e-10))
                 xs, zs, outputs = self._to(regime, at[0], at[1], feed, (low, event))
-                x, z, t = xs[:, 0], float(zs[0]), event
+                x, z, t, points = xs[:, 0], float(zs[0]), event, 41
                 above = "high" if outputs[0] > 0.5 else "low"
                 regime = above if regime == "tracking" else "tracking"
                 found.events.append((event, regime))

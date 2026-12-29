@@ -242,6 +242,11 @@ class CubicPR:
     #: exact keys for the provider's lifetime (`phase.reuse.provider_face`, the provider's
     #: `exact_store`, DECISION PERF-VCM-2), or within one call where the provider has no store.
     pure_evaluate: Final = True
+    #: A call at N points is N one-point calls bitwise, on every field and mask: each operation is
+    #: elementwise over the points, and `_dot` sums components in a fixed order. The trial jobs of
+    #: a stability test are then evaluated together (`phase.lockstep`, `verify.tpd_search`).
+    #: Checked by `tests/f5/test_lockstep.py`; never declared without that check.
+    batch_exact: Final = True
 
     def __init__(self, parameters: CubicParameters) -> None:
         self._p = parameters

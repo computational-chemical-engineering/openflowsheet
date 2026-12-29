@@ -1,0 +1,19 @@
+# LINE08-TX-WO10: the screen of a held solve asks the kernel once in a line search
+
+Build lane, `opus-engineer`. Worktree `.claude/worktrees/tx`, branch `wp/TX-WO10` from 5fe153ae6 (TX-WO7 with the rulings of R9). Do not spawn sub-agents, do not push. **Budget: 130k tokens planned, 200k hard stop** (then commit what is complete, write where you stopped, end). Read by `grep` and ranges. Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`, newest text in worktree d08f7c. Register: R-1432 if a choice needs one.
+
+**Authority.** `docs/design/TX-design.md` 15.1 (the ruling (a) and (b), the exceptions, the measurements) and in section 9 the block TX-WO10: files, tests (1) to (5), controls, pass lines; ADR 0064 Amendment 13 (Proposed: do not edit it, its commit is on a card); the check `docs/reviews/LINE08-TX-CHECK7.md`, questions 2 to 4, which says what may differ (the trace's `trial` events, `flags`) and what may not. The run-time version of the rule that gave the numbers: `~/.cache/line07/d08tx9/variant.py`, with `bat.py` and `scan.py`; read them, write the source from the text.
+
+**Build.** As the block says: a keyword of `contract.solve`, off by default, set by `Regroup` for both solves of a held solve. Every point is read once per trial, in order. No other caller sets it. Keep `phase/contract.py` as healthy as it is: a small object for the line search's first adjacent candidate rather than more branches in `_Run`.
+
+**Acceptance, fixed now.**
+- Tests (1) to (5) of the block, and each control shown once to fail (planted fault, result in the log, the fault not committed).
+- A hash per run of `tests/f7` and `tests/tx`, base 5fe153ae6 against your head, equal in every run (plugin `~/.cache/line07/txwo4/plug/hashruns.py`; the script `~/.cache/line07/txwo7/final.sh` and `cmp.py` as pattern; **make the base's hashes yourself at 5fe153ae6**, since older ones start from another first guess). A run whose hash moves is reported with its cause and is not explained away.
+- The suites that exercise `phase/contract.py` unedited and green (`tests/f5`, `tests/f6` as far as they reach it); F0 PASS; no pin moves; ruff; mypy; the changed test files once in `~/.cache/line07/default-venv`; `codehealth diff` against the base with no rise of debt. Judge each test file by its exit code. `tests/tx/test_submit_run.py` exits 1 at the base for a message without a catalogue entry (`DOMAIN_ERROR`; TX-WO6B repairs it).
+- The time of TX-4 and TX-9B at 1e-6 before and after, median of 3, with the number of questions (15.1: 22.1 to 11.4 s and 24.5 to 13.7 s with `pure_evaluate` on the tests' fluid).
+- Also, in a commit of its own: the tests' fluid in `tests/tx` declares `pure_evaluate` (TX-PROF, change 1), if every hash stays equal; this halves the suite's time. If one moves, leave it out and say which.
+
+**Stop:** a hash that moves and is not one of the named exceptions; an accepted text that contradicts the code.
+**Runs.** `.venv/bin` of the root checkout first on PATH, `PYTHONPATH=src:.:scripts:tests:tests/f7:tests/tx`, OPENBLAS, OMP and MKL threads 1. The two slots of `~/.cache/line07/light.sh` are crowded: you may run **one** process at a time outside them, with `nice -n 5`; a second one only through `light.sh`. Logs and scripts in `~/.cache/line07/txwo10/`, read by `grep` and `tail`; wait with one background command, no polling.
+**Log:** part TX-WO10 in `docs/TX_DECISIONS.md`, committed before the last long run. Commits by named path, trailers `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`; the ledger hook refuses for merges of other branches only: then `--no-verify`, with the reason in the message. No em dashes.
+**Report (at most 180 words):** tests and controls; hashes; times and questions before and after; health; findings; head; not verified.

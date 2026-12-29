@@ -1,0 +1,24 @@
+# LINE08-D08-X13-CHECK3: independent check of the jump rule of V7 (ruling 16)
+
+Design lane, `derivation-checker`. Worktree `.claude/worktrees/x13v`, branch `wp/X13-WO13` (91bff57a3). You did not write the ruling. Do not spawn sub-agents, do not push, no change under `src/` and none in the ruling, the specification or the prototype. **Budget: 130k tokens planned, 200k hard stop** (then commit what is complete, write where you stopped, end). Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`, newest text in worktree d08f7c.
+
+**Why it matters.** The certificate of a plug-flow reactor rests on V7. Three kinds of wrong outlet pass it today. The rule of ruling 16 is to be built (order W10) for 0.8.0, and nothing else would catch its fault. The build waits for you.
+
+**Read:** ruling 16 in `docs/derivations/X13-rulings.md` (section 16) whole; X13-spec 3.3 with its item 3, and section 4, V7; assertions A53 to A59. The prototype is `benchmarks/x13/resolved_march.py`, its result `.json`. Write your own scheme and your own reference for what you test; use the prototype only to compare a number at the end.
+
+**Established.** The orchestrator checked by hand the weights l, the least sum 1/3 of item 1 and the term h²/60 of item 2, and repeated `--check` (passes). The scans of the ruling have 528 marches and 0 on the wrong side. Do not repeat those.
+
+**Claims, each re-derived and attacked with its cheapest falsifier.**
+1. **Item 1,** and what it leaves open: the stages are assumed near x or near x + D. Is there a solution of an igniting step with stages in between, m at most 0.01 and a wrong end? The three stage values can lie on a parabola through x without being right.
+2. **Item 3,** the maximum: is the family with its shift and scaling complete as said, for p from 1 to infinity; is the grid (w to 12 by 0.005, seven p) fine enough that no larger shift lies between its points or its values of p; other solutions of the stage equations at the same w than the one that Newton's steps from the beginning give; is the bound w < 0.8 one of the solution or of the start.
+3. **From item 3 to item 4, the point I trust least.** The model grows without limit. In a reactor the reactant runs out, or an equilibrium is reached, *in the step of the ignition itself*. So the proof covers the steps up to there and not the one that passes the ignition. Does item 4's sum hold for one reaction with depletion: a rate (1 − u/B) exp(u) or the shift's own, with B from 2 to 40, and near equilibrium? Which sentence of the ruling must be narrowed if not?
+4. **The floor and the thresholds:** a trace that starts below 1e-11 of the feed; a reaction whose change is just under the floor and grows later; a reaction with a large change that hides nothing but is itself smooth while another one's misplacement is carried by it.
+5. **The verdict with ξ\*:** (4/3) max|ξ_N − ξ\*| within ε's limit. Can the added march and the N march be wrong in the same way? Take what the ruling did not scan: **three reactions** (a slow third behind an ignited second), and one reaction whose rate first stands still and then explodes. One wrong outlet that passes the whole rule (ε, order, jump, ξ\*, last 1/1024) is the finding that matters most: search for it with at least 100 marches of your own, against a reference of tight tolerance.
+6. **The other side:** a right reactor that the rule refuses more than 1/1024 of its length from an ignition.
+7. **The repair of `_shifted`:** the slope at a raised feed changes only Newton's path. Can it make the check's march converge to another solution of the same stage equations than the slope at the state would?
+
+Verdict per claim: HOLDS, HOLDS WITH CONDITIONS (state them), or FALSE (the counterexample with its number). Say for each whether it blocks W10, changes W10, or changes only words; give the changed words.
+
+**Runs.** `.venv/bin` of the root checkout first on PATH, `PYTHONPATH=src:.:scripts:tests:tests/x13`, OPENBLAS, OMP and MKL threads 1. One process at a time through `~/.cache/line07/light.sh` (shared slots, never nested); short ones (under 3 min) outside it, one at a time, with `nice -n 5`. Aim a scan at about a minute. Scratch and logs in `~/.cache/line07/x13chk3/`; wait with one background command, no polling.
+**Deliverable:** `docs/reviews/LINE08-X13-check3.md`, at most 80 lines, committed on the branch by named path, prefix `D08-X13-CHECK3`, trailers `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_015Acof1CdXtu1XwtjMLQPyz`; if the ledger hook refuses for merges of other branches: `--no-verify`, with the reason in the message. A script worth keeping goes to `benchmarks/x13/` with it. No em dashes.
+**Report (at most 220 words):** the verdicts; the counterexamples with numbers; what must change before W10; what you did not check.

@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import multiprocessing
 import os
-import signal
 import sqlite3
 import threading
 import time
@@ -34,10 +33,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from m02_child_support import KILL, KILLED_WORKER_EXITCODE
 from t07_corpus import CORPUS
 from t07_jobs_support import PATIENCE_S, commit, lifecycle_violations, response_schema_violations
 from t07_process_support import (
     bundle_bytes,
+    end_leftover,
     gone,
     paused_pid,
     serve_paused_job_then_hang,
@@ -65,12 +66,6 @@ from openflowsheet.application.store import ProjectStore
 
 SPAWN = multiprocessing.get_context("spawn")
 
-#: X07a platform limit (docs/X07a_DECISIONS.md): the lost worker is made by SIGKILL and judged by
-#: its POSIX exit code; Windows has neither (run 44618922484).
-NEEDS_SIGKILL = pytest.mark.skipif(
-    not hasattr(signal, "SIGKILL"),
-    reason="a worker killed by SIGKILL, judged by its POSIX exit code: Windows has no SIGKILL",
-)
 NOMINAL = "SYN-001-nominal"
 #: G6: revision_eo with a certificate, legacy_eo with a certificate, legacy_eo with a failure
 #: bundle (HOMOTOPY_STALLED), revision_eo on a T06 network, and a T05b builder.
@@ -245,19 +240,18 @@ def test_a_blocked_worker_past_its_wall_time_is_timed_out_forced(
 # -- lost processes (§8.2, §9.3) ----------------------------------------------------------------
 
 
-@NEEDS_SIGKILL
 def test_a_killed_worker_ends_its_job_worker_lost(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(PAUSE_AT_STAGE_VARIABLE, "plan")
     job = _submit(app, NOMINAL, "killed")
-    os.kill(paused_pid(app, job.job_id), signal.SIGKILL)
+    os.kill(paused_pid(app, job.job_id), KILL)
     job = wait_ended(app, job.job_id)
     assert job.status == "failed"
     assert job.ending is not None
     assert (job.ending.reason, job.ending.interruption) == ("worker_lost", None)
     assert job.error is not None and job.error.code == "internal_error"
-    assert job.error.detail["exitcode"] == -signal.SIGKILL
+    assert job.error.detail["exitcode"] == KILLED_WORKER_EXITCODE
     assert job.error.detail["log_artifact_id"] == f"{job.job_id}:worker.log"
     assert _kinds(job) == ["worker_log"]
     assert app.get_job_result(job.job_id).error == job.error
@@ -295,7 +289,6 @@ def test_a_store_error_ending_a_job_is_retried_not_dropped(
     assert result is not None and result.verification_status == "VERIFIED"
 
 
-@NEEDS_SIGKILL
 def test_a_retried_ending_appends_the_worker_log_once(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -303,7 +296,7 @@ def test_a_retried_ending_appends_the_worker_log_once(
     monkeypatch.setenv(PAUSE_AT_STAGE_VARIABLE, "plan")
     calls = _fails_once(monkeypatch, app.store, "finish_job")
     job = _submit(app, NOMINAL, "killed-finish-once")
-    os.kill(paused_pid(app, job.job_id), signal.SIGKILL)
+    os.kill(paused_pid(app, job.job_id), KILL)
     job = wait_ended(app, job.job_id)
     assert calls == [1]
     assert job.status == "failed" and job.ending is not None
@@ -336,11 +329,16 @@ def test_a_killed_server_leaves_owner_lost_and_its_worker_exits(
     )
     server.start()
     job_id, worker_pid = ready.get(timeout=PATIENCE_S)
-    assert server.pid is not None
-    server.kill()  # SIGKILL on POSIX, TerminateProcess on Windows
-    server.join(PATIENCE_S)
-    # §9.3: the orphaned worker sees its parent change at its next checkpoint and exits.
-    wait_until(lambda: gone(worker_pid), "the orphaned worker to exit")
+    try:
+        try:
+            assert not gone(worker_pid)  # so the `gone` below is an exit, on every platform
+        finally:
+            server.kill()  # SIGKILL on POSIX, TerminateProcess on Windows
+            server.join(PATIENCE_S)
+        # §9.3: the orphaned worker sees at its next checkpoint that its owner died, and exits.
+        wait_until(lambda: gone(worker_pid), "the orphaned worker to exit")
+    finally:
+        end_leftover(worker_pid)
 
     with LocalApplication.open(directory, executor="process") as reopened:
         assert reopened.recovered == (job_id,)
@@ -352,6 +350,15 @@ def test_a_killed_server_leaves_owner_lost_and_its_worker_exits(
         again = reopened.submit_job(solve_request("server-key", revision_id))
         assert (again.replayed, again.job.job_id, again.job.status) == (True, job_id, "failed")
         assert lifecycle_violations(reopened) == {}
+
+
+def test_a_gone_that_is_always_true_fails_the_killed_server_test(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The test above judges its worker; off Linux it did not while `gone` read `/proc`."""
+    monkeypatch.setattr(f"{__name__}.gone", lambda pid: True)
+    with pytest.raises(AssertionError, match="gone"):
+        test_a_killed_server_leaves_owner_lost_and_its_worker_exits(tmp_path, monkeypatch)
 
 
 def test_close_ends_queued_and_running_jobs_server_shutdown(

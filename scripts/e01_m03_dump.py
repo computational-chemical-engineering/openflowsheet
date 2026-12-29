@@ -62,10 +62,14 @@ def main() -> int:
         start.state,
         start.start,
     )
-    model = greybox.build_model(nlp, greybox.FullSpaceGreyBox(nlp))
-    components = [(c.name, type(c).__name__) for c in model.component_objects(descend_into=True)]
-    dumped["components"] = json.dumps(components)
-    dumped["objective"] = str(model.objective.expr)
+    components: list[tuple[str, str]] = []
+    if hasattr(greybox, "build_model"):  # a tree before X07B-1, which removed the Pyomo model
+        model = greybox.build_model(nlp, greybox.FullSpaceGreyBox(nlp))
+        components = [
+            (c.name, type(c).__name__) for c in model.component_objects(descend_into=True)
+        ]
+        dumped["components"] = json.dumps(components)
+        dumped["objective"] = str(model.objective.expr)
     out.write_text(json.dumps(dumped, sort_keys=True, indent=0), encoding="utf-8")
     print(f"dumped {len(dumped)} entries; components {len(components)}")
     return 0

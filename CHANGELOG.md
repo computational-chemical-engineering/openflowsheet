@@ -11,6 +11,26 @@
   with integral action in time). A steady solve with one of them is refused with `mode_unsupported` and its name.
 - Fixed (also in 0.7.0): a run with a zero feed, a specified outlet temperature and a flowing outlet hint no longer ends in `ValueError: phase_report: stable reason 'zero_flow'`.
 
+### Optional environments on four platforms (X07b)
+
+- **Optimisation** (`optimize`, the NLP bridge) is available on Linux x86-64, Linux aarch64, macOS arm64 and Windows
+  x86-64: `python -m openflowsheet.environments build nlp --prefix DIR` builds the audited environment from locks the
+  package carries, and `verify DIR` checks it. The trust-region study stays on Linux x86-64.
+- The NLP adapter calls cyipopt directly; PyNumero and `libpynumero_ASL` are gone, and Pyomo is installed only on Linux
+  x86-64.
+- An optimisation record names the environment it was made in; its replay is claimed on the same platform identity.
+- **CoolProp** is tested on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64.
+- **LCA** (`lca`): the Brightway tests pass on the four platforms.
+- **The C1 reactor** (`c1.reactor`) and its isolation profile `external-subprocess-v1` are registered on Linux x86-64,
+  Linux aarch64, macOS arm64 and Windows x86-64; 0.7 refused Windows. On the three platforms other than Linux x86-64
+  `c1.reactor` agrees with the Linux x86-64 record within 1e-6 at ten points, on GitHub runners; equal bits are not
+  claimed. Windows on ARM is still refused. The reactor environment is still built by you
+  (`python -m openflowsheet.adapters.pymrm.env build`).
+
+### Fixed
+
+- **A file `ipopt.opt` in the working directory is no longer read.** Until now (seen in 0.7.0) its lines won over the options the optimiser sets, while the report still listed those: with `max_iter 3` in the file each start of a test problem that solves in 16 to 21 iterations ended `SOLVER_FAILED` after three, and the report said `max_iter` 500.
+
 ## v0.7.1 — released 2026-12-26
 
 *Notes at the release candidate C = `2944a87e01bf57dda23bac44a46f7e89058be474` (RP §9.2 step 3; line `0.7`, gate set

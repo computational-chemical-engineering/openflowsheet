@@ -1202,3 +1202,128 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   - Follow-ups, not E0: the parse-equality test checks nothing on a host without libyaml (note); the message catalogue
     and extension discovery already send extension YAML to the C loader, so a deeply nested extension file can crash
     the process (pre-existing; to the next code-health item).
+
+## SCALE-B: the trial jobs of a stability test in lockstep (D08 WO-B, 2026-12-22)
+
+Specification `docs/design/D08-scale.md` §5.2 (main checkout). Commits on wp/SCALE-B from dffbc547. New module
+`phase/lockstep.py` (the drivers); `ExactEvaluate.prefetch`; `PhaseModelValues.point`; `CubicPR.batch_exact`;
+`trials._minimise` and `_job_steps` over one generator, `_minimisation`; `verify/tpd_search.py` with its own driver
+(it still imports nothing of `phase/`); `multiphase._slot_states` prefetches.
+
+- DECISION SCALE-B-1: `batch_exact` is read from the face's **class** and must be `True`, as `pure_evaluate` is
+  (D08 §5.2 item 8 writes `getattr(face, ...)`). An instance attribute or a truthy value does not opt in, and a wrapper
+  that delegates attributes does not inherit the declaration. `CubicPR` is the one class that declares it;
+  `tests/f5/test_lockstep.py` fails for a declaring class of `openflowsheet.methods` it does not check.
+- DECISION SCALE-B-2: B1 is bitwise on every field and mask for every point without a NaN amount. At a NaN amount (no
+  root present, every field NaN) numpy's vector and scalar loops choose the NaN's sign bit differently; there the test
+  compares with one NaN pattern. Measured at the head: no number and no mask differs anywhere, 0 differences at
+  points without NaN amounts. Nothing reads those fields: the point is refused on `present`. Alternative: evaluate
+  such points alone; not taken, it would add a scan of every batch for no reader.
+- DECISION SCALE-B-3: an exception met in lockstep is not kept per job (D08 §5.2 item 6): the test's jobs are driven
+  again job by job, in both drivers. The exception raised, its message and the order that decides it are then today's by
+  construction, `reverse` included, and a job 2 that is never asked for raises nothing. Price: that one failing test is
+  evaluated twice. Reversible by keeping the exceptions with the jobs.
+- DECISION SCALE-B-4: `scripts/stab1_census.py` counts the points the jobs ask for, not the calls of the face, and job 2
+  only where it ran. Its numbers on F5 equal the parent's: 447 and 481 evaluations, job 2 67 in 10 and 101 in 15 runs.
+- DECISION SCALE-B-5: item 9 is kept: N = 10 with certificate 5275 -> 4721 PR calls (554 fewer; the rule was 500).
+
+**State: PARKED at a clean point (budget brake, 2026-12-22). The branch is not mergeable: pins are not re-taken.**
+
+Done, with numbers:
+- B1: PASS here (x86_64), at the first commit 8dc3a4029: C = 2 and 10, batches 1 to 64 (SCALE-B-2). Other CI legs unmeasured.
+- B3, refusals, exceptions, false declaration: `tests/f5/test_lockstep.py` passed at 8dc3a4029 (44 passed with
+  `test_exact_reuse.py` and `test_cubic_pr.py`). **Not re-run** after the restructuring commit 65022c252.
+- B4: PASS at 4de7854c9, N = 10 with certificate: 4721 PR calls (at most 5300). Not re-run after 65022c252.
+- Code health against dffbc547: debt 278.90 -> 254.60, PASS. Ruff clean on `src`, and on the tests and script touched.
+
+Open (unmeasured): every test at 65022c252; B2 and the bitwise comparison with the parent (column 10, 20, 40, VCM, decanter,
+FB-04, coverage matrix); B5 and the timing table; mypy; the neighbour tests; F0; the pins (`compiler_sha256`, and the
+registry, catalogue, F1 and F5D digests that may follow) with the forced-digest proof; whole-tree ruff.
+
+Next step: read the two jobs queued on the core queue, `~/.cache/jobwatch/logs/scaleb-full.log` (timings, then the
+comparison with the parent, the compiler digest forced in both; the head is a copy of `src` at 65022c252 in
+`~/.cache/line07/scaleb/headB`) and `scaleb-narrow.log` (mypy, registry check, neighbour tests, F0, on the worktree).
+Relaunch: `bash ~/.cache/line07/scaleb/full.sh ~/.cache/line07/scaleb/headB` and `bash
+~/.cache/line07/scaleb/narrow.sh <worktree>`, each through `jobrun --cores 1`. B5: `sc_base*.json` against `sc_head*.json`
+(`f6_scaling.py` at N = 10). `full.sh` compares with the parent only; `x_sha256` against `series.json` (B2) is a separate
+check. Then re-take the pins once and repeat the narrow run.
+
+## SCALE-B2: the lockstep trials on main 0066c7f9a (2026-12-27)
+
+Order `docs/briefs/LINE08-SCALE-B2.md`. Main merged into wp/SCALE-B (cf9680bcc), the tests extended (7a93f8dff), the pins taken once
+(118a16885). Parent of every comparison: main 0066c7f9a. This part closes the open points of part SCALE-B.
+
+**What the merge met.** `phase/trials.py` was the one textual conflict: the jobs are now built from main's `_jobs`, so a trial that
+`phase.exclusion.omits` leaves out never becomes a job. The rest merged in silence:
+
+| Main's change | Reached by a lockstep driver? | Shown by |
+|---|---|---|
+| F5's omitted trials (D6, `omits`) | Yes, before the jobs are built; job 2 as before | `test_b3_an_omitted_and_an_excluded_slot` |
+| F5's excluded ends (`stability._admitted`) | No: read after the jobs, from the same `TrialRun`; the test compares the whole `tangent_plane` report | the same test |
+| The verifier's `barred` and class `excluded` | Yes, **and the silent merge was broken**: main's `_job` reads `face`, which the branch had taken out of it (ruff F821; every search would have raised `NameError`). `_job` has `face` again, for the declaration only | the same test; `test_confined_exclusive_verifier.py` |
+| The verifier's one-component models (`_pure_jobs`) | Yes: jobs of one evaluation, a round per model | the same test (its face has `FLUID(c)`) |
+| `_least_trial` and a NaN tm* | No: `verify/phase_check.py`'s test at one component, no search | `test_f5_review_fixes.py` |
+| `_scalar_tests` and a refused scalar test | No: one-point calls of `stability.py` after the jobs | `test_delegated_phase_service.py` |
+| Wilson K in `methods/wilson_k.py` | No: the starts, before the jobs | B2 |
+| X13's flash at a reaction equilibrium | The solver's test: no, it hands `test_set` the provider's bare face, so it runs job by job (618 calls before and after). The verifier's search of its streams: yes | cases `x13flash`, `x13pfr` below |
+| F7's dynamic problems, `phase/entering.py` | Yes, through `MaterialModel`'s flashes and `_slot_states`; `entering` itself is linear algebra after the solve | case `f7` below; `test_entering.py` |
+| The delegated face, the new methods | No: no other class declares `batch_exact`, and the drivers read the class | `test_every_declaring_class_is_checked_here`; coverage matrix |
+
+- FINDING SCALE-B2-1: X13's solver test would gain the same factor if `phase/reactive.py` took `provider_face(provider)`. Not done: outside this order.
+
+**Gates.** CPU s on TR09, thread pins 1, one core, median of 3, parent and head in turn.
+
+| Gate | Result |
+|---|---|
+| B1 | Met here (x86_64/Haswell): C = 2 and 10, 1540 points each, batches 1, 2, 5, 7, 13, 14, 64, every field bitwise (SCALE-B-2 at a NaN amount). A failure names field, C, batch size, point, T, P, n and both values. The other CI legs are unmeasured |
+| B2 | Met. x of N = 10, 20, 40 is the parent's and `series.json`'s `x_sha256`. Column, VCM, decanter, FB-04, all coverage-matrix cases (131 rows), F7's prototype drum (order 1, 2 s: rows, groups, 67 tests) and X13 (five flashes; PF5 through the service): x, ordered trial reports, counters and certificate equal but for `model_version`; with the parent's source hashes forced, `model_version` too (column 10, VCM, decanter, X13) |
+| B3 | Met: a witness, a refused job, job 2 skipped, reversed, omitted, excluded: equal `TrialRun`, `tangent_plane` report and `SearchResult` |
+| B4 | Met: 4721 PR calls at N = 10 with certificate (at most 5300; parent 26 605). N = 20: 54 997 -> 9686. N = 40: 109 858 -> 19 363 |
+| B5 | Met: 0.259 per iteration (at most 0.35), 0.260 for start, solve and certificate (at most 0.36) |
+
+| Case | Parent | Head | Ratio |
+|---|---|---|---|
+| Column N = 10, per iteration | 2.749 | 0.711 | 0.259 |
+| its start | 19.857 | 4.977 | 0.251 |
+| its solve | 27.134 | 7.251 | 0.267 |
+| its certificate | 21.001 | 5.387 | 0.257 |
+| start + solve + certificate | 67.784 | 17.615 | 0.260 |
+| VCM | 17.611 | 9.657 | 0.548 |
+| Decanter | 1.345 | 0.702 | 0.522 |
+| FB-04 (the small case that does not batch) | 0.663 | 0.652 | 0.983 |
+| Column N = 20 (one run) | 143.5 | 37.1 | 0.258 |
+| Column N = 40 (one run) | 288.5 | 76.7 | 0.266 |
+| F7's prototype drum (one run) | 17.2 | 11.1 | 0.65 |
+
+- DECISION SCALE-B2-1, the switch of a CI leg where B1 fails: `CubicPR.batch_exact` (`methods/cubic_pr.py`) becomes a test of the
+  platform there, e.g. `platform.system() != "Windows"`. Both drivers read only that attribute, so that leg runs job by job with
+  the same results. `test_every_declaring_class_is_checked_here` and the B1 and batch-size asserts of `test_lockstep.py` then read it too.
+- **SCALE-B2-PIN.** `compiler_sha256` ff700815 -> 875b9656 (`phase/lockstep.py` joins `COMPILER_MODULES`; `phase/{trials,reuse,multiphase}.py`,
+  `methods/{cubic_pr,phase_model}.py`, `compile/structure_v2.py`). The registry digest b4469e8e -> de39b504: `cubic.pr-v1`'s `self_sha256`.
+  PERF-2: F1 cold and replay a98e386b -> ecb4569a, F5D d125a7c3 -> d341a041; F4 de76bd51 unmoved. x equal in all four samples (c57f3626,
+  297dbed2, 89227638). Proof: with the parent's source hashes and module set forced into `selfhash`, at 7a93f8dff with the old pins,
+  `test_perf2_reconstruct.py`, `test_structure_v2.py`, `test_f1_builtin_identity.py`, `test_f8_v2_route.py` pass (63) and
+  `registry_builtin.py --check` is clean. PERF-2's count of model calls in F5's drum flash (`test_perf2_ab.py`): 333 -> 139 with the store, 644 without it as before.
+- Code health against 0066c7f9a: debt 265.10 -> 242.10 over 8 files, none rose.
+- Scripts and dumps: `~/.cache/line07/scaleb2/` (`full.sh`, `dump.py`, `cmp.py`, `forced.sh`); not committed, no release needs them.
+- Tests: the changed files and their neighbours 135, 959 and 53 passed in three runs, a few files in two of them (one red first, the count pin above, then re-taken); the changed test files in
+  the default install 85 passed; `mypy` and whole-tree ruff clean; `generator_checks.py --affected 0066c7f9a` 28 PASS of 28, F0 with it.
+  The wide run at the final head: `~/.cache/line07/scaleb2.log`, details in `~/.cache/line07/scaleb2/s*.log` and `f0.log`.
+
+**Corrections after the review** (2026-12-27, SCALE-B3; `docs/reviews/LINE08-SCALE-B-review.md`; the sentences above stay as written).
+
+- S1 and S2: `tests/f5/test_lockstep.py` now drives two phase models whose numbers differ (B1 loops over `face.phase_models`; `test_b3_two_models_keep_their_own_numbers`)
+  and holds that a job 2 nobody asks for raises nothing (`test_a_job_2_nobody_asks_for_raises_nothing`). The review's three planted faults now fail them.
+- S3, over SCALE-B2-1: the switch is not the platform. numpy chooses its loops at run time by the processor's features, so a difference belongs to the processor and the numpy build.
+  If B1 fails, `batch_exact` is False everywhere until the operation is named; then it is decided by that operation. A green B1 proves the processor it ran on, not the leg's name.
+- N2, over gate B1: "1540 points each" was true of batches 13, 14 and 64 only in part (1534 to 1540) and of batches 1, 2, 5 and 7 not (385 or 386; a batch of 7 met two of the seven
+  edge kinds). Now every batch size covers all 1540 points of each C.
+- N4, over gate B2: "all coverage-matrix cases (131 rows)" is 128 rows, two for each of 64 cases, and the three columns. 17 of the 64 cases call the PR face; the other 47 do not
+  reach a lockstep driver.
+- N5: the case `x13pfr` ends `LINE_SEARCH_FAILED`, certificate `FAILED`, in both trees. It is an identity case (444 tests), not a converged reactor; the converged reactors are in
+  the coverage matrix.
+
+**SCALE-B4** (2026-12-27, `docs/briefs/LINE08-SCALE-B4.md`).
+- Merge: wp/X07b (0b00b998c) is in wp/SCALE-B at 15df50b47; `docs/decision-register.md` is the one file both changed, and no pin was re-taken.
+- Runs at 15df50b47: tests 1093 passed (named set), 23 (ledger), 573 (other readers of the pins), 959 in the default install; generator checks 115 PASS, 0 FAIL, 9 UNMET of 124; F0 PASS; ruff and mypy clean. The whole suite at 700443e43: 27801 passed, 0 failed.
+- Manifest: `evidence/SCALE-B/15df50b47.../manifest.json`, with the id admitted by ADR 0059 Amendment 12. Its check of gate B1 names Linux x86-64 only; Windows, macOS and Linux ARM are not measured, and the package's CI run shows them.

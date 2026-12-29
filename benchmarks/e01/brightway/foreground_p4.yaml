@@ -1,6 +1,6 @@
 id: e01-brightway-foreground-p4-v1
 script: benchmarks/e01/brightway/foreground_p4.py
-script_sha256: d16a30897c10e32956dfd8b58c5f985cda181755a0678eda57aa3fda84e2ee1c
+script_sha256: fbc981c16a284f2f5701c7ad6e9f453a60e2e15424e81f4e8fc4270be74f74a1
 amounts_from: benchmarks/e01/lca_hand/lca_hand.yaml p4.exchange_amounts_per_s
 amounts_sha256: 10b7cd245a3384e6e1acfc560d837de95aa7d35ac1ece1571de7f7c8b4ed883c
 environment:

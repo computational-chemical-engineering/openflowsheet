@@ -1,0 +1,47 @@
+# The conda-forge packages of the `nlp` environment (X07b design section 4.2), by URL and
+# SHA-256; micromamba refuses a file with another hash. Solved for this platform by
+#   python -m openflowsheet.environments lock nlp --platform linux-aarch64
+# from python=3.13.5 ipopt=3.14.20 cyipopt=1.7.0 libblas=*=*openblas pip
+# (numpy left out: it is in nlp.pip.lock).
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-8_kmp_llvm.conda#sha256:7a5e2f64baac739aa01c68273ccde7020eb4801e6f1d2973f8c6caf1702b0bfa
+https://conda.anaconda.org/conda-forge/linux-aarch64/ampl-asl-1.0.0-h5ad3122_2.conda#sha256:17dbcd27de0b8e5f13bacb2cbeeea8de43e96f6541591d6bd66e1b3b436bd76e
+https://conda.anaconda.org/conda-forge/linux-aarch64/bzip2-1.0.8-h4777abc_10.conda#sha256:24eacc8a20fd7c4616566178562bef7f9344eb4a8700cfc3180fa75a6ff9d39f
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda#sha256:8c104262bf331b14478e36c6cedd63b558d4b7ff96f218742a91878353edeed1
+https://conda.anaconda.org/conda-forge/linux-aarch64/cyipopt-1.7.0-py313hc5049b5_2.conda#sha256:45afb48df1ef07b9c79a741ed41e841a23aac09dd6154915e684b9a64534bbd9
+https://conda.anaconda.org/conda-forge/linux-aarch64/ipopt-3.14.20-h6f99828_0.conda#sha256:3f9914875c1235de0b2c1527fe203fdff5fc899af4ea3566ee7639f5a8421519
+https://conda.anaconda.org/conda-forge/linux-aarch64/ld_impl_linux-aarch64-2.46.1-default_h1979696_103.conda#sha256:516808982ad26ebdc4a9d8f71ee86ea55d0bc95382b7bca80620e0ac220971f3
+https://conda.anaconda.org/conda-forge/linux-aarch64/libblas-3.11.0-12_haddc8a3_openblas.conda#sha256:f31b1191a08776fb8980730dbafbda04f8232b0bb0d7900dd88f27a3348828c3
+https://conda.anaconda.org/conda-forge/linux-aarch64/libcblas-3.11.0-12_hd72aa62_openblas.conda#sha256:994f82e3a44496c8b8a2fcb48e33a6e0097e3edf4c394347b2df50caaac95d92
+https://conda.anaconda.org/conda-forge/linux-aarch64/libexpat-2.11.0-h4154aff_0.conda#sha256:7366ffd7532a5b4698267a0b7f1aee3204aa0755d2dd2b0e6109e7e2958c9c57
+https://conda.anaconda.org/conda-forge/linux-aarch64/libffi-3.4.6-he21f813_1.conda#sha256:608b8c8b0315423e524b48733d91edd43f95cb3354a765322ac306a858c2cd2e
+https://conda.anaconda.org/conda-forge/linux-aarch64/libgcc-16.2.0-h205dda4_10.conda#sha256:38a4745c743e4bb6b3bf2aaa8f9945674326389199f51c15d1ee870ea9efc1a3
+https://conda.anaconda.org/conda-forge/linux-aarch64/libgfortran-16.2.0-he9431aa_10.conda#sha256:d9cbd9220872f4d853876220345f72834fdd3c676771c1731e4534c598fa12af
+https://conda.anaconda.org/conda-forge/linux-aarch64/libgfortran5-16.2.0-hc864f27_10.conda#sha256:27317b820721186eb7909c0bce3ad9c4af01579a5bde683709201cfed9d0eabe
+https://conda.anaconda.org/conda-forge/linux-aarch64/libhwloc-2.15.0-default_h6575321_1001.conda#sha256:4a916054702b44f515f9002dad7dfc8626f7f09ab262a36782b3be63fd89407f
+https://conda.anaconda.org/conda-forge/linux-aarch64/libiconv-1.18-h1ea5142_3.conda#sha256:d22c666eb887afd2119aac2110e23a0e817e9391bda99293421f7c46dab1564c
+https://conda.anaconda.org/conda-forge/linux-aarch64/liblapack-3.11.0-12_h88aeb00_openblas.conda#sha256:26e4c57b1aa5023f4b48f43f817c18e206cecf20dc319c06ff2c4e1bd99c13c2
+https://conda.anaconda.org/conda-forge/linux-aarch64/liblzma-5.8.5-h5bc82ec_0.conda#sha256:f7514ec0062c4515e503084d4bfdc9ce0e4d53ba12b2e4321ee7e700f70d4dcb
+https://conda.anaconda.org/conda-forge/linux-aarch64/libmpdec-4.0.0-he30d5cf_2.conda#sha256:5d6621a2229777824386164b40c67ff804fe98dd4165354cf73ee73e282a2adf
+https://conda.anaconda.org/conda-forge/linux-aarch64/libopenblas-0.3.34-openmp_hcf905d8_2.conda#sha256:f8bf79fea1afeb265ac892db3adca306e40ac3666e6af08ea4c7988963925160
+https://conda.anaconda.org/conda-forge/linux-aarch64/libscotch-7.0.11-int64_h588e91d_3.conda#sha256:45f2e776298ddda5d12ea234c501d24cbbf90cb09e96b2eae1f8ab59381b95ec
+https://conda.anaconda.org/conda-forge/linux-aarch64/libspral-2025.09.18-h84ae208_4.conda#sha256:0478130083c03e4a800398be326d1192e2057e341747d5550dd2cd24b650b151
+https://conda.anaconda.org/conda-forge/linux-aarch64/libsqlite-3.55.0-hd26f1b6_100.conda#sha256:d885468db8b35c5961bcf348faf873c340ecaaddce49e14d0b8f2adc38d9d953
+https://conda.anaconda.org/conda-forge/linux-aarch64/libstdcxx-16.2.0-hef695bb_10.conda#sha256:de463baacd0049a0f18818cddd40d3cedf5c2f979289284c5d67a87e7b3abbde
+https://conda.anaconda.org/conda-forge/linux-aarch64/libuuid-2.42.4-hd6fdeab_1.conda#sha256:66d4d6201d52b4e3679dcfcc73658902a1cfb1a096f9d72a7b2d93d78e13948a
+https://conda.anaconda.org/conda-forge/linux-aarch64/libxml2-2.15.4-ha1111c9_2.conda#sha256:3928954e7daff564b92dda64e0fc9103808b8a45eaa933b19989527fffaa00ca
+https://conda.anaconda.org/conda-forge/linux-aarch64/libxml2-16-2.15.4-h183574b_2.conda#sha256:a4a88f5b1e464490be411003b6c4deb9d58e0def702fccd32843ea72ab64d4a6
+https://conda.anaconda.org/conda-forge/linux-aarch64/libzlib-1.3.2-hef77f89_4.conda#sha256:faeb5886b73b781af423464b431bdcf30aa2c59cda04f9861a7c404b5d1769bf
+https://conda.anaconda.org/conda-forge/linux-aarch64/llvm-openmp-23.1.7-hde6636f_0.conda#sha256:1d5d5e238cb6e0dcde3452be39103576c3d0dae82f03bc6969b435274d2e5699
+https://conda.anaconda.org/conda-forge/linux-aarch64/metis-5.1.0-h94a1348_1008.conda#sha256:4db269976f2f4daa427ce6e00857d3f09e359edcdf0fb94ece1c0f816d96a835
+https://conda.anaconda.org/conda-forge/linux-aarch64/mumps-include-5.8.2-hc1a8ae2_3.conda#sha256:3ca2abf8adf23ba692c774b3d353ea61b1d506762144fb4622b491e568d4e289
+https://conda.anaconda.org/conda-forge/linux-aarch64/mumps-seq-5.8.2-gfortran_h23c4eb5_3.conda#sha256:73a7536d9c3d7a793f15c2240fc2b06aee32bf52c42b7ec25369f75f04db8f2e
+https://conda.anaconda.org/conda-forge/linux-aarch64/ncurses-6.6-h2b6f883_1.conda#sha256:d69a04914139627f0a6bfd19412d6c7f1e37edc896af84a6011e07e8bc1e69fa
+https://conda.anaconda.org/conda-forge/linux-aarch64/openssl-3.6.5-he6ad1d5_0.conda#sha256:238136f1df197ecd89bafd728a34d0642176f3170423d13d8276746d675a9485
+https://conda.anaconda.org/conda-forge/noarch/pip-26.3.1-pyh145f28c_0.conda#sha256:6af74714374c2e31cbcf04343fd131e8dcef517a3c0a68fb3592020633234b8b
+https://conda.anaconda.org/conda-forge/linux-aarch64/python-3.13.5-h2382df9_102_cp313.conda#sha256:2eb3ce8b2acf036bd30d4d41cfb45766ad817e26479f18177cfb950c0af6f27b
+https://conda.anaconda.org/conda-forge/noarch/python_abi-3.13-9_cp313.conda#sha256:9dc0cb6a20ebc7e9bcd8c6868f2bec083c114b0ba20b7118405c036533d5c522
+https://conda.anaconda.org/conda-forge/linux-aarch64/readline-8.3-hc79d7d1_2.conda#sha256:0799c1e47d1a2a6e1815f555251eb39c4ca8f570ef2597bec7dd3b708f2eddeb
+https://conda.anaconda.org/conda-forge/linux-aarch64/tk-8.6.13-noxft_hf03c496_4.conda#sha256:a1aa0d0f0b3d539644ff992e6dd0facf950c79df58fc37590ce5be84ff5e3f22
+https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda#sha256:2b7ca858879f183ce2dcc65b300f48a0133d5430550f35b23d80d405a0788dbf
+https://conda.anaconda.org/conda-forge/linux-aarch64/zstd-1.5.7-h9d15635_7.conda#sha256:427fd14bcb3b8659796fecc682716617409350fb5a98e5b7b47558a10d1a2fc7

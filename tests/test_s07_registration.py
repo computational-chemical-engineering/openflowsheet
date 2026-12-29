@@ -201,9 +201,10 @@ def digest_script() -> ModuleType:
 
 
 def test_a31_the_digest_file_is_the_scripts_output(digest_script: ModuleType) -> None:
-    """`--check` on x86-64 (the fixture's own machine): the committed file is byte-identical to the
+    """`--check` on Linux x86-64 (the fixture's own machine; Windows on the same processor has
+    another mathematics library, and A31b judges it): the committed file is byte-identical to the
     script's output. Everywhere: 123 fluids, each with the script's answer count."""
-    if platform.machine() in ("x86_64", "AMD64"):
+    if platform.machine() == "x86_64":
         text = digest_script.render(digest_script.build())
         assert digest_script.DIGEST.read_text("utf-8") == text
     stored: dict[str, Any] = json.loads(digest_script.DIGEST.read_text("utf-8"))

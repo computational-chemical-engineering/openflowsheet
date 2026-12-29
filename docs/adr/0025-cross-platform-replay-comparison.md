@@ -436,3 +436,19 @@ bundles recorded v1 and are judged under v1. Register R-147.
 ## Accepted (2026-10-02)
 
 Recorded by the build lane (brief `docs/briefs/T08-close.md`, item 8) with T08's tested evidence at `C` = `67c66d9`. A45's FAIL at `814e151` under `K04-numerical-policy-v1` stands (R4 1); v2 was adopted after it, and the manifest's limitations say so.
+
+## Amendment 1 (X07b, LINE08-X07B-R3): the inverse's norm on a nearly singular matrix
+
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED; proposed 2026-12-27). Derivation, falsifiers and what is lost: `docs/derivations/X07b-ruling-1.md`, section 11. Register R-1393, R-1394.
+
+**Reason and measurement.** Roundoff in a matrix moves the reciprocal condition number by at most about n eps, and the norm of the inverse relatively by that over the reciprocal, without bound. The recorded numbers come from an estimate and follow this only while the estimator takes the same path. A sound record of an optimum on a phase boundary (`rcond_1` 6.19e-13) differs by 1.1e-7 relative between two processor kernels of one platform, where 1e-9 is allowed, and replays to `MISMATCH`. A second case: at `rcond_1` 2.87e-7 the estimate differs by 2.28e-9 between macOS arm64 and Linux (`docs/X07a_DECISIONS.md`, row X07a-L3).
+
+**Row 13, `inverse_one_norm_estimate`.** Where both objects hold `one_norm`, the estimate and `rcond_1` as finite numbers above 0: each document's estimate agrees with the reciprocal of its own `one_norm` times `rcond_1` within the relative tolerance, without a floor; and the two estimates are compared with each other, as before, only where the greater `rcond_1` is at least the floor of `rcond_1` over the relative tolerance (1e-14/1e-9 = 1e-5). In every other case as before.
+
+**ADR 0007.** D2.2's floor of 1e-14 is that of `rcond_1`; for `one_norm` and the estimate the policy's data had none, and the text now says so. **D2.6 ("a policy change is a new `id`") is set aside this once:** the id stays `T08-numerical-policy-v2`. Between two records that the program wrote, the amendment can turn a `MISMATCH` into a `MATCH` and never the reverse, and no stored verdict changes. ADR 0025 Q1's default (a difference becomes an ADR, never a relaxed floor) is met by this text; Q1 itself stays open.
+
+**Limitation.** Where the least singular value lies within a factor 10 of its rank tolerance, or a split's margin is at roundoff, the rank, the regularity status or the regime of a sound record may differ between processors; and where the estimate is near or above `inverse_one_norm_threshold`, so may `solution_error_bound_scaled` (seen at 0.59 of the threshold, row X07a-L3, which stays a `MISMATCH`). The rule does not cover (a) an estimator that takes another path: 42 % apart on two processor kernels for a constructed matrix, not seen on a flowsheet's; (b) two states whose difference moves `rcond_1` by more than its tolerance; (c) a matrix singular to roundoff, where `rcond_1` may be null on one processor and a number on the other. The replay then reports `MISMATCH`.
+
+**Lost.** Where `rcond_1` is under 1e-5, a move of the estimate together with `rcond_1` that stays inside `rcond_1`'s floor is no longer reported: up to 1.6 % at the optimum above, and any raise where `rcond_1` is under 1e-14. The error bound, the rank and the regularity status are still compared.
+
+**Affected requirements.** D20, A08, as this ADR. **Migration:** no schema, no recorded id, no digest of a record. The policy's data file gains one key, so the inventory of packaged files is taken again. **Acceptance evidence:** R11-1 to R11-3, R11-5 and R11-6 in the default suite, on the four legs of CI. R11-4 needs the `nlp` environment: it runs locally on Linux x86-64 and on the three legs of the CI job `environments`, and off x86-64 it is a replay in another process, not under another processor kernel (DECISION X07B-15-1).

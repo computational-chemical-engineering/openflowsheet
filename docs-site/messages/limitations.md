@@ -202,7 +202,7 @@ One section per row of the support matrix's limitations: what this version does 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp` environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and candidates in the rank-limited-but-inactive gap are NOT_VERIFIED; the zero-flow subsystem is held or unresolved per start, all or nothing. KKT_POINT_VERIFIED is numerically verified local stationarity, not optimality.
+- **Summary:** Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp` environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and candidates in the rank-limited-but-inactive gap are NOT_VERIFIED; the zero-flow subsystem is held or unresolved per start, all or nothing. KKT_POINT_VERIFIED is numerically verified local stationarity, not optimality.
 
 <a id="L-OPT-2"></a>
 
@@ -454,7 +454,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** `std.cstr` has one rate law, `power_law` 1.0.0, per reactor volume, in one phase (a point with two phases is refused `reaction_phase_ambiguous`). Every order, and for a reversible reaction every reverse order, is 0 or at least 1: orders between 0 and 1 and negative orders are refused (`rate_order_unsupported`). `reversible` requires `driving: fugacity` and so the data of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned, `relative`) with a right state. An irreversible reaction at almost full conversion is UNVERIFIED for that relative number alone, and no notice says why.
+- **Summary:** `std.cstr` has one rate law, `power_law` 1.0.0, per reactor volume, in one phase (a point with two phases is refused `reaction_phase_ambiguous`). Every order, and for a reversible reaction every reverse order, is 0 or at least 1: orders between 0 and 1 and negative orders are refused (`rate_order_unsupported`). `reversible` requires `driving: fugacity` and so the data of L-X13-1; an irreversible partial-pressure rate needs only h. No Langmuir–Hinshelwood or `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned, `relative`) or fail, in both cases with a right state. An irreversible reaction at almost full conversion is UNVERIFIED for that relative number alone, and no notice says why.
 
 <a id="L-X13-4"></a>
 
@@ -464,7 +464,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`, and that check does not bound the error unless two doublings gain a factor of 4.
+- **Summary:** `std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`, and that check does not bound the error unless two doublings gain a factor of 4. Where the profile jumps the check follows it in shorter steps; a reactor that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind an ignition, can fail with every number of elements. A cooled reactor, or one with an endothermic reaction beside an exothermic one, that stands close to the point where cooling just takes away the heat of reaction, can be reported with that steady profile while the real one ignites or goes out; with a small change of the duty the check fails.
 
 <a id="L01"></a>
 
@@ -614,7 +614,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is measured on x86-64 only (L44).
+- **Summary:** Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) agrees there, and on Linux aarch64, with the stored Linux x86-64 record within 1e-6 at the ten points of L44, on GitHub runners (L44).
 
 <a id="L16"></a>
 
@@ -904,7 +904,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** The C1 reactor (`c1.reactor`) is measured on Linux x86-64 only, on one machine (`ref-x86-64`). Its runs are opt-in: they need the separately built, pinned reactor environment, which no CI job builds (M02 N2). They are reproducibility class R3 (ADR 0034 D6). A run on aarch64 is not measured, nor is the reproduction of a coupled run across architectures. macOS is best effort, and Windows is refused before spawn (ADR 0033 D2).
+- **Summary:** The C1 reactor (`c1.reactor`) agrees with the stored Linux x86-64 record within 1e-6 relative at ten points (ten runs at five inlets; largest measured 1.9e-8; 2.6e-8 in an earlier run) on Linux aarch64, macOS arm64 and Windows x86-64, on GitHub runners, at commit 0ae5aefe8. The Linux x86-64 records, made on one machine (`ref-x86-64`), stay the reference. Its runs are opt-in: they need the separately built, pinned reactor environment, which a CI job builds on dispatch only, not on a push. They are reproducibility class R3 (ADR 0034 D6). Repeatability is on one machine only: two Windows machines gave other last digits and other experiment keys. Not claimed: equal bits between platforms, speed, exact replay from another platform, or that the coupled C1 loop, M05's study or M07's journey was measured on any platform but Linux x86-64. `env verify` compares each installed file with the hash its package recorded (a file without a recorded hash, a file that no package lists and a change after `verify` are not seen); the handshake of a job compares names and versions only, and an environment verifies only for the variant that built it. On Windows a record's `traceback_sha256` is not the hash of its stored stderr file (read in the code, not measured): hash the file with LF line ends to compare. `external-subprocess-v1` is registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64; Windows on ARM is refused before spawn (ADR 0033 D2, Amendment 1).
 
 <a id="L45"></a>
 
@@ -914,7 +914,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** `external-subprocess-v1` runs the group's pinned code with the user's privileges and is not a sandbox: there is no filesystem confinement, network isolation, memory or CPU quota, or syscall filtering, and trust rests on provenance (ADR 0033 D2; M02 N1).
+- **Summary:** `external-subprocess-v1` runs the group's pinned code with the user's privileges and is not a sandbox: there is no filesystem confinement, network isolation, memory or CPU quota, or syscall filtering, and trust rests on provenance (ADR 0033 D2; M02 N1). On Windows a child is ended at once, without a grace step, and its record has exit code 137 and no signal, so a kill by another program cannot be told from an exit; a read-only environment still takes new files.
 
 <a id="L46"></a>
 

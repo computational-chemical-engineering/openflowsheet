@@ -25,7 +25,10 @@ import release_rc  # noqa: E402
 CI = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 WORKFLOW = yaml.safe_load(CI.read_text(encoding="utf-8"))
 JOBS: dict[str, Any] = WORKFLOW["jobs"]
-CHECK_IF = "${{ !(github.event_name == 'workflow_dispatch' && inputs.release_rc) }}"
+CHECK_IF = (
+    "${{ !(github.event_name == 'workflow_dispatch' && "
+    "(inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}"
+)
 #: RP §6.10: the jobs a `release_rc` dispatch runs (with `ptc-r1` while the PTC-R1 item stands).
 RELEASE_RC_JOBS = {
     "rc-steps",
@@ -36,15 +39,18 @@ RELEASE_RC_JOBS = {
     "bundle-set",
     "bundle-replay",
     "ptc-r1",
+    "environments",  # X07b design section 7
 }
 
 
 def _truth(expression: str, event: str, inputs: set[str]) -> bool:
     """A job's `if`, evaluated for `event` with exactly `inputs` set (`always()` is true, and
-    `cancelled()` false: the run is not cancelled)."""
+    `cancelled()` false: the run is not cancelled). `reactor` is a choice, set to `all` or left at
+    its default `none`; every other input is a boolean."""
     text = expression.strip().removeprefix("${{").removesuffix("}}")
     text = text.replace("github.event_name", repr(event)).replace("always()", "True")
     text = text.replace("cancelled()", "False")
+    text = text.replace("inputs.reactor", "'all'" if "reactor" in inputs else "'none'")
     text = re.sub(r"inputs\.([a-z0-9_]+)", lambda m: str(m.group(1) in inputs), text)
     text = text.replace("&&", " and ").replace("||", " or ")
     text = re.sub(r"!(?!=)", " not ", text)
@@ -66,12 +72,10 @@ def _runs(event: str, inputs: set[str]) -> set[str]:
 def test_a17_check_s_if() -> None:
     assert JOBS["check"]["if"] == CHECK_IF
     # X07a: the Windows and macOS legs follow the two Linux legs RP §6.2's step 1 reads.
-    assert JOBS["check"]["strategy"]["matrix"]["runner"] == [
-        "ubuntu-latest",
-        "ubuntu-24.04-arm",
-        "windows-latest",
-        "macos-latest",
-    ]
+    # LINE08-CI-SPLIT: Windows in two parts (`tests/test_ci_parts.py`); the others whole.
+    matrix = JOBS["check"]["strategy"]["matrix"]
+    assert matrix["runner"] == ["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"]
+    assert {entry["runner"] for entry in matrix["include"]} == {"windows-latest"}
 
 
 def test_a17_the_release_rc_input() -> None:
@@ -90,8 +94,17 @@ def test_a17_a_push_runs_check_and_no_rc_job() -> None:
         assert not runs & RELEASE_RC_JOBS
     assert "check" in _runs("workflow_dispatch", {"rc_alpha"})  # the legacy dispatches unchanged
     assert _runs("workflow_dispatch", {"rc_alpha"}) - {"check", "identity", "default-install"} == (
-        RELEASE_RC_JOBS - {"ptc-r1"}
+        RELEASE_RC_JOBS - {"ptc-r1", "environments"}
     )
+
+
+def test_x07b_the_reactor_dispatch_runs_its_job_alone() -> None:
+    entry = WORKFLOW[True]["workflow_dispatch"]["inputs"]["reactor"]
+    assert (entry["type"], entry["default"]) == ("choice", "none")
+    assert entry["options"] == ["none", "windows", "all"]
+    assert _runs("workflow_dispatch", {"reactor"}) == {"reactor"}
+    for event in ("push", "pull_request"):
+        assert "reactor" not in _runs(event, set())
 
 
 def test_a17_the_junit_uploads() -> None:
@@ -99,7 +112,7 @@ def test_a17_the_junit_uploads() -> None:
     runs = [step.get("run", "") for step in steps]
     checks = next(i for i, run in enumerate(runs) if "./scripts/check.sh" in run)
     assert steps[checks]["env"]["OPENFLOWSHEET_JUNIT_DIR"] == "${{ runner.temp }}/junit"
-    (upload,) = [
+    upload, part = [
         step for step in steps if str(step.get("with", {}).get("name", "")).startswith("junit-")
     ]
     # X07a: the Linux legs keep `junit-<arch>` (release_rc.LEGS), the others `junit-<os>-<arch>`.
@@ -109,10 +122,43 @@ def test_a17_the_junit_uploads() -> None:
     )
     assert upload["with"]["path"] == "${{ runner.temp }}/junit/"
     assert upload["with"]["if-no-files-found"] == "error"
-    assert upload["if"] == "${{ !cancelled() }}"
+    # LINE08-CI-SPLIT: a leg that runs in parts gets its `junit-<os>-<arch>` from `identity`.
+    assert upload["if"] == "${{ !cancelled() && !matrix.part }}"
+    assert part["if"] == "${{ !cancelled() && matrix.part }}"
+    assert part["with"]["name"].startswith("junit-part-")
+    joined = [step.get("with", {}).get("name") for step in JOBS["identity"]["steps"]]
+    assert joined.count("junit-Windows-X64") == 1
     script = (REPO_ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
     assert '--junitxml="${OPENFLOWSHEET_JUNIT_DIR}/pytest.xml"' in script
     assert '--test-reporter-destination="${OPENFLOWSHEET_JUNIT_DIR}/node.xml"' in script
+
+
+#: What each event and each dispatch input ran before the job `environments` (X07b), beside the
+#: suite's three jobs.
+SUITE = {"check", "identity", "default-install"}
+DISTRIBUTION = {"dist", "clean-install", "bundle-set", "bundle-replay"}
+OTHER_INPUTS: dict[str, set[str]] = {
+    "ensemble": {"ensemble", "ensemble-compare"},
+    "ptc_r1": {"ptc-r1"},
+    "a30_inventory": {"a30-inventory"},
+    "a89_repeats": {"a89-repeats"},
+    "rc_distribution": DISTRIBUTION,
+    "rc": DISTRIBUTION | {"rc-steps", "rc-coolprop", "rc-ensemble"},
+    "rc_alpha": DISTRIBUTION | {"rc-steps", "rc-coolprop", "rc-ensemble"},
+}
+
+
+def test_x07b_the_environments_dispatch_runs_its_job_alone_and_moves_no_other() -> None:
+    entries = WORKFLOW[True]["workflow_dispatch"]["inputs"]
+    entry = entries["environments"]
+    assert (entry["type"], entry["default"]) == ("boolean", False)
+    assert _runs("workflow_dispatch", {"environments"}) == {"environments"}
+    for event in ("push", "pull_request"):
+        assert _runs(event, set()) == SUITE | {"codehealth"}
+    assert _runs("workflow_dispatch", set()) == SUITE
+    assert entries.keys() == OTHER_INPUTS.keys() | {"release_rc", "environments", "reactor"}
+    for name, jobs in OTHER_INPUTS.items():
+        assert _runs("workflow_dispatch", {name}) == SUITE | jobs, name
 
 
 def test_a17_step_8_under_release_rc_is_the_alpha_s_surface_chain() -> None:

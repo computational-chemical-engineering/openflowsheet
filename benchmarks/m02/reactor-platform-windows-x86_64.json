@@ -1,0 +1,1453 @@
+{
+ "record": "x07b-reactor-platform",
+ "version": 1,
+ "judged": false,
+ "specification": "docs/design/X07b-c1-windows.md sections 5 and 7",
+ "variant": {
+  "variant_id": "pymrm-6089593-g2-nz800-s123-v4",
+  "sha256": "075ff6089664922474fdf55a2f4a1e3e16b031f447a41b8761c5c8025d166ad9"
+ },
+ "facts": {
+  "platform_id": "windows-x86_64",
+  "platform": "Windows-2025Server-10.0.26100-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+  "cpu_count": 4,
+  "worker_python": "3.13.5",
+  "long_paths_enabled": true,
+  "runner_image": [
+   "win25-vs2026",
+   "20261213.340.1"
+  ]
+ },
+ "build": {
+  "commands": [
+   {
+    "command": [
+     "C:\\hostedtoolcache\\windows\\Python\\3.13.5\\x64\\python.exe",
+     "-B",
+     "-c",
+     "import platform; print(platform.python_version())"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "clone",
+     "--quiet",
+     "--no-checkout",
+     "https://github.com/computational-chemical-engineering/ammonia_synthesis_reactor",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone"
+    ],
+    "exit": 0,
+    "wall_s": 0.6,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "checkout",
+     "--quiet",
+     "--detach",
+     "6089593464fc9bc2c0a0cb58e30ad5433ece6332"
+    ],
+    "exit": 0,
+    "wall_s": 0.1,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "rev-parse",
+     "HEAD"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "status",
+     "--porcelain"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "archive",
+     "--format=tar",
+     "6089593464fc9bc2c0a0cb58e30ad5433ece6332"
+    ],
+    "exit": 0,
+    "wall_s": 0.1,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "rev-parse",
+     "HEAD"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "git",
+     "-c",
+     "core.autocrlf=false",
+     "-C",
+     "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ofs-reactor-clone-1d7dllwp\\clone",
+     "status",
+     "--porcelain"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "C:\\hostedtoolcache\\windows\\Python\\3.13.5\\x64\\python.exe",
+     "-m",
+     "venv",
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv"
+    ],
+    "exit": 0,
+    "wall_s": 3.5,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
+     "-B",
+     "-m",
+     "pip",
+     "install",
+     "--quiet",
+     "--no-input",
+     "--disable-pip-version-check",
+     "--no-deps",
+     "--only-binary=:all:",
+     "--require-hashes",
+     "-r",
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\reactor-env.lock"
+    ],
+    "exit": 0,
+    "wall_s": 47.3,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
+     "-B",
+     "-m",
+     "pip",
+     "freeze",
+     "--all"
+    ],
+    "exit": 0,
+    "wall_s": 0.4,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "D:\\a\\_temp\\r\\x\\.partial-olvt45tp\\venv\\Scripts\\python.exe",
+     "-B",
+     "-c",
+     "import platform; print(platform.python_version())"
+    ],
+    "exit": 0,
+    "wall_s": 0.0,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Scripts\\python.exe",
+     "-B",
+     "-c",
+     "import platform; print(platform.python_version())"
+    ],
+    "exit": 0,
+    "wall_s": 0.1,
+    "stderr": ""
+   },
+   {
+    "command": [
+     "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Scripts\\python.exe",
+     "-B",
+     "-m",
+     "pip",
+     "freeze",
+     "--all"
+    ],
+    "exit": 0,
+    "wall_s": 0.4,
+    "stderr": ""
+   }
+  ],
+  "exit": 0,
+  "wall_s": 56.9,
+  "stdout": [
+   "built D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3"
+  ],
+  "stderr": [],
+  "hashes": {
+   "export_tree": "c51b4734e453733ea2c3c473392d29255214e562d57446b5431406b424dfe3bd",
+   "database": "74cb058c545ad2056b7e7cc0b433642b5677e46dced8f55c04e7ec2326888454",
+   "licence": "795d48d7719fe12bf405bbaa8dc1c28bbf21caedf4d4c7fd1e138d8c60a80f63",
+   "lock": "032a050c6cf39e1eb2f01ebf03ea92a386f99967cb7fd0797c54431a33a60288"
+  },
+  "files": 25379,
+  "longest_path": {
+   "relative": 147,
+   "absolute_here": 189,
+   "of_a_long_user_name": {
+    "stage": 225,
+    "built": 234
+   },
+   "path": "venv\\Lib\\site-packages\\debugpy\\_vendored\\pydevd\\_pydevd_bundle\\_debug_adapter\\__pycache__\\__main__pydevd_gen_debug_adapter_protocol.cpython-313.pyc",
+   "unreadable_folders": []
+  },
+  "hashes_differ": []
+ },
+ "verify-before": {
+  "exit": 0,
+  "wall_s": 2.9,
+  "stdout": [
+   "verified"
+  ],
+  "stderr": []
+ },
+ "probe": {
+  "numpy": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\numpy\\__init__.py",
+   "wall_s": 0.1
+  },
+  "scipy.linalg": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\scipy\\linalg\\__init__.py",
+   "wall_s": 0.4
+  },
+  "scipy.sparse.linalg": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\scipy\\sparse\\linalg\\__init__.py",
+   "wall_s": 0.4
+  },
+  "pandas": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\pandas\\__init__.py",
+   "wall_s": 0.5
+  },
+  "numba": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\numba\\__init__.py",
+   "wall_s": 0.5
+  },
+  "pymrm": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\venv\\Lib\\site-packages\\pymrm\\__init__.py",
+   "wall_s": 0.9
+  },
+  "reactor": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\export\\src\\reactor\\__init__.py",
+   "wall_s": 1.3
+  },
+  "reactor.paper.runner": {
+   "exit": 0,
+   "file": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\export\\src\\reactor\\paper\\runner.py",
+   "wall_s": 4.9
+  }
+ },
+ "handshakes": {
+  "runs": [
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.128712700000051,
+    "startup_s": 2.002994199999989,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.11766590000002,
+    "startup_s": 1.9905191000000286,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.0937122000000272,
+    "startup_s": 1.9649496000000113,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1126237000000287,
+    "startup_s": 1.9880249999999933,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.131663300000014,
+    "startup_s": 2.0025545999999963,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.125644599999987,
+    "startup_s": 1.9973383999999896,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1280956000000515,
+    "startup_s": 2.0024301000000264,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.157666500000005,
+    "startup_s": 2.0299229999999966,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.125652699999989,
+    "startup_s": 1.994556599999953,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1209875000000125,
+    "startup_s": 1.9958014999999705,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1070110999999656,
+    "startup_s": 1.981168499999967,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1407550999999785,
+    "startup_s": 2.015221599999961,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.119802400000026,
+    "startup_s": 1.9946190999999658,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1158070999999836,
+    "startup_s": 1.9902650000000222,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1012079999999855,
+    "startup_s": 1.9740736000000538,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.100716899999952,
+    "startup_s": 1.9694635999999832,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.113905499999987,
+    "startup_s": 1.9837493999999651,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1239652000000433,
+    "startup_s": 1.9992497000000071,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.123969500000044,
+    "startup_s": 1.9914975000000368,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   },
+   {
+    "handshake": true,
+    "status": "completed",
+    "message": "",
+    "exit_code": 0,
+    "wall_s": 2.1296098000000256,
+    "startup_s": 2.0049695999999813,
+    "stderr": "",
+    "fingerprint_sha256": "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8",
+    "differs_from_the_first_at": []
+   }
+  ],
+  "fingerprints": [
+   {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Windows-2025Server-10.0.26100-SP0",
+    "machine": "AMD64",
+    "cpu_model": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+    "cpu_flags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages": {
+     "alabaster": "1.0.0",
+     "asttokens": "3.0.2",
+     "attrs": "26.1.0",
+     "babel": "2.18.0",
+     "certifi": "2026.7.22",
+     "charset-normalizer": "3.5.2",
+     "comm": "0.2.3",
+     "contourpy": "1.4.0",
+     "coverage": "7.16.2",
+     "cycler": "0.12.1",
+     "debugpy": "1.8.22",
+     "docutils": "0.22.4",
+     "et-xmlfile": "2.0.0",
+     "executing": "2.2.1",
+     "fastjsonschema": "2.22.2",
+     "fonttools": "4.66.1",
+     "h5py": "3.16.0",
+     "idna": "3.20",
+     "imagesize": "2.0.1",
+     "iniconfig": "2.3.1",
+     "ipykernel": "7.4.0",
+     "ipython": "9.17.1",
+     "ipython-pygments-lexers": "1.1.1",
+     "jedi": "0.20.0",
+     "jinja2": "3.1.6",
+     "jsonschema": "4.26.0",
+     "jsonschema-specifications": "2025.9.1",
+     "jupyter-client": "8.10.0",
+     "jupyter-core": "5.9.1",
+     "kiwisolver": "1.5.1",
+     "llvmlite": "0.50.0",
+     "markdown-it-py": "4.2.0",
+     "markupsafe": "3.0.4",
+     "matplotlib": "3.11.2",
+     "matplotlib-inline": "0.2.2",
+     "mdit-py-plugins": "0.6.1",
+     "mdurl": "0.1.2",
+     "myst-parser": "5.1.0",
+     "nbclient": "0.11.0",
+     "nbformat": "5.11.1",
+     "nest-asyncio2": "1.7.4",
+     "numba": "0.68.0",
+     "numpy": "2.5.3",
+     "openpyxl": "3.1.5",
+     "packaging": "26.3",
+     "pandas": "3.0.6",
+     "parso": "0.8.7",
+     "pexpect": "4.9.0",
+     "pillow": "12.3.0",
+     "platformdirs": "4.12.4",
+     "pluggy": "1.6.0",
+     "prompt-toolkit": "3.0.53",
+     "psutil": "7.2.2",
+     "ptyprocess": "0.7.0",
+     "pure-eval": "0.2.4",
+     "pygments": "2.21.0",
+     "pymrm": "2.5.0",
+     "pyparsing": "3.3.3",
+     "pytest": "9.1.1",
+     "pytest-cov": "7.1.0",
+     "python-dateutil": "2.9.0.post0",
+     "pyyaml": "6.0.3",
+     "pyzmq": "27.2.0",
+     "referencing": "0.37.0",
+     "requests": "2.34.2",
+     "roman-numerals": "4.1.0",
+     "rpds-py": "2026.9.1",
+     "scipy": "1.18.1",
+     "six": "1.17.0",
+     "snowballstemmer": "3.1.1",
+     "sphinx": "9.1.0",
+     "sphinx-rtd-theme": "3.1.0",
+     "sphinxcontrib-applehelp": "2.0.0",
+     "sphinxcontrib-devhelp": "2.0.0",
+     "sphinxcontrib-htmlhelp": "2.1.0",
+     "sphinxcontrib-jquery": "4.1",
+     "sphinxcontrib-jsmath": "1.0.1",
+     "sphinxcontrib-qthelp": "2.0.0",
+     "sphinxcontrib-serializinghtml": "2.0.0",
+     "stack-data": "0.6.3",
+     "tornado": "6.5.10",
+     "traitlets": "5.16.1",
+     "typing-extensions": "4.16.0",
+     "urllib3": "2.8.0",
+     "wcwidth": "0.9.2"
+    },
+    "thread_env": {
+     "OMP_NUM_THREADS": "1",
+     "OPENBLAS_NUM_THREADS": "1",
+     "MKL_NUM_THREADS": "1",
+     "NUMBA_NUM_THREADS": "1"
+    },
+    "env_allowlist": {
+     "HOME": "${ATTEMPT_DIR}",
+     "LANG": "C.UTF-8",
+     "MKL_NUM_THREADS": "1",
+     "NUMBA_CACHE_DIR": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\numba-cache",
+     "NUMBA_NUM_THREADS": "1",
+     "OFS_BOOTSTRAP_SHA256": "2af5b85d6cbd1b5df0bfc9ddee24d4581f4f4de91195a1588cf3e05832bfa788",
+     "OFS_CPU_FEATURES": "100007f310c2774c",
+     "OFS_PROTOCOL": "1",
+     "OMP_NUM_THREADS": "1",
+     "OPENBLAS_NUM_THREADS": "1",
+     "PATH": "C:\\Windows\\System32;C:\\Windows",
+     "PROCESSOR_ARCHITECTURE": "AMD64",
+     "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+     "PYTHONHASHSEED": "0",
+     "SYSTEMDRIVE": "C:",
+     "SYSTEMROOT": "C:\\Windows",
+     "TEMP": "${ATTEMPT_DIR}",
+     "TMP": "${ATTEMPT_DIR}",
+     "TMPDIR": "${ATTEMPT_DIR}",
+     "USERPROFILE": "${ATTEMPT_DIR}"
+    },
+    "export_tree_sha256": "c51b4734e453733ea2c3c473392d29255214e562d57446b5431406b424dfe3bd",
+    "merged_database_sha256": "74cb058c545ad2056b7e7cc0b433642b5677e46dced8f55c04e7ec2326888454",
+    "lock_sha256": "032a050c6cf39e1eb2f01ebf03ea92a386f99967cb7fd0797c54431a33a60288",
+    "runner_sha256": "15fb96f51ceede9b6eef295058379849eb8a1402ab8b1a603f209088ca92b583"
+   },
+   {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "platform": "Windows-2025Server-10.0.26100-SP0",
+    "machine": "AMD64",
+    "cpu_model": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+    "cpu_flags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "packages": {
+     "alabaster": "1.0.0",
+     "asttokens": "3.0.2",
+     "attrs": "26.1.0",
+     "babel": "2.18.0",
+     "certifi": "2026.7.22",
+     "charset-normalizer": "3.5.2",
+     "comm": "0.2.3",
+     "contourpy": "1.4.0",
+     "coverage": "7.16.2",
+     "cycler": "0.12.1",
+     "debugpy": "1.8.22",
+     "docutils": "0.22.4",
+     "et-xmlfile": "2.0.0",
+     "executing": "2.2.1",
+     "fastjsonschema": "2.22.2",
+     "fonttools": "4.66.1",
+     "h5py": "3.16.0",
+     "idna": "3.20",
+     "imagesize": "2.0.1",
+     "iniconfig": "2.3.1",
+     "ipykernel": "7.4.0",
+     "ipython": "9.17.1",
+     "ipython-pygments-lexers": "1.1.1",
+     "jedi": "0.20.0",
+     "jinja2": "3.1.6",
+     "jsonschema": "4.26.0",
+     "jsonschema-specifications": "2025.9.1",
+     "jupyter-client": "8.10.0",
+     "jupyter-core": "5.9.1",
+     "kiwisolver": "1.5.1",
+     "llvmlite": "0.50.0",
+     "markdown-it-py": "4.2.0",
+     "markupsafe": "3.0.4",
+     "matplotlib": "3.11.2",
+     "matplotlib-inline": "0.2.2",
+     "mdit-py-plugins": "0.6.1",
+     "mdurl": "0.1.2",
+     "myst-parser": "5.1.0",
+     "nbclient": "0.11.0",
+     "nbformat": "5.11.1",
+     "nest-asyncio2": "1.7.4",
+     "numba": "0.68.0",
+     "numpy": "2.5.3",
+     "openpyxl": "3.1.5",
+     "packaging": "26.3",
+     "pandas": "3.0.6",
+     "parso": "0.8.7",
+     "pexpect": "4.9.0",
+     "pillow": "12.3.0",
+     "platformdirs": "4.12.4",
+     "pluggy": "1.6.0",
+     "prompt-toolkit": "3.0.53",
+     "psutil": "7.2.2",
+     "ptyprocess": "0.7.0",
+     "pure-eval": "0.2.4",
+     "pygments": "2.21.0",
+     "pymrm": "2.5.0",
+     "pyparsing": "3.3.3",
+     "pytest": "9.1.1",
+     "pytest-cov": "7.1.0",
+     "python-dateutil": "2.9.0.post0",
+     "pyyaml": "6.0.3",
+     "pyzmq": "27.2.0",
+     "referencing": "0.37.0",
+     "requests": "2.34.2",
+     "roman-numerals": "4.1.0",
+     "rpds-py": "2026.9.1",
+     "scipy": "1.18.1",
+     "six": "1.17.0",
+     "snowballstemmer": "3.1.1",
+     "sphinx": "9.1.0",
+     "sphinx-rtd-theme": "3.1.0",
+     "sphinxcontrib-applehelp": "2.0.0",
+     "sphinxcontrib-devhelp": "2.0.0",
+     "sphinxcontrib-htmlhelp": "2.1.0",
+     "sphinxcontrib-jquery": "4.1",
+     "sphinxcontrib-jsmath": "1.0.1",
+     "sphinxcontrib-qthelp": "2.0.0",
+     "sphinxcontrib-serializinghtml": "2.0.0",
+     "stack-data": "0.6.3",
+     "tornado": "6.5.10",
+     "traitlets": "5.16.1",
+     "typing-extensions": "4.16.0",
+     "urllib3": "2.8.0",
+     "wcwidth": "0.9.2"
+    },
+    "thread_env": {
+     "OMP_NUM_THREADS": "1",
+     "OPENBLAS_NUM_THREADS": "1",
+     "MKL_NUM_THREADS": "1",
+     "NUMBA_NUM_THREADS": "1"
+    },
+    "env_allowlist": {
+     "HOME": "${ATTEMPT_DIR}",
+     "LANG": "C.UTF-8",
+     "MKL_NUM_THREADS": "1",
+     "NUMBA_CACHE_DIR": "D:\\a\\_temp\\r\\x\\pymrm-6089593-032a050c6cf3\\numba-cache",
+     "NUMBA_NUM_THREADS": "1",
+     "OFS_BOOTSTRAP_SHA256": "2af5b85d6cbd1b5df0bfc9ddee24d4581f4f4de91195a1588cf3e05832bfa788",
+     "OFS_CPU_FEATURES": "100007f310c2774c",
+     "OFS_PROTOCOL": "1",
+     "OMP_NUM_THREADS": "1",
+     "OPENBLAS_NUM_THREADS": "1",
+     "PATH": "C:\\Windows\\System32;C:\\Windows",
+     "PROCESSOR_ARCHITECTURE": "AMD64",
+     "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+     "PYTHONHASHSEED": "0",
+     "SYSTEMDRIVE": "C:",
+     "SYSTEMROOT": "C:\\Windows",
+     "TEMP": "${ATTEMPT_DIR}",
+     "TMP": "${ATTEMPT_DIR}",
+     "TMPDIR": "${ATTEMPT_DIR}",
+     "USERPROFILE": "${ATTEMPT_DIR}"
+    },
+    "export_tree_sha256": "c51b4734e453733ea2c3c473392d29255214e562d57446b5431406b424dfe3bd",
+    "merged_database_sha256": "74cb058c545ad2056b7e7cc0b433642b5677e46dced8f55c04e7ec2326888454",
+    "lock_sha256": "032a050c6cf39e1eb2f01ebf03ea92a386f99967cb7fd0797c54431a33a60288",
+    "runner_sha256": "15fb96f51ceede9b6eef295058379849eb8a1402ab8b1a603f209088ca92b583"
+   }
+  ],
+  "wall_s": [
+   2.128712700000051,
+   2.11766590000002,
+   2.0937122000000272,
+   2.1126237000000287,
+   2.131663300000014,
+   2.125644599999987,
+   2.1280956000000515,
+   2.157666500000005,
+   2.125652699999989,
+   2.1209875000000125,
+   2.1070110999999656,
+   2.1407550999999785,
+   2.119802400000026,
+   2.1158070999999836,
+   2.1012079999999855,
+   2.100716899999952,
+   2.113905499999987,
+   2.1239652000000433,
+   2.123969500000044,
+   2.1296098000000256
+  ]
+ },
+ "points": {
+  "runs": {
+   "direct nominal": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.00420672279108988,
+      0.001414152532959828,
+      0.0007451757130422977,
+      0.00010720442336885992,
+      0.00014293923115847883
+     ],
+     "temperature": 757.3353118967412,
+     "pressure_drop": 499.78984672017395,
+     "coolant_heat": 3.3200499506973475,
+     "inlet_face_heat_loss": 6.506500349501335
+    },
+    "outlet_hex": [
+     "0x1.13b118cfa235bp-8",
+     "0x1.72b62b85c0bb3p-10",
+     "0x1.86afca89cf6afp-11",
+     "0x1.c1a5df82c1ddap-14",
+     "0x1.2bc3ea572be6ap-13",
+     "0x1.a8f76593aa6f4p+1",
+     "0x1.a06a80712154ep+2",
+     "0x1.f3ca336508000p+8",
+     "0x1.7aaaeb800f3b5p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 32,
+     "S3": 9
+    },
+    "element_defect_max": 3.618627274888727e-08,
+    "dP_over_P": 4.9978984672017394e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 44.02410510000004,
+    "startup_s": 1.9335872999999992,
+    "solve_s": 41.95490870000003
+   },
+   "direct S2 dt_init 1e-1": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004206722830693465,
+      0.0014141525462289441,
+      0.0007451757050239235,
+      0.00010720442395922557,
+      0.00014293923194561028
+     ],
+     "temperature": 757.3353138758464,
+     "pressure_drop": 499.7898483518511,
+     "coolant_heat": 3.320049969045259,
+     "inlet_face_heat_loss": 6.506499012612295
+    },
+    "outlet_hex": [
+     "0x1.13b118fb2da0cp-8",
+     "0x1.72b62bc01c6d8p-10",
+     "0x1.86afca4347a4fp-11",
+     "0x1.c1a5dfac4cf2ap-14",
+     "0x1.2bc3ea72ddc03p-13",
+     "0x1.a8f765bb114e4p+1",
+     "0x1.a06a7ad5a8120p+2",
+     "0x1.f3ca338068000p+8",
+     "0x1.7aaaeb90a953ep+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 14,
+     "S3": 8
+    },
+    "element_defect_max": 4.169318794701677e-08,
+    "dP_over_P": 4.997898483518511e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 72.59927890000006,
+    "startup_s": 1.9317742000000635,
+    "solve_s": 70.52537159999997
+   },
+   "direct backflow [0,0,0,1,0]": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.00420672279108988,
+      0.001414152532959828,
+      0.0007451757130422977,
+      0.00010720442336885992,
+      0.00014293923115847883
+     ],
+     "temperature": 757.3353118967412,
+     "pressure_drop": 499.78984672017395,
+     "coolant_heat": 3.3200499506973475,
+     "inlet_face_heat_loss": 6.506500349501335
+    },
+    "outlet_hex": [
+     "0x1.13b118cfa235bp-8",
+     "0x1.72b62b85c0bb3p-10",
+     "0x1.86afca89cf6afp-11",
+     "0x1.c1a5df82c1ddap-14",
+     "0x1.2bc3ea572be6ap-13",
+     "0x1.a8f76593aa6f4p+1",
+     "0x1.a06a80712154ep+2",
+     "0x1.f3ca336508000p+8",
+     "0x1.7aaaeb800f3b5p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 32,
+     "S3": 9
+    },
+    "element_defect_max": 3.618627274888727e-08,
+    "dP_over_P": 4.9978984672017394e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 45.696179700000016,
+    "startup_s": 2.272097199999962,
+    "solve_s": 43.2678985
+   },
+   "boundary T_in 653.15": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004167323902164541,
+      0.0014010195697002393,
+      0.0007714415537592698,
+      0.00010720442080298106,
+      0.00014293922773729036
+     ],
+     "temperature": 753.0429821766836,
+     "pressure_drop": 494.332497401163,
+     "coolant_heat": 3.9203927286044267,
+     "inlet_face_heat_loss": 3.866298503391891
+    },
+    "outlet_hex": [
+     "0x1.111c17df23863p-8",
+     "0x1.6f44d4ee82315p-10",
+     "0x1.947521f4102e9p-11",
+     "0x1.c1a5dece3319fp-14",
+     "0x1.2bc3e9decc932p-13",
+     "0x1.f5cf6dce6a861p+1",
+     "0x1.eee2de8e522a5p+1",
+     "0x1.ee551e8cb8000p+8",
+     "0x1.78858070a1956p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 44,
+     "S2": 31,
+     "S3": 10
+    },
+    "element_defect_max": 1.2251822309329773e-08,
+    "dP_over_P": 4.9433249740116295e-05,
+    "u_ret_min": 0.0013803491601720452,
+    "continuation": {
+     "anchor_T_K": 653.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 38.68138859999999,
+    "startup_s": 2.1240351000000146,
+    "solve_s": 36.4120494,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": null
+   },
+   "boundary T_in 673.15": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004206722770400883,
+      0.0014141525259759621,
+      0.0007451756998307054,
+      0.00010720442256560128,
+      0.00014293923008744733
+     ],
+     "temperature": 757.3353131549248,
+     "pressure_drop": 499.7898468449712,
+     "coolant_heat": 3.3200499569656112,
+     "inlet_face_heat_loss": 6.506500047383696
+    },
+    "outlet_hex": [
+     "0x1.13b118b8e2c66p-8",
+     "0x1.72b62b670998ep-10",
+     "0x1.86afca15998e8p-11",
+     "0x1.c1a5df4a3ba50p-14",
+     "0x1.2bc3ea317ce82p-13",
+     "0x1.a8f765a12072fp+1",
+     "0x1.a06a7f2cbbde0p+2",
+     "0x1.f3ca336720000p+8",
+     "0x1.7aaaeb8a9d291p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 32,
+     "S3": 9
+    },
+    "element_defect_max": 2.8693497350907136e-08,
+    "dP_over_P": 4.9978984684497116e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 50.077703099999894,
+    "startup_s": 2.1015220000000454,
+    "solve_s": 47.819545500000004,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": null
+   },
+   "boundary T_in 693.15": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004250001567686575,
+      0.0014285787919783794,
+      0.000716323239897303,
+      0.00010720442472567661,
+      0.00014293923296754865
+     ],
+     "temperature": 762.2135884109728,
+     "pressure_drop": 505.92748096585274,
+     "coolant_heat": 2.7348423952200163,
+     "inlet_face_heat_loss": 8.875261230989743
+    },
+    "outlet_hex": [
+     "0x1.168731bdbcd48p-8",
+     "0x1.767e4cc3e5ce4p-10",
+     "0x1.778f471c1b290p-11",
+     "0x1.c1a5dfe23c1a3p-14",
+     "0x1.2bc3ea96d28dap-13",
+     "0x1.5e0f50cb97966p+1",
+     "0x1.1c0223d751d84p+3",
+     "0x1.f9ed6f6480000p+8",
+     "0x1.7d1b56dd73f76p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 34,
+     "S2": 33,
+     "S3": 9
+    },
+    "element_defect_max": 4.884262308643758e-08,
+    "dP_over_P": 5.0592748096585275e-05,
+    "u_ret_min": 0.0014315773951238953,
+    "continuation": {
+     "anchor_T_K": 693.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 44.799238299999956,
+    "startup_s": 1.9472460000000638,
+    "solve_s": 42.706793699999935,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": null
+   },
+   "boundary bypass repeat 1": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004206722770400883,
+      0.0014141525259759621,
+      0.0007451756998307054,
+      0.00010720442256560128,
+      0.00014293923008744733
+     ],
+     "temperature": 757.3353131549248,
+     "pressure_drop": 499.7898468449712,
+     "coolant_heat": 3.3200499569656112,
+     "inlet_face_heat_loss": 6.506500047383696
+    },
+    "outlet_hex": [
+     "0x1.13b118b8e2c66p-8",
+     "0x1.72b62b670998ep-10",
+     "0x1.86afca15998e8p-11",
+     "0x1.c1a5df4a3ba50p-14",
+     "0x1.2bc3ea317ce82p-13",
+     "0x1.a8f765a12072fp+1",
+     "0x1.a06a7f2cbbde0p+2",
+     "0x1.f3ca336720000p+8",
+     "0x1.7aaaeb8a9d291p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 32,
+     "S3": 9
+    },
+    "element_defect_max": 2.8693497350907136e-08,
+    "dP_over_P": 4.9978984684497116e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 49.174420199999986,
+    "startup_s": 1.9377053000000615,
+    "solve_s": 47.09443969999995,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": true
+   },
+   "boundary bypass repeat 2": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004206722770400883,
+      0.0014141525259759621,
+      0.0007451756998307054,
+      0.00010720442256560128,
+      0.00014293923008744733
+     ],
+     "temperature": 757.3353131549248,
+     "pressure_drop": 499.7898468449712,
+     "coolant_heat": 3.3200499569656112,
+     "inlet_face_heat_loss": 6.506500047383696
+    },
+    "outlet_hex": [
+     "0x1.13b118b8e2c66p-8",
+     "0x1.72b62b670998ep-10",
+     "0x1.86afca15998e8p-11",
+     "0x1.c1a5df4a3ba50p-14",
+     "0x1.2bc3ea317ce82p-13",
+     "0x1.a8f765a12072fp+1",
+     "0x1.a06a7f2cbbde0p+2",
+     "0x1.f3ca336720000p+8",
+     "0x1.7aaaeb8a9d291p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 32,
+     "S3": 9
+    },
+    "element_defect_max": 2.8693497350907136e-08,
+    "dP_over_P": 4.9978984684497116e-05,
+    "u_ret_min": 0.0014048407283553388,
+    "continuation": {
+     "anchor_T_K": 673.15,
+     "path_T_K": [],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 49.222310199999924,
+    "startup_s": 1.9111083999999892,
+    "solve_s": 47.15655789999994,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": true
+   },
+   "boundary i28": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.004466602771424746,
+      0.0012340916517061741,
+      0.0008571390142778898,
+      0.0007657458642011039,
+      0.001020994485601324
+     ],
+     "temperature": 734.905386447296,
+     "pressure_drop": 594.8627805318683,
+     "coolant_heat": 3.6672444166143805,
+     "inlet_face_heat_loss": 0.8803206538928201
+    },
+    "outlet_hex": [
+     "0x1.24b928d3d6883p-8",
+     "0x1.43827d232b3ddp-10",
+     "0x1.c16340468d4f3p-11",
+     "0x1.9178ab8ce24b8p-11",
+     "0x1.0ba5c7b3415d1p-10",
+     "0x1.d56843d9e6100p+1",
+     "0x1.c2b96384ed0e0p-1",
+     "0x1.296e6f97ac000p+9",
+     "0x1.6f73e3b3feb06p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 37,
+     "S2": 32,
+     "S3": 11
+    },
+    "element_defect_max": 1.3980025016178888e-08,
+    "dP_over_P": 5.4078434593806214e-05,
+    "u_ret_min": 0.001572396813571686,
+    "continuation": {
+     "anchor_T_K": 653.15,
+     "path_T_K": [
+      643.15
+     ],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 31.73038029999998,
+    "startup_s": 1.9400784000000613,
+    "solve_s": 29.64517390000003,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": null
+   },
+   "boundary i14": {
+    "status": "completed",
+    "stage": null,
+    "message": "",
+    "tube_outlet": {
+     "flows": [
+      0.005840979402394117,
+      0.0016376223631824718,
+      0.0007052155672271919,
+      0.00013400552110560054,
+      0.00017867402814081116
+     ],
+     "temperature": 801.0687215694185,
+     "pressure_drop": 615.2801834009588,
+     "coolant_heat": 1.153509004788297,
+     "inlet_face_heat_loss": 14.630347022136007
+    },
+    "outlet_hex": [
+     "0x1.7ecb5f82884e3p-8",
+     "0x1.ad4af9f8e68afp-10",
+     "0x1.71bc6e620a209p-11",
+     "0x1.1907aa94898b2p-13",
+     "0x1.76b4e370b77c4p-13",
+     "0x1.274c5dbb350dep+0",
+     "0x1.d42bcd84a6908p+3",
+     "0x1.33a3dd0cb8000p+9",
+     "0x1.9088cbde4e975p+9"
+    ],
+    "stages_accepted": {
+     "S1": true,
+     "S2": true,
+     "S3": true
+    },
+    "stage_steps": {
+     "S1": 38,
+     "S2": 31,
+     "S3": 10
+    },
+    "element_defect_max": 2.4299848347190573e-08,
+    "dP_over_P": 5.593456212735989e-05,
+    "u_ret_min": 0.0018175379664171487,
+    "continuation": {
+     "anchor_T_K": 693.15,
+     "path_T_K": [
+      713.15,
+      733.15,
+      753.15,
+      773.15
+     ],
+     "fallback_from_T_K": null
+    },
+    "wall_s": 49.921296400000074,
+    "startup_s": 1.9143989000000374,
+    "solve_s": 47.85782070000005,
+    "envelope_status": "ok",
+    "envelope_code": "ok",
+    "attempts": 1,
+    "repeat_bitwise_equal": null
+   }
+  }
+ },
+ "verify-after": {
+  "exit": 0,
+  "wall_s": 2.9,
+  "stdout": [
+   "verified"
+  ],
+  "stderr": []
+ },
+ "gates": {
+  "E1": {
+   "met": true,
+   "exits": {
+    "env build": 0,
+    "env verify before": 0,
+    "env verify after": 0
+   },
+   "hashes_equal": {
+    "export_tree": true,
+    "database": true,
+    "licence": true,
+    "lock": true
+   }
+  },
+  "E2": {
+   "met": true,
+   "answered": 20,
+   "of": 20,
+   "fingerprints": [
+    "14ea6c999238f119d5a25f6e0b9c72264bc8aa3b62d21190d893f60252f1e9f8"
+   ],
+   "slowest_s": 2.157666500000005,
+   "bound_s": 60.0
+  },
+  "R1": {
+   "met": true,
+   "accepted": {
+    "direct nominal": true,
+    "direct S2 dt_init 1e-1": true,
+    "direct backflow [0,0,0,1,0]": true,
+    "boundary T_in 653.15": true,
+    "boundary T_in 673.15": true,
+    "boundary T_in 693.15": true,
+    "boundary bypass repeat 1": true,
+    "boundary bypass repeat 2": true,
+    "boundary i28": true,
+    "boundary i14": true
+   },
+   "element_defect_max": 4.884262308643758e-08,
+   "dP_over_P_max": 5.593456212735989e-05,
+   "backflow_switch_changes_no_bit": true
+  },
+  "R2": {
+   "met": true,
+   "equal": true,
+   "equal_to_the_cached_run": [
+    true,
+    true
+   ]
+  },
+  "R3": {
+   "met": true,
+   "max_rel_diff": 1.4640071437157433e-08,
+   "bound": 1e-06,
+   "per_point": {
+    "direct nominal": 9.6499110712559e-09,
+    "direct S2 dt_init 1e-1": 1.4482383820001353e-08,
+    "direct backflow [0,0,0,1,0]": 9.6499110712559e-09,
+    "boundary T_in 653.15": 1.0067236551664579e-08,
+    "boundary T_in 673.15": 1.0023216415890544e-08,
+    "boundary T_in 693.15": 1.4640071437157433e-08,
+    "boundary bypass repeat 1": 1.0023216415890544e-08,
+    "boundary bypass repeat 2": 1.0023216415890544e-08,
+    "boundary i28": 1.7128868310575903e-10,
+    "boundary i14": 7.686700876109165e-09
+   },
+   "bitwise_equal": {
+    "direct nominal": false,
+    "direct S2 dt_init 1e-1": false,
+    "direct backflow [0,0,0,1,0]": false,
+    "boundary T_in 653.15": false,
+    "boundary T_in 673.15": false,
+    "boundary T_in 693.15": false,
+    "boundary bypass repeat 1": false,
+    "boundary bypass repeat 2": false,
+    "boundary i28": false,
+    "boundary i14": false
+   }
+  },
+  "R4": {
+   "met": true,
+   "per_point": {
+    "boundary i28": {
+     "ok": true,
+     "same_path": true,
+     "continuation": {
+      "anchor_T_K": 653.15,
+      "path_T_K": [
+       643.15
+      ],
+      "fallback_from_T_K": null
+     }
+    },
+    "boundary i14": {
+     "ok": true,
+     "same_path": true,
+     "continuation": {
+      "anchor_T_K": 693.15,
+      "path_T_K": [
+       713.15,
+       733.15,
+       753.15,
+       773.15
+      ],
+      "fallback_from_T_K": null
+     }
+    }
+   }
+  }
+ }
+}

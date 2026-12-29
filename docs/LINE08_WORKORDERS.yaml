@@ -130,12 +130,12 @@ workorders:
     source: 'docs/design/F7-refresh.md (F7-WO1, ready to run)'
     closes: ['E-F7-7', 'E-F7-12']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 40
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO1.md'
     judgment: 'docs/LINE08_DECISIONS.md:16'
-    merge: null
+    merge: 'd377620f6'
     note: 'ADR 0066 Accepted 2026-12-24'
   - id: 'X13-WO1'
     aliases: []
@@ -196,13 +196,91 @@ workorders:
     source: 'docs/derivations/X13-rulings.md section 13, X13-V7-TWO-OUTLETS'
     closes: ['the march of V7 takes the all-hot solution, so that its order rule holds']
     lane: Opus
-    status: open
+    status: merged
     order: 251
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO13.md'
+    judgment: 'docs/LINE08_DECISIONS.md:460'
+    merge: 'd16e8beb6'
+    note: 'after the merge of X13, before REL080'
+  - id: 'D08-X13-R9'
+    aliases: []
+    package: 'X13'
+    source: 'docs/X13_DECISIONS.md, X13-V7-SLOW-SECOND and X13-V7-NO-INTERMEDIATE (wp/X13-WO13)'
+    closes: ['V7 refuses a false ignition for any number of reactions']
+    lane: specifier
+    status: merged
+    order: 261
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-D08-X13-R9.md'
+    judgment: 'docs/LINE08_DECISIONS.md:465'
+    merge: 'd16e8beb6'
+    note: 'then derivation-checker and one build order; before REL080'
+  - id: 'D08-X13-CHECK3'
+    aliases: []
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 16 (wp/X13-WO13)'
+    closes: ['independent check of the jump rule of V7']
+    lane: derivation-checker
+    status: merged
+    order: 272
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-D08-X13-CHECK3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:468'
+    merge: 'd16e8beb6'
+    note: 'before X13-WO20'
+  - id: 'X13-WO20'
+    aliases: ['W10']
+    package: 'X13'
+    source: 'docs/derivations/X13-rulings.md section 16, W10 (wp/X13-WO13)'
+    closes: ['V7 refuses a false or misplaced ignition; V7 judges a series whose intermediate is not fed']
+    lane: Opus
+    status: merged
+    order: 273
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO20.md'
+    judgment: 'docs/LINE08_DECISIONS.md:480'
+    merge: 'd16e8beb6'
+    note: 'after D08-X13-CHECK3; then one review and the merge of wp/X13-WO13; before REL080'
+  - id: 'X13-REVIEW2'
+    aliases: []
+    package: 'X13'
+    source: 'docs/LINE08_DECISIONS.md, X13-WO20 judged'
+    closes: ['independent review of wp/X13-WO13; the growth-number test; X13-V7-PLACE-ROUNDING']
+    lane: reviewer
+    status: merged
+    order: 276
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-REVIEW2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:484'
+    merge: 'd16e8beb6'
+    note: 'gates the merge of wp/X13-WO13; before REL080'
+  - id: 'X13-WO21'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-X13-review2.md (wp/X13-WO13)'
+    closes: ['V7 neither crashes nor gives up by rounding on a reactor fast at its inlet; its words and tests; main into wp/X13-WO13']
+    lane: Opus
+    status: merged
+    order: 277
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO21.md'
+    judgment: 'docs/LINE08_DECISIONS.md:492'
+    merge: 'd16e8beb6'
+    note: 'after X13-REVIEW2; then the merge of wp/X13-WO13; before REL080'
+  - id: 'D08-X13-R10'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-X13-review2.md findings 2, 3, 5, question 3'
+    closes: ['ruling: the jump march alone decides where an element jumps; steps by the growth number; extents or amounts']
+    lane: specifier
+    status: open
+    order: 278
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'after the merge of X13, before REL080'
+    note: 'after the merge of wp/X13-WO13, as the budget allows'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
@@ -235,12 +313,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-3']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 70
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2a.md'
     judgment: 'docs/LINE08_DECISIONS.md:18'
-    merge: null
+    merge: 'd377620f6'
     note: 'split of F7-WO2: the compiler mechanism'
   - id: 'F7-WO2b'
     aliases: []
@@ -248,12 +326,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-1', 'E-F7-2']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 112
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2b.md'
     judgment: 'docs/LINE08_DECISIONS.md:42'
-    merge: null
+    merge: 'd377620f6'
     note: 'split of F7-WO2: the probe tank; after F7-WO4 (phase volumes by slot)'
   - id: 'D08-F7-ABSENT'
     aliases: []
@@ -261,12 +339,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md (FINDING F7-WO2b-1)'
     closes: ['ruling: derivatives in the column of an absent component; gates F7-WO6b']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 114
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-D08-F7-ABSENT.md'
     judgment: 'docs/LINE08_DECISIONS.md:69'
-    merge: null
+    merge: 'd377620f6'
     note: 'after X13-WO3a'
   - id: 'D08-F7-CHECK3'
     aliases: []
@@ -274,12 +352,12 @@ workorders:
     source: 'docs/derivations/F7-absent.md'
     closes: ['independent check of sections 1, 3 and 4; gates F7-WO2c']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 115
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-D08-F7-CHECK3.md'
     judgment: 'docs/LINE08_DECISIONS.md:73'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO2c'
     aliases: []
@@ -287,12 +365,12 @@ workorders:
     source: 'docs/derivations/F7-absent.md 7'
     closes: ['F7.AB1 to AB7, AB9, AB10, AB14']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 116
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO2c.md'
     judgment: 'docs/LINE08_DECISIONS.md:80'
-    merge: null
+    merge: 'd377620f6'
     note: 'after D08-F7-CHECK3, before F7-WO5'
   - id: 'F7-WO3'
     aliases: []
@@ -300,12 +378,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-4']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 80
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO3.md'
     judgment: 'docs/LINE08_DECISIONS.md:62'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'X13-ADR'
     aliases: []
@@ -498,12 +576,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['openings, anchors, watch functions']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 110
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO4.md'
     judgment: 'docs/LINE08_DECISIONS.md:35'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'X13-WO4'
     aliases: []
@@ -524,12 +602,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-11', 'E-F7-13']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 130
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5.md'
     judgment: 'docs/LINE08_DECISIONS.md:92'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO5b'
     aliases: []
@@ -537,12 +615,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['quantity kinds checked (LINE08-KIND); one target once per event; code of a failed opening; code health of the binder']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 131
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO5b.md'
     judgment: 'docs/LINE08_DECISIONS.md:103'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'X13-WO5'
     aliases: []
@@ -568,7 +646,7 @@ workorders:
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6a.md'
     judgment: 'docs/LINE08_DECISIONS.md:109'
-    merge: null
+    merge: 'd377620f6'
     note: ''
     closed_by: ['F7-WO6c']
   - id: 'F7-WO6c'
@@ -577,12 +655,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['misses of F7-WO6a: tests that notice a fault, paths never run, solve counts, code health']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 155
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6c.md'
     judgment: 'docs/LINE08_DECISIONS.md:117'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO6b'
     aliases: []
@@ -595,7 +673,7 @@ workorders:
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6b.md'
     judgment: 'docs/LINE08_DECISIONS.md:135'
-    merge: null
+    merge: 'd377620f6'
     note: ''
     closed_by: ['D08-F7-R3']
   - id: 'D08-F7-R3'
@@ -604,12 +682,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md, findings of WO5b to WO6b'
     closes: ['rulings: ramps to zero flow, outlet rows for C > 1, event limits, reversal, cycling, IAPWS-95 band; rows of WO7a and WO7b']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 165
     branch: 'wp/D08-F7R'
     brief: 'docs/briefs/LINE08-D08-F7-R3.md'
     judgment: 'docs/LINE08_DECISIONS.md:138'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'D08-X13-R5'
     aliases: []
@@ -737,12 +815,12 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['ramps to no flow, appearances without a held solve, halved iterate, located reversal']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 166
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6d.md'
     judgment: 'docs/LINE08_DECISIONS.md:164'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO6e'
     aliases: []
@@ -750,12 +828,12 @@ workorders:
     source: 'docs/design/F7-rulings-R3.md 10'
     closes: ['the route writes the drum rows; optional tau_t; the kind of an event value']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 167
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO6e.md'
     judgment: 'docs/LINE08_DECISIONS.md:179'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO7a'
     aliases: []
@@ -768,7 +846,7 @@ workorders:
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a.md'
     judgment: 'docs/LINE08_DECISIONS.md:145'
-    merge: null
+    merge: 'd377620f6'
     note: ''
     closed_by: ['F7-WO7a2']
   - id: 'F7-WO7a2'
@@ -777,12 +855,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO7a-PIN'
     closes: ['pins, layer entry and closing run of F7-WO7a']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 181
     branch: 'wp/F7-WO7a'
     brief: 'docs/briefs/LINE08-F7-WO7a2.md'
     judgment: 'docs/LINE08_DECISIONS.md:189'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO7b'
     aliases: []
@@ -790,12 +868,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-8']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 190
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO7b.md'
     judgment: 'docs/LINE08_DECISIONS.md:194'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-WO8'
     aliases: []
@@ -803,12 +881,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['E-F7-9', 'E-F7-10']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 200
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO8.md'
     judgment: 'docs/LINE08_DECISIONS.md:242'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'F7-REVIEW-B'
     aliases: []
@@ -816,12 +894,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of the step loop, events, ledger']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 211
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-B.md'
     judgment: 'docs/LINE08_DECISIONS.md:259'
-    merge: null
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-FIX-C'
     aliases: []
@@ -829,12 +907,12 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-B.md (wp/F7)'
     closes: ['B1 to B6, B8 and the rulings of F7-REVIEW-B']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 213
     branch: 'wp/F7-FIXC'
     brief: 'docs/briefs/LINE08-F7-FIX-C.md'
     judgment: 'docs/LINE08_DECISIONS.md:284'
-    merge: null
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-R4'
     aliases: []
@@ -842,12 +920,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-FIX-C-2, -3, -4, -8, -9 (wp/F7)'
     closes: ['the scaling of the index guard; the optional members of a checkpoint']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 215
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-R4.md'
     judgment: 'docs/LINE08_DECISIONS.md:289'
-    merge: null
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-FIX-E'
     aliases: []
@@ -855,12 +933,25 @@ workorders:
     source: 'docs/design/F7-rulings-R4.md (wp/F7)'
     closes: ['the index guard in its own scales; the largest flows and the notices in the checkpoint']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 215
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-E.md'
     judgment: 'docs/LINE08_DECISIONS.md:305'
-    merge: null
+    merge: 'd377620f6'
+    note: 'before the merge of wp/F7'
+  - id: 'F7-FIX-F'
+    aliases: []
+    package: 'F7'
+    source: 'CI run 52001246823; ~/.cache/line07/f7fixf'
+    closes: ['a trace gas that enters a full liquid vessel: the opening of the bubble hangs on rounding']
+    lane: Opus
+    status: merged
+    order: 202
+    branch: 'wp/F7'
+    brief: 'docs/briefs/LINE08-F7-FIX-F.md'
+    judgment: 'docs/LINE08_DECISIONS.md:346'
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-MRG'
     aliases: []
@@ -868,12 +959,12 @@ workorders:
     source: 'docs/LINE08_STATE.md, item 4'
     closes: ['X13 taken into F7; pins and fixtures re-taken']
     lane: Opus
-    status: running
+    status: merged
     order: 216
     branch: 'wp/F7-X13'
     brief: 'docs/briefs/LINE08-F7-MRG.md'
-    judgment: null
-    merge: null
+    judgment: 'docs/LINE08_DECISIONS.md:322'
+    merge: 'd377620f6'
     note: 'wp/F7 takes it when the CI run of X13 is green'
   - id: 'F7-REVIEW-C'
     aliases: []
@@ -881,12 +972,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-F7-REVIEW-Q'
     closes: ['review of jobs, stored files, public interface']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 212
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-REVIEW-C.md'
     judgment: 'docs/LINE08_DECISIONS.md:262'
-    merge: null
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-FIX-D'
     aliases: []
@@ -894,12 +985,12 @@ workorders:
     source: 'docs/reviews/LINE08-F7-review-C.md (wp/F7)'
     closes: ['C-1 to C-12, C-14, C-15 of F7-REVIEW-C; ADR 0066 Amendment 2 as Proposed']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 214
     branch: 'wp/F7-FIXD'
     brief: 'docs/briefs/LINE08-F7-FIX-D.md'
     judgment: 'docs/LINE08_DECISIONS.md:274'
-    merge: null
+    merge: 'd377620f6'
     note: 'before the merge of wp/F7'
   - id: 'F7-WO9'
     aliases: []
@@ -907,12 +998,12 @@ workorders:
     source: 'docs/design/F7-refresh.md 4'
     closes: ['close-out; E-F7-5 (a), (c) and E-F7-6 to X26']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 210
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-WO9.md'
     judgment: 'docs/LINE08_DECISIONS.md:269'
-    merge: null
+    merge: 'd377620f6'
     note: ''
   - id: 'D08-TX'
     aliases: []
@@ -940,18 +1031,31 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:199'
     merge: '278883e61'
     note: 'after X13-CLOSE; gates the merge of X13'
+  - id: 'F7-WO10'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, F7-WO9: E-F7-1 partly'
+    closes: ['E-F7-1: a probe tank solved on the MEA, CO2, H2O group basis, with a test-only property method']
+    lane: Opus
+    status: open
+    order: 234
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after TX-WO6; test code only unless it finds a fault'
   - id: 'F7-FIX-A'
     aliases: []
     package: 'F7'
     source: 'docs/reviews/LINE08-F7-review-A.md; FINDING F7-WO6e-B'
     closes: ['A2, A3, A4, A5, A7, A8; the ramp to 0 of a small feed']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 195
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-A.md'
     judgment: 'docs/LINE08_DECISIONS.md:220'
-    merge: null
+    merge: 'd377620f6'
     note: 'before TX-WO6'
   - id: 'D08-TX-CHECK'
     aliases: []
@@ -1232,12 +1336,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
     closes: ['singular block below 1e-15; the exact zero passed on; exchanged attributes refused']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 201
     branch: 'wp/F7'
     brief: 'docs/briefs/LINE08-F7-FIX-B.md'
     judgment: 'docs/LINE08_DECISIONS.md:239'
-    merge: null
+    merge: 'd377620f6'
     note: 'needs F7-WO8; before the closing review of F7'
   - id: 'TX-WO3'
     aliases: []
@@ -1252,84 +1356,345 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:227'
     merge: null
     note: 'needs WO1b'
+  - id: 'TX-MRG'
+    aliases: []
+    package: 'TX'
+    source: 'docs/briefs/LINE08-TX-MRG.md'
+    closes: ['wp/F7 with X13 taken into wp/TX; the two step loops joined']
+    lane: Opus
+    status: judged-pass
+    order: 209
+    branch: 'wp/TX-F7'
+    brief: 'docs/briefs/LINE08-TX-MRG.md'
+    judgment: 'docs/LINE08_DECISIONS.md:333'
+    merge: null
+    note: 'before TX-WO4'
   - id: 'TX-WO4'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['std.flash.dynamic and std.pid.dynamic']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 225
     branch: null
-    brief: null
-    judgment: null
+    brief: 'docs/briefs/LINE08-TX-WO4.md'
+    judgment: 'docs/LINE08_DECISIONS.md:344'
     merge: null
     note: 'needs wp/F7'
+  - id: 'TX-FIX-A'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_DECISIONS.md, the check of wp/TX 71cf067b6'
+    closes: ['which start steps have no solution once an absent component has no rounding; six tests']
+    lane: Opus
+    status: judged-miss
+    order: 236
+    branch: 'wp/TX-F7'
+    brief: 'docs/briefs/LINE08-TX-FIX-A.md'
+    judgment: 'docs/LINE08_DECISIONS.md:358'
+    closed_by: ['D08-TX-R7', 'TX-FIX-B']
+    merge: null
+    note: 'before the reviewer of TX'
   - id: 'TX-WO5'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 226
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-TX-WO5.md'
+    judgment: 'docs/LINE08_DECISIONS.md:356'
     merge: null
     note: 'needs WO2, WO2b, WO3, WO4'
+  - id: 'D08-TX-R7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, parts TX-WO5 and TX-FIX-A (wp/TX-WO5)'
+    closes: ['two events in one gap; the jump after a declared event; the singular block; the limit of state_jump']
+    lane: specifier
+    status: judged-pass
+    order: 226
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-D08-TX-R7.md'
+    judgment: 'docs/LINE08_DECISIONS.md:369'
+    merge: null
+    note: 'before TX-WO6; launched on the merge of wp/TX-F7 into wp/TX-WO5'
+  - id: 'TX-FIX-B'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 9, TX-FIX-B (wp/TX-WO5)'
+    closes: ['which event is located; the state of a held solve; entries that are rounding']
+    lane: Opus
+    status: judged-pass
+    order: 226
+    branch: 'wp/TX-WO5'
+    brief: 'docs/briefs/LINE08-TX-FIX-B.md'
+    judgment: 'docs/LINE08_DECISIONS.md:381'
+    merge: null
+    note: 'before TX-WO6, never beside an order that touches dynamic/'
+  - id: 'TX-WO6A'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 7 and 9, TX-WO6 split'
+    closes: ['the stored run and its certificate; numbers of the start in the policy']
+    lane: Opus
+    status: judged-pass
+    order: 223
+    branch: 'wp/TX-WO6A'
+    brief: 'docs/briefs/LINE08-TX-WO6A.md'
+    judgment: 'docs/LINE08_DECISIONS.md:397'
+    merge: null
+    note: 'after TX-FIX-B; beside TX-WO6'
   - id: 'TX-WO6'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
-    closes: ['the run kind: route dae-bdf, result, certificate']
+    closes: ['the run kind: route dae-bdf, result, validation, surfaces']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 227
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/TX-WO6'
+    brief: 'docs/briefs/LINE08-TX-WO6.md'
+    judgment: 'docs/LINE08_DECISIONS.md:387'
     merge: null
-    note: 'needs F7-WO7b, F7-WO8, WO3'
+    note: 'after TX-FIX-B; beside TX-WO6A, whose certificate it takes in'
+  - id: 'D08-TX-R8'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, part TX-WO6: findings A and B (wp/TX-WO6)'
+    closes: ['how a user gives a scenario and its programs; the layers of the route and the certificate']
+    lane: architect
+    status: judged-pass
+    order: 227
+    branch: 'wp/D08-TX8'
+    brief: 'docs/briefs/LINE08-D08-TX-R8.md'
+    judgment: 'docs/LINE08_DECISIONS.md:393'
+    merge: null
+    note: 'before TX-WO9; a card follows; repair orders TX-WO6B and TX-WO6C'
   - id: 'TX-WO7'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['checkpoint, resume, forced_replay']
     lane: Opus
-    status: open
+    status: judged-miss
     order: 228
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/TX-WO7'
+    brief: 'docs/briefs/LINE08-TX-WO7.md'
+    judgment: 'docs/LINE08_DECISIONS.md:418'
     merge: null
-    note: 'needs WO2, F7-WO8'
+    note: 'after TX-WO6A; beside D08-TX-R8'
+  - id: 'TX-WO6B'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
+    closes: ['a scenario in the request; its conditions in the scenario']
+    lane: Opus
+    status: judged-pass
+    order: 230
+    branch: 'wp/TX-WO6B'
+    brief: 'docs/briefs/LINE08-TX-WO6B.md'
+    judgment: 'docs/LINE08_DECISIONS.md:428'
+    merge: null
+    note: 'after TX-WO7; card ofs-08-scenario-request'
+  - id: 'TX-WO6C'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
+    closes: ['the layers of the route and the certificate']
+    lane: Sonnet
+    status: judged-pass
+    order: 237
+    branch: 'wp/TX-WO6C'
+    brief: 'docs/briefs/LINE08-TX-WO6C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:450'
+    merge: null
+    note: 'after TX-WO11; also item 6 of TX-WO7 (one object for the settings of a run) and its rise of code health'
+  - id: 'D08-TX-R9'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-PROF.md; docs/TX_DECISIONS.md, part TX-WO7'
+    closes: ['the phase screen of a held solve; the certificate of a resumed run; findings A, B and C of TX-WO7']
+    lane: specifier
+    status: judged-pass
+    order: 262
+    branch: 'wp/D08-TX9'
+    brief: 'docs/briefs/LINE08-D08-TX-R9.md'
+    judgment: 'docs/LINE08_DECISIONS.md:408'
+    merge: null
+    note: 'before TX-WO9'
+  - id: 'D08-TX-CHECK7'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['check of 15.1: the screen moves no digit']
+    lane: derivation-checker
+    status: judged-pass
+    order: 263
+    branch: 'wp/D08-TX9'
+    brief: 'docs/briefs/LINE08-D08-TX-CHECK7.md'
+    judgment: 'docs/LINE08_DECISIONS.md:412'
+    merge: null
+    note: 'before the card ofs-08-resumed-run and TX-WO10'
+  - id: 'TX-WO10'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['the screen of a held solve']
+    lane: Opus
+    status: judged-pass
+    order: 264
+    branch: 'wp/TX-WO10'
+    brief: 'docs/briefs/LINE08-TX-WO10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:440'
+    merge: null
+    note: 'after D08-TX-CHECK7; beside anything'
+  - id: 'TX-WO11'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
+    closes: ['the certificate of a resumed run; the inputs of a checkpoint by role']
+    lane: Opus
+    status: judged-miss
+    order: 265
+    branch: 'wp/TX-WO11'
+    brief: 'docs/briefs/LINE08-TX-WO11.md'
+    judgment: 'docs/LINE08_DECISIONS.md:439'
+    merge: null
+    note: 'after TX-WO6B, before TX-WO6C and TX-WO8b'
+  - id: 'TX-WO13'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO11-A (wp/TX-WO11)'
+    closes: ['an event of the scenario that sets a parameter sets it, in the run and in its certificate']
+    lane: Opus
+    status: judged-pass
+    order: 268
+    branch: 'wp/TX-WO13'
+    brief: 'docs/briefs/LINE08-TX-WO13.md'
+    judgment: 'docs/LINE08_DECISIONS.md:444'
+    merge: null
+    note: 'first of TX; joins TX-WO11 and TX-WO12; F7 in main has the same fault at the library'
   - id: 'TX-WO8a'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulation in the loop']
     lane: Opus
-    status: open
+    status: judged-pass
     order: 229
-    branch: null
-    brief: null
-    judgment: null
+    branch: 'wp/TX-WO8a'
+    brief: 'docs/briefs/LINE08-TX-WO8a.md'
+    judgment: 'docs/LINE08_DECISIONS.md:422'
     merge: null
     note: 'needs WO2'
+  - id: 'TX-WO12'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8a-D (wp/TX-WO8a)'
+    closes: ['a run refused soon after a restart ends typed']
+    lane: Opus
+    status: judged-pass
+    order: 266
+    branch: 'wp/TX-WO12'
+    brief: 'docs/briefs/LINE08-TX-WO12.md'
+    judgment: 'docs/LINE08_DECISIONS.md:434'
+    merge: null
+    note: 'before TX-WO8b; beside TX-WO6B and TX-WO10'
   - id: 'TX-WO8b'
     aliases: []
     package: 'TX'
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
-    closes: ['co-simulated unit']
+    closes: ['co-simulated unit: the unit, the scenario member, the record, the certificate']
     lane: Opus
-    status: open
+    status: judged-pass
+    order: 230
+    branch: 'wp/TX-WO8b'
+    brief: 'docs/briefs/LINE08-TX-WO8b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:463'
+    merge: null
+    note: 'needs WO6, WO7, WO8a; split 12-28: checkpoints, resume and replay are TX-WO8c'
+  - id: 'TX-WO8c'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 6 (State, Exchange record) and section 9, row WO8b'
+    closes: ['state of a co-simulated child in checkpoints; A12 at a TX-8 exchange; replay from the exchange record']
+    lane: Opus
+    status: judged-pass
     order: 231
-    branch: null
-    brief: null
+    branch: 'wp/TX-WO8c'
+    brief: 'docs/briefs/LINE08-TX-WO8c.md'
+    judgment: 'docs/LINE08_DECISIONS.md:470'
+    merge: null
+    note: 'the second half of TX-WO8b; before TX-WO9'
+  - id: 'D08-TX-R10'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8c-A (wp/TX-WO8c)'
+    closes: ['rule for the running integrals of the ledger with many restarts; four open proposals']
+    lane: specifier
+    status: judged-pass
+    order: 274
+    branch: 'wp/TX-WO8c'
+    brief: 'docs/briefs/LINE08-D08-TX-R10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:475'
+    merge: null
+    note: 'before TX-WO8d'
+  - id: 'TX-WO8d'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
+    closes: ['a sound run with many exchanges or restarts is not called FAILED']
+    lane: Opus
+    status: judged-pass
+    order: 275
+    branch: 'wp/TX-WO8d'
+    brief: 'docs/briefs/LINE08-TX-WO8d.md'
+    judgment: 'docs/LINE08_DECISIONS.md:489'
+    merge: null
+    note: 'after D08-TX-R10; before TX-WO14'
+  - id: 'TX-WO14'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8d-2 (wp/TX-WO8d)'
+    closes: ['a sound run with a breakpoint shortly before a phase event is not called FAILED']
+    lane: Opus
+    status: running
+    order: 274
+    branch: 'wp/TX-WO14'
+    brief: 'docs/briefs/LINE08-TX-WO14.md'
     judgment: null
     merge: null
-    note: 'needs WO6, WO7, WO8a'
+    note: 'after TX-WO8d; before TX-WO9 and the merge of TX'
+  - id: 'CI-SPLIT'
+    aliases: []
+    package: 'X07B'
+    source: 'docs/LINE08_DECISIONS.md, main CI run 52175146469'
+    closes: ['the Windows check leg ends inside its limit, no test left out']
+    lane: Sonnet
+    status: merged
+    order: 238
+    branch: 'wp/CI-SPLIT'
+    brief: 'docs/briefs/LINE08-CI-SPLIT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:456'
+    merge: 'b0bc051b9'
+    note: 'before TX is merged into main; the union of the parts equals the whole selection'
+  - id: 'CI-SPLIT-2'
+    aliases: []
+    package: 'X07B'
+    source: 'docs/LINE08_DECISIONS.md, FINDING CI-SPLIT-A'
+    closes: ['the Linux x86-64 check leg in two jobs, well below its limit of 300 min']
+    lane: Sonnet
+    status: merged
+    order: 229
+    branch: 'wp/CI-SPLIT-2'
+    brief: 'docs/briefs/LINE08-CI-SPLIT-2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:474'
+    merge: 'a99f5594'
+    note: 'before TX is pushed'
   - id: 'TX-WO9'
     aliases: []
     package: 'TX'
@@ -1349,12 +1714,12 @@ workorders:
     source: 'docs/roadmap/roadmap.md (0.8)'
     closes: ['specification of the environments']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 196
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-SPEC.md'
     judgment: 'docs/LINE08_DECISIONS.md:203'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-1'
     aliases: []
@@ -1362,12 +1727,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the direct cyipopt adapter in place of PyNumero; G1, G2']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 241
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-1.md'
     judgment: 'docs/LINE08_DECISIONS.md:214'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-2'
     aliases: []
@@ -1375,12 +1740,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['openflowsheet.environments: locks, build, verify; G3']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-2.md'
     judgment: 'docs/LINE08_DECISIONS.md:231'
-    merge: null
+    merge: 'dafa840e6'
     note: ''
   - id: 'X07B-D2'
     aliases: []
@@ -1388,12 +1753,12 @@ workorders:
     source: 'card ofs-08-x07b-platforms, choice C (R-1343)'
     closes: ['the design for c1.reactor on Windows']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 252
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-D2.md'
     judgment: 'docs/LINE08_DECISIONS.md:249'
-    merge: null
+    merge: 'dafa840e6'
     note: 'then executed on the card; building it is a card of its own'
   - id: 'X07B-7'
     aliases: []
@@ -1401,12 +1766,12 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the kill chain on Windows, K1 to K5']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 253
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-7.md'
     judgment: 'docs/LINE08_DECISIONS.md:278'
-    merge: null
+    merge: '367deb77e'
     note: 'at most three test runs on Windows, then stop'
   - id: 'X07B-8'
     aliases: []
@@ -1414,12 +1779,12 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['the reactor environment on every platform']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 254
     branch: 'wp/X07b-WIN'
     brief: 'docs/briefs/LINE08-X07B-8.md'
     judgment: 'docs/LINE08_DECISIONS.md:315'
-    merge: null
+    merge: '367deb77e'
     note: '0.8.0 does not wait for it'
   - id: 'X07B-9'
     aliases: []
@@ -1427,25 +1792,64 @@ workorders:
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
     closes: ['admission: E1, E2, R1 to R4 per platform']
     lane: Opus
-    status: open
+    status: merged
     order: 255
     branch: 'wp/X07b-WIN'
-    brief: null
-    judgment: null
-    merge: null
+    brief: 'docs/briefs/LINE08-X07B-9.md'
+    judgment: 'docs/LINE08_DECISIONS.md:435'
+    merge: '367deb77e'
     note: 'needs X07B-7, X07B-8, X07B-4; 0.8.0 does not wait for it'
+  - id: 'X07B-9b'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['records committed; the refusal on Windows lifted; the external-child tests run on Windows']
+    lane: Opus
+    status: merged
+    order: 267
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-9b.md'
+    judgment: 'docs/LINE08_DECISIONS.md:448'
+    merge: '367deb77e'
+    note: 'before X07B-10; 0.8.0 does not wait for it'
   - id: 'X07B-10'
     aliases: []
     package: 'X07b'
     source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
-    closes: ['documents, envelope, evidence, then one review']
+    closes: ['documents, envelope, evidence']
     lane: Sonnet
-    status: open
+    status: merged
     order: 256
     branch: 'wp/X07b-WIN'
-    brief: null
-    judgment: null
-    merge: null
+    brief: 'docs/briefs/LINE08-X07B-10.md'
+    judgment: 'docs/LINE08_DECISIONS.md:452'
+    merge: '367deb77e'
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-WIN-REVIEW'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-c1-windows A; docs/design/X07b-c1-windows.md section 7'
+    closes: ['the one review of the reactor on four platforms']
+    lane: reviewer
+    status: merged
+    order: 269
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-WIN-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:454'
+    merge: '367deb77e'
+    note: '0.8.0 does not wait for it'
+  - id: 'X07B-20'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/reviews/LINE08-X07b-win-review.md (wp/X07b-WIN)'
+    closes: ['S1 to S6 and N1 to N5 of the review; before the last dispatch']
+    lane: Sonnet
+    status: merged
+    order: 271
+    branch: 'wp/X07b-WIN'
+    brief: 'docs/briefs/LINE08-X07B-20.md'
+    judgment: 'docs/LINE08_DECISIONS.md:458'
+    merge: '367deb77e'
     note: '0.8.0 does not wait for it'
   - id: 'X07B-11'
     aliases: []
@@ -1453,12 +1857,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, FINDING X07B-7-10'
     closes: ['a worker on Windows ends when its server dies; the killed-server test judges off Linux']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 257
     branch: 'wp/X07B-11'
     brief: 'docs/briefs/LINE08-X07B-11.md'
     judgment: 'docs/LINE08_DECISIONS.md:293'
-    merge: null
+    merge: 'f2b042ec1'
     note: 'for 0.8.0'
   - id: 'X07B-3a'
     aliases: []
@@ -1466,12 +1870,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environment record in audited_solver; G4']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 242
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3a.md'
     judgment: 'docs/LINE08_DECISIONS.md:261'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-1, X07B-2'
   - id: 'X07B-3b'
     aliases: []
@@ -1479,12 +1883,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['environment_inventory.py passes on Linux x86-64 beside the old audit']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 243
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-3b.md'
     judgment: 'docs/LINE08_DECISIONS.md:290'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-3a; split from X07B-3'
   - id: 'X07B-4a'
     aliases: []
@@ -1492,12 +1896,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-X07B-4-SPLIT'
     closes: ['the environments CI job, rehearsed on Linux x86-64']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 243
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4a.md'
     judgment: 'docs/LINE08_DECISIONS.md:301'
-    merge: null
+    merge: 'dafa840e6'
     note: 'the orchestrator pushes and dispatches'
   - id: 'X07B-4'
     aliases: []
@@ -1505,12 +1909,12 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['the environments CI job, three legs; G5, G6']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-4.md'
     judgment: 'docs/LINE08_DECISIONS.md:310'
-    merge: null
+    merge: 'dafa840e6'
     note: 'needs X07B-3; Windows needs card ofs-08-x07b-platforms'
   - id: 'X07B-R1'
     aliases: []
@@ -1518,25 +1922,116 @@ workorders:
     source: 'docs/X07b_DECISIONS.md, X07B-4-1 and X07B-4-6 (wp/X07b)'
     closes: ['what NLP-INF and NLP-1 must show on another platform']
     lane: specifier
-    status: running
+    status: merged
     order: 244
     branch: 'wp/X07b'
     brief: 'docs/briefs/LINE08-X07B-R1.md'
-    judgment: null
-    merge: null
+    judgment: 'docs/LINE08_DECISIONS.md:317'
+    merge: 'dafa840e6'
     note: 'before any platform is admitted'
+  - id: 'X07B-12'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md section 8 (wp/X07b)'
+    closes: ['ruling 1 built; Linux aarch64 prepared for admission']
+    lane: Opus
+    status: judged-miss
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-12.md'
+    judgment: 'docs/LINE08_DECISIONS.md:323'
+    merge: 'dafa840e6'
+    note: 'before X07B-5'
+  - id: 'X07B-R2'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/X07b_DECISIONS.md, X07B-12-6 (wp/X07b)'
+    closes: ['the rule for a named least or greatest entry between machines; the miss of X07B-12']
+    lane: specifier
+    status: merged
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-R2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:326'
+    merge: 'dafa840e6'
+    note: 'built by X07B-13, item 7'
+  - id: 'X07B-14'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md 10.4, FINDING X07B-R2-1 (wp/X07b)'
+    closes: ['replay of an optimisation record: the name of the worst variable is no false mismatch; OPT 4.9 amended']
+    lane: Opus
+    status: merged
+    order: 244
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-14.md'
+    judgment: 'docs/LINE08_DECISIONS.md:336'
+    merge: 'dafa840e6'
+    note: 'after X07B-13; the amendment is design lane'
+  - id: 'X07B-R3'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/X07b_DECISIONS.md, FINDING X07B-14-1 (wp/X07b)'
+    closes: ['replay of a record at a nearly singular optimum under another processor kernel: the rule']
+    lane: specifier
+    status: merged
+    order: 233
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-R3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:339'
+    merge: 'dafa840e6'
+    note: 'before the reviewer of X07b'
+  - id: 'X07B-R3C'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md section 11 (wp/X07b)'
+    closes: ['independent check of the rule of X07B-R3']
+    lane: derivation-checker
+    status: merged
+    order: 234
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-R3C.md'
+    judgment: 'docs/LINE08_DECISIONS.md:342'
+    merge: 'dafa840e6'
+    note: 'before the build and before the card'
+  - id: 'X07B-15'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/derivations/X07b-ruling-1.md 11.3 to 11.8 (wp/X07b)'
+    closes: ['the comparison of two certificates of a nearly singular matrix: E1 to E4, R11-1 to R11-6']
+    lane: Opus
+    status: merged
+    order: 235
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-15.md'
+    judgment: 'docs/LINE08_DECISIONS.md:351'
+    merge: 'dafa840e6'
+    note: 'needs X07B-R3C; ADR 0025 Amendment 1 is signed with ADR 0032 Amendment 2'
+  - id: 'X07B-13'
+    aliases: []
+    package: 'X07b'
+    source: 'card ofs-08-casadi-runtime A (docs/briefs/LINE08-X07B-CASADI-CARD.md)'
+    closes: ['licence texts of the compiler libraries in the Windows and macOS wheels of CasADi']
+    lane: Opus
+    status: merged
+    order: 239
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-13.md'
+    judgment: 'docs/LINE08_DECISIONS.md:328'
+    merge: 'dafa840e6'
+    note: 'also builds X07B-R2'
   - id: 'X07B-5'
     aliases: []
     package: 'X07b'
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['CoolProp and LCA on three OSes; G7']
     lane: Sonnet
-    status: open
+    status: merged
     order: 245
     branch: 'wp/X07b'
-    brief: null
-    judgment: null
-    merge: null
+    brief: 'docs/briefs/LINE08-X07B-5.md'
+    judgment: 'docs/LINE08_DECISIONS.md:349'
+    merge: 'dafa840e6'
     note: 'needs X07B-4'
   - id: 'X07B-6'
     aliases: []
@@ -1544,25 +2039,77 @@ workorders:
     source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
     closes: ['docs, support envelope, manifest']
     lane: Sonnet
-    status: open
+    status: merged
     order: 246
     branch: 'wp/X07b'
-    brief: null
-    judgment: null
-    merge: null
+    brief: 'docs/briefs/LINE08-X07B-6.md'
+    judgment: 'docs/LINE08_DECISIONS.md:354'
+    merge: 'dafa840e6'
     note: 'needs X07B-5'
+  - id: 'X07B-REVIEW'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/design/X07b-environments.md section 8 (wp/X07b)'
+    closes: ['independent review of X07b']
+    lane: reviewer
+    status: merged
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:355'
+    merge: 'dafa840e6'
+    note: 'before the card of the two amendments and the merge of wp/X07b'
+  - id: 'X07B-FIX-A'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/reviews/LINE08-X07b-review.md (wp/X07b)'
+    closes: ['M1 to M3, S1 to S5 of the review of X07b']
+    lane: Opus
+    status: merged
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-FIX-A.md'
+    judgment: 'docs/LINE08_DECISIONS.md:362'
+    merge: 'dafa840e6'
+    note: 'before the last environments dispatch and the card of the two amendments'
+  - id: 'X07B-MRG'
+    aliases: []
+    package: 'X07b'
+    source: 'docs/LINE08_STATE.md, X07b'
+    closes: ['main with F7 taken into wp/X07b; pins and the surface chain re-taken']
+    lane: Opus
+    status: merged
+    order: 248
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-MRG.md'
+    judgment: 'docs/LINE08_DECISIONS.md:373'
+    merge: 'dafa840e6'
+    note: 'before the package CI run'
+  - id: 'X07B-16'
+    aliases: []
+    package: 'X07b'
+    source: 'cards ofs-08-coolprop-windows and ofs-08-x07b-amendments, both A'
+    closes: ['CoolProp locked, recorded and tested on Windows; the two amendments Accepted']
+    lane: Sonnet
+    status: merged
+    order: 246
+    branch: 'wp/X07b'
+    brief: 'docs/briefs/LINE08-X07B-16.md'
+    judgment: 'docs/LINE08_DECISIONS.md:376'
+    merge: 'dafa840e6'
+    note: 'after X07B-MRG; then one environments dispatch and the package CI run'
   - id: 'X07B'
     aliases: ['X07b']
     package: 'X07b'
     source: 'docs/roadmap/roadmap.md (0.8)'
     closes: ['optimisation and reactor environments on three OSes']
     lane: Opus
-    status: open
+    status: merged
     order: 247
-    branch: null
+    branch: 'wp/X07b-WIN'
     brief: null
-    judgment: null
-    merge: null
+    judgment: 'docs/LINE08_DECISIONS.md:472'
+    merge: '367deb77e'
     note: 'the package close: reviewer pass, ADR 0032 Amendment 2 card, CI, merge; needs X07B-1 to X07B-6'
   - id: 'SCALE-B'
     aliases: []
@@ -1570,13 +2117,65 @@ workorders:
     source: 'docs/design/D08-scale.md WO-B'
     closes: ['lockstep trials, gates B1 to B5']
     lane: Opus
-    status: open
+    status: merged
     order: 240
     branch: 'wp/SCALE-B'
-    brief: null
-    judgment: null
-    merge: null
+    brief: 'docs/briefs/LINE08-SCALE-B2.md'
+    judgment: 'docs/LINE08_DECISIONS.md:432'
+    merge: '1e6120544'
     note: 'coded at 5d01581e, not judged (LINE07_DECISIONS 2026-12-22 21:35Z)'
+  - id: 'TX-PROF'
+    aliases: []
+    package: 'TX'
+    source: 'docs/design/TX-design.md section 10, G5; hub 2026-12-27'
+    closes: ['where the time of a run in time goes; a list of possible changes']
+    lane: Opus
+    status: judged-pass
+    order: 241
+    branch: null
+    brief: 'docs/briefs/LINE08-TX-PROF.md'
+    judgment: 'docs/LINE08_DECISIONS.md:404'
+    merge: null
+    note: 'read only; the report goes to docs/reviews/'
+  - id: 'SCALE-B-REVIEW'
+    aliases: []
+    package: 'F6'
+    source: 'docs/design/D08-scale.md WO-B'
+    closes: ['independent review of the lockstep trials']
+    lane: reviewer
+    status: merged
+    order: 258
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B-REVIEW.md'
+    judgment: 'docs/LINE08_DECISIONS.md:398'
+    merge: '1e6120544'
+    note: 'then the manifest, main merged in, one CI run'
+  - id: 'SCALE-B3'
+    aliases: []
+    package: 'F6'
+    source: 'docs/reviews/LINE08-SCALE-B-review.md (wp/SCALE-B)'
+    closes: ['S1 to S3 of the review; the corrections of the log']
+    lane: Sonnet
+    status: merged
+    order: 259
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:402'
+    merge: '1e6120544'
+    note: 'then main merged in after X07b, the manifest, one CI run'
+  - id: 'SCALE-B4'
+    aliases: []
+    package: 'F6'
+    source: 'docs/reviews/LINE08-SCALE-B-review.md (wp/SCALE-B)'
+    closes: ['the tests at the merged head; the evidence manifest']
+    lane: Sonnet
+    status: merged
+    order: 261
+    branch: 'wp/SCALE-B'
+    brief: 'docs/briefs/LINE08-SCALE-B4.md'
+    judgment: 'docs/LINE08_DECISIONS.md:410'
+    merge: '1e6120544'
+    note: 'then main merged in after X07b, the manifest, one CI run'
   - id: 'SCALE-C'
     aliases: ['K0e', 'K1', 'K1P']
     package: 'K0'
@@ -1660,9 +2259,9 @@ exits:
   - id: E-F7-1
     status: partly
     evidence: 'docs/F7_DECISIONS.md (F7-WO2b): declarations and map; a solved tank on a group basis open'
-    by: ['F7-WO2b']
+    by: ['F7-WO10']
     moved_by: null
-    note: ''
+    note: 'a solved tank on the group basis is left'
   - id: E-F7-2
     status: met
     evidence: 'tests/f7/test_probe_tank.py'
@@ -1684,15 +2283,15 @@ exits:
   - id: E-F7-5
     status: partly
     evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
-    by: ['F7-WO6a']
-    moved_by: null
-    note: '(b) up to the drain event; (a), (c) moved to X26 (ADR 0066 Amendment 1, A-5)'
+    by: []
+    moved_by: 'docs/adr/0066-F7-problem-ir-run-kinds.md Amendment 1, A-5'
+    note: '(b) up to the drain event is met; (a), (c) and the label clause are X26'
   - id: E-F7-6
-    status: open
+    status: moved
     evidence: null
-    by: ['F7-WO9']
-    moved_by: null
-    note: 'moved to X26 (ADR 0066 Amendment 1, A-5)'
+    by: []
+    moved_by: 'docs/adr/0066-F7-problem-ir-run-kinds.md Amendment 1, A-5'
+    note: 'X26'
   - id: E-F7-7
     status: met
     evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
@@ -1720,9 +2319,9 @@ exits:
   - id: E-F7-11
     status: partly
     evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
-    by: ['F7-WO5']
-    moved_by: null
-    note: ''
+    by: []
+    moved_by: 'docs/adr/0066-F7-problem-ir-run-kinds.md Amendment 2, B-4'
+    note: 'the clause on integer states is X26; the others are met (F7-FIX-C)'
   - id: E-F7-12
     status: met
     evidence: 'docs/F7_DECISIONS.md, part F7-WO9 (wp/F7 f89093197)'
@@ -1775,9 +2374,9 @@ line_items:
     note: ''
   - id: L08-6
     text: 'X07b: optimisation and reactor environments on three OSes'
-    status: open
-    evidence: null
-    by: ['X07B']
+    status: met
+    evidence: 'main 367deb77e; runs 52304169727 and 52308766097; evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json'
+    by: []
     note: ''
 
 non_wo_briefs:
@@ -1791,6 +2390,8 @@ non_wo_briefs:
   - docs/briefs/LINE08-F7-CARDS.md
   - docs/briefs/LINE08-X07B-CASADI-CARD.md
   - docs/briefs/LINE08-TX-A1-CARD.md
+  - docs/briefs/LINE08-X07B-COOLPROP-CARD.md
+  - docs/briefs/LINE08-X07B-AMENDMENTS-CARD.md
 
 non_wo_merges:
   - merge: '57ebf1aa'
@@ -1873,3 +2474,41 @@ non_wo_merges:
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: '810a7315'
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '6a7bba70'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'a33ace7b'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '0bfa4cac'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '76f5c27e'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '191041cc'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '2836a327'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'aed56684'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'd01955c1'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '068f6465'
+    reason: 'the records branch takes main (F7); no work order'
+  - merge: '9bcff591'
+    reason: 'package-branch sync merge (the records branch into wp/X07b); no work order'
+  - merge: 'ffa54e6d'
+    reason: 'the records branch takes main (X07b); no work order'
+  - merge: '15df50b4'
+    reason: 'package-branch sync merge (wp/X07b into wp/SCALE-B); no work order'
+  - merge: 'cf9680bc'
+    reason: 'package-branch sync merge (main into wp/SCALE-B); no work order'
+  - merge: '724fa3a1'
+    reason: 'the records branch takes main (SCALE-B); no work order'
+  - merge: '521bc856'
+    reason: 'the records branch takes main (CI-SPLIT); no work order'
+  - merge: 'ef00ca7d'
+    reason: 'the records branch takes main (X07b-WIN); no work order'
+  - merge: 'd03a0d5d'
+    reason: 'the records branch takes main (CI-SPLIT-2); no work order'
+  - merge: 'ca05f69d'
+    reason: 'package-branch sync merge (main into wp/X13-WO13); no work order'
+  - merge: 'fa4b1bb9'
+    reason: 'the records branch takes main (X13-WO13); no work order'

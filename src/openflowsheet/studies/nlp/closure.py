@@ -19,7 +19,7 @@ importable; otherwise `unsupported` with every failing reason, in the specificat
 | `SIMULATION_NOT_READY` | every start solves and certifies `VERIFIED` |
 | `ASSESSMENT_REGIME_INADMISSIBLE` | the held regime's rows are ≥ −τ_feas at every start |
 | `ASSESSMENT_OBJECTIVE_UNSCALED` | an objective on outputs has 1e-3 ≤ abs(f) ≤ 1e3 at every start |
-| `NLP_SOLVER_UNAVAILABLE` | the `nlp` extra and its adapter installed; [A10] verdict `PASS` |
+| `NLP_SOLVER_UNAVAILABLE` | the `nlp` extra, in an environment made from the packaged locks |
 
 `optimize()` calls it first and returns an `OptimizationReport` with status `UNSUPPORTED` and those
 reasons — never an `ImportError`, never a partial success. When it is ready, every other status
@@ -27,7 +27,7 @@ comes from `classify_starts` (spec §8.5, Amendment 1): each start classified fr
 status and the V1-V5 outcomes on the re-solved simulation, the report taking the highest
 classification under `KKT_POINT_VERIFIED` > `NOT_VERIFIED` > `INFEASIBLE_REPORTED` >
 `SOLVER_FAILED`. Whether a solver is available is decided without importing one
-(`importlib.util.find_spec`), so the default install never loads Pyomo or cyipopt (gate G6).
+(`importlib.util.find_spec`), so the default install never loads cyipopt (gate G6).
 
 OPT (ADR 0071 D8, design §4.11) lifts R-129: `Application.validate(…, task="optimization")`
 takes an optimization request (`studies/nlp/request.py`) and runs its static readiness. The
@@ -45,13 +45,16 @@ import platform
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
 
+from openflowsheet import _platform
 from openflowsheet.assessment.quantities import ASSESSMENT_PREFIX
 from openflowsheet.compile.casadi_backend import TwinEvaluationError
 from openflowsheet.compile.reference import state_vector
+from openflowsheet.environments import read_record, record_problems
 from openflowsheet.models import SpecificationError
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
 from openflowsheet.studies.nlp.formulation import (
@@ -79,11 +82,6 @@ SCHEMA_VERSION: Final = "optimization-report-v1"
 AUDIT_DOCUMENT: Final = "docs/m03-ipopt-audit.md"
 AUDIT_GATE: Final = "G-A10"
 AUDIT_VERDICT: Final = "PASS"
-#: The audited `libpynumero_ASL.so` (audit §4.3, the inventory's `$ENV/share/pyomo/lib` object):
-#: the adapter refuses to solve with any other build PyNumero finds (audit §9 item 2).
-AUDITED_PYNUMERO_ASL_SHA256: Final = (
-    "6646bbdd51332c3a5b306604fe0f6bd572d7cec352af994c76bfe1cdf550161c"
-)
 #: N1, Frank's answer on the licences of the `nlp` extra's stack (audit §7; ADR 0032 D5): accepted
 #: on 2026-10-16 (R-450). The capability needs both this acceptance and the extra
 #: (`pyproject.toml`): withdrawing it reverts the commit that sets this to True and the one that
@@ -92,12 +90,16 @@ AUDITED_PYNUMERO_ASL_SHA256: Final = (
 #: `audited_solver()` is unavailable, so `optimize()` reports `UNSUPPORTED(NLP_SOLVER_UNAVAILABLE)`
 #: and solves nothing, even in the audited environment (M03 review F4).
 NLP_LICENCES_ACCEPTED: Final = True
-#: The one module allowed to import Pyomo and cyipopt (WO-8), and the libraries it needs.
+#: The one module allowed to import cyipopt (WO-8), and the library it needs.
 ADAPTER_MODULE: Final = "openflowsheet.studies.nlp.greybox"
-NLP_LIBRARIES: Final = ("pyomo", "cyipopt")
-#: The platforms the [A10] `PASS` inventory covers (audit §1: linux x86-64; OPT design §2.7), as
-#: `running_platform()` spells them. Everywhere else the solver is unavailable, naming the platform.
-AUDITED_PLATFORMS: Final = ("linux-x86_64",)
+NLP_LIBRARIES: Final = ("cyipopt",)
+#: The admitted platforms, as `running_platform()` spells them: the [A10] `PASS` inventory's
+#: (audit §1: linux x86-64; OPT design §2.7), and each with a committed `benchmarks/x07b/` record
+#: and a green leg of the CI job `environments` (X07b design §3). Everywhere else the solver is
+#: unavailable, naming the platform.
+AUDITED_PLATFORMS: Final = ("linux-x86_64", "linux-aarch64", "macos-arm64", "windows-x86_64")
+#: What makes the audited environment, from the locks in the package.
+BUILD_COMMAND: Final = "python -m openflowsheet.environments build nlp --prefix <directory>"
 
 ReadinessCode = Literal[
     "REVISION_MISMATCH",
@@ -225,17 +227,19 @@ class SolverAvailability:
 
 
 def running_platform() -> str:
-    """The running platform as `AUDITED_PLATFORMS` names it: `<sys.platform>-<machine>`."""
-    return f"{sys.platform}-{platform.machine()}"
+    """The running platform as `AUDITED_PLATFORMS` names it: its id (`_platform.platform_id`), or
+    `<sys.platform>-<machine>` where it has none."""
+    return _platform.platform_id() or f"{sys.platform}-{platform.machine()}"
 
 
 def audited_solver(platform_id: str | None = None) -> SolverAvailability:
-    """The `nlp` extra's state, found without importing it (G6), N1's licence acceptance, and
-    whether the [A10] `PASS` covers the running platform (OPT design §2.7: linux x86-64 only).
+    """The `nlp` extra's state, found without importing it (G6), N1's licence acceptance,
+    whether the running platform is admitted (`AUDITED_PLATFORMS`), and
+    last whether the running environment is one made from the packaged locks (`_record_problem`).
 
     `platform_id` defaults to `running_platform()`; a test names another to take the
     platform-not-audited path on an audited machine. On an audited platform, and wherever the
-    extra is absent, the detail is M03's, byte for byte (OPT review M6: M03's report pins it on
+    extra is absent, the detail does not name the platform (OPT review M6: M03's report pins it on
     every platform); where the extra is present on an unaudited platform, the platform's problem
     is appended, naming it."""
     versions = {name: _version(name) for name in ("ipopt", "cyipopt", "pyomo")}
@@ -255,6 +259,7 @@ def audited_solver(platform_id: str | None = None) -> SolverAvailability:
             f"the platform {running} is not audited (the [A10] PASS covers "
             f"{', '.join(AUDITED_PLATFORMS)})"
         )
+    problems += _record_problem()
     if problems:
         return SolverAvailability(
             False,
@@ -262,6 +267,13 @@ def audited_solver(platform_id: str | None = None) -> SolverAvailability:
             versions,
         )
     return SolverAvailability(True, f"audited by {AUDIT_DOCUMENT} ({AUDIT_GATE})", versions)
+
+
+def _record_problem() -> list[str]:
+    """Why the running environment (`sys.prefix`) is not the `nlp` one the packaged locks make here,
+    as one problem with the command that makes it; empty when it is (X07b design §4.4)."""
+    found = record_problems(read_record(Path(sys.prefix)), _platform.platform_id(), "nlp")
+    return [f"{'; '.join(found)}: build the environment with `{BUILD_COMMAND}`"] if found else []
 
 
 def _version(distribution: str) -> str | None:
@@ -1023,7 +1035,7 @@ def optimize(
     When ready, the gray-box adapter (WO-8, `ADAPTER_MODULE`) solves and assembles the report.
     It is imported only here and only then, so the default install never loads it; if it cannot
     be imported after all, the result is still a typed `UNSUPPORTED`, never an `ImportError`. Any
-    `Exception` raised while importing it counts (a Pyomo or cyipopt import can fail otherwise
+    `Exception` raised while importing it counts (a cyipopt import can fail otherwise
     than with `ImportError`; M03 review F8.1): §8.7's `optimize()` never raises for it.
 
     The signature is M03's; the SYN-001 NLP host (OPT §4.1) is built here, once, so readiness and

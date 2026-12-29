@@ -12,6 +12,10 @@ Its "reactor" is the stand-in's closed form per tube (ξ = 0.25 F y_N2, T_out = 
 answers. `configuration.hooks` (a list, applied in order) reaches every failure path:
 
 - `ok` — nothing; `sleep(s)` — sleep s seconds; `ignore_sigterm` — ignore SIGTERM;
+- `import(module)` — import `module` while the lifeline thread reads stdin, as the real child
+  imports numpy (gate K1); after `IMPORT_DUMP_S` every thread's stack goes to stderr;
+- `pid` — write this interpreter's pid to `child.pid` (a Windows venv's python.exe is another
+  process than the interpreter it starts);
 - `nonlinear` — G8 (f)'s map instead of the stand-in's, ξ = (0.15 + 2 (y_inert − 0.05)) F y_N2 and
   T_out = T_in + 80 K + 1000 K (y_NH3 − 0.02): through the loop it depends on w (M02 review F4);
 - `abort` — `os.abort()` (SIGABRT, a crash); `abort_first` — the same, on the first run under
@@ -41,7 +45,9 @@ can see a lifeline exit it is not the parent of, and when.
 from __future__ import annotations
 
 import builtins
+import faulthandler
 import hashlib
+import importlib
 import importlib.util
 import json
 import math
@@ -68,6 +74,9 @@ OUTCOME_NOT_ACCEPTED = "not_accepted"
 OUTCOME_HANDSHAKE = "handshake"
 SELF_DEADLINE_MARGIN_S = 30.0
 DEADLINE_MARGIN_VARIABLE = "OFS_TEST_DEADLINE_MARGIN_S"
+
+#: An `import(module)` hook still running after this long dumps the stacks (it hangs, K1).
+IMPORT_DUMP_S = 20.0
 
 NU = (-3, -1, 2, 0, 0)
 CONVERSION = 0.25
@@ -228,6 +237,13 @@ def main() -> None:
         name, argument = parsed.groups("")
         if name == "sleep":
             time.sleep(float(argument))
+        elif name == "import":
+            faulthandler.dump_traceback_later(IMPORT_DUMP_S)
+            importlib.import_module(argument)
+            faulthandler.cancel_dump_traceback_later()
+        elif name == "pid":
+            Path("child.tmp").write_text(str(os.getpid()))
+            os.replace("child.tmp", "child.pid")
         elif name == "ignore_sigterm":
             signal.signal(signal.SIGTERM, signal.SIG_IGN)
         elif name == "abort":

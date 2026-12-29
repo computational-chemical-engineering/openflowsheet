@@ -24,6 +24,23 @@
      "file": "coolprop-8.0.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
      "sha256": "113fc0e97f2b64617141d453ddc0439987b32aa3f6f4a45b928b2030c68292fa"
     },
+    "macos-arm64": {
+     "file": "coolprop-8.0.0-cp312-abi3-macosx_11_0_arm64.whl",
+     "sha256": "46de36f51330ce8c7f8384a7360e1058739d20604736158aac6bd2abf6ae26bd"
+    },
+    "windows-x86_64": {
+     "bundled": [
+      {
+       "accepted": "Decision Desk ofs-08-coolprop-windows, choice A, signed 2026-12-27 07:09:59Z",
+       "file": "coolprop.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+       "name": "Microsoft's C++ runtime library msvcp140",
+       "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+       "version": "14.40.33810.0"
+      }
+     ],
+     "file": "coolprop-8.0.0-cp312-abi3-win_amd64.whl",
+     "sha256": "f1f78a2ee9ce703c496a42a68cde9bd6f22b2b964375c2abba39d6dc879918d3"
+    },
     "x86_64": {
      "file": "coolprop-8.0.0-cp312-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
      "sha256": "8ca1aefd1873b14f3e7e9122a08a32fe8c62ac03a1fc4496512a31a3bba8f611"

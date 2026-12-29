@@ -377,11 +377,12 @@ axes:
   - id: platforms
     title: Platforms
     statement: >-
-      Linux x86-64 and aarch64, Python 3.13, the one lock (L15). The C1 reactor's runs are
-      measured on x86-64 only (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a)
-      with the platform limits of docs/X07a_DECISIONS.md: external models are refused on Windows,
-      the nlp and reactor environments and the coolprop extra are Linux only, and F0's M7 replay
-      verdicts there await a ruling.
+      Linux x86-64 and aarch64, Python 3.13, the one lock (L15). `c1.reactor` agrees with the
+      stored Linux x86-64 record within 1e-6 at ten points on Linux aarch64, macOS arm64 and
+      Windows x86-64 (L44). Windows x86-64 and macOS arm64 run the same CI checks (X07a) with the
+      platform limits of docs/X07a_DECISIONS.md: F0's M7 replay verdicts there await a ruling. The
+      nlp environment is built and tested on all four (X07b), its trust-region study on x86-64
+      Linux only. The coolprop extra is tested on all four.
     architectures: [aarch64, macos-arm64, windows-x86-64, x86-64]
     python: "3.13"
     lock_sha256: ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4
@@ -389,6 +390,7 @@ axes:
       - check:K05.G05.two_platform_structural_equality
       - doc:.github/workflows/ci.yml
       - doc:requirements.lock
+      - doc:docs/X07b_DECISIONS.md
 
   - id: external_execution
     title: External model execution
@@ -397,11 +399,14 @@ axes:
       profile `external-subprocess-v1` (ADR 0033 D2): a separate interpreter and dependencies, a
       separate address space, an environment allowlist, a private working directory, one thread, a
       wall-clock limit, termination on cancel, forced kill and parent death, output from one
-      validated file, and verified code identity. It is **not a sandbox**: no filesystem
+      validated file, and verified code identity (each job's handshake checks the child script,
+      the lock, the export's tree hash and the package names and versions; `env verify` compares
+      each installed file with the hash its package recorded). It is **not a sandbox**: no filesystem
       confinement, network isolation, memory or CPU quota, or syscall filtering; trust rests on
-      provenance. Linux is registered; macOS best effort; Windows is refused before spawn. The
-      reactor needs the separately built, pinned reactor environment, and a run that used it is
-      R3 (ADR 0034 D6).
+      provenance. It is registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows
+      x86-64 (ADR 0033 Amendment 1); Windows on ARM is refused before spawn. The reactor needs
+      the separately built, pinned reactor environment, and a run that used it is R3 (ADR 0034
+      D6).
     evidence:
       - doc:docs/adr/0033-external-model-execution-and-experiment-records.md §D2
       - doc:docs/design/M02-pymrm-adapter.md §2.3
@@ -471,9 +476,10 @@ unsupported:
     outcome: >-
       ADR 0071 lifts v0.1's refusal of every install (OPT design §4.11): with an audited NLP
       solver, `validate` given an optimization request returns its report (`READY_FOR_OPTIMIZATION`
-      possible) and `optimize` runs. Without one (the default install, an unaudited platform),
-      `validate` with `task: optimization` ends with ADR 0019's error `unsupported`, message
-      `nlp_solver_unavailable`, pointer `/task`, before the revision is read, and
+      possible) and `optimize` runs. Without one (the default install, an unaudited platform, an
+      environment without the record of the packaged locks), `validate` with `task: optimization`
+      ends with ADR 0019's error `unsupported`, message `nlp_solver_unavailable`, pointer `/task`,
+      before the revision is read, and
       `submit_job(optimize)` is refused the same way at `/operation` with no job created. A change
       with `task: optimization` (`commit_change`, `preview_change`) is still refused
       `task_unsupported(optimization)`, audited, with no revision written. The other studies have
@@ -699,8 +705,9 @@ limitations:
   - id: L15
     text: >-
       Linux x86-64 and aarch64, Python 3.13, the one lock; Windows x86-64 and macOS arm64 run the
-      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`) is
-      measured on x86-64 only (L44).
+      same CI checks, with the limits the installation page lists. The C1 reactor (`c1.reactor`)
+      agrees there, and on Linux aarch64, with the stored Linux x86-64 record within 1e-6 at the
+      ten points of L44, on GitHub runners (L44).
     evidence:
       - doc:.github/workflows/ci.yml
       - check:K05.G05.two_platform_structural_equality
@@ -1019,21 +1026,38 @@ limitations:
   # renumbered from M04's L43 at the alpha's merge into main: the released alpha holds L43 (R-321).
   - id: L44
     text: >-
-      The C1 reactor (`c1.reactor`) is measured on Linux x86-64 only, on one machine
-      (`ref-x86-64`). Its runs are opt-in: they need the separately built, pinned reactor
-      environment, which no CI job builds (M02 N2). They are reproducibility class R3 (ADR 0034
-      D6). A run on aarch64 is not measured, nor is the reproduction of a coupled run across
-      architectures. macOS is best effort, and Windows is refused before spawn (ADR 0033 D2).
+      The C1 reactor (`c1.reactor`) agrees with the stored Linux x86-64 record within 1e-6
+      relative at ten points (ten runs at five inlets; largest measured 1.9e-8; 2.6e-8 in an earlier
+      run) on Linux aarch64, macOS arm64 and Windows x86-64, on GitHub runners, at commit 0ae5aefe8. The Linux x86-64 records, made on one
+      machine (`ref-x86-64`), stay the reference. Its runs are opt-in: they need the separately
+      built, pinned reactor environment, which a CI job builds on dispatch only, not on a push.
+      They are reproducibility class R3 (ADR 0034 D6). Repeatability is on one machine only: two
+      Windows machines gave other last digits and other experiment keys. Not claimed: equal bits
+      between platforms, speed, exact replay from another platform, or that the coupled C1 loop,
+      M05's study or M07's journey was measured on any platform but Linux x86-64. `env verify`
+      compares each installed file with the hash its package recorded (a file without a recorded
+      hash, a file that no package lists and a change after `verify` are not seen); the
+      handshake of a job compares names and versions only, and an environment verifies only for
+      the variant that built it. On Windows a record's `traceback_sha256` is not the hash of its
+      stored stderr file (read in the code, not measured): hash the file with LF line ends to
+      compare.
+      `external-subprocess-v1` is registered on Linux x86-64, Linux aarch64, macOS arm64 and
+      Windows x86-64; Windows on ARM is refused before spawn (ADR 0033 D2, Amendment 1).
     evidence:
       - doc:docs/design/M02-pymrm-adapter.md §2.4
       - doc:docs/adr/0033-external-model-execution-and-experiment-records.md §D2
       - doc:docs/adr/0034-external-models-in-a-flowsheet-solve.md §D6
       - doc:docs/derivations/V02-alpha-release-spec.md §13
+      - doc:docs/design/X07b-c1-windows.md §5
+      - doc:docs/X07b_DECISIONS.md
   - id: L45
     text: >-
       `external-subprocess-v1` runs the group's pinned code with the user's privileges and is not
       a sandbox: there is no filesystem confinement, network isolation, memory or CPU quota, or
-      syscall filtering, and trust rests on provenance (ADR 0033 D2; M02 N1).
+      syscall filtering, and trust rests on provenance (ADR 0033 D2; M02 N1). On Windows a child
+      is ended at once, without a grace step, and its record has exit code 137 and no signal, so
+      a kill by another program cannot be told from an exit; a read-only environment still takes
+      new files.
     evidence:
       - doc:docs/adr/0033-external-model-execution-and-experiment-records.md §D2
       - doc:docs/design/M02-pymrm-adapter.md §12
@@ -1323,7 +1347,7 @@ limitations:
   - id: L-OPT-1
     text: >-
       Revision optimisation (ADR 0071) runs only on the `revision_eo` route in the audited `nlp`
-      environment on linux-x86_64. Each start holds its phase and assessment regimes: a candidate
+      environment on linux-x86_64, linux-aarch64, macos-arm64 or windows-x86_64. Each start holds its phase and assessment regimes: a candidate
       whose regime changed is NOT_VERIFIED; a boundary optimum is verified only on the single-phase
       side of a guarded regime (`phase_boundary_form`, flagged, and a plain solve of the committed
       candidate certifies UNVERIFIED); two-phase-side and unguarded-regime boundary optima and
@@ -1417,7 +1441,7 @@ limitations:
       `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched
       and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large
       volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
-      `relative`) with a right state. An irreversible reaction at almost full conversion is
+      `relative`) or fail, in both cases with a right state. An irreversible reaction at almost full conversion is
       UNVERIFIED for that relative number alone, and no notice says why.
     evidence:
       - tests/x13/test_x13_cstr.py::test_a16_kinetic_codes
@@ -1434,10 +1458,18 @@ limitations:
       pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its
       scheme is judged on three grids; a profile the elements do not resolve is refused or fails
       `discretisation_unresolved`, and that check does not bound the error unless two doublings
-      gain a factor of 4.
+      gain a factor of 4. Where the profile jumps the check follows it in shorter steps; a reactor
+      that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind
+      an ignition, can fail with every number of elements. A cooled reactor, or one with an
+      endothermic reaction beside an exothermic one, that stands close to the point where cooling
+      just takes away the heat of reaction, can be reported with that steady profile while the real
+      one ignites or goes out; with a small change of the duty the check fails.
     evidence:
       - tests/x13/test_x13_pfr.py::test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate
       - tests/x13/test_x13_pfr.py::test_a16_a_negative_stage_is_discretisation_unresolved
+      - tests/x13/test_x13_jump_rule.py::test_a_slow_second_reaction_does_not_hide_a_false_outlet
+      - tests/x13/test_x13_jump_rule.py::test_a55_an_ignition_that_every_grid_places_at_the_same_wrong_node
+      - tests/x13/test_x13_jump_rule.py::test_a_reactor_on_the_unstable_balance_of_its_heat_does_not_pass
       - doc:docs/derivations/X13-spec.md §3.3
       - doc:docs/derivations/X13-spec.md §10
       - doc:docs/derivations/X13-spec.md §12
@@ -12643,3 +12675,195 @@ harvest:
   class: P
   to: []
   note: "process note: t07_reference red on wp/F7, repaired on wp/D08-T07"
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[0]
+  sha256: cf006840a959344e004438da26261f4586deac7c96e9f8c59e298455025867c4
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the admitted platforms'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[1]
+  sha256: e3c1ec74f569c4abdc14267fadb15b64cddfb0205334743e0e41306458724984
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, tested since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[2]
+  sha256: b3a21e04e4d2d96989ff37d107ec3cae9a5ce44ad281e5a3b09670a404c5a7f1
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: the amendments, Accepted since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[3]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[4]
+  sha256: 7338e10162f1bdb8292aa6176f7ca353d820ffd3826e3d45e0f4753df0222f7c
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[8]
+  sha256: a73d6f2c4be7803ce9c490377dcf71f9494e45f3d9135041a5a787fa6575afcb
+  check_id: X07b.G7-macos-arm64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on macOS arm64, passes since'
+- manifest: evidence/X07b/9fb46de5875263f75c7fdcd1024eae4c84e0ce3a/manifest.json
+  item: checks[9]
+  sha256: 84fe6b225aa823d566a5581c1d69d841d5ea7f2ba9c24341adcbbd7e8f217457
+  check_id: X07b.G7-windows-x86_64
+  class: P
+  to: []
+  note: 'superseded by the manifest at 0f817d499: CoolProp on Windows, passes since'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[0]
+  sha256: 6fb97dfa3b1fc791426bb7c861138e810d400a4df7e272c19b1e1400154fab93
+  class: E
+  to:
+  - L15
+  - L-OPT-1
+  note: 'user-facing: the admitted platforms (L15, L-OPT-1)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[1]
+  sha256: 1786a71bfd1516c3248ada492efc4b8b31cf23364cc2d9634c56fe0b813bbeb4
+  class: E
+  to:
+  - L15
+  note: 'user-facing: replay on one platform identity (ADR 0007 D3.3)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[2]
+  sha256: 6c1f1ef16843b83ebd194757fb6642b6628d53a0efe40708737db62a5685096f
+  class: E
+  to:
+  - L-OPT-1
+  note: 'user-facing: the trust-region study''s platform'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[3]
+  sha256: 6e194d932a9d107aeb844a1264653b5a24eb1da8df0cc2408541d39f45992099
+  class: P
+  to: []
+  note: 'provenance note: gate commits on Linux x86-64'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[4]
+  sha256: 5494ebfaeb780abcb35953aecf40949700ad839bc638a7f67e1319aece2f8df9
+  class: P
+  to: []
+  note: 'test note: bits recorded on Linux'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[5]
+  sha256: d8e0175d8c3c0fa6fd6de5a995a93c1ca96315361020f35f66635e7053f8dd85
+  class: P
+  to: []
+  note: 'process note: the environments job is dispatch only (RP A-17)'
+- manifest: evidence/X07b/0f817d499cc68ee88378135e68140748e56756fe/manifest.json
+  item: limitations[6]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: 'process note: no requirement id'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[0]
+  sha256: decdb076f48b8fd0be438d7edb202e8462a411efb9cd5790ead93b72927b2b45
+  class: P
+  to: []
+  note: 'process note: gate B1 on the other three platforms is what the package CI run shows; no user-facing claim rests on it'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[1]
+  sha256: e77196e79f6899fd2daf946ea22e60ad66b2e104d86b478d500ee410774ec80a
+  class: P
+  to: []
+  note: 'provenance note: where B2 to B5 were measured'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[2]
+  sha256: 42faf3116b3afe7820a7e7cd73590ab4f71bd0b675eefa454b1591e21a7e0f42
+  class: P
+  to: []
+  note: 'provenance note: the commit of the whole suite'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[3]
+  sha256: 5db125f319947dbee3ca158a24613a88afa7af7ef881cf60ea3865c5194b3082
+  class: P
+  to: []
+  note: 'process note: generator checks without their prerequisites'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[4]
+  sha256: ffea773e556af75fe8a1c54387d151ded4a13fecb84b563a4edcc45d8e70df67
+  class: P
+  to: []
+  note: 'performance note: X13 solver test does not batch; results are the same'
+- manifest: evidence/SCALE-B/15df50b4776aa68cacdb8dd4add8ea31ec37b346/manifest.json
+  item: limitations[5]
+  sha256: beef01ef68326c1da97b2297173f58a4c044eed416a5a2273cbf6888ba36c573
+  class: P
+  to: []
+  note: 'process note: no requirement id'
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[0]
+  sha256: 51c39bc03b7cbccd480d08f64c16ad9d0bf80288a1a313c46d02b7e98b4c8a61
+  class: E
+  to:
+  - L44
+  note: "user-facing: what is not claimed of the reactor on the four platforms (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[1]
+  sha256: ee4c15fc7b11197b0fdf91073a8cbba76f08dc01fd77ebcff8359aa8838789c9
+  class: E
+  to:
+  - L44
+  note: "user-facing: repeatability on one machine only (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[2]
+  sha256: 0bfa46aad579d1d7f6c95a89b9de28a2358553d86907cc2a7f5003378fdd4c17
+  class: P
+  to: []
+  note: what changed since the gates were measured
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[3]
+  sha256: 5f2e3394351d575383dc3b6de6f10448fc657a6a92d8280af1d1b54efe2c2a7f
+  class: E
+  to:
+  - L44
+  note: "user-facing: what env verify does not see, and the handshake (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[4]
+  sha256: 8c65a2a0ce77f07f4454dca44292bbf130457a25bbf90f67135ab6769444cf5f
+  class: E
+  to:
+  - L44
+  note: "user-facing: an environment verifies only for its builder's variant (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[5]
+  sha256: 3316ef0186c60e621aade9898fedf05aeea643bbdc2621a6c8ff23d75fe95334
+  class: E
+  to:
+  - L44
+  note: "user-facing: traceback_sha256 on Windows, read and not measured (L44)"
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[6]
+  sha256: 1fa4c4cf9e45476a5d3885c6fee2f9da10efc64300c1f619c42368c21cfafaa1
+  class: P
+  to: []
+  note: the package CI run that has not happened yet
+- manifest: evidence/X07b/6034e8cb5dd4ba4c539f0a80fb687f4bb8be43f9/manifest.json
+  item: limitations[7]
+  sha256: 10143b38f1c0897722c9f730e50c7ab1c655c8056a3e7b776f2a0478ba4076b5
+  class: P
+  to: []
+  note: no requirement id is mapped
