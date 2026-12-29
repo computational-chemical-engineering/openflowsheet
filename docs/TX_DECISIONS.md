@@ -1264,3 +1264,36 @@ The second run took more than the 20 min of the brief (a checkpoint is due after
 - Certificates: 17 of 17 `VERIFIED` before and after, the same items and outcomes; `balance_rows` checked up to 3 steps more or fewer in 10 of them.
 
 **Not verified.** The cause of FINDING TX-WO8d-2; more than 3000 restarts; restarts at rtol 1e-8 beyond the 40 of `scan.py`; CI.
+
+## TX-WO14 (a sound run whose phase event is followed soon by a stop is not called FAILED), 2026-12-29, branch wp/TX-WO14, base b76cccaac
+
+Brief `LINE08-TX-WO14`; register R-1449. Scripts and logs: `~/.cache/line07/txwo14/`.
+
+**Part 1, the cause of FINDING TX-WO8d-2: the certificate reads a right state wrongly.** The run's state is right.
+
+- **MEASURED (`b.py`, `exact.py`).** The drum's own equations (TX-registration 3.4), solved for T, P and the vapour fraction at the stored N_A, N_B and U in 50 digits, with nothing of openflowsheet. The start step's row at 357.854958 s (breakpoints 357.8, 358.0, 358.2 s; rtol 1e-6; tolerance of the row 1e-9 mol/s):
+
+  | `drum~x[flow_vapor]`, mol/s | value | off, in tolerances |
+  | --- | --- | --- |
+  | the drum's equations | 1.765906e-9 | |
+  | the row the run hands out | 1.765858e-9 | 4.8e-5 |
+  | what the certificate computes at that row | 1.940595e-6 | 1939 |
+
+  P agrees to 6e-10 Pa. The vapour is 9.10e-13 of the contents; the certificate's has 1.00000e-9 of them, which is `material.opening.SEED`.
+- **The first line where they part:** `StoredStates._opened`, `return model.open_at(point, inputs, wanted)`. The slot is claimed at the inputs of the state itself. An evaluation at the inputs of a claim gives the claim back and solves nothing, so the seed stands as the amount. `open_at` says so: a set with a slot more "is meant for solves at other inputs (its exact amount here is 0)". The integrator claims at the event and solves at the start step's end.
+- **When it comes to that line:** the flash names the vapour at none of the other rows of the segment that are asked, for the vapour is too small in all of them. So what counts is **the time from the event to the next stop, not a breakpoint before the event.** The three breakpoints of the finding fail by the one at 358.0 s.
+- **A second way to the same end (`ex2.py`).** Where the flash does name the vapour at a later row, the opening is followed from there to the start step's row, and the kernel drops a slot when an iterate has less than 1e-12 (`multiphase.TAU_BETA`). With the jacket the vapour is 9.15e-13 there; from all five openings (`_SKIPS`) it is dropped (9.2e-13 to 9.96e-13). The row then has no reading: `phase_sets` (drum) and, without its rates, `balance_rows` (s, not finite) fail. The row is right here too: 1.775529e-9 for 1.775579e-9 of the equations. This is the case for which 15.3 (TX-WO6A-3) says "Reopens if a sound run ends `FAILED` on such a slot".
+
+**How wide** (`sw.py`, `ex.py`; one stop at the distance d from the appearance; `alg` is about 1938 in each that fails, the row `drum.flow_vapor` of the start step):
+
+| Case | FAILED | VERIFIED |
+| --- | --- | --- |
+| breakpoint d before the appearance, none after, rtol 1e-6 | none | 1 ms, 10 ms, 50 ms, 0.2 s, 1 s |
+| the same, and the horizon 0.15 s after | 1 ms, 50 ms, 1 s | none |
+| breakpoint d after it | 10 ms, 50 ms, 0.1 s, 0.2 s | 1 ms (the event moves behind it), 0.5 s, 1 s |
+| horizon d after it, no breakpoint near | 10 ms, 0.1 s, 0.2 s | 1 ms (no event yet), 0.5 s, 1 s |
+| rtol 1e-4, breakpoint after it | the three of the finding | 50 ms, 0.2 s (both 0.3 s or more after the event, which is early), 1 s |
+| rtol 1e-8, breakpoint after it | 50 ms, 0.2 s, the three | 1 s |
+| the vapour disappears, breakpoint -1, -0.1, -0.01, 0.01, 0.1 s off; -1, -0.1, 0.1 s at 1e-4 and 1e-8 | none | all |
+| jacket, exchange 0.10 s and 0.50 s after it | both, by `algebraic_rows` | none |
+| jacket, exchange 4.8, 9.86 and 9.90 s after it | all three, by the second way | none |
