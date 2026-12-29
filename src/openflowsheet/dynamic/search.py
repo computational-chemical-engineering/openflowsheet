@@ -44,6 +44,7 @@ from openflowsheet.dynamic.location import (
     zero_ahead,
 )
 from openflowsheet.dynamic.run_state import RunEndError, RunState
+from openflowsheet.dynamic.signed_flow import signed
 from openflowsheet.dynamic.trials import Trial, Trials
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
@@ -52,7 +53,7 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.control import StepControl
-    from openflowsheet.dynamic.formula import Integrator
+    from openflowsheet.dynamic.formula import HistoryRow, Integrator
     from openflowsheet.dynamic.reader import Key
     from openflowsheet.dynamic.watch import Watch
     from openflowsheet.orchestrator.dynamic_policy import Locator
@@ -100,7 +101,7 @@ class StepSearch:
             trials = self.trials(order)
             try:
                 full = trials.solve(h, end)
-                if self._control.judge(full, trials.history):
+                if self._judge(full, trials.history):
                     found = self._with_events(trials, full, ())
                 else:
                     found = Found(None, trials.solves)
@@ -116,14 +117,20 @@ class StepSearch:
 
     def _turned(self, trials: Trials, found: Found) -> Found:
         """`found`, or the step to the first reversal of an outlet's flow in it. The corrector gives
-        that flow with its sign: the amount less what its row still asks for on the bound."""
+        that flow with its sign: the amount less what its row still asks for on the bound.
+
+        A flow that ends past 0 by less than counts as turned does not end the run. Where the rows
+        do not hold there the step goes to its 0, and the next one shows whether it turns or is at
+        rest."""
         trial, name = found.trial, None
         if trial is None or found.hits:
             return found
         for column in self._state.outlets:  # each location leaves only what turns round earlier
             if column in self._state.turned(trial.solved):
                 trial, name = self._reversal(trials, trial, column), column
-        if name is None:
+            elif self._state.leaves(column, trial.solved) and self._opens(trial):
+                trial = self._reversal(trials, trial, column)
+        if trial is found.trial:
             return found
         recorded = tuple(hit for hit in found.recorded if hit.length <= trial.h)
         found = replace(found, trial=trial, recorded=recorded, turned=name)
@@ -131,8 +138,14 @@ class StepSearch:
             found, trials, [u.key for u in (*found.unlocated, *found.failed)]
         )
 
+    def _opens(self, trial: Trial) -> bool:
+        """Whether a row does not hold at the end of `trial`."""
+        solved = trial.solved
+        return solved.unclosed is not None or self._state.open_part(solved.x) > 1.0
+
     def _reversal(self, trials: Trials, trial: Trial, name: str) -> Trial:
-        """The step to the instant at which the flow of the outlet amount `name` is 0."""
+        """The step to the instant at which the flow of the outlet amount `name` is 0: at its end
+        the rows hold, however fast the flow passes 0."""
         problem, t = self._state.problem, self._state.t
         at, scale = problem.variable_ids.index(name), problem.scaling.column[name]
 
@@ -143,10 +156,14 @@ class StepSearch:
             tried = trials.tried(c)
             return None if tried is None else signed(tried.solved)
 
+        trials.locating = True
         tau = self._numbers.c_loc_algebraic * (abs(t) + trial.h)
         ends = (float(self._state.x[at]) / scale, signed(trial.solved))
         try:
             length = two_sided(g, ends, trial.h, tau, self._numbers)[0]
+            over = self._state.open_part(trials.solve(length).solved.x)
+            if over > 1.0:
+                length = two_sided(g, ends, trial.h, 0.5 * tau / over, self._numbers)[0]
         except LocationFailedError:
             raise location_failed(("outlet_flow_reversal", *self._state.outlets[name])) from None
         return trials.solve(length)
@@ -165,6 +182,14 @@ class StepSearch:
             state.beyond,
             None if state.start is None else state.start.x,
             self._control.too_short(state.history[0].s),
+            state.reverses,
+        )
+
+    def _judge(self, trial: Trial, past: Sequence[HistoryRow]) -> bool:
+        """The control's judgement, on the flows with their signs."""
+        solved = signed(self._state.problem, trial.solved)
+        return self._control.judge(
+            trial if solved is trial.solved else replace(trial, solved=solved), past
         )
 
     # -- events at the end of a step that is solved ------------------------------------------------
@@ -296,12 +321,12 @@ class StepSearch:
                 return self._no_step(trials, StepRefusedError("step_too_short"), h)
             at = trials.tried(c)
         self._relaid(trials, c)
-        if not self._control.judge(at, trials.history):
+        if not self._judge(at, trials.history):
             return Found(None, trials.solves)
         end, known = self._held_event(trials, h, at, c, refused)
         if end is not at:
             self._relaid(trials, end.h)
-            if not self._control.judge(end, trials.history):
+            if not self._judge(end, trials.history):
                 self._next = None
                 return Found(None, trials.solves)
         found = self._with_events(trials, end, known)

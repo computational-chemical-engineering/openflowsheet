@@ -112,6 +112,8 @@ class Solved:
     iterations: int
     underflow: tuple[str, ...]
     held_back: tuple[tuple[str, float], ...] = ()
+    #: The balance row that is open because of `held_back` (`signed_flow`).
+    unclosed: str | None = None
 
 
 class Corrector:

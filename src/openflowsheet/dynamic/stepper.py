@@ -58,10 +58,11 @@ from openflowsheet.dynamic.resume import (
     restored,
     write_checkpoint,
 )
-from openflowsheet.dynamic.row_corrector import RowCorrectorSettings, corrector_for
+from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
 from openflowsheet.dynamic.run_rows import first_row, read_history
 from openflowsheet.dynamic.run_state import RunEndError, RunState, refusal_of
 from openflowsheet.dynamic.search import StepSearch, location_failed
+from openflowsheet.dynamic.signed_flow import step_corrector
 from openflowsheet.dynamic.slope import rates_at
 from openflowsheet.dynamic.start import ImposedRestart, Restart, StartRow, StartSettings
 from openflowsheet.material.model import StatePointRefusedError
@@ -379,7 +380,7 @@ class _Loop:
         ledger = Ledger(given.balances, problem.variable_ids, rows, sizes, given.interfaces)
         if beginning.sums is not None:
             ledger.given, ledger.received = beginning.sums
-        corrector = corrector_for(problem, pairs, settings.corrector, read)
+        corrector = step_corrector(problem, pairs, settings.corrector, read)
         self._columns = corrector.columns
         self.state = RunState(given, reader, first, beginning.entries, beginning.t_r)
         begun = TrajectoryRow.of(self.state.t, first, ledger.whole(first.q))
