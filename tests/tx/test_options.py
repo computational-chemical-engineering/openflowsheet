@@ -110,7 +110,9 @@ def test_what_the_schema_refuses(given: dict[str, Any], pointer: str) -> None:
     with pytest.raises(OptionsRefusedError) as refused:
         options_of(given)
     ((coded, at),) = refused.value.refusals
-    assert (coded.code, dict(coded.params), at) == (REFUSED, {"pointer": pointer}, pointer)
+    params = dict(coded.params)
+    assert params.pop("rule")  # the validator's own words, or "a finite number"
+    assert (coded.code, params, at) == (REFUSED, {"pointer": pointer}, pointer)
 
 
 def test_an_unknown_member_is_named() -> None:

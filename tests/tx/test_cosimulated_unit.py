@@ -390,6 +390,12 @@ def _refused(app: Any, given: Mapping[str, Any], **members: Any) -> tuple[Any, A
 
 
 EXCHANGES: Final = "dynamic_scenario/exchanges"
+OTHER: Final = "not the co-simulated unit of the flowsheet"
+WHOLE: Final = "the horizon of 100.0 s is not a whole number of steps 30.0 s"
+
+
+def _broken(member: str, rule: str) -> dict[str, str]:
+    return {"pointer": f"/exchanges/{member}", "rule": rule}
 
 
 @pytest.mark.parametrize(
@@ -398,11 +404,15 @@ EXCHANGES: Final = "dynamic_scenario/exchanges"
         ({}, ("exchange_step_missing", {"instance": "jacket"}, "")),
         (
             {"drum": 20.0, "jacket": 20.0},
-            ("schema_invalid", {"pointer": "/exchanges/drum"}, "/drum"),
+            (
+                "schema_invalid",
+                _broken("drum", "not the co-simulated unit of the flowsheet"),
+                "/drum",
+            ),
         ),
         (
             {"jacket": 30.0},
-            ("schema_invalid", {"pointer": "/exchanges/jacket/step"}, "/jacket/step"),
+            ("schema_invalid", _broken("jacket/step", WHOLE), "/jacket/step"),
         ),
     ],
     ids=["no step", "another instance", "no whole number of steps"],
