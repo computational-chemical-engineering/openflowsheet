@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-29 07:44Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 173 (merged 102, judged-pass 39, running 0, briefed 1, open 11, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 173 (merged 102, judged-pass 39, running 1, briefed 0, open 11, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1450.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
@@ -19,10 +19,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** None runs. **First action: launch TX-WO15 (point 2) from its brief;** judge it on the brief's acceptance.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** TX-WO15 runs (launched 12-29 07:46Z, point 2); judge it on the brief's acceptance.
 
 1. **main is pushed at bdce5583a** (X13-WO13 in it); its CI run 52474742754: `~/.cache/line07/main-x13/now` (a red job is repaired first; the watcher was started by the segment before).
-2. **TX-WO15** (Opus, BRIEFED, not launched: `docs/briefs/LINE08-TX-WO15.md`, txwo4, new branch wp/TX-WO15 from 06f4d8ab1 = TX's head): main into TX. TX-WO8d is judged PASS; TX-WO14's repair is accepted (one miss, no follow-up). Base hashes: `~/.cache/line07/txwo14/out`.
+2. **TX-WO15** (Opus, RUNNING: `docs/briefs/LINE08-TX-WO15.md`, txwo4, new branch wp/TX-WO15 from 06f4d8ab1 = TX's head): main into TX. TX-WO8d is judged PASS; TX-WO14's repair is accepted (one miss, no follow-up). Base hashes: `~/.cache/line07/txwo14/out`.
 3. X07b-WIN is merged (367deb77e), main's CI after it green.
    **X13-WO13 is merged** (d16e8beb6, F0 PASS). main is pushed after it; its CI run: `~/.cache/line07/main-x13/now` (a red job is repaired first). The rule changes that X13-REVIEW2 proposes are D08-X13-R10, open.
 4. **After TX-WO15:** TX-WO9 -> the closing review -> merge. F7 on main has the event fault of TX-WO11-A in the library; it goes with TX's merge.

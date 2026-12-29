@@ -1675,7 +1675,7 @@ workorders:
     source: 'docs/LINE08_STATE.md, Next action 4'
     closes: ['main into TX, with the pins, the served-list link and the CI parts']
     lane: Opus
-    status: briefed
+    status: running
     order: 231
     branch: 'wp/TX-WO15'
     brief: 'docs/briefs/LINE08-TX-WO15.md'
