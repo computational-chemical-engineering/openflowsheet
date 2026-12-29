@@ -95,9 +95,15 @@ class _Held(_Operator):
         problem: CompiledProblem,
         pairs: Sequence[DifferentialPair],
         values: Mapping[str, float],
+        lower: Mapping[str, float],
     ) -> None:
         super().__init__(problem, pairs)
+        self._lower = lower
         self._values = _of_the_map(values, [pair.column for pair in self._pairs], "column")
+
+    @property
+    def lower_bounds(self) -> Mapping[str, float]:
+        return {**self._problem.lower_bounds, **self._lower}
 
     @property
     def exact_columns(self) -> frozenset[str]:
@@ -189,11 +195,14 @@ def _with_entries(
 
 
 def held_operator(
-    problem: CompiledProblem, pairs: Sequence[DifferentialPair], values: Mapping[str, float]
+    problem: CompiledProblem,
+    pairs: Sequence[DifferentialPair],
+    values: Mapping[str, float],
+    lower: Mapping[str, float] | None = None,
 ) -> CompiledProblem:
-    """`problem` with the differential columns of `pairs` held at `values` (by column id). Start
-    its solve at `held_start`."""
-    return cast("CompiledProblem", _Held(problem, pairs, values))
+    """`problem` with the differential columns of `pairs` held at `values` (by column id), and the
+    lower bounds `lower` in place of its own. Start its solve at `held_start`."""
+    return cast("CompiledProblem", _Held(problem, pairs, values, lower or {}))
 
 
 def step_operator(

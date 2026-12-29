@@ -24,9 +24,16 @@ def _step(target: dict[str, str], *values: float) -> dict[str, Any]:
     return {"target": target, "trajectory": trajectory}
 
 
-def _run(app: LocalApplication, t_end: float, *inputs: dict[str, Any]) -> dict[str, Any]:
-    given = support.drum(app, t_end=t_end, inputs=list(inputs))
-    job = support.submitted(app, support.request(given))
+def _run(
+    app: LocalApplication,
+    t_end: float,
+    *inputs: dict[str, Any],
+    rtol: float = 1e-6,
+    back: float = 5e5,
+) -> dict[str, Any]:
+    edits = [(f"/specifications/{at}/value", back) for at in (2, 3)]
+    given = support.drum(app, *edits, t_end=t_end, inputs=list(inputs))
+    job = support.submitted(app, support.request(given, options={"rtol": rtol}))
     assert (job.error, job.status) == (None, "completed")
     return support.result_of(app, job)
 
@@ -49,11 +56,42 @@ def test_the_flow_turns(app: LocalApplication, duty: float, at: float) -> None:
     assert rows["value"] < 1.0
 
 
-def test_a_vessel_comes_to_rest(app: LocalApplication) -> None:
+def _rest(*duties: tuple[float, float]) -> list[dict[str, Any]]:
+    """No feed and no duty from 60 s; `duties` are later (time, value) pairs."""
+    times, values = zip((60.0, 0.0), *duties, strict=True)
+    trajectory = {"kind": "piecewise_constant", "times": list(times), "values": [1.7e6, *values]}
+    duty = {"target": {"specification": "q_drum"}, "trajectory": trajectory}
+    return [duty, _step({"specification": "n_feed"}, 100.0, 0.0)]
+
+
+@pytest.mark.parametrize(
+    ("rtol", "back"), [(1e-6, 5e5), (1e-4, 5e5), (1e-5, 5e5), (1e-8, 5e5), (1e-6, 2e5)]
+)
+def test_a_vessel_comes_to_rest(app: LocalApplication, rtol: float, back: float) -> None:
     """No feed and no duty: the drum blows down to the back pressure, and the flow is 0 there. It
-    does not turn round. The run ended `time_step_refused(balance_row_not_closed)` at 3500 s."""
-    result = _run(app, 2e4, _duty(0.0), _step({"specification": "n_feed"}, 100.0, 0.0))
+    does not turn round. The run ended `time_step_refused(balance_row_not_closed)` at 3500 s, and
+    then was `FAILED` by up to 14 tolerances in `drum.route_vapor_0`: steps of higher order took
+    the pressure below the back pressure (R-1460)."""
+    result = _run(app, 2e4, *_rest(), rtol=rtol, back=back)
     assert (result["t_reached"], result["end"]) == (2e4, None)
+    assert result["certificate"]["status"] == "VERIFIED"
+
+
+@pytest.mark.parametrize(("rtol", "at"), [(1e-6, 5e3), (1e-6, 1e4), (1e-5, 1e4)])
+def test_a_vessel_at_rest_is_heated(app: LocalApplication, rtol: float, at: float) -> None:
+    """The flow starts again. The held solve at the duty's step ended the run there, twice as an
+    `outlet_flow_reversal` and once as `reinitialisation_failed`, for a flow of -3e-11 mol/s."""
+    result = _run(app, 1.2e4, *_rest((at, 1e4)), rtol=rtol)
+    assert (result["t_reached"], result["end"]) == (1.2e4, None)
+    assert result["certificate"]["status"] == "VERIFIED"
+
+
+@pytest.mark.parametrize("duty", [-1e4, -1.0, -0.01])
+def test_a_vessel_at_rest_is_cooled(app: LocalApplication, duty: float) -> None:
+    """The flow turns round as soon as its row shows it, however slowly."""
+    result = _run(app, 1.2e4, *_rest((1e4, duty)))
+    assert result["end"]["code"] == "outlet_flow_reversal"
+    assert 1e4 <= result["t_reached"] < 10001.0
     assert result["certificate"]["status"] == "VERIFIED"
 
 

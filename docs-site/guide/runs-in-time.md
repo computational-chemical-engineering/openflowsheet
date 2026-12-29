@@ -126,6 +126,8 @@ state.
 - A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the
   run: move the next change of an input later, or lengthen the run when no input changes before its end, or start with
   the gas in it.
-- A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the default `rtol` and with
-  no breakpoint near (seen once, with a drum's vapour valve shut and a large duty), and at `rtol` 1e-8 with a
-  breakpoint shortly before (seen once). The cause is not known.
+- A run can end `time_step_refused` (`step_too_short`) in two known cases:
+  - The state comes to where the property method has no answer, for example steam that is heated in a shut drum to
+    22.0 MPa between 647 and 648 K, near its critical point. The results up to there hold; the reason should be `domain`.
+  - At `rtol` 1e-8, a breakpoint 0.1 s before a phase disappears: no first step after that event is accepted. Without
+    the breakpoint the run goes on, so leave out one that changes nothing, or move it.
