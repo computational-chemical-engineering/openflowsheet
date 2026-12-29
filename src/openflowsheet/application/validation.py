@@ -554,9 +554,28 @@ def _v2_stage(
             ),
         ),
         structural_counts=None,
-        structural_counts_absent_reason="the revision is not well formed",
+        structural_counts_absent_reason=_absent_reason(admission.refusals),
         provenance={"produced_by": SCHEMA_ONLY_PRODUCED_BY, "timestamp": now()},
     )
+
+
+def _absent_reason(refusals: Sequence[Coded]) -> str:
+    """Why a refused v2 revision has no structural counts: it is not well formed, or all that is
+    refused of it is that a unit has no steady mode (`units_v2.binding.steady_refusals`)."""
+    if all(
+        coded.code == "mode_unsupported"
+        and coded.params.get("mode") == "steady"
+        and "instance" in coded.params
+        for coded in refusals
+    ):
+        return NO_STEADY_STRUCTURE
+    return "the revision is not well formed"
+
+
+NO_STEADY_STRUCTURE: Final[str] = (
+    "a unit of the flowsheet runs in time only, so it has no steady structure; run it in time "
+    "(`submit_run` with the run kind `transient`, or `validate` with the task `transient`)"
+)
 
 
 #: DECISION F8-SL18b-2: the report of a revision on the v2-compiled route. Its structural

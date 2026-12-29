@@ -176,3 +176,14 @@ def test_an_events_function_has_the_role_event(app: LocalApplication, role: str)
     assert _found(app, events=events, programs={"p": _level_program(role)}) == [
         ("functional_program_invalid", f"{WHERE}/events/0/function")
     ]
+
+
+# -- S5: a flowsheet with a unit that runs in time only ----------------------------------------
+
+
+def test_the_structure_of_a_flowsheet_in_time_names_the_run(app: LocalApplication) -> None:
+    given = support.drum(app)
+    found = app.inspect_structure(given["revision"]["revision_id"]).value
+    reason = found["not_run_reason"]
+    assert "no steady structure" in reason and "submit_run" in reason and "transient" in reason
+    assert "well formed" not in reason
