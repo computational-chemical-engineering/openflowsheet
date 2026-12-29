@@ -1318,3 +1318,8 @@ Brief `LINE08-TX-WO14`; register R-1449. Scripts and logs: `~/.cache/line07/txwo
   With a horizon of 400 s the answers of the base and of now are equal in all six, and 1e-3 off in the last row (0.061 mol/s) is `FAILED` in both, 6.1e4.
 - **Tests:** `test_a_stop_soon_after_a_phase_appears` (five), `test_the_flow_of_a_phase_that_appears_is_wrong` (two), `test_the_run_s_own_opening_is_enough`, `test_a_run_in_which_the_vapour_appears` (jacket). On the base eight of the nine fail; the ninth is the fault of 1.1e-9, refused there too.
 - `codehealth diff --base b76cccaac`: PASS, 2 touched files, debt 4.00 to 4.00.
+
+**Closing battery** (`final.sh`, `again.sh` at 44d6b584e; after it only this log changed). 72 test files of `tests/f7` and `tests/tx`, each by its exit code 0; the suites of `suites.sh` 0 (f7 90, surface 478, jobs 2370, replay 870, design 114 passed); the two changed test files in `default-venv` 0. The first pass had errors in 12 files and 4 suites: the parent directory of my `--basetemp` was missing. Those were run again whole, on the same commit. `mypy`, `ruff check`, `ruff format`, `registry_builtin --check` clean. F0 PASS, M1 to M9. Generator checks 30 of 31: `wo_ledger` for the merge d01955c13 only.
+**What moved: nothing.** The hashes of 823 runs against `txwo8d/out/fin`: 823 equal. Three more have a memory address in the test's name and were not paired. The 17 certificate documents: byte-equal, `VERIFIED`.
+
+**Not verified.** The cause of FINDING TX-WO14-A; a real property method or an appearing liquid with a stop close behind it; a slot from the restart's opening at other tolerances with the jacket than 1e-6 and 1e-4; CI.
