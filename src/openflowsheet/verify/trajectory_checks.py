@@ -8,7 +8,7 @@ step's.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 import numpy as np
 
+from openflowsheet.verify.trajectory_appearance import Appearing
 from openflowsheet.verify.trajectory_state import (
     Evaluated,
     Others,
@@ -254,6 +255,8 @@ class Checks:
     def _restarted(self, before: Signature, held: Signature, row: TrajectoryRow) -> Array | None:
         """The state after a group in the set in which it was solved: that before the group where a
         phase appears, else the recorded one; the other one where the state does not hold in it.
+        Where the stability test refuses both, that before the group is read once more, with the
+        phase that the group opens allowed as far as its instant is known (R-1456).
         Gives the balance rows' rates there."""
         old = held | {key: value for key, value in before.items() if key[0] in _SETS}
         candidates = [held] if old == held else [old, held] if _appears(old, held) else [held, old]
@@ -265,17 +268,37 @@ class Checks:
                 self._see(found, None, row.t)
                 return found.rates
             tried.append((found, unstable))
+        if candidates[0] is old and tried[0][1] is not None:
+            tried[0] = self._read(old, row, self._before[::-1], self._appearing(old, held, row))
         self._see(*tried[0], row.t)
-        return None
+        found, unstable = tried[0]
+        return found.rates if found and unstable is None and found.worst <= 1.0 else None
+
+    def _appearing(
+        self, old: Signature, held: Signature, row: TrajectoryRow
+    ) -> dict[str, Appearing]:
+        """What the group at `row` adds to `old`, by point."""
+        before = next((other for other in reversed(self._before) if other.t < row.t), None)
+        if before is None:
+            return {}
+        return {
+            point: Appearing.at(row, before, old[c, point], now)
+            for (c, point), now in held.items()
+            if c == "phase_set" and now != old.get((c, point), now)
+        }
 
     def _read(
-        self, held: Signature, row: TrajectoryRow, around: Sequence[TrajectoryRow]
+        self,
+        held: Signature,
+        row: TrajectoryRow,
+        around: Sequence[TrajectoryRow],
+        born: Mapping[str, Appearing] | None = None,
     ) -> tuple[Evaluated | None, str | None]:
         """The rows at `row` in `held`, and the point that does not open or is not stable there.
         `around`: other rows of that signature, the nearest first. A slot of about 1e-12 of the
         point is there or not by the way the kernel came to it, so the state holds when it does
         from one of the openings; the last is the run's own, from the restart. Else the first one's
-        answer is given."""
+        answer is given. `born`: what appears there."""
         near = [other.x for other in around]
         ways = [Others(near, skip, self._origin) for skip in _SKIPS] if near else []
         found: tuple[Evaluated | None, str | None]
@@ -284,7 +307,7 @@ class Checks:
             try:
                 self._states.open(held, row.x, row.t, others)
                 rows = self._states.rows(row.x, row.t)
-                found = rows, self._states.unstable(held, row.x)
+                found = rows, self._states.unstable(held, row.x, born)
             except UnreadableStateError as error:
                 found = None, error.subject
             if found[0] is not None and found[0].worst <= 1.0 and found[1] is None:
