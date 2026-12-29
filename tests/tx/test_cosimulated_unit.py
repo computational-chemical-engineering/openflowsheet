@@ -452,7 +452,7 @@ def test_a_run_of_a_unit_without_a_state_is_not_resumed(
 
 def test_a_steady_run_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     asked = host()
-    monkeypatch.setattr(v2_compiled_run, "default_registry", lambda: registry(support.OFFERED))
+    monkeypatch.setattr(v2_compiled_run, "default_registry", lambda: registry())
     with pytest.raises(v2_compiled_run.V2RunRefusedError) as caught:
         v2_compiled_run.run_v2_compiled(asked.documents["revision"], asked.records, F6_COMPILED_V1)
     params = {"mode": "steady", "instance": "jacket"}

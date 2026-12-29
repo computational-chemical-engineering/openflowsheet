@@ -1,5 +1,6 @@
-"""F7's drum on `cubic.pr-v1` (`tests/f7/cubic_drum.py`) through `submit_run`: the runs of the other
-job tests have the tests' own fluid, whose numbers are Python's; a real method gives numpy's."""
+"""F7's drum on `cubic.pr-v1` (`tests/f7/cubic_drum.py`) through `submit_run` with the shipped
+registry, nothing patched: the runs of the other job tests have the tests' own fluid, whose numbers
+are Python's; a real method gives numpy's."""
 
 from __future__ import annotations
 
@@ -27,8 +28,7 @@ from openflowsheet.application.local import LocalApplication
 
 
 @pytest.fixture
-def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[LocalApplication]:
-    support.offer(monkeypatch)
+def app(tmp_path: Path) -> Iterator[LocalApplication]:
     yield from support.project(tmp_path / "project")
 
 

@@ -146,7 +146,7 @@ def test_one_scenario_in_both_forms_over_every_surface(
     assert len(results) == 2 * len(clients) and len(set(results.values())) == 1
 
 
-def test_no_surface_offers_the_declared_kind(
+def test_no_surface_offers_a_declared_kind(
     surfaces: tuple[Path, dict[str, Any], Any, str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -162,8 +162,9 @@ def test_no_surface_offers_the_declared_kind(
         if name == "cli":
             client.out, client.err = sys.stdout, sys.stderr
         try:
-            refused, error = _over(client, support.request(given, name))
+            asked = {**support.request(given, name), "run_kind": {"id": "synthesis"}}
+            refused, error = _over(client, asked)
         finally:
             client.close()
         assert refused and error["detail"]["code"] == "run_kind_unavailable", (name, error)
-        assert error["detail"]["package"] == "TX"
+        assert error["detail"]["package"] == "X24"

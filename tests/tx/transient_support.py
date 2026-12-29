@@ -1,8 +1,8 @@
 """Runs of kind `transient` through `submit_run` (TX-WO6). Not collected.
 
-The shipped registry declares the kind and its route; `offered` is one that offers both, with the
-methods of `synthetic_method`. A worker process gets it from `WORKER`, a `sitecustomize` on its
-path."""
+The shipped registry offers the kind and its route. `offer` adds the fluid of `synthetic_method`
+to its built-in tables, unchanged, as an extension package; a worker process gets the same from
+`WORKER`, a `sitecustomize` on its path."""
 
 from __future__ import annotations
 
@@ -28,21 +28,20 @@ from openflowsheet.application.operations import dispatch
 from openflowsheet.revision_v2 import content_hash
 
 KIND: Final = "transient"
-OFFERED: Final = (KIND, "dae-bdf")
 WORKER: Final = """import openflowsheet.registry
 from synthetic_method import registry
-openflowsheet.registry._process_registry = registry({offered!r})
+openflowsheet.registry._process_registry = registry()
 """
 
 
 def offer(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(openflowsheet.registry, "_process_registry", registry(OFFERED))
+    monkeypatch.setattr(openflowsheet.registry, "_process_registry", registry())
 
 
 def offer_to_workers(monkeypatch: pytest.MonkeyPatch, directory: Path) -> None:
     """Every Python process started from here on has the registry of `offer`."""
     directory.mkdir()
-    (directory / "sitecustomize.py").write_text(WORKER.format(offered=OFFERED))
+    (directory / "sitecustomize.py").write_text(WORKER)
     path = [str(directory), *(entry for entry in sys.path if entry)]
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(path))
 

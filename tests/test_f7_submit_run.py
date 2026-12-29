@@ -37,7 +37,6 @@ from openflowsheet.schema_check import DocumentSchemaError
 
 #: The declared kinds of D10 with the package each is refused for.
 DECLARED = {
-    "transient": "TX",
     "synthesis": "X24",
     "batch": "X25",
     "analysis": "X14",
@@ -145,7 +144,7 @@ def test_a_kind_without_checkpoints_refuses_resume_from() -> None:
     assert error.message == "checkpoint_unsupported(simulation)"
     assert "cannot resume from a checkpoint" in str(ApplicationError(error))
     # A declared kind is refused as unavailable first; null is no resume.
-    error = _refused(_request("transient", resume_from=CHECKPOINT))
+    error = _refused(_request("synthesis", resume_from=CHECKPOINT))
     assert error.detail["code"] == "run_kind_unavailable"
     assert job_request(_request("simulation", resume_from=None))["operation"] == "solve"
 
@@ -311,7 +310,7 @@ def test_one_request_gives_the_same_job_document_on_the_four_transports(
                 error, waited = client.call("wait_job", {"job_id": made["job_id"], "timeout_s": 30})
                 assert not error, waited
             jobs[name] = stable(client.call("get_job", {"job_id": made["job_id"]})[1])
-            refusals[name] = client.call("submit_run", _request("transient"))
+            refusals[name] = client.call("submit_run", _request("synthesis"))
         finally:
             client.close()
     assert jobs["python"]["status"] == "completed"

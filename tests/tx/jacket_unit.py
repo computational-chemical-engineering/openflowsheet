@@ -199,12 +199,9 @@ BUILDERS: Final[Mapping[str, Callable[[Mapping[str, Any]], Jacket]]] = {MODEL_ID
 
 
 @functools.cache
-def registry(offered: tuple[str, ...] = ()) -> Registry:
+def registry() -> Registry:
     """The built-in tables, the fluid of `synthetic_method` and the jacket."""
     tables = discovery.builtin_tables()
-    for entry in (entry for table in tables.values() for entry in table):
-        if entry["id"] in offered:
-            entry["status"] = "implemented"
     package = ExtensionPackage(
         distribution="tx-jacket",
         distribution_version="1.0.0",
@@ -223,7 +220,7 @@ def registry(offered: tuple[str, ...] = ()) -> Registry:
 
 @pytest.fixture
 def offered(monkeypatch: pytest.MonkeyPatch) -> Iterator[Registry]:
-    found = registry(("transient", "dae-bdf"))
+    found = registry()
     monkeypatch.setattr(registry_module, "_process_registry", found)
     monkeypatch.setattr(JacketChild, "made", [])
     yield found

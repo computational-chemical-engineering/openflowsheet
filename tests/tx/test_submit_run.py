@@ -16,7 +16,6 @@ from documents import bound, scenario  # type: ignore[import-not-found]
 
 from openflowsheet import __version__
 from openflowsheet.application import v2_time_route as transient
-from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.dynamic.checkpoint import program_sha256
@@ -260,14 +259,15 @@ def test_a_validation_needs_no_scenario(app: LocalApplication) -> None:
     assert "mode_unsupported" in report["checks"][0]["message"]
 
 
-def test_the_shipped_registry_offers_none_of_it(tmp_path: Path) -> None:
+def test_the_shipped_registry_runs_it(tmp_path: Path) -> None:
+    """Nothing patched: the built-in registry has the kind and its route, and the steam drum of
+    `examples/level-loop-*.json` is on a built-in method."""
     for app in support.project(tmp_path / "project"):
-        given = support.drum(app)
-        for name, asked in (
-            ("submit_run", support.request(given)),
-            ("validate", {"revision_id": "drum", "task": "transient"}),
-        ):
-            with pytest.raises(ApplicationError) as refused:
-                dispatch(app, name, asked)
-            assert refused.value.error.detail["code"] == "run_kind_unavailable"
-        assert app.store.job_ids() == ()
+        given = support.drum(app, t_end=SHORT)
+        asked = {"revision_id": given["revision"]["revision_id"], "task": "transient"}
+        assert dispatch(app, "validate", asked)["status"] == "READY_FOR_TRANSIENT"
+        job = support.submitted(app, support.request(given))
+        assert (job.error, job.status) == (None, "completed")
+        result = support.result_of(app, job)
+        assert (result["t_reached"], result["end"]) == (SHORT, None)
+        assert result["certificate"]["status"] == "VERIFIED"

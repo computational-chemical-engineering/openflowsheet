@@ -1313,7 +1313,7 @@ def run_kinds() -> list[dict[str, Any]]:
             ),
         ),
         "transient": (
-            "declared",
+            "implemented",
             _run_kind(
                 "dynamic",
                 _inputs("revision", "dynamic_scenario"),
@@ -1376,7 +1376,7 @@ SOLVER_ROUTES: Final[Mapping[str, tuple[str, str, str | None, str | None]]] = {
     "steady-coupled": ("implemented", "steady", "steady", None),
     "steady-compiled": ("implemented", "steady", "steady", None),
     "nlp-ipopt": ("implemented", "nlp", "optimization", "OPT"),
-    "dae-bdf": ("declared", "dynamic", "trajectory", "TX"),
+    "dae-bdf": ("implemented", "dynamic", "trajectory", "TX"),
     "loa": ("declared", "minlp", None, "X24"),
     "pinch": ("declared", "post_solve", None, "X14"),
 }

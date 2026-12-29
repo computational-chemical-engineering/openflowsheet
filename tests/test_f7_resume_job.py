@@ -1,7 +1,7 @@
 """F7-WO8 (ADR 0066 D12 to D14, Amendment 1 A-9; exits E-F7-9, E-F7-10): a run in time inside a
-`run` job, shown with the probe kind of `f7_run_probe`, since `transient` stays `declared` until TX:
-its chunks and checkpoints are output events before the job ends, and another job resumes from
-one."""
+`run` job, shown with the probe kind of `f7_run_probe`, a kind of this file's own and not
+`transient`: its chunks and checkpoints are output events before the job ends, and another job
+resumes from one."""
 
 from __future__ import annotations
 
