@@ -1649,13 +1649,26 @@ workorders:
     source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
     closes: ['a sound run with many exchanges or restarts is not called FAILED']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 275
     branch: 'wp/TX-WO8d'
     brief: 'docs/briefs/LINE08-TX-WO8d.md'
+    judgment: 'docs/LINE08_DECISIONS.md:489'
+    merge: null
+    note: 'after D08-TX-R10; before TX-WO14'
+  - id: 'TX-WO14'
+    aliases: []
+    package: 'TX'
+    source: 'docs/TX_DECISIONS.md, FINDING TX-WO8d-2 (wp/TX-WO8d)'
+    closes: ['a sound run with a breakpoint shortly before a phase event is not called FAILED']
+    lane: Opus
+    status: running
+    order: 274
+    branch: 'wp/TX-WO14'
+    brief: 'docs/briefs/LINE08-TX-WO14.md'
     judgment: null
     merge: null
-    note: 'after D08-TX-R10; before TX-WO9'
+    note: 'after TX-WO8d; before TX-WO9 and the merge of TX'
   - id: 'CI-SPLIT'
     aliases: []
     package: 'X07B'
