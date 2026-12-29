@@ -165,3 +165,14 @@ def test_the_entry_names_each_reason(app: LocalApplication) -> None:
     entry = app.explain("time_step_refused")
     for name in ("step_limit", "cosimulated_unit_failed", "exchange_values_invalid"):
         assert name in entry.why and name in entry.action
+
+
+# -- S8: the role of an event's function ------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ["objective", "constraint", "report"])
+def test_an_events_function_has_the_role_event(app: LocalApplication, role: str) -> None:
+    events = [_event({"set": OPENING, "value": 1.0})]
+    assert _found(app, events=events, programs={"p": _level_program(role)}) == [
+        ("functional_program_invalid", f"{WHERE}/events/0/function")
+    ]

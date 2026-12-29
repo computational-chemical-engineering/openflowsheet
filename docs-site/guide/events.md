@@ -2,7 +2,8 @@
 
 An event of a scenario happens when a quantity passes a value: a pressure rises to the set pressure
 of a relief valve, a level falls below its limit. Its condition is an expression that passes through
-zero at that moment. This page says how the condition is best written, and how close to zero it can
+zero at that moment. The expression is an output of the role `event` of a functional program; an event that names an output of
+another role is refused. This page says how the condition is best written, and how close to zero it can
 be judged.
 
 ## Write the condition linear in the quantity

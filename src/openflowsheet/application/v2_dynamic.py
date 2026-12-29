@@ -551,7 +551,7 @@ class _Events:
         pointer: str,
     ) -> None:
         """Event `at` of the scenario, at `pointer`."""
-        function = self._output(event["function"], known, f"{pointer}/function")
+        function = self._function(event["function"], known, f"{pointer}/function")
         if function is not None:
             self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
         actions = [
@@ -620,6 +620,14 @@ class _Events:
             return None
         self.outputs[output.id] = output
         return output.id
+
+    def _function(self, named: Mapping[str, str], known: _Outputs, pointer: str) -> str | None:
+        """An event's function: an output of the role `event`."""
+        output = self._output(named, known, pointer)
+        if output is not None and self.outputs[output].role != "event":
+            self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
+            return None
+        return output
 
     def _action(
         self,
