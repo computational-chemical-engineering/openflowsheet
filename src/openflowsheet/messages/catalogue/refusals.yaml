@@ -3258,7 +3258,7 @@ entries:
       elements: {type: text, label: number of elements}
     summary: "Unit {instance!raw} is not resolved with {elements!raw} elements along its length."
     why: "The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets."
-    action: "Increase the number of elements of the unit, for example by a factor of two to four, and solve again. If the reason says that the profile jumps, the reaction ignites near the outlet or a slower one continues behind the ignition; more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or a higher or lower feed temperature, moves the ignition away from the outlet."
+    action: "Increase the number of elements of the unit, for example by a factor of two to four, and solve again. If the reason says that the profile jumps, or that the reactor ignites at its outlet, look where. In the first element it is often a fast reaction at the inlet that competes with another one (lower the feed temperature), or a reaction that speeds itself up in elements that are too long (lower the feed temperature or use more elements). Further on the reaction ignites: more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or another feed temperature, moves the ignition."
     examples:
       - params: {instance: "R-101", elements: "8"}
 

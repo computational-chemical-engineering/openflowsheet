@@ -455,9 +455,9 @@ def _followed(march: _March, first: int, state: Array, found: CheckResult) -> Ch
         return found
     reason = (
         f"{code}: the profile jumps in element {first + 1} of the {grid} of the finest grid, and a "
-        f"march in shorter steps ends {distance:.2g} mol/s from the outlet (limit "
-        f"{0.75 * limit:.2g}): the elements do not place an ignition well enough, or ignite where "
-        "the reactor does not"
+        f"march in shorter steps gives an extent that differs by {distance:.2g} mol/s (limit "
+        f"{0.75 * limit:.2g}): the elements do not resolve this jump, or make one that the reactor "
+        "does not have"
     )
     return replace(found, result="fail", reason=reason)
 

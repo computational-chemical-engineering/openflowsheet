@@ -133,7 +133,8 @@ def test_a55_an_autocatalytic_reaction_ignites_falsely_in_the_first_element(
     assert first == 0 and end[0] == pytest.approx(9.23e-4, rel=0.02)
     told = "the profile jumps in element 1 of the 4 of the finest grid, and a march in shorter "
     assert found.row.reason is not None
-    assert found.row.reason.startswith(f"{found.code}{told}steps ends 0.93 mol/s from the outlet")
+    told += "steps gives an extent that differs by 0.93 mol/s (limit"
+    assert found.row.reason.startswith(found.code + told)
 
 
 #: The all-hot outlets of the grids of 16 and 32 in X13-V7-PLACE.
@@ -162,8 +163,8 @@ def test_a55_an_ignition_that_every_grid_places_at_the_same_wrong_node(monkeypat
     assert abs(end[1] - row["outlet"][1]) == pytest.approx(6.8e-4, rel=0.01)
     assert found.row.result == "fail" and found.row.reason == (
         f"{found.code}the profile jumps in element 23 of the 32 of the finest grid, and a march in "
-        "shorter steps ends 0.00079 mol/s from the outlet (limit 6.9e-07): the elements do not "
-        "place an ignition well enough, or ignite where the reactor does not"
+        "shorter steps gives an extent that differs by 0.00079 mol/s (limit 6.9e-07): the elements "
+        "do not resolve this jump, or make one that the reactor does not have"
     )
 
 

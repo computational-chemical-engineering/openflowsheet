@@ -774,7 +774,7 @@ entries:
     or in which a slower reaction continues behind an ignition, can fail with every number of elements.
     A cooled reactor, or one with an endothermic reaction beside an exothermic one, that stands close
     to the point where cooling just takes away the heat of reaction, can be reported with that steady
-    profile while the real one ignites or goes out; a small change of the duty shows it.'
+    profile while the real one ignites or goes out; with a small change of the duty the check fails.'
 - code: L-F7-1
   family: limitation
   kind: notice

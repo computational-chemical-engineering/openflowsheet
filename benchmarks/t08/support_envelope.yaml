@@ -1442,7 +1442,7 @@ limitations:
       an ignition, can fail with every number of elements. A cooled reactor, or one with an
       endothermic reaction beside an exothermic one, that stands close to the point where cooling
       just takes away the heat of reaction, can be reported with that steady profile while the real
-      one ignites or goes out; a small change of the duty shows it.
+      one ignites or goes out; with a small change of the duty the check fails.
     evidence:
       - tests/x13/test_x13_pfr.py::test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate
       - tests/x13/test_x13_pfr.py::test_a16_a_negative_stage_is_discretisation_unresolved
