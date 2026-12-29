@@ -1,5 +1,5 @@
 {
-  "description": "T07 design note \u00a711.3 (W6c, gate G15). The SHA-256 of each MCP tool description as served (the file's UTF-8 bytes) and its length in characters (at most 1500). A changed text changes its hash and fails G15 until this record is updated, which voids any review of the old text. Reviews: the design lane's (status pending_design_review until it reviews this exact hash) and the human review, Frank's, recorded separately (\u00a717 F4; status pending). No agent marks a review done on its own work.",
+  "description": "T07 design note §11.3 (W6c, gate G15). The SHA-256 of each MCP tool description as served (the file's UTF-8 bytes) and its length in characters (at most 1500). A changed text changes its hash and fails G15 until this record is updated, which voids any review of the old text. Reviews: the design lane's (status pending_design_review until it reviews this exact hash) and the human review, Frank's, recorded separately (§17 F4; status pending). No agent marks a review done on its own work.",
   "operations": {
     "cancel_job": {
       "tool": "cancel_job",
@@ -749,9 +749,9 @@
       "reviews": [
         {
           "review_kind": "design-lane",
-          "status": "pending_design_review",
-          "reviewed_by": null,
-          "reviewed_at": null
+          "status": "reviewed",
+          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-TX-review-T.md",
+          "reviewed_at": "2026-12-29"
         },
         {
           "review_kind": "human",
