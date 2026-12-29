@@ -27,6 +27,7 @@ import numpy as np
 from openflowsheet.canonical import ENCODING_ID, document_sha256, encode_doubles
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import validate_document
+from openflowsheet.units.columns import column_unit
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -76,14 +77,15 @@ def chunk_name(index: int) -> str:
 class TrajectoryWriter:
     """Writes the rows of one run. `emit(name, data)` gets each chunk when it closes. `optional`
     names the fields of `s` and `slope_length` that the integrator has. `earlier` are the chunk
-    entries that a resumed run follows, from the manifest beside its checkpoint."""
+    entries that a resumed run follows, from the manifest beside its checkpoint. `variable_ids` are
+    the columns in order; where they map to their kinds, the manifest names them (Amendment 5)."""
 
     def __init__(
         self,
         emit: Callable[[str, bytes], None],
         run_id: str,
         model_version: str,
-        variable_ids: Sequence[str],
+        variable_ids: Sequence[str] | Mapping[str, str],
         optional: Sequence[str] = (),
         earlier: Sequence[Mapping[str, Any]] = (),
     ) -> None:
@@ -104,6 +106,11 @@ class TrajectoryWriter:
             "encoding": ENCODING_ID,
             "rows_per_chunk": max(1, _CHUNK_BYTES // self._width),
         }
+        if isinstance(variable_ids, Mapping):
+            self._head["variables"] = [
+                {"id": name, "kind": kind, "unit": column_unit(kind)}
+                for name, kind in variable_ids.items()
+            ]
 
     @property
     def last_chunk(self) -> int | None:

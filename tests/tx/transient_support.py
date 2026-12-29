@@ -25,6 +25,7 @@ from synthetic_method import COMPONENTS, _record, registry  # type: ignore[impor
 import openflowsheet.registry
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.canonical import document_sha256
 from openflowsheet.revision_v2 import content_hash
 
 KIND: Final = "transient"
@@ -119,3 +120,14 @@ def files(app: LocalApplication, job: Any) -> dict[str, bytes]:
 def result_of(app: LocalApplication, job: Any) -> dict[str, Any]:
     document: dict[str, Any] = json.loads(files(app, job)["result.json"])
     return document
+
+
+def named_columns(app: LocalApplication, job: Any) -> list[dict[str, Any]]:
+    """The columns that the job's newest manifest names, whose ids its hash is of."""
+    made = files(app, job)
+    newest = [name for name in made if name.startswith("trajectory/manifest")][-1]
+    manifest = json.loads(made[newest])
+    ids = [column["id"] for column in manifest["variables"]]
+    assert document_sha256(ids) == manifest["variable_ids_sha256"]
+    named: list[dict[str, Any]] = manifest["variables"]
+    return named

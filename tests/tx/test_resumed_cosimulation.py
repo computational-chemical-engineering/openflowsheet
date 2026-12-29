@@ -84,6 +84,7 @@ def test_a_submitted_job_goes_on_and_again(app: Any) -> None:
         job = support.submitted(app, asked)
         assert (job.error, job.status) == (None, "completed")
         _is_the_rest(before, support.files(app, job))
+        assert support.named_columns(app, job) == support.named_columns(app, first)
         earlier = job
     assert len(JacketChild.made) == 3
 

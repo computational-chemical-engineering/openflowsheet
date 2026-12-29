@@ -17,6 +17,7 @@ from openflowsheet.dynamic.trajectory import (
     chunk_name,
 )
 from openflowsheet.schema_check import validate_document
+from openflowsheet.units.columns import column_unit
 
 IDS = ("a", "b", "c")
 
@@ -157,3 +158,33 @@ def test_a_row_of_order_0_may_have_s_above_0() -> None:
     writer, files = written(given, optional=("s", "slope_length"))
     read = TrajectoryReader(writer.manifest(True), IDS, files.get).rows()
     assert [bits(row) for row in read] == [bits(row) for row in given]
+
+
+def test_the_manifest_names_its_columns_when_their_kinds_are_known() -> None:
+    kinds = {"a": "molar_flow", "b": "integral(temperature)", "c": "of_a_plugin"}
+    manifest, bare = (
+        TrajectoryWriter({}.__setitem__, "job", "m", ids).manifest(True) for ids in (kinds, IDS)
+    )
+    validate_document("trajectory-manifest.schema.json", manifest)
+    named = manifest.pop("variables")
+    assert manifest == bare
+    assert named == [
+        {"id": "a", "kind": "molar_flow", "unit": "mol/s"},
+        {"id": "b", "kind": "integral(temperature)", "unit": "K s"},
+        {"id": "c", "kind": "of_a_plugin", "unit": None},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "unit"),
+    [
+        ("pressure", "Pa"),
+        ("entropy_flow", "W/K"),
+        ("integral(entropy_flow)", "J/K"),
+        ("integral(dimensionless)", "s"),
+        ("integral(specific_enthalpy)", "(J/kg) s"),
+        ("integral(of_a_plugin)", None),
+    ],
+)
+def test_the_unit_of_a_column(kind: str, unit: str | None) -> None:
+    assert column_unit(kind) == unit

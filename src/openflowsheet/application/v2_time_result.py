@@ -20,7 +20,7 @@ from openflowsheet import __version__
 from openflowsheet.dynamic.exchange_record import HOLD
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.runs.time_files import EXCHANGES
-from openflowsheet.units import KIND_SI_UNITS
+from openflowsheet.units.columns import column_unit
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -132,7 +132,7 @@ class Jumps:
                     "point": point,
                     "variable": ids[at],
                     "size": f"{first[at] - origin[at]:.3g}",
-                    "unit": KIND_SI_UNITS[kind],
+                    "unit": column_unit(kind) or "",
                     "weights": f"{size:.3g}",
                     "time": f"{group.t:.9g}",
                 }
