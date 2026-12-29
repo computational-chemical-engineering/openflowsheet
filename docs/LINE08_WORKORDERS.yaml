@@ -248,13 +248,39 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, X13-WO20 judged'
     closes: ['independent review of wp/X13-WO13; the growth-number test; X13-V7-PLACE-ROUNDING']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 276
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-REVIEW2.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:484'
     merge: null
     note: 'gates the merge of wp/X13-WO13; before REL080'
+  - id: 'X13-WO21'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-X13-review2.md (wp/X13-WO13)'
+    closes: ['V7 neither crashes nor gives up by rounding on a reactor fast at its inlet; its words and tests; main into wp/X13-WO13']
+    lane: Opus
+    status: running
+    order: 277
+    branch: 'wp/X13-WO13'
+    brief: 'docs/briefs/LINE08-X13-WO21.md'
+    judgment: null
+    merge: null
+    note: 'after X13-REVIEW2; then the merge of wp/X13-WO13; before REL080'
+  - id: 'D08-X13-R10'
+    aliases: []
+    package: 'X13'
+    source: 'docs/reviews/LINE08-X13-review2.md findings 2, 3, 5, question 3'
+    closes: ['ruling: the jump march alone decides where an element jumps; steps by the growth number; extents or amounts']
+    lane: specifier
+    status: open
+    order: 278
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'after the merge of wp/X13-WO13, as the budget allows'
   - id: 'X13-WO2'
     aliases: []
     package: 'X13'
