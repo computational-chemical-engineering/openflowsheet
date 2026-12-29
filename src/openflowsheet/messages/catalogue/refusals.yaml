@@ -1401,9 +1401,15 @@ entries:
   - code: schema_invalid
     family: refusal
     kind: input
-    complete: false
-    title: Schema invalid
-    summary: 'Refused: schema invalid.'
+    complete: true
+    title: A document does not have the required form
+    args: [pointer]
+    params: {pointer: {type: text, optional: true, label: place in the document}}
+    summary: "The document is not valid[ at {pointer!raw}]."
+    why: "Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it."
+    action: "Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide."
+    examples:
+      - params: {pointer: /inputs/0/trajectory/values}
   - code: single_phase_admissible
     family: refusal
     kind: input

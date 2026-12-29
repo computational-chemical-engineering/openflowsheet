@@ -128,3 +128,13 @@ def test_one_very_long_message_is_cut(app: LocalApplication, letter: str) -> Non
     assert job.error is not None and job.error.detail["code"] == "tolerance_target_unknown"
     assert len(job.error.message) == 2048 and job.error.message.endswith("...")
     _readable(app, job)
+
+
+# -- S3: no Python in a refusal's text --------------------------------------------------------
+
+
+def test_a_refusal_says_what_and_where_without_python(app: LocalApplication) -> None:
+    job = _ended(app, t_end=-1.0)
+    assert job.error.message == "schema_invalid(/t_end) at scenario#/t_end"
+    explained = app.explain("schema_invalid")
+    assert explained.summary != "Refused: schema invalid." and explained.complete
