@@ -152,7 +152,7 @@ One section per row of the support matrix's limitations: what this version does 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** `submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their documents: there is no dynamic simulation yet.
+- **Summary:** `submit_run` (ADR 0066 D11) runs the kinds `simulation`, `optimization` and `transient`. The other listed run kinds are refused `run_kind_unavailable`, whatever their documents. A `transient` run is limited as L-TX-1 to L-TX-8 say.
 
 <a id="L-F7-2"></a>
 
@@ -162,7 +162,7 @@ One section per row of the support matrix's limitations: what this version does 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle of a solve.
+- **Summary:** Only an `optimization` or a `transient` job resumes (`resume_from` of `submit_run`; also of `submit_job` for an optimisation; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle of a solve.
 
 <a id="L-GP-1"></a>
 
@@ -335,6 +335,86 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** A revision declares one phase per port (R4), so a `thermal.mixer` takes inlets of one declared phase. Mixing a liquid with a vapour is available by direct construction only, as L-COL-1 is for the column's side feeds.
+
+<a id="L-TX-1"></a>
+
+## `L-TX-1`: L-TX-1
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** The certificate of a run in time does not bound the error in time, does not see an event that comes and goes inside one step, and does not check the states between steps. A run that records at an interval and not `every_step` is `UNVERIFIED` (`not_rechecked`, `steps_not_stored`): the balances from step to step are not checked.
+
+<a id="L-TX-2"></a>
+
+## `L-TX-2`: L-TX-2
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** A co-simulated unit (one per run, written in Python inside the program; no FMU or other program) gives energy only, no material stream. Its result is never `VERIFIED`: its inside is not checked and the error of the exchange is not controlled. An event that falls exactly on an exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and only if the unit exports its state.
+
+<a id="L-TX-3"></a>
+
+## `L-TX-3`: L-TX-3
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of its decisions; to repeat it, submit the same request again.
+
+<a id="L-TX-4"></a>
+
+## `L-TX-4`: L-TX-4
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Only `std.flash.dynamic` and `std.pid.dynamic` hold a state in time: there is no tank or dynamic valve unit, and a tank open to the air is refused. A vessel that drains empty ends the run there, `holdup_dormancy_unsupported`; it is not refilled.
+
+<a id="L-TX-5"></a>
+
+## `L-TX-5`: L-TX-5
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the run (`reinitialisation_failed`): lengthen the run, or start with the gas in it.
+
+<a id="L-TX-6"></a>
+
+## `L-TX-6`: L-TX-6
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** At `rtol` 1e-8, a breakpoint shortly before a phase disappears can end a run `time_step_refused` (`step_too_short`). It was measured once, has no test, and its cause is not known (FINDING TX-WO14-A).
+
+<a id="L-TX-7"></a>
+
+## `L-TX-7`: L-TX-7
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** A run in time resumes only under the same program version, with the same revision, scenario, options and policy; else it is refused `checkpoint_incompatible`.
+
+<a id="L-TX-8"></a>
+
+## `L-TX-8`: L-TX-8
+
+**Kind:** Notice: not a failure.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** An event on a quantity that the solver finds anew at every step, and that is not linear in it, can be counted on rounding, without a message, at some tolerances `rtol`; write conditions linear (ADR 0083, Amendment 1, A1-2). A run that ends inside the band of an event says `event_in_band`.
 
 <a id="L-WEB-1"></a>
 
