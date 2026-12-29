@@ -119,6 +119,13 @@ def test_the_flowsheet_receives_what_the_child_gave_up(step: float) -> None:
     assert found.child.lost > 1e7
 
 
+def test_a_run_in_which_the_vapour_appears() -> None:
+    """FINDING TX-WO8d-2: 9e-13 of the contents is vapour at the end of the start step, less than
+    the kernel keeps on the way there from any later state."""
+    certificate = host(330.0, t_end=990.0).ran().result["certificate"]
+    assert {i["id"] for i in certificate["items"] if i["outcome"] != "pass"} == set()
+
+
 # -- (c): the splitting error ---------------------------------------------------------------------
 
 

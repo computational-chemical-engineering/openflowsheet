@@ -956,6 +956,8 @@ ADR 0067 D8 says "TX builds": the user must agree.
 
 **TX-WO6A-3, a slot of 9.3e-13 at the kernel's edge: leave it.** The state is a solved one by either reading, the certificate finds the opening from which it holds, and a wrong state misses by 1.9e3 tolerances from every opening. A longer delta changes every run with a start step. *Reopens if* a sound run ends `FAILED` on such a slot.
 
+**2026-12-29 (LINE08-TX-WO14, R-1449): reopened by its own condition.** Such runs were found (a stop soon after the event; the drum with the jacket). The delta stays, and so does the kernel. The certificate now also opens the phase from the restart, as the run did.
+
 **TX-WO7-E, an infinite value in a certificate item (R-1431): `value: null` with `outcome: fail`,** `subject` and `t` as they are, and `reason: not_finite`. A job whose certificate fails must end with a `FAILED` certificate and not with `internal_error`. The value that is an `np.float64` (TX-PROF, section 6) is another matter: `float()` where the item is made, in TX-WO6B as assigned.
 
 ### 15.4 Open, and not established

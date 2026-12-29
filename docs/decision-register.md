@@ -23425,3 +23425,11 @@ with an action it ends `event_location_failed`. A phase set is still located bet
 **Rejected.** The same repair for the balances: on TX-8 it takes the closure from 2e-13 to 3e-11, since the holdup's loss no longer cancels. A higher limit: the state does gain that amount. The cure in place of the return to 0: the interface still reaches 1.1e-12 at 10 000 restarts. The parts in a list for `fsum`: every checkpoint would hold one number per restart.
 
 **What would reopen it.** The orchestrator's word on `StepFormula.past`; a sound run below 1000 restarts that fails a closure.
+
+## R-1449: the certificate opens a phase that has appeared as the run did, from the restart (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO14, on FINDING TX-WO8d-2; `docs/design/TX-design.md` section 7, item 2, and 15.3, TX-WO6A-3; `verify/trajectory_state.py`, `verify/trajectory_checks.py`.) A sound run ended `FAILED` where the next stop (a breakpoint, an exchange, the horizon) came within about 0.3 s after its vapour appeared, and in every run of the drum with the jacket in which the vapour appeared. The run's state is right, by the drum's own equations in 50 digits. The certificate claimed the new slot at the state it was reading, and an evaluation at a claim's own inputs gives the seed, 1e-9 of the contents, back unsolved; or it followed the slot from a later state and the kernel dropped it on the way, below 1e-12. Now a slot that the flash names at no state is claimed at another state than the one that is read, first at the restart, where the run claimed it; and where the five openings of before do not hold, that one is tried too. No tolerance, limit or item changed, and no run moves. Evidence: `tests/tx/test_certificate.py`, `test_cosimulated_unit.py`; `docs/TX_DECISIONS.md`, part TX-WO14.
+
+**Rejected.** A longer start step: it moves every run that has one (15.3). States of later segments as places for the flash: a run that ends soon after the event has none, and the second way stays. The kernel's 1e-12: it is every flash's.
+
+**What would reopen it.** A sound run that ends `FAILED` on such a slot from the restart's opening too.

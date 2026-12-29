@@ -172,14 +172,13 @@ def scenario(case_id: str, revised: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def bound(case_id: str, method: str = METHOD_ID) -> DynamicBinding:
-    """Within `synthetic_method.registered`."""
+def bound(case_id: str, method: str = METHOD_ID, **members: Any) -> DynamicBinding:
+    """Within `synthetic_method.registered`. `members` of the scenario in place of the case's."""
     stack, records = store()
     revised = revision(case_id, records, method)
+    asked = {**scenario(case_id, revised), **members}
     with registered() as registry:
-        return bind_dynamic(
-            revised, scenario(case_id, revised), stack, policy=TX_DYNAMIC_V1, registry=registry
-        )
+        return bind_dynamic(revised, asked, stack, policy=TX_DYNAMIC_V1, registry=registry)
 
 
 def opened(found: DynamicBinding) -> tuple[Any, Opening]:

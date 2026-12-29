@@ -29,6 +29,7 @@ from openflowsheet.material.model import MaterialModel
 from openflowsheet.orchestrator.dynamic_policy import TX_DYNAMIC_V1
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import validate_document
+from openflowsheet.verify import trajectory_checks
 from openflowsheet.verify.trajectory import (
     NOT_RECHECKED,
     StoredRun,
@@ -39,6 +40,7 @@ from openflowsheet.verify.trajectory_state import StoredStates
 from openflowsheet.verify.trajectory_steps import polynomial, step_formula
 
 HOLDUP = "drum@mixed#cv~N[A]"
+VAPOUR = "drum~x[flow_vapor]"
 
 
 @functools.cache
@@ -91,6 +93,64 @@ def test_s_increases_between_restarts(name: str) -> None:
     rows = SOUND[name]().stored.rows
     assert all(new.s > old.s for old, new in itertools.pairwise(rows) if new.s)
     assert all(new.t >= old.t for old, new in itertools.pairwise(rows))
+
+
+# a stop soon after a phase appears (FINDING TX-WO8d-2) -------------------------------------------
+
+
+def _duty(*times: float) -> list[dict[str, Any]]:
+    """The duty of TX-4 5 % lower and higher in turn from each of `times` on."""
+    values = [1e5, *(1e5 * (1.05 if k % 2 else 0.95) for k in range(len(times)))]
+    trajectory = {"kind": "piecewise_constant", "times": list(times), "values": values}
+    return [{"target": {"specification": "q_drum"}, "trajectory": trajectory}]
+
+
+#: The vapour appears at 357.85 to 357.86 s; the flash does not name it before about 0.3 s later.
+STOPPED: dict[str, dict[str, Any]] = {
+    "the horizon": {"t_end": 358.0, "inputs": []},
+    "a breakpoint": {"t_end": 365.0, "inputs": _duty(357.9)},
+    "a breakpoint on either side": {"t_end": 359.0, "inputs": _duty(357.8, 358.0, 358.2)},
+}
+
+
+@functools.cache
+def _stopped(name: str, rtol: float = 1e-6) -> Any:
+    return stored_runs.flowsheet("TX-4", rtol, **STOPPED[name])
+
+
+@pytest.mark.parametrize(
+    ("name", "rtol"),
+    [
+        *((name, 1e-6) for name in STOPPED),
+        *(("a breakpoint on either side", r) for r in (1e-4, 1e-8)),
+    ],
+)
+def test_a_stop_soon_after_a_phase_appears(name: str, rtol: float) -> None:
+    """The vapour of the start step is 1e-12 of the contents, and no state of its segment has so
+    much that the flash names it: the certificate opens it as the run did, from the restart. Claimed
+    at the state itself it had the seed's 1e-9 of the contents, 1.9e3 tolerances off."""
+    made = _stopped(name, rtol)
+    row = made.stored.rows[_start_row(made)]
+    assert 0.0 < row.x[made.names.index(VAPOUR)] < 1e-8
+    found = certify_trajectory(made.stored)
+    assert {i.id for i in found.items if i.outcome != "pass"} == set()
+    assert found.status == "VERIFIED"
+
+
+@pytest.mark.parametrize("wrong", [lambda flow: flow + 1.1e-9, lambda flow: 1.9406e-6])
+def test_the_flow_of_a_phase_that_appears_is_wrong(wrong: Any) -> None:
+    """By 1.1 tolerances of its row, and what a seed that is not solved would give."""
+    made = _stopped("the horizon")
+    assert failed(made.changed(_start_row(made), VAPOUR, wrong)) == {
+        "algebraic_rows": "drum.flow_vapor"
+    }
+
+
+def test_the_run_s_own_opening_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Followed through the nearest states the vapour of TX-4's start step is below what the kernel
+    keeps, and it is dropped."""
+    monkeypatch.setattr(trajectory_checks, "_SKIPS", (0,))
+    assert certify_trajectory(tx4().stored).status == "VERIFIED"
 
 
 # faults ------------------------------------------------------------------------------------------

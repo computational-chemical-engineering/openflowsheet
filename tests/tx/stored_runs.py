@@ -96,10 +96,10 @@ def made(posed: Posed, bind: Callable[[], Any], integrator: Integrator = BDF_VAR
     return Made(stored, result, names)
 
 
-def flowsheet(case_id: str, rtol: float) -> Made:
-    """TX-4 or TX-9B as documents."""
-    posed = documented(documents.bound(case_id), documents.opened, rtol)
-    return made(posed, lambda: run_problem(documents.bound(case_id)))
+def flowsheet(case_id: str, rtol: float, **members: Any) -> Made:
+    """TX-4 or TX-9B as documents, with `members` of the scenario in place of the case's."""
+    posed = documented(documents.bound(case_id, **members), documents.opened, rtol)
+    return made(posed, lambda: run_problem(documents.bound(case_id, **members)))
 
 
 def drum_binding(volume: float, t_end: float, interval: float | None = None) -> Any:

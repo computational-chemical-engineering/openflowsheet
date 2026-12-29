@@ -17,7 +17,12 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-from openflowsheet.verify.trajectory_state import Evaluated, StoredStates, UnreadableStateError
+from openflowsheet.verify.trajectory_state import (
+    Evaluated,
+    Others,
+    StoredStates,
+    UnreadableStateError,
+)
 from openflowsheet.verify.trajectory_steps import Segment, past_rows, segments, step_formula
 
 if TYPE_CHECKING:
@@ -128,6 +133,8 @@ class Checks:
         #: The rows before the present restart, and those of its segment.
         self._before: Sequence[TrajectoryRow] = ()
         self._after: Sequence[TrajectoryRow] = ()
+        #: The state at the present restart.
+        self._origin: Array | None = None
 
     @property
     def defects(self) -> dict[str, float | None]:
@@ -149,7 +156,7 @@ class Checks:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
             return
         for part in parts:
-            self._before, self._after = self._after, part.rows
+            self._before, self._after, self._origin = self._after, part.rows, part.first.x
             if part.group is None and part is not parts[0]:
                 if ended:
                     self.left_out.append(("last_row", "event_not_recorded"))
@@ -249,13 +256,15 @@ class Checks:
         """The rows at `row` in `held`, and the point that does not open or is not stable there.
         `around`: other rows of that signature, the nearest first. A slot of about 1e-12 of the
         point is there or not by the way the kernel came to it, so the state holds when it does
-        from one of the openings; else the first one's answer is given."""
+        from one of the openings; the last is the run's own, from the restart. Else the first one's
+        answer is given."""
         near = [other.x for other in around]
+        ways = [Others(near, skip, self._origin) for skip in _SKIPS] if near else []
         found: tuple[Evaluated | None, str | None]
         first: tuple[Evaluated | None, str | None] = None, None
-        for skip in _SKIPS if near else _SKIPS[:1]:
+        for others in [*ways, Others(origin=self._origin)]:
             try:
-                self._states.open(held, row.x, row.t, near, skip)
+                self._states.open(held, row.x, row.t, others)
                 rows = self._states.rows(row.x, row.t)
                 found = rows, self._states.unstable(held, row.x)
             except UnreadableStateError as error:

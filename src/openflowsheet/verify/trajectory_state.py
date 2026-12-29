@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.verify.trajectory_steps import Group
 
-__all__ = ["Evaluated", "StoredStates", "UnreadableStateError"]
+__all__ = ["Evaluated", "Others", "StoredStates", "UnreadableStateError"]
 
 type Array = npt.NDArray[np.float64]
 type Signature = dict[tuple[str, str], str]
@@ -52,6 +52,22 @@ class Evaluated:
     rates: Array
     worst: float
     row: str
+
+
+@dataclass(frozen=True, slots=True)
+class Others:
+    """The other stored states from which a point may be opened at one: `near`, of its signature,
+    the nearest first, the nearest `skip` of which are not followed; `origin`, that at the restart
+    before it, where the run opened a phase that appeared."""
+
+    near: Sequence[Array] = ()
+    skip: int = 0
+    origin: Array | None = None
+
+    @property
+    def seeds(self) -> list[Array]:
+        """Where a slot is claimed, in this order."""
+        return [*([] if self.origin is None else [self.origin]), *self.near]
 
 
 class StoredStates:
@@ -100,24 +116,16 @@ class StoredStates:
 
     # -- the signature ----------------------------------------------------------------------------
 
-    def open(
-        self,
-        held: Mapping[tuple[str, str], str],
-        x: Array,
-        t: float,
-        near: Sequence[Array] = (),
-        skip: int = 0,
-    ) -> None:
-        """Opens the problem at `x` in the rendered signature `held`; `near` are other stored states
-        of that signature, the nearest first; a point that is opened at one of them follows the
-        others to `x`, but for the nearest `skip`. Raises `UnreadableStateError`."""
+    def open(self, held: Mapping[tuple[str, str], str], x: Array, t: float, others: Others) -> None:
+        """Opens the problem at `x` in the rendered signature `held`; a point that is opened at one
+        of the states near `x` follows the others to it. Raises `UnreadableStateError`."""
         problem: Any = self.problem
         self._inputs(t)
         subject, found = "", dict[tuple[str, str], Any](held)
         try:
             for (coordinate, subject), value in held.items():
                 if coordinate == "phase_set":
-                    found[coordinate, subject] = self._opened(subject, value, x, near, skip)
+                    found[coordinate, subject] = self._opened(subject, value, x, others)
             for (coordinate, subject), value in held.items():
                 if coordinate != "phase_routing":
                     continue
@@ -131,27 +139,56 @@ class StoredStates:
             problem.mark_labelled(frozenset())
         open_rows(problem, found)
 
-    def _opened(self, point: str, held: str, x: Array, near: Sequence[Array], skip: int) -> Any:
+    def _opened(self, point: str, held: str, x: Array, others: Others) -> Any:
         """`point` open at the recorded set. Near a boundary the flash may name another one; the
-        point is then opened where the flash names the recorded one, and followed from there: a slot
-        that is claimed at the state itself keeps the claimed amount, 1e-9 of the total, where the
-        solution has less."""
+        point is then opened where the flash names the recorded one, and followed from there. Where
+        it names a slot less at every state, the slot is claimed at one of the seeds."""
         model, inputs = self.problem.model, self.problem.point_inputs(point, x)
         self._flashed(point, inputs)
         wanted = tuple(label(name) for name in held.split("+")) if held else ()
         now = tuple(label(name) for name in model.signature(point) or ())
         if model.opened_dormant(point) or now == wanted:
             return now
+        if self._named(point, wanted, others):
+            return wanted
+        if len(wanted) > len(now):
+            return self._seeded(point, wanted, inputs, others.seeds)
+        self._flashed(point, inputs)
+        return model.open_at(point, inputs, wanted)
+
+    def _named(self, point: str, wanted: Any, others: Others) -> bool:
+        """Whether the flash names `wanted` at a state near by; `point` is then followed from it."""
+        near = others.near
         for k in _places(len(near)):
             try:
                 self._flashed(point, self.problem.point_inputs(point, near[k]))
             except _REFUSALS:
                 continue
-            if tuple(label(name) for name in model.signature(point) or ()) == wanted:
-                self._followed(point, near[skip:k][::-1])
-                return wanted
-        self._flashed(point, inputs)
-        return model.open_at(point, inputs, wanted)
+            named = self.problem.model.signature(point) or ()
+            if tuple(label(name) for name in named) == wanted:
+                self._followed(point, near[others.skip : k][::-1])
+                return True
+        return False
+
+    def _seeded(
+        self, point: str, wanted: Any, inputs: Sequence[float], seeds: Sequence[Array]
+    ) -> Any:
+        """`point` open at `wanted`, which has a slot more than its flash names, as the run opens a
+        phase that appears (TX-design 2.5): claimed at another state than the one that is read. An
+        evaluation at the claim's own inputs solves nothing and gives the claimed amount back, 1e-9
+        of the total, whatever the solution has."""
+        model: Any = self.problem.model
+        for x in seeds:
+            other = self.problem.point_inputs(point, x)
+            if tuple(other) == tuple(inputs):
+                continue
+            try:
+                self._flashed(point, other)
+                if model.open_at(point, other, wanted) == wanted:
+                    return wanted
+            except _REFUSALS:
+                continue
+        raise UnreadableStateError(point)
 
     def _flashed(self, point: str, inputs: Sequence[float]) -> None:
         """`point` opened by its flash at `inputs`. The flash is a function of its inputs alone, so
