@@ -73,7 +73,8 @@ state.
   its decisions; to repeat it, submit it again with a new `idempotency_key` (the same request
   with its key returns the job that ran).
 - A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the
-  run: lengthen the run, or start with the gas in it.
+  run: move the next change of an input later, or lengthen the run when no input changes before its end, or start with
+  the gas in it.
 - A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the default `rtol` and with
   no breakpoint near (seen once, with a drum's vapour valve shut and a large duty), and at `rtol` 1e-8 with a
   breakpoint shortly before (seen once). The cause is not known.

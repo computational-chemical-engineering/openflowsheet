@@ -1537,8 +1537,8 @@ limitations:
   - id: L-TX-5
     text: >-
       A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to
-      the next change ends the run (`reinitialisation_failed`): lengthen the run, or start with the
-      gas in it.
+      the next change ends the run (`reinitialisation_failed`): move the next change of an input
+      later, or lengthen the run when no input changes before its end, or start with the gas in it.
     evidence:
       - tests/tx/test_start_step.py::test_too_little_gas_ends_typed
       - doc:docs-site/guide/runs-in-time.md
