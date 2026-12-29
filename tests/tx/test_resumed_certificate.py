@@ -141,7 +141,10 @@ def test_a_holdup_of_an_earlier_row(whole: Any) -> None:
         if index == 40:
             x[at] *= 1.0 + 1e-6
 
-    assert _failed(host, _places(host)[1], row=row) == {"balance_rows": column}
+    assert _failed(host, _places(host)[1], row=row) == {
+        "balance_rows": column,
+        "algebraic_rows": "drum.volume_state",
+    }
 
 
 def test_an_earlier_group_without_its_events(whole: Any) -> None:

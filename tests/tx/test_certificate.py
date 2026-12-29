@@ -168,9 +168,10 @@ def _middle(rows: Sequence[Any]) -> int:
 
 
 def test_an_altered_holdup() -> None:
+    """The row in time, and the volume that the amounts fill at the same step (R-1454)."""
     made = tx4()
     altered = made.changed(_middle(made.stored.rows), HOLDUP, lambda held: held * (1.0 + 1e-6))
-    assert failed(altered) == {"balance_rows": HOLDUP}
+    assert failed(altered) == {"balance_rows": HOLDUP, "algebraic_rows": "drum.volume_state"}
 
 
 def test_an_altered_holdup_at_the_end() -> None:
@@ -209,12 +210,17 @@ def test_an_integrator_whose_coefficients_are_too_large() -> None:
 
 
 def test_a_moved_s() -> None:
+    """Of a step of its length, by the formula, the estimate of the error and the row's own t."""
     made = tx4()
     rows = list(made.stored.rows)
     k = _middle(rows)
     s = rows[k].s + 0.01 * (rows[k].s - rows[k - 1].s)
     rows[k] = dataclasses.replace(rows[k], s=s)
-    assert set(failed(dataclasses.replace(made.stored, rows=rows))) == {"balance_rows"}
+    assert set(failed(dataclasses.replace(made.stored, rows=rows))) == {
+        "balance_rows",
+        "step_errors",
+        "instants",
+    }
 
 
 def _start_row(made: Any) -> int:
