@@ -1246,10 +1246,21 @@ Steps differ by at most 6. E is at most 1.56 times that of before (TX-4 at 1e-6:
 
 The second run took more than the 20 min of the brief (a checkpoint is due after every breakpoint); it was not cut to 2000.
 
-- **FINDING TX-WO8d-2 (a sound run is `FAILED` by `algebraic_rows`; older than this work order, not repaired).** Both runs without the jacket end `FAILED`, before and after, by the row `drum.flow_vapor` at 1937 times its tolerance, 1.1 ms after the vapour appears (t = 357.877 s). It is no matter of many restarts: three breakpoints at 357.8, 358.0 and 358.2 s give it too (`loc.py 1789 1792`, 1938.8, in the tree of 67151bf6a), three at 357.2, 357.4 and 357.6 s do not (0.004). So a breakpoint shortly before the phase event does it. The state that the certificate judges there is not that of the event but one shortly after it. The cause (the certificate's reading or the run's state) was not looked for. The 300 breakpoints of 2 s are `VERIFIED`. Which is wrong decides whether a result is, so it needs an owner before TX is merged.
+- **FINDING TX-WO8d-2 (a sound run is `FAILED` by `algebraic_rows`; older than this work order, not repaired).** Both runs without the jacket end `FAILED`, before and after, by the row `drum.flow_vapor` at 1937 times its tolerance, at t = 357.877 s, where the vapour appears. It is no matter of many restarts: three breakpoints at 357.8, 358.0 and 358.2 s give it too (`loc.py 1789 1792`, 1938.8, in the tree of 67151bf6a), three at 357.2, 357.4 and 357.6 s do not (0.004). So a breakpoint shortly before the phase event does it. In the short runs the state that fails is 0.6 ms (`1789 1792`) and 1.1 ms (`1786 1792`) after the event. The cause (the certificate's reading or the run's state) was not looked for. The 300 breakpoints of 2 s are `VERIFIED`. Which is wrong decides whether a result is, so it needs an owner before TX is merged.
 
 **Controls,** each planted, seen to fail and taken out (`controls.sh`): no return to 0 (R10-A1 1.1e-13, A2, A3, A5 fail); the return at exchanges only (A2); a plain sum (A3; A1 passes with it); a correction at 0 after a resume (TX-A12 at exchanges 37, 50 and 99, and A4; `rows`, `ledger`, `bodies` differ); `ledger.received` missing from the body (A4 and TX-A12); part B out (A7 at orders 2 to 5; A8 1.5e-12, 1.1e-12, 1.1e-12).
 
 **Pins moved,** in one commit (4434a605d): the catalogue's digest in the two message fixtures, e35595d5 to e2b5c8ae. New optional member `ledger.received` in `transient-checkpoint`; no pin names its bytes.
 
 **For TX-WO9.** The list of TX-WO8c holds without its item 5: ~~until FINDING TX-WO8c-A is ruled on, a run of many short exchanges can be `FAILED` by `interface_closure` alone~~ (repaired here). New: a unit that integrates itself gives energy only (the sentence is in `plugins.md`).
+
+**Closing battery** (`final.sh` at 7106344eb; after it only this log changed). 72 test files of `tests/f7` and `tests/tx`, each by its exit code 0; the suites of `suites.sh` 0 (f7 90, surface 478, jobs 2370, replay 870, design 114 passed); the five changed test files in `default-venv` 0. `mypy`, `ruff check`, `ruff format`, `registry_builtin --check` clean. F0 PASS, M1 to M9: no corpus case moved. Generator checks 30 of 31: `wo_ledger` fails on the merge d01955c13, which is in the base. `codehealth diff`: debt 1.00 to 1.00, no failure.
+
+**What part B moved in the test runs** (`cmpb.py`, the hashes of part A alone against the head, 820 runs):
+
+- `bdf.fixed1`: 196 of 196 runs equal in every member, and the harness's formula of order 1, 12 of 12. `bdf.variable`: 529 moved, 31 equal. The harness's formulas of order 2 to 5 in `tests/f7`: 50 moved, 2 equal.
+- Events, their ids and order, the changes of the sets, breakpoints and the codes of the notices: the same in all 820. Rejections differ in 3.
+- Ends: the code and the reason are the same in all but the four replays of 2a, whose reason was changed on purpose. In five runs the `time` in the end moved. Three are stopped by a limit of steps or by a record that is cut (70.69 to 71.39 s; 4.55e8 to 5.12e8 s; 754.623092 to 754.623087 s), and two are refused by planted noise or random refusals (2.5e-12 to 5.1e-12 s; 70.7460 to 70.7485 s).
+- Certificates: 17 of 17 `VERIFIED` before and after, the same items and outcomes; `balance_rows` checked up to 3 steps more or fewer in 10 of them.
+
+**Not verified.** The cause of FINDING TX-WO8d-2; more than 3000 restarts; restarts at rtol 1e-8 beyond the 40 of `scan.py`; CI.
