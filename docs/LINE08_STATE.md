@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-29 12:00Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 177 (merged 102, judged-pass 43, running 1, briefed 1, open 10, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 177 (merged 102, judged-pass 43, running 2, briefed 0, open 10, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1453 (R-1451 and R-1452 are given to TX-WO9b and -WO16).** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
@@ -19,7 +19,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** **TX-WO9b and TX-WO16 are judged PASS and joined in txwo4 (wp/TX-WO9b = TX's head).** Running: the tools-only client (an agent; server `serve-http` on port 18763, PID in `~/.cache/line07/txclient/pid`: kill it after). **TX-REVIEW-C1 runs** (worktree txrevc1, TX's head f83c1f9ba); launch -C2 (worktree txrevc2, ready) when the client has reported, with its findings in the brief.
+**Limit (hub, 12-28): at most 3 agents until Thu 12-31 13:00 CET; TX first.** **TX-WO9b and TX-WO16 are judged PASS and joined in txwo4 (wp/TX-WO9b = TX's head).** **TX-REVIEW-C1 (txrevc1) and TX-REVIEW-C2 (txrevc2) run** at TX's head f83c1f9ba. The tools-only client is done, its server stopped: `docs/reviews/LINE08-TX-client.md`; **no tool returns a trajectory's values (C-1)**, C2 proposes the repair. Then: one fix round from both reviews, a card for what changes a served surface or a signed text.
 
 1. main is pushed at bdce5583a and its CI is green; nothing to do.
 2. **TX-WO9b** (Sonnet, PASS at 13feea7ae: `docs/briefs/LINE08-TX-WO9b.md`, txwo4, wp/TX-WO9b from b6abe6deb) and **TX-WO16** (Opus, PASS at 661663229: `docs/briefs/LINE08-TX-WO16.md`, worktree txwo16, wp/TX-WO16 from b6abe6deb). Their agents' prompt: the brief's path, the worktree and branch, no sub-agents, no push. TX-WO9 is judged PASS, its card is `executed`. Base hashes: `~/.cache/line07/txwo9/out/hash`.

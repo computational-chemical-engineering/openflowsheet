@@ -1766,9 +1766,9 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: route, units, co-simulation, what a user reads']
     lane: reviewer
-    status: briefed
+    status: running
     order: 233
-    branch: null
+    branch: 'wp/TX-REVC2'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C2.md'
     judgment: null
     merge: null
