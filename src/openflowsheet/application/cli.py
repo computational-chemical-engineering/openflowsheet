@@ -1,5 +1,6 @@
 """The command line: `validate`, `solve`, `optimize`, `inspect`, `replay`, `project`, `api`,
-`explain`, `streams`, `capabilities`, `admission`, `records`, `serve-http`, `serve-mcp`. K06, gates
+`explain`, `streams`, `trajectory`, `capabilities`, `admission`, `records`, `serve-http`,
+`serve-mcp`. K06, gates
 G02 and G06; T07 §10.3, §11.5; OPT design §4.12; ADR 0060 D11; ADR 0061 D13.
 
 Blueprint D15: local Python and CLI share one contract and neither requires a network round
@@ -1034,10 +1035,38 @@ def command_streams(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def command_trajectory(arguments: argparse.Namespace) -> int:
+    """ADR 0066 Amendment 5: named quantities of a run in time against time, as text, JSON or CSV,
+    or the list of them. Exits as `command_streams` does. A refusal has no pages."""
+    from openflowsheet.application import cli_trajectory
+    from openflowsheet.application.authz import PolicyRefusedError
+    from openflowsheet.application.errors import ApplicationError
+    from openflowsheet.application.local import LocalApplication
+    from openflowsheet.application.operations import dispatch
+    from openflowsheet.application.store_records import StoreError
+
+    try:
+        application = LocalApplication.open(arguments.project)
+    except (StoreError, PolicyRefusedError) as error:
+        print(_human_text(error), file=sys.stderr)
+        return 1
+    with application:
+        try:
+            document = cli_trajectory.assembled(
+                lambda asked: dispatch(application, "get_trajectory", asked),
+                cli_trajectory.request(arguments),
+            )
+        except ApplicationError as refused:
+            return _print_refusal(refused.error, document=arguments.format == "json")
+    cli_trajectory.write(document, arguments)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The `openflowsheet` parser. Its subcommands are added in help order, one group per helper:
     `_add_run_parsers`, `_add_project_parser`, `_add_api_parser`, `_add_no_project_parsers`,
-    `_add_records_parser`, `_add_streams_parser` and `_add_serve_parsers`."""
+    `_add_records_parser`, `_add_streams_parser`, `_add_trajectory_parser` and
+    `_add_serve_parsers`."""
     parser = argparse.ArgumentParser(
         prog="openflowsheet",
         description=(
@@ -1054,6 +1083,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_no_project_parsers(commands)
     _add_records_parser(commands)
     _add_streams_parser(commands)
+    _add_trajectory_parser(commands)
     _add_serve_parsers(commands)
     return parser
 
@@ -1242,6 +1272,17 @@ def _add_no_project_parsers(commands: argparse._SubParsersAction[argparse.Argume
     admission_command.add_argument("--method-version", default=None, help="default: the highest")
     admission_command.add_argument("--revision", default=None, help="a revision document file")
     admission_command.set_defaults(handler=command_admission)
+
+
+def _add_trajectory_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """`trajectory`: a run in time's quantities against time (ADR 0066 Amendment 5)."""
+    from openflowsheet.application import cli_trajectory
+
+    command = commands.add_parser(
+        "trajectory", help="print quantities of a run in time against time"
+    )
+    cli_trajectory.add_arguments(command)
+    command.set_defaults(handler=command_trajectory)
 
 
 def _add_streams_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

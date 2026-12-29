@@ -30,6 +30,7 @@ repository's `schemas/` directory.
 | `preview_change` | read | python, cli, http, mcp | `POST /v1/changes/preview` | `preview_change` |
 | `get_artifact` | read | python, cli, http, mcp | `GET /v1/artifacts/{artifact_id}` | `get_artifact` |
 | `get_stream_table` | read | python, cli, http, mcp | `GET /v1/jobs/{job_id}/stream-table` | `get_stream_table` |
+| `get_trajectory` | read | python, cli, http, mcp | `POST /v1/jobs/{job_id}/trajectory` | `get_trajectory` |
 | `list_audit` | read | python, cli, http | `GET /v1/audit` | — |
 | `explain` | read | python, cli, http, mcp | `GET /v1/explain/{code}` | `explain` |
 | `list_capabilities` | read | python, cli, http, mcp | `GET /v1/capabilities` | `list_capabilities` |

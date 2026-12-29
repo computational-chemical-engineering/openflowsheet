@@ -18,6 +18,7 @@ from typing import Any, Final
 from openflowsheet.application import stream_table
 from openflowsheet.application.contract import Projection
 from openflowsheet.application.job_records import Job
+from openflowsheet.application.job_requests import RunBody
 from openflowsheet.application.jobs.model import TERMINAL_STATUSES
 from openflowsheet.application.revision_service import RevisionService
 from openflowsheet.application.service_core import ServiceCore
@@ -33,6 +34,14 @@ MAX_LISTED_MEMBERS: Final[int] = 64
 #: ST note §6.1: `get_stream_table`'s default depth, `MAX_DEPTH`, so that a stream's phases
 #: arrive whole (the other views keep `DEFAULT_DEPTH`).
 STREAM_TABLE_DEPTH: Final[int] = 12
+
+
+def _instead(job: Job) -> str:
+    """What `get_stream_table` adds to its refusal of a run in time."""
+    body = job.request.body
+    if isinstance(body, RunBody) and body.kind == "transient":
+        return "; it is a run in time: get_trajectory gives its values, also those at its end"
+    return ""
 
 
 @dataclass(frozen=True)
@@ -133,7 +142,8 @@ class ArtifactService:
         if job.status not in TERMINAL_STATUSES:
             self._core.refuse(
                 "not_ready",
-                f"job {job_id} is {job.status}; its stream table exists once it has ended",
+                f"job {job_id} is {job.status}; its stream table exists once it has ended"
+                + _instead(job),
                 operation=operation,
                 retryable=True,
                 job_id=job_id,
@@ -143,7 +153,7 @@ class ArtifactService:
         if bundle is None:
             self._core.refuse(
                 "not_found",
-                f"job {job_id} has no replay bundle",
+                f"job {job_id} has no replay bundle" + _instead(job),
                 operation=operation,
                 output="replay_bundle",
                 **self._run_outcome(job_id),

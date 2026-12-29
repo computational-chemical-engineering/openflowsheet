@@ -47,6 +47,7 @@ from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
 from t07_jobs_support import lifecycle_violations
+from t07_transport_support import TIME_JOB, inject_time_job
 from t08_d1_substitution import d1_str05_reversed_message
 from t08_rename_substitution import record_process_runtime, renamed_back_cli_text
 from t08_v2_substitution import CLI_STRUCTURAL_SUBSTITUTION, record_v1, v2_reversed_cli_text
@@ -430,6 +431,7 @@ def scenario(revision_id: str, job_id: str, bundle: Path) -> list[tuple[str, dic
         ("inspect_structure", {"revision_id": revision_id, "depth": 2}),
         ("get_artifact", {"artifact_id": state, "pointer": "/variable_ids", "limit": 5}),
         ("get_stream_table", {"job_id": job_id, "pointer": "/streams", "limit": 2}),  # ADR 0068
+        ("get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]}),  # Amendment 5
         # ADR 0019 Amendment 3 (A3.3); `at` is a clock reading (`CLOCK_MEMBERS`).
         ("list_audit", {"order": "descending", "limit": 4}),
         ("explain", {"code": "not_found"}),  # ADR 0058 D7 (MSG)
@@ -480,6 +482,7 @@ def test_every_cli_operation_through_api_equals_dispatch(tmp_path: Path) -> None
     revision_id, job_id = seeds.pop()
     for project in (by_cli, by_dispatch):  # ADR 0078 D5.1: the operator's switch
         set_administration(project, True)
+        inject_time_job(project)
     bundle = tmp_path / "outside"
     shutil.copytree(by_cli / "jobs" / job_id / "bundle", bundle)
     requests = scenario(revision_id, job_id, bundle)
