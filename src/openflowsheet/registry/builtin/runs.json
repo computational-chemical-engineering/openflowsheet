@@ -311,7 +311,7 @@
           "role": "revision"
         },
         {
-          "document_kind": null,
+          "document_kind": "https://github.com/frankp/process-runtime/schemas/dynamic-scenario.schema.json",
           "required": true,
           "role": "dynamic_scenario"
         }

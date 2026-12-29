@@ -1240,9 +1240,22 @@ def units_table() -> list[dict[str, Any]]:
 
 #: ADR 0066 D10's run kinds (Amendment 1, A-7): id -> (title, status, payload). A null member is a
 #: value the ADR does not state (`docs/F7_DECISIONS.md`, part F7-WO7a).
+#: Amendment 5 (E-3): the role whose document has a published schema, by its `$id`.
+_DOCUMENT_KINDS: Final = {
+    "dynamic_scenario": json.loads(
+        (ROOT / "schemas" / "dynamic-scenario.schema.json").read_text(encoding="utf-8")
+    )["$id"]
+}
+
+
 def _inputs(*roles: str, optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     return [
-        {"role": role, "document_kind": None, "required": role not in optional} for role in roles
+        {
+            "role": role,
+            "document_kind": _DOCUMENT_KINDS.get(role),
+            "required": role not in optional,
+        }
+        for role in roles
     ]
 
 
