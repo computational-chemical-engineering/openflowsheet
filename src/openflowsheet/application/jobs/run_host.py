@@ -74,18 +74,10 @@ class JobRunHost:
         return stored_checkpoint(self._store, self._root, reference)
 
     def earlier(self, name: str) -> bytes | None:
-        body: Any = self._body
-        while isinstance(body, RunBody) and body.resume_from is not None:
-            source = self._store.artifact(body.resume_from["artifact_id"])
-            if source is None or source.job_id is None:
-                return None
-            found = self._store.artifact(f"{source.job_id}:{RUN_DIR}/{name}")
-            if found is not None:
-                with suppress(CheckpointReferenceError):
-                    return checked_bytes(self._root, found)
-                return None
-            job = self._store.get_job(source.job_id)
-            body = None if job is None else job.request.body
+        found = earlier_row(self._store, self._body, name)
+        if found is not None:
+            with suppress(CheckpointReferenceError):
+                return checked_bytes(self._root, found)
         return None
 
     def events(self) -> int:
@@ -153,6 +145,21 @@ def resume_refusal(error: CheckpointError | CheckpointReferenceError) -> ApiErro
         False,
         {"code": error.coded.code, **error.coded.params, "pointer": "/body/resume_from"},
     )
+
+
+def earlier_row(store: ProjectStore, body: Any, name: str) -> ArtifactRow | None:
+    """The output `name` of the job whose checkpoint the request body `body` resumes from, or of
+    one that this job resumed, from the newest back."""
+    while isinstance(body, RunBody) and body.resume_from is not None:
+        source = store.artifact(body.resume_from["artifact_id"])
+        if source is None or source.job_id is None:
+            return None
+        found = store.artifact(f"{source.job_id}:{RUN_DIR}/{name}")
+        if found is not None:
+            return found
+        job = store.get_job(source.job_id)
+        body = None if job is None else job.request.body
+    return None
 
 
 def checked_bytes(root: Path, row: ArtifactRow) -> bytes:

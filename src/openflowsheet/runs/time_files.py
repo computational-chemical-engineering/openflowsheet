@@ -81,12 +81,13 @@ class TimeFiles:
         self,
         host: RunHost,
         envelope: Envelope,
-        variable_ids: Sequence[str],
+        variable_ids: Sequence[str] | Mapping[str, str],
         policy: DynamicPolicy,
         every: int = DEFAULT_EVERY,
         optional: Sequence[str] = (),
     ) -> None:
-        """`every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
+        """`variable_ids` maps the columns to their kinds, for the manifest (`TrajectoryWriter`).
+        `every` is the cadence (`Checkpoints`), `optional` the integrator's own trajectory
         fields (`TrajectoryWriter`). The three decide what the files hold, so they are an input of
         the run beside those of `envelope`, by the role `TIME_FILES`. Raises `CheckpointError` when
         the job resumes from a checkpoint of another run or one whose files are not all there."""

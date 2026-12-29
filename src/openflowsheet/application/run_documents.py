@@ -16,10 +16,13 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
+from openflowsheet.application.errors import api_error
 from openflowsheet.application.store import ProjectStore, atomic_write_bytes
 from openflowsheet.application.store_records import ArtifactRow
+from openflowsheet.application.v2_scenario import DynamicRefusedError, time_refusals
 from openflowsheet.canonical import canonical_json
-from openflowsheet.schema_check import DocumentSchemaError, validate_document
+from openflowsheet.dynamic.schema_findings import judged
+from openflowsheet.schema_check import DocumentSchemaError
 
 __all__ = ["given", "register"]
 
@@ -29,22 +32,29 @@ KIND: Final = "dynamic_scenario"
 ARTIFACT_PREFIX: Final = "dynamic-scenario:"
 #: The directory under the project's files root that holds the documents.
 DOCUMENT_DIR: Final = "run-documents"
+#: Where the document stands in the request.
+_WITHIN: Final = f"/documents/{ROLE}/document"
 
 
 def given(request: Mapping[str, Any]) -> tuple[Mapping[str, Any], tuple[ArtifactRow, bytes] | None]:
     """`request` with the reference in the document's place, and the row and the bytes to store;
     any other request as it is, for `run_body`'s schema to judge, and `None`. Raises
-    `DocumentSchemaError`, its pointer one into the request."""
+    `DocumentSchemaError`, its pointer one into the request, and `invalid_request` for a rule on
+    the times that needs no revision (`v2_scenario.time_refusals`)."""
     documents = request.get("documents")
     documents = documents if isinstance(documents, Mapping) else {}
     named = documents.get(ROLE)
     if not isinstance(named, Mapping) or named.keys() != {"document"}:
         return request, None
     try:
-        validate_document(SCHEMA, named["document"])
+        judged(SCHEMA, named["document"])
     except DocumentSchemaError as error:
-        pointer = f"/documents/{ROLE}/document{error.pointer}"
-        raise DocumentSchemaError(error.schema, pointer, error.message) from None
+        raise DocumentSchemaError(error.schema, _WITHIN + error.pointer, error.message) from None
+    broken = time_refusals(named["document"])
+    if broken:
+        coded, pointer = broken[0].coded, _WITHIN + broken[0].pointer
+        shown: dict[str, Any] = {**coded.params, "code": coded.code, "pointer": pointer}
+        raise api_error("invalid_request", str(DynamicRefusedError(broken)), **shown)
     data = canonical_json(named["document"])
     sha256 = hashlib.sha256(data).hexdigest()
     row = ArtifactRow(

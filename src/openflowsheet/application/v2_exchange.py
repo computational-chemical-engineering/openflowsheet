@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from openflowsheet.application.v2_scenario import DynamicRefusedError, refused
+from openflowsheet.application.v2_scenario import DynamicRefusedError, invalid, refused
 from openflowsheet.dynamic.exchange import Deferred, Exchange, Flow, fitted
 from openflowsheet.dynamic.ledger import ConnectionTerm
 from openflowsheet.units_v2.binding import v2_units
@@ -79,7 +79,11 @@ def exchanged(
     `DynamicRefusedError`."""
     steps: Mapping[str, Any] = scenario.get("exchanges", {})
     own = None if unit is None else unit.instance
-    refusals = [_invalid(f"/exchanges/{name}") for name in steps if name != own]
+    refusals = [
+        invalid(f"/exchanges/{name}", "not the co-simulated unit of the flowsheet")
+        for name in steps
+        if name != own
+    ]
     if unit is not None and unit.instance not in steps:
         params = {"instance": unit.instance}
         refusals.append(refused("exchange_step_missing", params, "scenario", "/exchanges"))
@@ -92,11 +96,7 @@ def exchanged(
         return fitted(spec, given)
     except ValueError as error:
         pointer = f"/exchanges/{unit.instance}/step"
-        raise DynamicRefusedError([_invalid(pointer)]) from error
-
-
-def _invalid(pointer: str) -> Refusal:
-    return refused("schema_invalid", {"pointer": pointer}, "scenario", pointer)
+        raise DynamicRefusedError([invalid(pointer, str(error))]) from error
 
 
 def _exchange(

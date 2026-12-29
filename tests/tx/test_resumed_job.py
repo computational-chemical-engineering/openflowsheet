@@ -46,6 +46,7 @@ def _is_the_rest(app: LocalApplication, whole: Any, rest: Any, ids: Any) -> None
     assert (rest.error, rest.status) == (None, "completed")
     earlier = support.files(app, whole)
     assert _bits(app, rest, ids, earlier) == _bits(app, whole, ids, {})
+    assert support.named_columns(app, rest) == support.named_columns(app, whole)
     one, other = support.result_of(app, whole), support.result_of(app, rest)
     for name in ("t_reached", "end", "statistics", "trajectory", "ledger", "notices", "events"):
         assert one[name] == other[name], name

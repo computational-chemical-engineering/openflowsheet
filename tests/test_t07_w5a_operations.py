@@ -33,6 +33,7 @@ from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
 from t07_jobs_support import commit, lifecycle_violations
+from t07_transport_support import TIME_JOB, inject_time_job
 from x06_schema_support import (
     administration_requests,
     solve_policies_requests,
@@ -120,6 +121,13 @@ TABLE: dict[str, tuple[str, tuple[str, str] | None, str | None, tuple[str, ...]]
         "get_stream_table",
         ALL,
     ),
+    # ADR 0066 Amendment 5 (TX): the stored rows of a run in time, on all four transports.
+    "get_trajectory": (
+        "read",
+        ("POST", "/v1/jobs/{job_id}/trajectory"),
+        "get_trajectory",
+        ALL,
+    ),
     # ADR 0019 Amendment 3 (A3.3; M06 WO-3): no MCP tool.
     "list_audit": ("read", ("GET", "/v1/audit"), None, ("python", "cli", "http")),
     # ADR 0058 D7 (MSG): a message-catalogue entry, on all four transports.
@@ -204,11 +212,12 @@ def test_every_protocol_method_is_exactly_one_row() -> None:
         *_protocol_methods(Administration),
     ]
     # Inspection's ninth is `list_audit` (ADR 0019 Amendment 3), its tenth `explain` (ADR 0058 D7),
-    # its eleventh `get_stream_table` (ADR 0068), its twelfth and thirteenth `list_capabilities`
+    # its eleventh `get_stream_table` (ADR 0068), its last `get_trajectory` (ADR 0066 Amendment 5),
+    # its twelfth and thirteenth `list_capabilities`
     # and `check_admission` (ADR 0060 D11); Records' five are ADR 0061 D13's, its sixth
     # `fit_record` X11's; Branches' three are ADR 0078 D2.5's; SolvePolicies' two D4.5's;
     # Administration's four D5.2's. JobControl's eighth is `submit_run` (ADR 0066 D11).
-    assert len(methods) == len(set(methods)) == 4 + 8 + 13 + 6 + 3 + 2 + 4
+    assert len(methods) == len(set(methods)) == 4 + 8 + 14 + 6 + 3 + 2 + 4
     rows = [operation.method for operation in OPERATIONS.values()]
     assert sorted(rows) == sorted([*methods, "artifact_bytes"])
     for name, operation in OPERATIONS.items():
@@ -231,8 +240,8 @@ def test_the_table_is_section_4_3s() -> None:
     # D7's `explain` adds one of each, ADR 0068's `get_stream_table` one more, and ADR 0060
     # D11's `list_capabilities` and `check_admission` two more, ADR 0061 D13's Records five (X11's
     # `fit_record` a sixth), ADR 0078 D2.5's Branches three, D4.5's SolvePolicies two, D5.2's
-    # Administration four, ADR 0066 D11's `submit_run` one.
-    assert len(http) == len(set(http)) == 39 and len(tools) == len(set(tools)) == 37
+    # Administration four, ADR 0066 D11's `submit_run` one, its Amendment 5's `get_trajectory` one.
+    assert len(http) == len(set(http)) == 40 and len(tools) == len(set(tools)) == 38
     for operation in OPERATIONS.values():
         assert ("http" in operation.transports) == (operation.http is not None)
         assert ("mcp" in operation.transports) == (operation.mcp_tool is not None)
@@ -392,6 +401,7 @@ def test_transports_refuse_the_reserved_key_prefix(app: LocalApplication) -> Non
 
 def _success_path(app: LocalApplication, tmp_path: Path) -> list[tuple[str, dict[str, Any]]]:
     assert app.store.directory is not None
+    inject_time_job(app.store.directory)
     set_administration(app.store.directory, True)  # ADR 0078 D5.1: the operator's switch
     first = dispatch(
         app,
@@ -461,6 +471,7 @@ def _success_path(app: LocalApplication, tmp_path: Path) -> list[tuple[str, dict
         ("inspect_structure", {"revision_id": revision_id, "depth": 2}),
         ("get_artifact", {"artifact_id": state, "pointer": "/variable_ids", "limit": 5}),
         ("get_stream_table", {"job_id": job_id, "pointer": "/streams", "limit": 2}),
+        ("get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]}),  # Amendment 5
         ("list_audit", {"limit": 3}),
         ("explain", {"code": "not_found"}),
         ("list_capabilities", {"kind": "unit_model", "id_prefix": "thermal.", "limit": 2}),
@@ -585,6 +596,7 @@ def _probe(name: str, text: str, other_job: str) -> dict[str, Any]:
         },
         "get_artifact": {"artifact_id": "job-999999:bundle"},
         "get_stream_table": missing_job,  # ADR 0068 (ST)
+        "get_trajectory": missing_job,  # ADR 0066 Amendment 5 (TX)
         # Every principal's rows (ADR 0019 Amendment 3): `policy` as well as `read`.
         "list_audit": {"limit": 1},
         "explain": {"code": "not_found"},
@@ -664,8 +676,8 @@ def test_g11_every_subset_and_every_operation_through_dispatch(app: LocalApplica
                 cells += 1
     # with ADR 0068's `get_stream_table`, ADR 0060 D11's two, ADR 0061 D13's five (X11's
     # `fit_record` a sixth) and ADR 0078 D2.5's three, D4.5's two and D5.2's four, and ADR
-    # 0066 D11's `submit_run`
-    assert cells == 64 * 41
+    # 0066 D11's `submit_run` and its Amendment 5's `get_trajectory`
+    assert cells == 64 * 42
     assert app.get_job(others_job).status == "completed", "the probes changed nothing"
 
 
@@ -827,6 +839,10 @@ def test_g13_every_response_is_bounded_and_the_raw_export_is_exact(
     solve_a = {"operation": "solve", "idempotency_key": "solve-a", "body": {"revision_id": a}}
     assert call("submit_run", as_run(solve_a)) == job
     job_id = job["job_id"]
+    # ADR 0066 Amendment 5 (TX): stored rows, and a hostile name of a variable.
+    inject_time_job(app.store.directory)
+    assert call("get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]}) is not None
+    assert call("get_trajectory", {"job_id": TIME_JOB, "variables": [HOSTILE]}) is None
     # C: a connection to a unit with a hostile id — not ready; the refusal carries the report.
     broken = CORPUS[NOMINAL]()
     broken["connections"][0]["to"]["instance"] = hostile_key

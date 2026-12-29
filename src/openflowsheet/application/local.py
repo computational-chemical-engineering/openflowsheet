@@ -43,7 +43,7 @@ from openflowsheet.application.authz import (
     authenticate,
 )
 from openflowsheet.application.branch_service import BranchService
-from openflowsheet.application.contract import Page, Projection
+from openflowsheet.application.contract import Page, Projection, TrajectoryView
 from openflowsheet.application.errors import ApiErrorCode, api_error
 from openflowsheet.application.inspection_service import InspectionService
 from openflowsheet.application.inspection_types import (
@@ -103,6 +103,7 @@ from openflowsheet.application.store_records import (
     StoreError,
     coded_store_error,
 )
+from openflowsheet.application.trajectory_service import TrajectoryQuery, TrajectoryService
 from openflowsheet.application.transaction_types import (
     Branch,
     BranchResult,
@@ -153,6 +154,7 @@ class LocalApplication:
         self._inspection = InspectionService(core, self._policies)
         self._revisions = RevisionService(core, self._inspection)
         self._artifacts = ArtifactService(core, self._revisions)
+        self._trajectories = TrajectoryService(core, self._artifacts.job)
         self._validation = ValidationService(core, self._revisions, self._policies)
         self._records = RecordsService(core)
         self._branches = BranchService(core)
@@ -737,6 +739,56 @@ class LocalApplication:
                 transport=transport,
             ),
         )
+
+    def get_trajectory(
+        self,
+        job_id: str,
+        *,
+        variables: Sequence[str] = (),
+        t_from: float | None = None,
+        t_to: float | None = None,
+        max_rows: int = 200,
+        every: bool = False,
+        cursor: str | None = None,
+    ) -> TrajectoryView:
+        """ADR 0066 Amendment 5 (E-2): named quantities of a run in time against time, in SI, any
+        principal's job (`read` covers them all). Every number is a stored row; none is
+        interpolated.
+
+        Parameters
+        ----------
+        job_id
+            A job of the run kind `transient`; one that still runs or was interrupted gives the rows
+            up to its newest checkpoint or to the interruption.
+        variables
+            At most 100 ids. Without one the answer lists the variables, `max_rows` to a page, and
+            has no rows.
+        t_from, t_to
+            The times between which rows are asked for, both included; the whole run by default.
+        max_rows
+            The most rows of the answer, 2 to 2000; the 64 KiB of an answer can allow fewer. More
+            stored rows are thinned (`dynamic.thinning`).
+        every
+            Leave no row out and give them in pages.
+        cursor
+            The `next_cursor` of the page before.
+
+        Returns
+        -------
+        TrajectoryView
+            The rows, and over all stored rows between the times each variable's first, last, least
+            and greatest value.
+
+        Raises
+        ------
+        ApplicationError
+            `not_found` for an unknown job or one without a trajectory; `not_ready` for a job
+            without rows yet; `invalid_request` for an unknown variable (`detail.nearest`), or an
+            argument outside its rule; `unsupported` for a trajectory of a development version that
+            does not name its columns; `internal_error` for a chunk that is not the stored one.
+        """
+        query = TrajectoryQuery(variables, t_from, t_to, max_rows, every, cursor)
+        return self._trajectories.get_trajectory(job_id, query)
 
     def list_audit(
         self,

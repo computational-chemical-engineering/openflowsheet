@@ -9,6 +9,7 @@ above.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -18,12 +19,14 @@ from typing import Any, Final
 from openflowsheet.application import stream_table
 from openflowsheet.application.contract import Projection
 from openflowsheet.application.job_records import Job
+from openflowsheet.application.job_requests import RunBody
 from openflowsheet.application.jobs.model import TERMINAL_STATUSES
 from openflowsheet.application.revision_service import RevisionService
 from openflowsheet.application.service_core import ServiceCore
 from openflowsheet.application.store_records import ArtifactRow
 from openflowsheet.canonical import document_sha256, first_noncanonical
 from openflowsheet.run.bundle import MANIFEST_NAME
+from openflowsheet.schema_check import SCHEMA_DIR
 from openflowsheet.studies.nlp.replay import MANIFEST as OPTIMIZATION_MANIFEST
 from openflowsheet.units.display import DisplayUnits, DisplayUnitsError, parse_display_units
 
@@ -33,6 +36,25 @@ MAX_LISTED_MEMBERS: Final[int] = 64
 #: ST note §6.1: `get_stream_table`'s default depth, `MAX_DEPTH`, so that a stream's phases
 #: arrive whole (the other views keep `DEFAULT_DEPTH`).
 STREAM_TABLE_DEPTH: Final[int] = 12
+
+#: ADR 0066 Amendment 5 (E-3): the published schemas `get_artifact` serves, by `schema:<name>`. No
+#: stored artifact has such an id.
+SCHEMA_PREFIX: Final[str] = "schema:"
+SERVED_SCHEMAS: Final[tuple[str, ...]] = (
+    "dynamic-scenario",
+    "expression",
+    "functional-program",
+    "transient-options",
+    "transient-result",
+)
+
+
+def _instead(job: Job) -> str:
+    """What `get_stream_table` adds to its refusal of a run in time."""
+    body = job.request.body
+    if isinstance(body, RunBody) and body.kind == "transient":
+        return "; it is a run in time: get_trajectory gives its values, also those at its end"
+    return ""
 
 
 @dataclass(frozen=True)
@@ -87,6 +109,11 @@ class ArtifactService:
         operation = "get_artifact"
         self._core.authorize(operation)
         self._revisions.check_view(operation, pointer, depth, cursor, limit)
+        if isinstance(artifact_id, str) and artifact_id.startswith(SCHEMA_PREFIX):
+            document, sha256 = self._schema(artifact_id, operation)
+            return self._revisions.project(
+                operation, document, artifact_id, sha256, pointer, depth, cursor, limit
+            )
         row = self._artifact_row(artifact_id, operation)
         if row.kind == "replay_bundle":
             members = self._core.store.artifact_children(row.artifact_id)
@@ -101,7 +128,7 @@ class ArtifactService:
                 if manifest
                 else self._core.files_root / row.relpath / MANIFEST_NAME
             )
-            document: Any = {
+            document = {
                 "manifest": _file_document(manifest_path),
                 "files": [
                     {
@@ -133,7 +160,8 @@ class ArtifactService:
         if job.status not in TERMINAL_STATUSES:
             self._core.refuse(
                 "not_ready",
-                f"job {job_id} is {job.status}; its stream table exists once it has ended",
+                f"job {job_id} is {job.status}; its stream table exists once it has ended"
+                + _instead(job),
                 operation=operation,
                 retryable=True,
                 job_id=job_id,
@@ -143,7 +171,7 @@ class ArtifactService:
         if bundle is None:
             self._core.refuse(
                 "not_found",
-                f"job {job_id} has no replay bundle",
+                f"job {job_id} has no replay bundle" + _instead(job),
                 operation=operation,
                 output="replay_bundle",
                 **self._run_outcome(job_id),
@@ -208,6 +236,20 @@ class ArtifactService:
                 artifact_id=artifact_id,
             )
         return (self._core.files_root / row.relpath).read_bytes()
+
+    def _schema(self, artifact_id: str, operation: str) -> tuple[Any, str]:
+        """A published schema of `SERVED_SCHEMAS`, and the SHA-256 of its file."""
+        name = artifact_id.removeprefix(SCHEMA_PREFIX)
+        if name not in SERVED_SCHEMAS:
+            served = [SCHEMA_PREFIX + known for known in SERVED_SCHEMAS]
+            self._core.refuse(
+                "not_found",
+                f"no such schema; the served ones: {', '.join(served)}",
+                operation=operation,
+                artifact_id=artifact_id,
+            )
+        data = (SCHEMA_DIR / f"{name}.schema.json").read_bytes()
+        return json.loads(data), hashlib.sha256(data).hexdigest()
 
     def _artifact_row(self, artifact_id: str, operation: str) -> ArtifactRow:
         row = self._core.store.artifact(artifact_id) if isinstance(artifact_id, str) else None

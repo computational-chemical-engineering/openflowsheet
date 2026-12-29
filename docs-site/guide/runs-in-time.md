@@ -38,17 +38,64 @@ The scenario names its revision by the content hash (`content_sha256` in `list_r
 
 The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair.
 
+`get_artifact` serves the schemas, with a client that has only the tools too: `schema:dynamic-scenario`,
+`schema:functional-program`, `schema:expression`, `schema:transient-options` and `schema:transient-result`. The
+example in the first (pointer `/examples/0`, depth 12) has a step of an input and an event. It is of the flowsheet
+`level-loop-revision.json`; for your own, put its `content_sha256` in `revision` and your ids in the targets.
+
+A scenario that does not follow its schema, and times that cannot be, are refused at once with the place and the rule;
+what needs the flowsheet to judge ends the job as `failed`, with the same detail.
+
 ## The result
 
 The job is `completed` when the run has come to its end or has stopped with a reason; that says nothing about whether
 the result is right. `result.json` has `t_reached`, `end` (`null` at the horizon, else why the run stopped early),
-the events, statistics, a ledger of amounts and energies, the checkpoints, the notices and a certificate. The
-trajectory is in the job's other files, listed by `trajectory/manifest.json`.
+the events, statistics, a ledger of amounts and energies, the checkpoints, the notices and a certificate. The values
+against time are read with `get_trajectory`, in the next section.
 
 A second part of the program, in the same job, reads the stored trajectory and writes the certificate. **With `record` as an interval it cannot
 check the balances from step to step, and the run is `UNVERIFIED`** (`not_rechecked`, reason `steps_not_stored`);
 record `every_step` when you need `VERIFIED`. `VERIFIED` is a check of the stated equations, not of the property
 method, and it does not bound the error in time.
+
+## Read the values
+
+`get_trajectory` gives chosen quantities against time, in SI units. Every number is a row that the run stored; nothing
+is interpolated. Without variables it lists those there are, with their kind and unit. On the command line:
+
+```console
+$ openflowsheet trajectory --project plant --job job-000001
+$ openflowsheet trajectory --project plant --job job-000001 --variable 'drum~x[level]' --variable 'drum~x[p]'
+$ openflowsheet trajectory --project plant --job job-000001 --variable 'drum~x[level]' --every --format csv --output level.csv
+```
+
+In Python, on the job of `examples/level-loop-scenario.json`:
+
+```python
+from pathlib import Path
+
+from openflowsheet.application.local import LocalApplication
+
+with LocalApplication.open(Path("plant")) as app:
+    table = app.get_trajectory("job-000001", variables=["drum~x[level]", "drum~x[p]"])
+    level, pressure = table.summary
+    print(level["greatest"])  # the highest level and its time, s
+    print(level["last"]["value"], pressure["last"]["value"])  # at the end
+    for t, order, *values in table.rows:
+        print(t, order, *values)
+```
+
+- `summary` has the first, last, least and greatest value of each variable with its time, over all stored rows of the
+  time asked for, also when fewer rows are shown.
+- At most `max_rows` rows are shown (200, or what you ask for up to 2000). The first and the last row, the extremes and
+  the restarts are kept; `thinned` counts what had to be left out of these. `every` gives all rows, in pages.
+- At a restart (a step of an input, an event that changes something) there are two rows at one time: the state before
+  it, and the state after it with `order` 0.
+- `t_from` and `t_to` choose the rows between two times. Between two stored rows there is none: a run takes long steps
+  where little happens, so an interval can be empty.
+- A job that is still running, or was cancelled, gives the rows written until then, with `complete` false.
+
+The values are not a verification; see the certificate.
 
 ## Stop and go on
 

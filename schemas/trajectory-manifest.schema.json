@@ -38,6 +38,9 @@
       "type": "integer",
       "minimum": 1
     },
+    "variables": {
+      "$ref": "#/$defs/variables"
+    },
     "fields": {
       "enum": [
         [
@@ -115,6 +118,39 @@
     },
     "complete": {
       "type": "boolean"
+    }
+  },
+  "$defs": {
+    "variables": {
+      "type": "array",
+      "description": "ADR 0066 Amendment 5 (E-1): the columns of `x` in order, whose ids `variable_ids_sha256` hashes. `kind` is the quantity kind, `integral(<kind>)` that of a quantity integrated over time; `unit` its SI unit, null for a kind without one.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "unit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }

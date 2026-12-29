@@ -14,6 +14,7 @@ kinds this code does not know (ADR 0008 A1 J5 (d)).
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import sqlite3
@@ -23,17 +24,20 @@ from pathlib import Path
 from typing import Any, ClassVar
 from urllib.parse import quote
 
+import numpy as np
 from t07_support import AT, COMPLETED, LATER, job
 
 from openflowsheet.application.cli import API_EXIT_CODES, main
 from openflowsheet.application.errors import API_ERROR_HTTP_STATUS, ApplicationError
 from openflowsheet.application.job_records import ArtifactRef, JobEvent
 from openflowsheet.application.jobs.executor import ProcessExecutor
+from openflowsheet.application.jobs.run_host import RUN_DIR
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import OPERATIONS, dispatch
 from openflowsheet.application.policy_types import CapabilityReference
 from openflowsheet.application.store import DATABASE_NAME
 from openflowsheet.canonical import canonical_json
+from openflowsheet.dynamic.trajectory import TrajectoryRow, TrajectoryWriter
 from openflowsheet.schema_check import schema_errors
 
 Outcome = tuple[bool, Any]  # (is an error, the response document, bytes, or ApiError document)
@@ -45,6 +49,8 @@ SERVED = {
 #: The newer producer's job (J5 (d)), written into the store as such a producer would.
 NEWER_JOB = "job-000900"
 NEWER_ORDINAL = 900
+#: The job of `inject_time_job`, before the first of a project, so that no other job's id moves.
+TIME_JOB = "job-000000"
 
 
 def dispatched(app: Any, name: str, request: Any) -> Outcome:
@@ -419,6 +425,61 @@ def inject_newer_producers_job(project: Path) -> None:
         ended_at=LATER,
         ending=COMPLETED,
     ).as_document()
+    _insert_job(project, NEWER_ORDINAL, ended, events)
+
+
+def inject_time_job(project: Path) -> None:
+    """Write a completed job of the local owner with a trajectory of three rows of the variables
+    `level` and `flow`, as the run of a transient solve leaves it (ADR 0066 D8). The runs themselves
+    are in `tests/tx/`."""
+    files: dict[str, bytes] = {}
+    kinds = {"level": "length", "flow": "molar_flow"}
+    writer = TrajectoryWriter(files.__setitem__, TIME_JOB, "m", kinds)
+    for k in range(3):
+        writer.append(TrajectoryRow(float(k), k, np.array([0.5 + k / 8, 100.0])))
+    writer.close_chunk()
+    files["trajectory/manifest.json"] = canonical_json(writer.manifest(True))
+    directory = project / "jobs" / TIME_JOB / RUN_DIR
+    rows, outputs = [], []
+    for name, data in files.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        kind = "trajectory_manifest" if name.endswith(".json") else "trajectory_chunk"
+        artifact_id, sha256 = f"{TIME_JOB}:{RUN_DIR}/{name}", hashlib.sha256(data).hexdigest()
+        relpath = path.relative_to(project).as_posix()
+        rows.append((artifact_id, TIME_JOB, kind, name, sha256, len(data), relpath))
+        outputs.append(ArtifactRef(kind, artifact_id, sha256, len(data), name))
+    ended = job(
+        job_id=TIME_JOB,
+        status="completed",
+        outputs=tuple(outputs),
+        event_count=len(outputs) + 3,
+        started_at=AT,
+        ended_at=LATER,
+        ending=COMPLETED,
+    ).as_document()
+    members: list[tuple[str, dict[str, Any]]] = [
+        ("accepted", {}),
+        ("started", {}),
+        *(("output", {"output": output}) for output in outputs),
+        ("ended", {"ending": COMPLETED}),
+    ]
+    events = [
+        JobEvent(TIME_JOB, k, kind, kind == "ended", AT, **member)
+        for k, (kind, member) in enumerate(members)
+    ]
+    _insert_job(project, 0, ended, events)
+    with contextlib.closing(sqlite3.connect(project / DATABASE_NAME)) as connection, connection:
+        connection.executemany(
+            "INSERT INTO artifacts (artifact_id, job_id, kind, name, sha256, size_bytes, relpath)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+
+
+def _insert_job(project: Path, ordinal: int, ended: dict[str, Any], events: list[JobEvent]) -> None:
+    """The rows of a job that has ended, and of its events."""
     with contextlib.closing(sqlite3.connect(project / DATABASE_NAME)) as connection, connection:
         connection.execute(
             "INSERT INTO jobs (ordinal, job_id, operation, request, request_sha256, principal_id,"
@@ -427,7 +488,7 @@ def inject_newer_producers_job(project: Path) -> None:
             " error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'newer-producer', ?, NULL, ?, 0, ?, ?, ?,"
             " ?, NULL)",
             (
-                NEWER_ORDINAL,
+                ordinal,
                 ended["job_id"],
                 ended["operation"],
                 canonical_json(ended["request"]),

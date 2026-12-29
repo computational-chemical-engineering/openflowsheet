@@ -32,15 +32,19 @@ class TimeInput:
     times: tuple[float, ...]
     values: tuple[float, ...]
 
-    def problem(self) -> str | None:
-        """The member that breaks a rule of the module docstring, or `None`."""
-        if any(late <= early for early, late in zip(self.times, self.times[1:], strict=False)):
-            return "times"
-        if self.kind == "piecewise_constant":
-            return None if len(self.values) == len(self.times) + 1 else "values"
-        if len(self.times) < 2:  # noqa: PLR2004 - a line has two ends
-            return "times"
-        return None if len(self.values) == len(self.times) else "values"
+    def problem(self) -> tuple[str, str] | None:
+        """The member that breaks a rule of the module docstring and the rule, or `None`."""
+        for early, late in zip(self.times, self.times[1:], strict=False):
+            if late <= early:
+                return "times", f"the times increase: {late!r} comes after {early!r}"
+        constant = self.kind == "piecewise_constant"
+        if not constant and len(self.times) < 2:  # noqa: PLR2004 - a line has two ends
+            return "times", f"{self.kind} has at least two times"
+        if len(self.values) == len(self.times) + constant:
+            return None
+        rule = "one value more than times" if constant else "one value per time"
+        given = f"{_counted(self.times, 'time')}, {_counted(self.values, 'value')}"
+        return "values", f"{self.kind} has {rule}: {given}"
 
     def value(self, segment: int, t: float) -> float:
         if not 0 <= segment <= len(self.times):
@@ -55,6 +59,10 @@ class TimeInput:
             from_zero = t - start if low == 0.0 else end - t
             return (low + high) * max(from_zero / (end - start), _NEAREST)
         return high if t == end else low + (high - low) * ((t - start) / (end - start))
+
+
+def _counted(of: Sequence[float], what: str) -> str:
+    return f"{len(of)} {what}{'' if len(of) == 1 else 's'}"
 
 
 def breakpoints(inputs: Sequence[TimeInput]) -> tuple[float, ...]:

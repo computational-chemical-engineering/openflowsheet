@@ -36,6 +36,7 @@ from opt_schema_support import without_opt
 from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS
 from t07_jobs_support import lifecycle_violations, response_schema_violations
+from tx_read_schema_support import TX_READ_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
@@ -309,6 +310,7 @@ def test_a42_m04s_responses_decompose_onto_m02s_snapshots() -> None:
             | X06_OPERATIONS
             | X11_OPERATIONS
             | F7_SUBMIT_OPERATIONS  # `submit_run`, ADR 0019 Amendment 11
+            | TX_READ_OPERATIONS  # `get_trajectory`, ADR 0066 Amendment 5
         ):
             continue
         # MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062

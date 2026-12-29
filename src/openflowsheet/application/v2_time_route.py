@@ -116,9 +116,10 @@ def _files(host: RunHost, binding: DynamicBinding, options: TransientOptions) ->
     """Raises `CheckpointError`. A run whose unit exports no state wrote no checkpoint, so the one
     that is given is another run's; the refusal then says why there is none to give."""
     own, exchange = _envelope(host, binding), binding.exchange
-    ids, every = binding.problem.variable_ids, options.checkpoint_every
+    problem, every = binding.problem, options.checkpoint_every
+    kinds = {name: problem.topology.kinds[name] for name in problem.variable_ids}
     try:
-        files = TimeFiles(host, own, ids, TX_DYNAMIC_V1, every, SLOPED)
+        files = TimeFiles(host, own, kinds, TX_DYNAMIC_V1, every, SLOPED)
         if exchange is not None:
             files.exchange(exchange)
     except CheckpointError as error:

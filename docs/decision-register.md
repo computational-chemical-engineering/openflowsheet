@@ -23770,3 +23770,19 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** A depth of the distance that is let pass: the method has no value of it before the instant, so nothing gives the slope to turn a time into a depth. Leaving the instant unchecked: a phase that is not recorded would pass there.
 
 **What would reopen it.** A sound run whose distance is not monotone on the line between the last two rows.
+
+## R-1458: the values of a run in time are read by `get_trajectory`, in stored rows only (2026-12-29; Proposed)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Proposed: it waits for the user's card `ofs-08-read-a-run`.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `dcdaaf3d…`: one tool added.
+
+**Rejected.** A projection of a chunk in `get_artifact`; the names from binding the revision again; a second file with the names; `GET`; interpolation to times that a client names. The reasons are in the amendment.
+
+**What would reopen it.** A run whose rows do not fit the tool's limits in a use that matters, or a need for values between rows (then with the integrator's own polynomial and a statement of what the certificate covers).
+
+## R-1459: published schemas are read as `schema:<name>`; a refused scenario states the rule, before there is a job (2026-12-29; the ids Proposed)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-3; TX-REVIEW-C2 C-3 to C-7. **The ids wait for the same card.**) `get_artifact` serves five published schemas under reserved ids; the scenario's has an example that a test runs. `submit_run` refuses what the scenario alone shows (its schema, `t_end`, the order and count of a trajectory, times outside the horizon) with the member to correct and the rule, and makes no job. `schema_invalid` has the optional parameter `rule`.
+
+**Rejected.** The better pointer in `schema_check` itself: it is a source of `compiler_sha256`, and the pointers of steady refusals would move. The scenario's schema in the input schema of `submit_run`: it is recursive, and clients refuse that.
+
+**What would reopen it.** A client that cannot resolve a `$ref` in a schema it reads as a result.

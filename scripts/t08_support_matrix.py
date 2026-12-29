@@ -274,7 +274,7 @@ def check_a20(envelope: Mapping[str, Any], facts: Mapping[str, Any] | None = Non
     # D13 (F3, ADR 0019 Amendment 8) the five `Records` operations, and ADR 0078 D2.5 (X06, ADR
     # 0019 Amendment 18) the three `Branches` operations, D4.5 the two `SolvePolicies` and D5.2
     # the four `Administration` operations, and ADR 0066 D11 (F7, ADR 0019 Amendment 11)
-    # `submit_run`; this file is v0.2's working
+    # `submit_run`, its Amendment 5 (TX) `get_trajectory`; this file is v0.2's working
     # envelope (R-193), v0.1's stays as released.
     # M02's join (R-280 (c)) adds the eight C1 models to spec §9's 13 SYN-001 models, and W27
     # Amendment 3 (R-301) M04's `c1.reactor_surrogate`; S11 (ADR 0050, R-810) binds S02's
@@ -283,15 +283,15 @@ def check_a20(envelope: Mapping[str, Any], facts: Mapping[str, Any] | None = Non
     syn001 = [model for model in claimed["models"] if model.startswith("syn001.")]
     thermal = [model for model in claimed["models"] if model.startswith("thermal.")]
     if (
-        len(claimed["operations"]) != 41
+        len(claimed["operations"]) != 42
         or len(syn001) != 14
         or len(thermal) != 7
         or len(claimed["models"]) != 30
     ):
         problems.append(
-            "A20: spec §9 registers 20 operations (41 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
+            "A20: spec §9 registers 20 operations (42 with ADR 0019 A3.3, ADR 0058 D7, ADR 0068, "
             "ADR 0060 D11, ADR 0061 D13, ADR 0078 D2.5, D4.5, D5.2, X11's fit_record and ADR 0066 "
-            "D11's submit_run) and 13 models "
+            "D11's submit_run, Amendment 5) and 13 models "
             "(30 with S11's column and seven "
             "thermal.* models, M02's eight C1 models and M04's surrogate)"
         )

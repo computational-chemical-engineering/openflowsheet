@@ -740,6 +740,26 @@
           "reviewed_at": "2026-12-17"
         }
       ]
+    },
+    "get_trajectory": {
+      "tool": "get_trajectory",
+      "file": "get_trajectory.md",
+      "sha256": "171af63c081c1be122e6748b073cbebf1425e1ea92c8add040261a44146df7b1",
+      "characters": 1484,
+      "reviews": [
+        {
+          "review_kind": "design-lane",
+          "status": "pending_design_review",
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "review_kind": "human",
+          "status": "pending",
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ]
     }
   }
 }

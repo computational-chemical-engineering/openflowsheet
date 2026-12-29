@@ -1,0 +1,6 @@
+{
+  "expect_error": "'t' is a required property",
+  "document": {
+    "value": 0.75
+  }
+}

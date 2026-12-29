@@ -23,9 +23,10 @@ import numpy as np
 
 from openflowsheet.dynamic.control import ControlSettings
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
+from openflowsheet.dynamic.schema_findings import judged
 from openflowsheet.dynamic.weights import WeightedNorm, blocks_of
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.schema_check import SCHEMA_DIR, DocumentSchemaError, validate_document
+from openflowsheet.schema_check import SCHEMA_DIR, DocumentSchemaError
 from openflowsheet.units_v2.binding import owner_of
 
 if TYPE_CHECKING:
@@ -79,10 +80,10 @@ def _defaults() -> dict[str, Any]:
 def options_of(document: Mapping[str, Any]) -> TransientOptions:
     """Raises `OptionsRefusedError` with `schema_invalid`."""
     try:
-        validate_document(SCHEMA, document)
+        judged(SCHEMA, document)
     except DocumentSchemaError as error:
-        raise OptionsRefusedError([_schema(error.pointer)], error.message) from error
-    unbounded = [_schema(pointer) for pointer in _not_finite(document)]
+        raise OptionsRefusedError([_schema(error.pointer, error.message)], error.message) from error
+    unbounded = [_schema(pointer, "a finite number") for pointer in _not_finite(document)]
     if unbounded:
         raise OptionsRefusedError(unbounded, "a number is not finite")
     given = _defaults() | dict(document)
@@ -90,8 +91,8 @@ def options_of(document: Mapping[str, Any]) -> TransientOptions:
     return TransientOptions(**given | counts)
 
 
-def _schema(pointer: str) -> tuple[Coded, str]:
-    return Coded("schema_invalid", {"pointer": pointer}), pointer
+def _schema(pointer: str, rule: str) -> tuple[Coded, str]:
+    return Coded("schema_invalid", {"pointer": pointer, "rule": rule}), pointer
 
 
 def _not_finite(document: Mapping[str, Any]) -> Iterator[str]:

@@ -1632,3 +1632,32 @@ Duty -2, -1, -0.5, -0.1 MW, 0, and the event of the review: before 5 of 6 `FAILE
 Cause of all: the location goes on until the rows hold, and a flow that passes 0 by less than counts is taken to its 0 first (R-1455). So this is a miss on "no run moves that ended as it should", by these nine. No run of `tests/tx` moved.
 
 **Not verified:** CI, other platforms; the join with TX-FIX-C, whose row test of the algebraic rows meets `held_back` in the same corrector; a run in which a flow turns back within its band many times (cost of the locations); more than two loops.
+
+## TX-WO17 (a run in time is read, and a scenario is written, with the served tools alone), 2026-12-29, branch wp/TX-WO17, base b40e51643
+
+The specification is question 0 of `docs/reviews/LINE08-TX-review-C2.md`. **ADR 0066 Amendment 5 is Proposed**; card `ofs-08-read-a-run`, text `docs/design/TX-WO17-card.md`. Nothing merges before it. Registers R-1458, R-1459.
+
+- **Number 5, not 4:** the brief's "Amendment 4" was taken.
+- **C-1, C-2 done.** Manifest member `variables` (id, kind, unit); `get_trajectory`, one row of `OPERATIONS` (`POST`, since `variables` is a list), `application/trajectory_service.py`, `dynamic/thinning.py`; command line `openflowsheet trajectory`. `units/columns.py` gives a unit to every kind of a column, also `entropy_flow` and `integral(<kind>)`. The commit message of 05731ec9d says that a jump of `entropy_flow` ended in a KeyError: that was read in the code, not run.
+- **C-3 done.** `schema:<name>` for five schemas in `get_artifact` (not in `artifact_bytes`); `document_kind` is the `$id`; the example in the schema is run by `tests/tx/test_served_schemas.py`. `expression.schema.json` is unchanged.
+- **C-4 done. DECISION:** the better finding lies in `dynamic/schema_findings.py`, not in `schema_check`, a source of `compiler_sha256`; so no steady pointer and no compiler pin moves. Alternative: in `schema_check`. Reversible by: moving `judged`.
+- **C-5 done.** `rule` is an optional parameter of `schema_invalid`. `submit_run` refuses (`invalid_request`, no job) the schema's faults, `t_end`, the order and the count of a trajectory, times at or outside the horizon. Also the binder's other rules name themselves (a second event with one id, `assign`, the start, a fill, `exchanges`).
+- **C-6, first half done; C-7 done.** The one steady message that gains words is `SCHEMA-01` of `validate`, and with it the `revision_not_ready` refusals that carry the report, where all that is refused is `mode_unsupported(steady, <instance>)`: "; it runs in time: `submit_run`, run kind `transient`; `validate` with the task `transient`". Codes and pointers stay.
+- **Trial** (`tests/tx/test_tools_only.py`; dispatch, served operations only, the scenario from the served example): 0.493397 and 981.284 kPa at 1800 s; highest level 0.543584 at 453.263 s; with the set point step 0.606598 and 980.732 kPa; level 0.54 at 336.326 s, 0.55 not reached. All `VERIFIED`, all within 3e-4 of the review.
+- **An event without an action has no row of its own:** around 336 s the rows are up to a minute apart. Its instant is read in `result.json`.
+- **Large read,** 100,000 rows of 20 columns in 3 chunks (19.2 MB), 3 variables: 0.053 s, 27.3 MB at most, 14,693 bytes (200 rows, 3 of 100 restarts counted as left out); `max_rows` 2000: 0.110 s, 65,531 bytes, 929 rows.
+- **Served list** 37 tools, 474,449 characters -> 38, 479,054.
+- **Pins, by their generators.** Registry digest `3f5e25ad` -> `749e29c1` (`document_kind`); served list `983bf9dc` -> `dcdaaf3d` (link c_32); the web routes, the support matrix, the api pages, the response fixtures (one operation more); the message pages (`rule`).
+- **Message digest** `c9312f22` -> `82149fe9` (`rule`); Q26's inventory has the three numbers of `get_trajectory`.
+
+**Gates** (at 349677b3d; the three commits after it change tests, fixtures and documents only, and each file they change was run again). Run hashes against TX-FIX-C's closing battery (`txfixc/fin/out`): 864 of 864 equal, 17 of 17 dumped certificates byte-equal. F0 PASS, M1 to M9. `generator_checks.py --affected wp/TX-FIX-C`: 32 PASS, 0 FAIL. 228 test files by exit code: 225 with 0 (three of them after a correction of the test). The others:
+
+- `test_t08_w2_description_reviews.py`: red until the card; the reviews of `get_trajectory` are pending, as is the design lane's of `submit_run` at the base.
+- `tests/f7/test_dynamic_document.py`, two tests: **red at the base too** (run on b40e51643). M3 of TX-FIX-E refuses a valve opening of 5.0 before what these tests ask for. Not changed here.
+- `test_f7_optimize_resume_nlp.py`: its one test is deselected.
+
+`mypy`, `ruff check .`, `ruff format --check .` and `doc_pages.py --check` pass.
+
+**MISS, debt.** Against `wp/TX-FIX-C` 43.30 -> 47.40; against `main` 156.30 over 92 files. 4.0 of it is `get_trajectory` with eight parameters, in the protocol and in the facade, as the amendment has it; 0.1 is `artifact_service.py`. Two times in one argument would lower it and make Python differ from the other surfaces.
+
+**Not verified:** CI, the other platforms, the nlp environment, test files that read none of the changed modules, a client over MCP on these tasks (the trial calls `dispatch`).
