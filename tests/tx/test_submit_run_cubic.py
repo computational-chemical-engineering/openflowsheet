@@ -63,5 +63,5 @@ def test_a_run_on_a_real_method_has_its_result(app: LocalApplication) -> None:
     certificate = result["certificate"]
     assert certificate["status"] == "VERIFIED"
     values = {item["id"]: item["value"] for item in certificate["items"]}
-    assert len(values) == 6
+    assert len(values) == 11
     assert all(type(value) in (int, float) for value in values.values()), values
