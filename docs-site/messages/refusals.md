@@ -2627,7 +2627,7 @@ The formula of component CH3OH does not match its elemental composition.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The functional program is not valid at &lt;pointer&gt;.
-- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's.
+- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event.
 - **Do:** Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
 - **Parameters:** `pointer` (text)
 - **See also:** [`expression_invalid`](#expression_invalid)
@@ -2636,7 +2636,7 @@ Example:
 
 ```text
 The functional program is not valid at /programs/limits/names/variables/P.
-  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's.
+  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event.
   Do:      Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    functional_program_invalid (openflowsheet explain functional_program_invalid)
@@ -5046,13 +5046,25 @@ The scenario names the revision 9ab0, but the revision given is 3f1c.
 
 <a id="schema_invalid"></a>
 
-## `schema_invalid`: Schema invalid
+## `schema_invalid`: A document does not have the required form
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-*No plain-language explanation is written yet; the summary is the technical one.*
+- **Summary:** The document is not valid at &lt;pointer&gt;.
+- **Why:** Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+- **Do:** Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+- **Parameters:** `pointer` (text, optional)
 
-- **Summary:** Refused: schema invalid.
+Example:
+
+```text
+The document is not valid at /inputs/0/trajectory/values.
+  Why:     Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+  Do:      Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    schema_invalid (openflowsheet explain schema_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#schema_invalid
+```
 
 <a id="self_hash_unavailable"></a>
 
@@ -6032,8 +6044,8 @@ The input of specification:n_feed has a breakpoint at or before the start of the
 **Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
 - **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;, row &lt;row&gt;).
-- **Why:** A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-- **Do:** Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+- **Why:** A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+- **Do:** For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
 - **Parameters:** `reason` (code), `time` (text), `row` (text, optional), `unit` (text, optional), `detail` (text, optional)
 - **See also:** [`balance_row_not_closed`](#balance_row_not_closed)
 
@@ -6041,8 +6053,8 @@ Example:
 
 ```text
 The run stopped at 35.2 s: no further time step could be solved (domain).
-  Why:     A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-  Do:      Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+  Why:     A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+  Do:      For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused

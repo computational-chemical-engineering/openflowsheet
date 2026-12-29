@@ -354,7 +354,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** A co-simulated unit (one per run, written in Python inside the program; no FMU or other program) gives energy only, no material stream. Its result is never `VERIFIED`: its inside is not checked and the error of the exchange is not controlled. An event that falls exactly on an exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and only if the unit exports its state.
+- **Summary:** A co-simulated unit (one per run, written in Python inside the program; no FMU or other program) gives energy only, no material stream. Its result is never `VERIFIED`: its inside is not checked and the error of the exchange is not controlled. An event that a quantity of the run sets off exactly at an exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and only if the unit exports its state.
 
 <a id="L-TX-3"></a>
 
@@ -364,7 +364,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of its decisions; to repeat it, submit the same request again.
+- **Summary:** A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of its decisions; to repeat it, submit it again with a new `idempotency_key`.
 
 <a id="L-TX-4"></a>
 
@@ -384,7 +384,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the run (`reinitialisation_failed`): lengthen the run, or start with the gas in it.
+- **Summary:** A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the run (`reinitialisation_failed`): move the next change of an input later, or lengthen the run when no input changes before its end, or start with the gas in it.
 
 <a id="L-TX-6"></a>
 
@@ -394,7 +394,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** At `rtol` 1e-8, a breakpoint shortly before a phase disappears can end a run `time_step_refused` (`step_too_short`). It was measured once, has no test, and its cause is not known (FINDING TX-WO14-A).
+- **Summary:** A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the default `rtol` with no breakpoint near (measured once, TX-REVIEW-C2 S7), and at `rtol` 1e-8 with a breakpoint shortly before (measured once, FINDING TX-WO14-A). Neither has a test and the cause is not known.
 
 <a id="L-TX-7"></a>
 
