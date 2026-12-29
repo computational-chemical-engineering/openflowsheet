@@ -1753,9 +1753,9 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: integrator, events, ledger, certificate']
     lane: reviewer
-    status: briefed
+    status: running
     order: 232
-    branch: null
+    branch: 'wp/TX-REVC1'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C1.md'
     judgment: null
     merge: null

@@ -1,7 +1,7 @@
 # LINE08-TX-REVIEW-C2: closing review of TX, second half: the run kind `transient`, the dynamic units, co-simulation and what a user reads
 
 Design lane, `reviewer`. Do not spawn sub-agents, do not push, change nothing under `src/`, `schemas/` or `tests/`. **Budget: 150k tokens planned, 250k hard stop** (at 200k write what is open; then commit and end). Rules: `docs/LINE08_RULES.md`, newest text in worktree d08f7c. Read by `grep` and ranges. Write each finding into your file when you have it. Questions are in order of weight.
-**Head and base (filled in by the orchestrator at the launch):** worktree HEAD-WORKTREE, branch HEAD-BRANCH at HEAD-COMMIT; the diff is against its merge base with `main`. The first half (integrator, events, ledger, certificate) is TX-REVIEW-C1, beside you: do not read its files.
+**Head and base:** worktree `.claude/worktrees/txrevc2`, branch `wp/TX-REVC2` at f83c1f9ba (TX-WO9b and TX-WO16 joined); the diff is against its merge base with `main`. The first half (integrator, events, ledger, certificate) is TX-REVIEW-C1, beside you: do not read its files.
 
 **Why it matters.** This is the surface that 0.8.0 fixes: request, scenario, result, refusals, stored files. What it accepts and ignores, or says wrongly, a user or an agent builds on.
 

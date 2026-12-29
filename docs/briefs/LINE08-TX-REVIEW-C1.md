@@ -1,7 +1,7 @@
 # LINE08-TX-REVIEW-C1: closing review of TX, first half: the integrator, the events, the ledger and the certificate
 
 Design lane, `reviewer`. Do not spawn sub-agents, do not push, change nothing under `src/`, `schemas/` or `tests/`. **Budget: 150k tokens planned, 250k hard stop** (at 200k write what is open; then commit and end). Rules: `docs/LINE08_RULES.md`, newest text in worktree d08f7c. Read by `grep` and ranges. Write each finding into your file when you have it. Questions are in order of weight.
-**Head and base (filled in by the orchestrator at the launch):** worktree HEAD-WORKTREE, branch HEAD-BRANCH at HEAD-COMMIT; the diff is against its merge base with `main`. The second half (route, units, co-simulation, texts) is TX-REVIEW-C2, beside you: do not read its files.
+**Head and base:** worktree `.claude/worktrees/txrevc1`, branch `wp/TX-REVC1` at f83c1f9ba (TX-WO9b and TX-WO16 joined); the diff is against its merge base with `main`. The second half (route, units, co-simulation, texts) is TX-REVIEW-C2, beside you: do not read its files.
 
 **Why it matters.** 0.8.0 ships runs in time. A wrong trajectory that the certificate calls `VERIFIED` is the worst outcome of this package; it happened once in the building (FINDING TX-WO11-A). A sound run called `FAILED` happened three times (TX-WO8c-A, TX-WO8d-2, TX-WO14).
 
