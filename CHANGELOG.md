@@ -19,6 +19,11 @@
 - An optimisation record names the environment it was made in; its replay is claimed on the same platform identity.
 - **CoolProp** is tested on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64.
 - **LCA** (`lca`): the Brightway tests pass on the four platforms.
+- **The C1 reactor** (`c1.reactor`) and its isolation profile `external-subprocess-v1` are registered on Linux x86-64,
+  Linux aarch64, macOS arm64 and Windows x86-64; 0.7 refused Windows. On the three platforms other than Linux x86-64
+  `c1.reactor` agrees with the Linux x86-64 record within 1e-6 at ten points, on GitHub runners; equal bits are not
+  claimed. Windows on ARM is still refused. The reactor environment is still built by you
+  (`python -m openflowsheet.adapters.pymrm.env build`).
 
 ### Fixed
 

@@ -23002,6 +23002,23 @@ A design for running `c1.reactor` on Windows in 0.8 is written.
 
 **What would reopen it.** The design, when it is ready: whether it is built is a decision of its own.
 
+## R-1344: the external child runs on Windows in kill-on-close Job Objects, unchanged, under a bootstrap (2026-12-26)
+
+(2026-12-26; the user; Decision Desk card `ofs-08-c1-windows`, choice A; ADR 0033 Amendment 1; `docs/design/X07b-c1-windows.md` section 3.) The external child runs on Windows in kill-on-close Job Objects, unchanged, under a bootstrap that frees standard input; there is no grace step.
+Windows stays refused until gates K1 to K5 pass there. The work stops after three test runs of order X07B-7 on Windows if they are not green.
+
+**Rejected.** A changed child; `CTRL_BREAK_EVENT`; a new dependency.
+
+**What would reopen it.** K1 or K4 failing with its fallback.
+
+## R-1345: a platform is measured for `c1.reactor` by ten points within 1e-6 of the Linux record (2026-12-26)
+
+(2026-12-26; the user; card `ofs-08-c1-windows`, choice A; ADR 0033 Amendment 1; `docs/design/X07b-c1-windows.md` section 5.) A platform is measured for `c1.reactor` by ten points within 1e-6 relative of the stored Linux x86-64 record on a CI runner; no reference per platform is stored.
+
+**Rejected.** A bitwise baseline per platform; admission by installation alone.
+
+**What would reopen it.** R3 above 1e-7 anywhere.
+
 ## R-1349: an optimisation runs only in an environment made from the packaged locks, and its report carries that environment's record (2026-12-26)
 
 (2026-12-26; X07B-3a; build lane.) Authority: `docs/design/X07b-environments.md` 4.3 and 4.4; numbers: `docs/X07b_DECISIONS.md`, part X07B-3a. `audited_solver()` also needs `share/openflowsheet/environment.json` under `sys.prefix` to name the packaged locks. `optimization-report.schema.json` gains the optional member `solver.environment.environment_record`; no stored report becomes invalid.
@@ -23223,3 +23240,23 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 **What would reopen it.** As R-1445. Evidence: `tests/x13/test_x13_jump_rule.py`, `benchmarks/x13/growth_per_element.json`; `docs/X13_DECISIONS.md`, part X13-WO20.
 
 **Dated line, 2026-12-29 (X13-WO21, on `docs/reviews/LINE08-X13-review2.md`).** "Closed" was not true for X13-V7-NO-INTERMEDIATE. Still open was a reactor that is fast at its inlet: rounding put the amount of a product that is not fed below 0 at every length of a step, and the added march gave up or divided by zero. What closes it: an amount from -1e-15 of the largest feed up to 0 is read as 0; the shortening of a step is carried on to the next by a factor of at least 0.1; the shortest step is checked after every step. The texts now speak of an extent, not of the outlet. No limit changed. Evidence: `docs/X13_DECISIONS.md`, part X13-WO21.
+
+## R-1440: `external-subprocess-v1` is registered on four platforms, by one list; another Windows stays refused (2026-12-28; X07B-9b)
+
+(2026-12-28; LINE08-X07B-9b; build lane.) Authority: ADR 0033 Amendment 1, D2 (c). `launcher.REGISTERED_PLATFORM_IDS` names Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64, where gates K1 to K5 passed (dispatches 52209884939 and 52212487652 at a0843ec40). A Windows outside the list, as ARM64, is refused before spawn with the code of before; another Linux or macOS is best effort. The argument `allow_unregistered` is gone, and the 36 external-child tests run on Windows. Repeatability is promised on one machine only: two Windows runners with different processors gave no point with equal bits, and different experiment keys.
+
+**Rejected.** Registering every Windows: no gate ran on ARM64. **What would reopen it.** A gate that fails on a listed platform at the merge head, or a pass on another one. Evidence: `docs/X07b_DECISIONS.md`, part X07B-9b; `benchmarks/m02/reactor-platform-*.json`; `test_only_an_unregistered_windows_is_refused`.
+
+## R-1442: what the texts say of `c1.reactor` on each platform, and no more (2026-12-28; X07B-10)
+
+(2026-12-28; LINE08-X07B-10; build lane.) The envelope (axes, L15, L44), the install page, their generated copies and the manifest `evidence/X07b/6034e8cb5...` say: registered on Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64; agreement with the Linux x86-64 record within 1e-6 at ten points on
+the other three, on GitHub runners; repeatability on one machine only. They do not say equal bits, speed, exact replay from another platform, or that the coupled C1 loop, M05 or M07 were measured off Linux x86-64. L44 also states findings X07B-9-8, 9-10 and 9b-3 (DECISION X07B-10-1).
+
+**Rejected.** Calling the findings process notes: a user can reach them. **What would reopen it.** A gate that fails on a listed platform, or a measurement of one of the things not said. Evidence: `docs/X07b_DECISIONS.md`, part X07B-10.
+
+## R-1444: `env verify` compares the installed files with their `RECORD`; K2's gate unchanged (2026-12-28; X07B-20)
+
+(2026-12-28; LINE08-X07B-20; build lane.) The repairs of the review of X07b-WIN. `env verify` compares each installed file with the SHA-256 its distribution's `RECORD` holds, and a distribution without a `RECORD` is a difference; the handshake of a job still compares names and versions only, and fingerprints and experiment keys do not move. `test_k2_*` keeps K2's criterion (1.0 s, 1.0 to 3.5 s) and gives only a child that had not started a second launch.
+
+**Rejected.** A comparison in the handshake: `child.py` is pinned. The review's 5.0 s form of K2: it would replace the gate. **What would reopen it.** A file that differs from its `RECORD` in a sound environment on a listed platform. Evidence: `docs/X07b_DECISIONS.md`, part X07B-20.
+

@@ -1042,3 +1042,414 @@ DECISION: a second manifest, `evidence/X07b/0f817d499…/manifest.json`, with ev
 Run 52111363239 at cd26d8c4d. macOS: 24,862 passed, 6 failed, all six one test of `scripts/m03_nlp_check.sh`: it calls `realpath -m`, which macOS does not have.
 DECISION: the test runs on Linux only, by its condition (`sys.platform != "linux"`) as its reason says already; it left out Windows alone. The script stays: it passes on the recorded class only, Linux x86-64, and no user and no CI leg on macOS runs it.
 Alternative: a script without GNU's options: rejected, it would run on macOS up to a verdict that must be red there. Both Linux legs run the test.
+
+## X07B-7: the kill chain of `c1.reactor` on Windows
+
+Card `ofs-08-c1-windows` A; `docs/design/X07b-c1-windows.md` sections 3, 5 and 7; ADR 0033 Amendment 1; R-1344, R-1345. **Nothing here has run on Windows, macOS or aarch64:** gates K1 to K5 there are open until the
+orchestrator's dispatch. The refusal on Windows stays.
+
+**DECISION X07B-7-1: the started child is a class of its own, `adapters/external/child_process.py`.** With the job inside `launcher.py` that file's code-health debt rose from 9.2 to 14.0; split, it is 8.0. The POSIX calls, their
+arguments and their order are the earlier ones (`creationflags=0` is `Popen`'s default). Reversible by: moving the class back.
+
+**FINDING X07B-7-2: two gaps for an orphaned worker on Windows, both older than this order.** (a) `t07_process_support.gone` reads `/proc`, so off Linux it always says "gone", and
+`test_a_killed_server_leaves_owner_lost_and_its_worker_exits` proves nothing about the worker there. (b) A worker finds out that its server died by a change of `os.getppid()` (`application/jobs/worker.py`); on Windows that number is expected
+not to change (from memory, not run), so the worker would run on to its own end. Not changed here: outside the order. The probe's step `orphan_getppid` measures it. The kill-chain module uses `m02_child_support.ended`, which judges on every platform.
+
+**DECISION X07B-7-3: K1's 20 attempts, K2 and K4 start the child from a venv,** because the reactor's environment is one and its `python.exe` on Windows is a redirector. K3 runs the worker's own interpreter, as the test hook does.
+
+**DECISION X07B-7-4: the fallbacks are measured in every dispatch, not only after a failure** (`tests/support/reactor_probe.py`, `judged: false`): K1 without the bootstrap (once, for the record), the `PeekNamedPipe` bootstrap (20 attempts, up to
+the first failure), the `__PYVENV_LAUNCHER__` route, a kill of the redirector alone, and the ends by our job. So one run gives the next step whatever fails. A child whose import hangs writes every thread's stack after 20 s, and the record keeps it.
+
+**DECISION X07B-7-5: a `reactor` dispatch runs that job alone;** `check`, `default-install` and `identity` skip as they do for `release_rc`. Other dispatches and pushes run what they ran. On a push, the kill-chain module now also runs in the Windows and macOS legs of `check`.
+
+**MEASURED X07B-7-6 (Linux x86-64, 2026-12-26).**
+
+| Check | Result |
+| --- | --- |
+| kill-chain module, three runs in a row | 23 passed each, 26.4 to 27.0 s; no child alive after it |
+| K numbers there | K1 20 of 20, slowest 0.368 s; K2 1.004 s; K3 both gone 0.533 s after the cancel (grace 0.5 s), child gone 0.005 s after the worker; K4 0.029 s and, by the lifeline, 0.003 s |
+| before and after (448e7a326), command, variables in their order, and fingerprint, dumped and hashed | equal bytes, synthetic child and the real reactor's handshake (`child_cont.py`, v4's profile, fingerprint `00c7ca35...`): both dumps `7072d877...` |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants | no diff |
+| touched tests with the workflow tests; the other `test_m02_*` and `test_x02_wo4_external.py` | 115 passed, 1 skipped (the Job Object test); 573 passed |
+| mypy for linux, win32 and darwin; ruff | 585 files, no issue each; clean |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| `codehealth diff` against `wp/X07b` | PASS, debt 12.20 to 11.00 |
+
+**Stopped here, at the order's hard stop, with one check open:** `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`, `tests/test_f1_builtin_identity.py` and `tests/test_wo_ledger.py` had not finished on one core
+when this was committed. They have to be run at the head before a merge.
+
+Line references to `ci.yml` in `docs/NEW_HOST_SETUP.md` moved by 7 lines. M07's specification names a line of `launcher.py` that moved; a past document, not edited.
+
+**DECISION X07B-7-7 (the orchestrator, after the report): `scripts/t08_support_matrix.py` compares Python series.** The job `reactor` names `3.13.5`, the exact version of the reactor's environment, and T08.A20 failed: envelope `3.13`, code
+`3.13` and `3.13.5`. The envelope states a series, so a patch counts as its series; a job on another series still fails, with a test for both. Alternative: `3.13` in the job, which would then test another patch than the design names.
+Reversible by: reverting the commit.
+
+**DECISION X07B-7-8 (the orchestrator, after the report): the test of R-1063 names two jobs.** `test_ci_installs_the_windows_lock_on_the_windows_leg_only` allowed one installing step in the whole workflow; the job `reactor` has a Windows
+leg and needs the lock too. The test now asks it of `check` and `reactor`, each with the same guard, options and order. Reversible by: reverting the commit.
+
+**X07B-7, run 1 of 3 on Windows** (the orchestrator, 2026-12-26 12:54Z): dispatched at the commit of this line, `reactor=windows`. The push itself is marked to skip the full CI, which this branch does not need yet. Results follow here.
+
+**MEASURED X07B-7-9: run 1 of 3 on Windows, 51950670749 at c17178dfa, K1 to K5 PASS** (Windows Server 2025, Python 3.13.5). The module three times: 19 passed and 4 skipped each (the four that imitate Windows on POSIX), 0 failed.
+
+| Gate | Bound | First run of the module |
+| --- | --- | --- |
+| K1 | 20 of 20 in 30 s | 20 of 20, slowest 0.453 s; without the bootstrap it hangs (stopped at 30 s) |
+| K2 | 1.0 to 3.5 s | 1.009 s |
+| K3 | 1.0 s after the grace of 0.5 s; 2.0 s | both gone 0.539 s after the cancel; child gone 0.005 s after the worker |
+| K4 | 2.0 s; exit 70 in 2.0 s | both gone 0.005 s after the launcher; exit 70 after 0.011 s; two processes, the redirector and its interpreter |
+| K5 | none alive; three green runs | none alive; three of three |
+
+Beside the gates: the polling fallback answers 20 of 20 and is not needed; the `__PYVENV_LAUNCHER__` route works and is not needed; numpy with scipy 3 of 3.
+
+**FINDING X07B-7-10 (confirms X07B-7-2 (b)): on Windows a process does not see its parent end.** `os.getppid()` was 5640 before and after. It is the only sign by which a worker learns that its server died (`application/jobs/worker.py:148`), so an
+orphaned worker runs on to the end of its job there. Work order X07B-11. Closed by X07B-11.
+
+## X07B-8: the reactor environment on every platform
+
+Design section 4. **Nothing of this order has run on Windows, macOS or aarch64.** The command is `python -m openflowsheet.adapters.pymrm.env build --variant <id>`; there is no `openflowsheet env build`.
+
+| Item | Built |
+| --- | --- |
+| 1 Paths | `backends.environment_python` (used by `pinned_program` and `env.py`) and `env._site_packages` ask `environments.layout`; the stage is `.partial-<random>` |
+| 2 Export | `git -c core.autocrlf=false` on `clone`, `checkout`, `status`, `archive`, and also on `rev-parse`, where it changes nothing |
+| 3 Bytecode | `-B` on Windows at each start of the environment's Python, listed below; Linux's command lines are unchanged |
+| 4 Install | `--only-binary=:all:` |
+| 5 Rename | `_platform.replace_file` |
+| 6 Overlay | `adapters/pymrm/reactor-overlay.json`, in the package data and `SHIPPED_DATA`; it is the default of `build` and `verify` |
+| 7 Variables, identity | X07B-7 built all of section 4's two paragraphs (`child_process.windows_variables`, `launcher.scrubbed_environment`, `_platform.cpu_features`, macOS included); nothing was missing. The refusal stays |
+
+**Where the environment's Python is started:** the child, handshake and evaluation (`launcher.child_command`, `-B` since X07B-7); `env._python_version`, `env._freeze` (both in `build` and in `verify`) and `pip install`, all three through
+`env._run_python`. Not among them: `python -m venv` is the caller's interpreter, and its `ensurepip` runs inside the new venv before anything is hashed or read-only. `pip install` under `-B` still compiles what it installs (attrs: 19 `.pyc`, run on
+Linux), so the children do not compile the libraries at each start.
+
+**DECISION X07B-8-1: the caller's `PYTHON*` variables stay out of `env build` and `env verify`** (commit 1c6f1a6a8, alone in it). FINDING: with a wheel's directory on `PYTHONPATH`, the first build listed `openflowsheet` among the environment's packages, and
+`verify` from another caller then failed (`packages`). pip takes a distribution on that path for an installed one, so a pin of the same version there could also be skipped by the install (inferred, not run). Older than this order, on every platform. The command lines do not
+change; the children were never affected (`-I`). Alternative: `-I`, which changes the command lines on Linux. Reversible by: reverting the commit.
+
+**DECISION X07B-8-2: `environments/layout.py` is not edited.** The reactor passes its own name, and every name but `nlp` gets `venv`'s layout. Its docstring still says "`venv`'s for `lca`"; X07B-4 owns that package at the moment.
+
+**MEASURED X07B-8-3: the 85 pins against the lock's hashes and PyPI (2026-12-26).** Each pin has a wheel whose hash is in the lock, for CPython 3.13 on Linux x86-64, Windows x86-64, macOS arm64 (judged for macOS 14) and Linux aarch64 (manylinux up to 2.39).
+None missing, none yanked. Metadata only: no wheel was installed for another platform.
+
+**FINDING X07B-8-4: on Windows the lock lacks two declared requirements,** `tzdata` (pandas) and `colorama` (ipython, pytest, sphinx); on macOS `appnope` (ipykernel). `--no-deps` installs without them and does not complain. Run on Linux with these three blocked and no
+time-zone files: pandas 3.0.6, numba, pymrm, `reactor` and the five `reactor.paper` modules the child uses import; `colorama` is asked for and its absence tolerated; ipython, pytest, sphinx and ipykernel are not loaded. So the imports are not expected to stop X07B-9
+on these; `vcomp140.dll` stays open.
+
+**MEASURED X07B-8-5: acceptance, Linux x86-64, 2026-12-26.**
+
+| Check | Result |
+| --- | --- |
+| fresh build from an unpacked wheel, outside a checkout, without `--overlay`, cloned from the public repository | exit 0, 29 s with pip's cache |
+| the four hashes of section 2 | equal: `c51b4734`, `74cb058c`, `795d48d7`, `032a050c` |
+| `env verify` before and after the runs | exit 0, exit 0 |
+| `pytest -m pymrm tests/test_m02_pymrm_env.py` in that environment | 1 passed, 1 skipped. The skip is the bitwise nominal point: the record's platform string is not this host's; it is skipped in the user's environment too |
+| the skipped comparison made by a script, v3, in the new environment | the five flows and T_out equal the record bitwise |
+| before (094a6263e) and after, in the user's environment: command, variables in their order, fingerprint of v4's handshake | the two dumps are the same bytes; fingerprint `00c7ca35...` |
+| the new environment's fingerprint against the user's | equal but for `env_allowlist` (`NUMBA_CACHE_DIR` holds the external root) |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants, stored results | no diff |
+| the surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_m07a_harvest`), the touched tests and the suites that name a changed file, at 1c6f1a6a8 | 93 files, 3908 passed, 30 skipped, none failed; `test_m03_nlp_greybox.py` has only deselected `nlp` tests |
+| `test_m02_*`, `test_x07*` (with `test_x07a_platform.py`), the wheel, `test_f1_*` and ledger tests, at 4655b8b56 | 48 files, 1270 passed; one failure, `test_wo_ledger.py::test_live_ledger_passes`: merges of other branches without a row in this branch's older ledger |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| ruff; mypy for linux, win32 and darwin | clean; 585 files, no issue each |
+| `codehealth diff --base 094a6263e` | PASS, debt 7.10 -> 6.90, 0 failure(s) |
+
+The tests of `tests/test_x07b_reactor_env.py` run on every CI leg. One builds a small environment with real git under `autocrlf=true`, a real venv, the read-only bits and the rename, with only pip's commands replaced; the export test has its control
+(without the option LF becomes CRLF), and so has the bytecode test (without `-B` the tree hash moves).
+
+**Not known after this order: whether it builds on Windows.** X07B-9's first dispatch must print: the exit code and the whole error of `env build`; the four hashes; the longest path under the stage; `env verify` before and after the handshakes, with its
+differences; the handshake's status, its message and the child's stderr (a missing module or DLL shows there); the fingerprints of two handshakes; the time of the build and of each handshake.
+
+## X07B-9: the reactor environment on Windows, up to its first dispatch (2026-12-27)
+
+Design sections 5 and 7. **Nothing of this order has run on Windows, macOS or aarch64.** The refusal on Windows and `NEEDS_EXTERNAL_CHILD` stay: they go when a dispatch has been judged.
+
+**The merge** (27205f00f, `main` at 2b581bf4e). Five conflicts, both sides kept: the guard of `check`, `default-install` and `identity` names `release_rc`, `environments` and `reactor`; the tests name both jobs, and the list of dispatch inputs holds
+both; `t07_process_support.gone` is main's, which judges on every platform and closes X07B-7-2 (a). In this file main's parts come first, then X07B-7 and X07B-8. No line lost: this file, `decision-register.md` and `NEW_HOST_SETUP.md` were compared as sets of
+lines, each line that a side added since 448e7a326 against the merged file (for `NEW_HOST_SETUP.md` but for its `ci.yml` line numbers, taken again). `layout.py`'s docstring names the reactor (X07B-8-2; aab050f99).
+
+**Built.** `benchmarks/m02/reactor_platform.py`, one call per step (`build`, `verify-before`, `probe`, `handshakes`, `points`, `verify-after`, `report`), with the environment's half in `reactor_platform_env.py` and the gates, pure functions of a record, in
+`reactor_platform_gates.py`; `tests/test_m02_reactor_platform.py` in the default suite; seven steps in the job `reactor`, after the K gates. One record per platform, `reactor-platform-<platform id>.json`, `judged: false`.
+
+**DECISION X07B-9-1: how the script passes the refusal.** It replaces `backends.launch` for its own time by the program's `launch` with `allow_unregistered`, the argument the gate tests of X07B-7 use. No option, variable or API reaches it, and command, variables and request
+are the program's. The replacement also bounds a launch (180 s for a handshake, 600 s for a point; the variant allows 7560 s, longer than the job) and keeps each launch's status, message and stderr. Reversible by: dropping it when the refusal goes.
+
+**DECISION X07B-9-2: a failed build is looked into, not repaired.** E1 has failed then, whatever follows. (a) `env.py` cuts a command's error to its last 2000 characters; the record has all of it. (b) The four hashes and the longest path are taken from the partial build before `env.py` removes it.
+(c) pip installs all pins or none and names the first it cannot have; after a failed install each pin is tried alone (at most 8 min), so all that fail are named. (d) The partial build is kept under the environment's name, so that the libraries can still be imported one by one. `env.py` is
+not changed. Reversible by: reverting the commit.
+
+**DECISION X07B-9-3: eight points are compared with G10v3's record,** which was made with v3; v4 has none of its own at them. X09.R3 found v4 equal to v3 bitwise inside v3's box, and the run below finds it at all eight. The two continuation points are compared with v4's own record (`reactor-box.json`, `run1`).
+
+**DECISION X07B-9-4: shorter limits for the K steps** (6 min, 8 and 5; they were 15 and 10), because the 75 minutes are now shared; on Windows they took 29 s, 51 s and 11 s (run 51950670749).
+
+**DECISION X07B-9-5: the record of Linux x86-64 is committed** (`benchmarks/m02/reactor-platform-linux-x86_64.json`): the form check and the tests of each gate's criterion need one. It is no reference: the gates read the stored records only.
+
+**MEASURED X07B-9-6: the job's steps on Linux x86-64, 2026-12-27/28, one core** (code of cd0d83e61, environment built new from the public repository).
+
+| Step | Result |
+| --- | --- |
+| `build` | exit 0, 31.4 s with pip's cache; the four hashes of section 2 |
+| longest path | 158 characters under the root; for a Windows user with a name of 20: 236 under the stage, 245 once built (Linux's names; the dispatch measures Windows') |
+| `verify-before`, `verify-after` | exit 0, exit 0 |
+| `probe` | 8 of 8 libraries import |
+| E2 | 20 of 20, one fingerprint, slowest 2.77 s |
+| R1 | ten accepted; element defect at most 3.8e-8; pressure drop at most 5.6e-5; the backflow switch changes no bit |
+| R2 | equal bits, also to the cached run |
+| R3 | largest difference 0.0; all ten outlets equal the stored results bitwise, pressure drop and heats included |
+| R4 | `ok` twice, the stored paths (one step, four steps) |
+| the ten points | 439 s |
+| measurements beside the gates; K module three times; workers | exit 0; 23 passed each; 14 passed, 1 skipped |
+
+**MEASURED X07B-9-7: planted failures, Linux.** No hook in the code: the build failed because pip's index was unreachable, the handshake because `libllvmlite.so` was moved away in a copy of the environment.
+
+| Planted | What the later steps still gave |
+| --- | --- |
+| the build | exit 1 with pip's whole error; the four hashes, all equal, and the longest path from the partial build; 85 of 85 pins tried alone, 85 refused with their reasons; `env verify`: no environment; 8 imports, each with its error; the handshake's status, message and stderr; every gate that was not measured `null` |
+| the handshake | `numpy`, `scipy`, `pandas` import, `numba`, `pymrm`, `reactor` do not, with the loader's error; two handshakes `crashed` with the child's whole traceback, then stopped; points stopped at the first; `env verify` after |
+
+**FINDING X07B-9-8: `env verify` does not see a missing library file.** With `libllvmlite.so` gone it answered "verified": it compares the names and versions of the installed packages, not their files. The export and the database are hashed. A virus scanner that quarantines a DLL on Windows would
+leave an environment that verifies and does not run; the handshake refuses it. Older than this order, on every platform; not changed. For the design lane: is a hash of `site-packages` wanted?
+
+**MEASURED X07B-9-9: acceptance, at cd0d83e61.**
+
+| Check | Result |
+| --- | --- |
+| `test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_m07a_harvest`, `test_f1_*`, `test_wo_ledger` | 74 files, 2897 passed, 28 skipped; one file red: `test_wo_ledger.py::test_live_ledger_passes` |
+| `test_m02_*`, `test_x07*`, `test_rel_ci_release_rc`, the suites that name a changed file | 48 files, 1286 passed, 1 skipped; `test_m02_pymrm_env.py` has only deselected tests (exit 5) |
+| that file with `-m pymrm` | in the user's environment, only read: 1 passed, 1 skipped (another host's platform string), as in X07B-8-5. In this order's: 1 failed, 1 skipped, see X07B-9-10 |
+| the ledger's reds | three merges of SCALE-B, none in this branch's history: 15df50b4, 1e612054, 724fa3a1; their rows are in the newer ledger |
+| changed test files in `default-venv` | exit 0 each (`test_m02_pymrm_env.py` again deselected) |
+| `generator_checks.py --affected 2b581bf4e` | 114 pass; 1 fail, `wo_ledger`, the same three merges; 9 unmet (no archive, `nlp`, cantera, chemicals or iapws here) |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| ruff; mypy for linux, win32 and darwin | clean; 669 files on linux and darwin; on win32 669 files with one finding, corrected and checked again on the three new files |
+| `codehealth diff --base 2b581bf4e` | PASS, debt 19.30 to 17.90, 0 failures |
+| `child.py`, `child_cont.py`, `reactor-env.lock`, variants, stored results | no diff against either parent |
+| v4's fingerprint in the user's environment | `00c7ca35...`, as before: no Linux experiment key moves |
+
+**FINDING X07B-9-10: an environment verifies only for the variant that built it.** v1 to v4 share one environment id, but its manifest names the builder. This order built with v4, the test asks for v1: `variant_id` is the one difference. So `env verify --variant` with another variant of the same environment
+exits 1 although that variant runs in it. The job builds and verifies with v4. Older than this order; test and `env.py` not changed.
+
+**The first dispatch** (after a push of this branch; the orchestrator's):
+
+`gh workflow run ci.yml --ref wp/X07b-WIN -f reactor=windows`
+
+Estimate, not measured: 25 to 45 minutes, by the runner's speed at the ten points. Artifact `reactor-Windows-X64`: `reactor-platform-windows-x86_64.json`, `probe.json`, the K records. The step "The gates ..." prints everything at once.
+
+| Outcome | Meaning |
+| --- | --- |
+| all steps green | every gate is met there. The design lane judges the record; then the next order commits it, lifts the refusal and removes `NEEDS_EXTERNAL_CHILD` |
+| `build` red, `one_by_one` present | an install fault; each pin that fails is named. A pin without a wheel is a finding: the lock may not change here (stop) |
+| `build` red without it | clone, export, rename or read-only bits: the last command, or the traceback, names it; `hashes_differ` tells line ends from the rest |
+| `build` green, `probe` red | a DLL or module is missing (`vcomp140.dll`, X07B-8-4); the library is named. No new dependency without the design lane |
+| `handshakes` red, `probe` green | the child's own check or the bootstrap: status, message, stderr. Two fingerprints: `differs_from_the_first_at` names the fields. One slower than 60 s misses E2 |
+| `verify-after` red, `verify-before` green | the runs wrote into the environment (bytecode, section 4) |
+| R1 or R4 red | the solve took another way there: design lane |
+| R2 red | not deterministic on one machine: design lane |
+| R3 above 1e-6 | a miss; the band is not widened, Windows stays refused. Above 1e-7 anywhere reopens R-1345 |
+| a step stopped at its limit | what had ended is in the record; the rest is `null`, not met |
+| K red | a regression since run 51950670749, or the merge |
+
+**Not known after this order:** anything on Windows, macOS or aarch64; the time there; whether the runner's `LongPathsEnabled` hides a path over 260 characters (the record holds the setting and the length for a long user name).
+
+## X07B-9b: the platform records committed, the refusal on Windows lifted (2026-12-28; R-1440)
+
+Both dispatches ran at a0843ec40 and were green in every step: 52209884939 (Windows), 52212487652 (all three). The orchestrator judged them; the verdict stands here, the records keep `judged: false`, as the script writes them. The records of the second dispatch are committed
+unchanged (the SHA-256 of the committed blob equals that of the artifact); the form check reads four and passes.
+
+| Record | Dispatch | SHA-256 |
+| --- | --- | --- |
+| `reactor-platform-linux-aarch64.json` | 52212487652 | `2923182143532a912d9ce47fe64304010dcb54a843f73c2ce200fb0badfbd1a8` |
+| `reactor-platform-macos-arm64.json` | 52212487652 | `71e9bdf580fa7c1e33dbfc5fdff4edae09254ee346a009ef0eae027a08cc133f` |
+| `reactor-platform-windows-x86_64.json` | 52212487652 | `cbb26a7461a5a5c9656c1e0614ff61dd0ce9f251858c8efe443ed1dbaa6997ff` |
+| the first Windows run, not committed | 52209884939 | `eeda5c7b9a2a9f5de66c54b35ca698471b4a27e3197f42ffaf702a9e096bd9f7` |
+
+R3, largest relative difference from the stored Linux x86-64 record per point (bound 1e-6):
+
+| Point | Windows, first run | Windows, second run | aarch64 | macOS |
+| --- | --- | --- | --- | --- |
+| direct nominal, and with the backflow switch | 9.7e-9 | 9.6e-9 | 1.4e-8 | 1.4e-8 |
+| direct S2, `dt_init` 1e-1 | 4.0e-11 | 1.4e-8 | 9.6e-9 | 1.5e-8 |
+| 653.15 K | 1.9e-10 | 1.0e-8 | 9.9e-9 | 1.5e-8 |
+| 673.15 K, and both repeats | 5.3e-9 | 1.0e-8 | 1.9e-8 | 4.5e-10 |
+| 693.15 K | 9.5e-9 | 1.5e-8 | 9.5e-9 | 1.7e-8 |
+| `i28` | 2.6e-8 | 1.7e-10 | 8.8e-9 | 1.1e-11 |
+| `i14` | 7.8e-9 | 7.7e-9 | 1.3e-8 | 4.6e-9 |
+| largest | 2.6e-8 | 1.5e-8 | 1.9e-8 | 1.7e-8 |
+
+**FINDING X07B-9b-1: the two Windows runs were on two processors.** No point has equal bits between them. Same image (`win25-vs2026`, 20261213.340.1), AMD family 25, model 1 and model 17. The fingerprints differ (`8bcf13f2...`, `31d2377a...`), only in
+`cpu_model`, `OFS_CPU_FEATURES` and `PROCESSOR_IDENTIFIER`: so the experiment keys differ too, and neither machine would have been given the other's cached result. That the processor causes the other bits is likely, not shown. The profile promises repeatability on one machine only (the launcher's docstring).
+
+**The four skipped kill-chain tests on Windows.** They put a fake job under the launcher to judge its Windows path on POSIX.
+
+| Skipped | What ran on Windows with the real job, 3 times in each dispatch | Gate |
+| --- | --- | --- |
+| `test_the_bootstrap_runs_the_child_unchanged` | `test_k1_numpy_imports_while_the_lifeline_reads` (20 of 20, slowest 0.44 s in the first module run) and `test_the_handshake_reports_the_scrubbed_environment` (the child's and the bootstrap's hashes, the variables). The literal `-I -B -X utf8` is asserted off Windows only | K1 |
+| `test_the_bootstraps_lifeline_exits_70` | `test_k4_without_a_job_the_lifeline_ends_the_child` (0.005 s), under the bootstrap, from a venv | K4 |
+| `test_a_timeout_ends_the_job_without_a_grace` | `test_g3b_*`, `test_g3c_*`, `test_k2_*` (exit code 137; `test_g3c` 0.011 and 0.012 s after the deadline). `test_g3c`'s bound of 2.5 s would have let a grace step of 2 s pass: on Windows it is 2.0 s now | K2 |
+| `test_a_child_without_its_job_is_killed_unless_it_has_ended` | **none** | none |
+
+**FINDING X07B-9b-2: the last one had no partner.** What the launcher does when Windows refuses the job was judged only with a POSIX child. It needs no new mechanism, so the test now runs everywhere: the refusal while the child runs is injected; for a child that has ended the real `child_job` is asked. Three stay skipped. Not run on Windows yet.
+
+**The refusal.** `launcher.REGISTERED_PLATFORM_IDS` is the one definition: the four platforms on which K1 to K5 passed. A test holds it equal to the set of committed records. A Windows outside it (ARM64 has no platform id) is refused before spawn, `environment_unavailable` with `external_execution_unsupported_platform`,
+as before; the message now names the machine. Another Linux or macOS stays best effort. `test_only_an_unregistered_windows_is_refused` plants Windows ARM64, Windows x86-64 and macOS x86-64. `allow_unregistered` is gone. X07B-9-1's replacement of `backends.launch` stays, for the time bound and the record.
+
+**Searched for other refusals:** in `src/`: `is_windows`, `sys.platform`, `os.name`, `platform_id`, `windows` (any case), `UNSUPPORTED_PLATFORM`; in `src`, `tests`, `web`, `scripts`, `docs-site`, `benchmarks` and the documents: "refuses Windows", "best effort", "external child"; in `tests/`: `skipif` with `win32` or `WINDOWS`. **Found in code:** the launcher's refusal only; `env build`, the backends,
+the capability list and the jobs have none. **Found in text, left for X07B-10:** `messages/catalogue/limitations.yaml:427` (from `support_envelope.yaml:1029`; also its lines 382 and 404), `docs-site/getting-started/install.md:86` and `:116`, `docs-site/messages/limitations.md:907` ("measured on Linux x86-64 only"), ADR 0033 line 43. No served text and no pin moved here.
+
+**`NEEDS_EXTERNAL_CHILD` is gone** (18, 8 and 10 tests, each read). Repaired, all in `tests/test_m02_experiments.py`: `test_g4d` and the cancel test read a signal (Windows: the abort's code, 3 or 0xC0000409; 137); `test_r251_an_exception_*` read LF line ends.
+
+**FINDING X07B-9b-3: `traceback_sha256` is not the hash of the stderr file on Windows.** The child hashes the traceback's text; its stream writes CRLF there, so the stored log has other bytes than the hash. Read in `child.py` (lines 233 and 709), not measured. `child.py` may not change. The attempt's `stderr_sha256` is taken from the file and is right. For the review: a sentence in the documents, or nothing.
+
+**What differs from a0843ec40 under `src/` and `benchmarks/m02/`:**
+
+| File | Change | Read by a gate of the dispatches |
+| --- | --- | --- |
+| `src/openflowsheet/adapters/external/launcher.py` | the condition of the refusal, its message, one argument fewer, docstrings | yes: K1 to K5, E2, R1 to R4 start their child through it |
+| `src/openflowsheet/application/jobs/worker.py` | the test hook's argument dropped | yes: K3 |
+| `benchmarks/m02/reactor_platform.py` | the argument dropped, docstring | yes: E1, E2, R1 to R4 run in it |
+| `benchmarks/m02/reactor-platform-{linux-aarch64,macos-arm64,windows-x86_64}.json` | new | no: they are its output |
+
+Outside these: `tests/test_m02_kill_chain.py` and `tests/support/bare_launcher.py` (K1 to K5), a comment in `ci.yml`. `child.py`, `child_cont.py`, `windows_child.py`, `child_process.py`, the lock, the variants and the stored results have no diff. On Linux x86-64 the child's command, its variables, the synthetic child's fingerprint
+and v4's (`00c7ca35...`) were computed with the code of a0843ec40 and with this one: equal bytes.
+
+**What to expect on Windows, where nothing of this order has run.** First, by likelihood: the cancel test (its 1.5 s must hold a handshake and the start of the evaluation; a slow runner fails it before the request exists); `test_g4d` if the abort's code is a third one; `test_a_child_without_its_job_*`.
+
+**MEASURED X07B-9b: acceptance.**
+
+| Check | Result |
+| --- | --- |
+| the brief's test files and `test_x02_wo4_external`, one process each | 108 files, 3881 passed, 29 skipped; none red. `test_m02_pymrm_env.py` has only deselected tests (exit 5); with `-m pymrm`: 1 passed, 1 skipped |
+| the six changed test files in `default-venv` | exit 0 each, 140 passed |
+| ruff check and format; mypy for linux, win32 and darwin | clean; 669 files each |
+| `generator_checks.py --affected a0843ec40` | 29 pass, 1 fail of 30: `wo_ledger`, three merges of SCALE-B without a row (15df50b4, 1e612054, 724fa3a1), none in this branch's history |
+| `corpus_identity.py --check` | PASS, M1 to M9 |
+| `codehealth diff --base a0843ec40` | PASS, debt 11.00 to 10.20, 0 failures |
+
+**Not verified:** anything of this order on Windows, macOS or aarch64; the refusal on a real Windows ARM64.
+
+## X07B-10: the documents, the envelope and the evidence of the reactor on every platform (2026-12-28; R-1442)
+
+No program code changed. `main` (5004e8157) was merged first. Claims come from the design note's section 5, ADR 0033 Amendment 1 and parts X07B-9 and X07B-9b.
+
+**Moved.** Envelope: the `platforms` and `external_execution` axes, L15, L44 (with its two evidence documents). Install page: the Windows and macOS bullets and a new section "The C1 reactor's environment". ADR 0033: one line under D2 pointing to Amendment 1; the accepted sentence is
+not edited. The design note's status line. Changelog, unreleased. Generated: `limitations.yaml`, `limitations.md`, `support-matrix.md`. Pins: the two `message_entry` fixtures (the catalogue hash, because L15 and L44 changed). No served digest moved, so `scripts/m07a_rc.py` has no new link.
+The evidence manifest `evidence/X07b/6034e8cb5.../manifest.json` (`tested`, 21 checks, 8 limitations), its 8 harvest rows, `HARVEST_SIZE` (159, 1544, 211).
+
+**DECISION X07B-10-1: L44 also states findings X07B-9-8, 9-10 and 9b-3.** The harvest rule makes a limitation that a user can reach an E item, and an E item's row must say it. Alternative: a sentence nowhere, classified P, which the rule forbids. Reversible by reverting e5185ea54 and its copies.
+**DECISION X07B-10-2: the install page names variant v4** for `env build` and `verify`, the one the CI job builds; `verify` with another variant fails (X07B-9-10).
+
+**Searched** (`grep -rniE`): "refused (on|before)", "refuses windows", "windows is refused", "Linux x86-64 only", "x86-64 only", "measured on x86", "best effort" in `docs-site/`, `docs/support-matrix.md`, `README.md`, `messages/catalogue/`, `CHANGELOG.md` (unreleased), the envelope, `docs/roadmap/`,
+and "refused|best.effort|aarch64|x86|windows" lines there that also name the reactor or an external model. **Left, with the reason:** the trust-region study and the `nlp` text on Linux x86-64 (another solver, unchanged); "the coupled C1 loop ... on Linux x86-64 only" (install page, L44: true);
+harvest notes in the envelope (history of old manifests); released changelog versions; `docs/X07a_DECISIONS.md`'s platform-limit table (X07B-7 and 9b had already marked its reactor rows lifted); README's platform sentences (no reactor refusal there); the M02 design note and
+`NEW_HOST_SETUP.md` (no claim of a refusal found by these words); `docs/roadmap/` (no current claim about the reactor's platforms).
+**Not built:** the documentation site (`mkdocs` is not in `.venv`).
+
+**MEASURED X07B-10-3: acceptance, Linux x86-64.**
+
+| Check | Result |
+| --- | --- |
+| the brief's test files and the suites that name a changed file, 115 files, one process each | 114 exit 0; `test_t07_w5e_application_results.py` 1 failed (the catalogue hash in two fixtures), 61 passed after they were generated again. Run at 15f617b0b; after L44's sentence and the manifest, the harvest, envelope, manifest and message suites again, exit 0 each |
+| `generator_checks.py --affected 5004e8157` | 115 PASS, 0 FAIL, 9 UNMET (no W27 archive, cantera, chemicals, iapws or nlp environment here); `wo_ledger` green |
+| `corpus_identity.py --check`, `registry_builtin.py --check` | PASS, M1 to M9; clean |
+| ruff check and format; mypy | clean; 670 files |
+| documentation build | not run, `mkdocs` is not installed |
+
+**Not verified:** anything on Windows, macOS or aarch64 in this order; the documentation build; the install commands on a user's machine (the job `reactor` runs them on runners).
+
+## X07B-20: the repairs of the review of X07b-WIN (2026-12-28; R-1444)
+
+Review `docs/reviews/LINE08-X07b-win-review.md`; brief `docs/briefs/LINE08-X07B-20.md`. M1 is the orchestrator's.
+
+**S1.** `env.verify` compares every installed file with the SHA-256 in its distribution's `RECORD`, one difference line with the number of files and the first one. `Distribution.files` is not used (Python 3.12 and later leave missing files out of it); the rows of `RECORD` are read. `verify` is called by `build`, by the command line (the job `reactor`, `release_rc_local.py` step 12) and by `m07_journey.reactor_available`; no experiment job and no handshake calls it.
+**DECISION X07B-20-1: a distribution with no `RECORD` is a difference.** Without it, deleting a `RECORD` would hide its files. Alternative: skip it. Reversible by the two lines in `_changed_files`.
+
+**MEASURED X07B-20-2 (Linux x86-64, a copy of the user's environment, deleted afterwards).** 17,599 files with a hash, 7,541 without, none differ in the sound copy. `verify` 0.6 s before the change, 1.8 s after. With `pymrm/convect.py`'s `upwind` returning 5% of `minmod`: `installed files: 1 not as in RECORD, the first pymrm/convect.py (changed)`, exit 1; the handshake's fingerprint and the experiment key did not move and T_out went from 757.3353131 to 757.3892849 K (as in the review). Before and after `env.py` changed: fingerprint `5def0287...` at this copy's root, which is `1d6be1c083bb...` with the review's root written into the allowlist, and experiment key `ca4b0a6c...`, both equal.
+**Control:** the call taken out of `verify` turns "one byte changed" and "one file missing" red.
+
+**S2, N3.** Controls: the Windows record with E1, R1 and R3 false (gates recomputed) fails `test_a_record_is_a_measurement_of_the_registered_variant`; `relative` without the temperature fails the row "a T_out 2e-6 away".
+
+**S6.** What each test still catches: `g3d` a kill before the grace (planted: red) or later than it plus 1 s; the cancel test a cancel that the run does not observe or that ends the attempt otherwise; `k2` an interpreter that outlives the 1 s timeout (planted, on a prompt and on a 1.1 s late start: red) and a wall time past 3.5 s; `g3f` no self-deadline or an early one; `g3c` two graces (planted: 4.00 s, red).
+**DECISION X07B-20-3: K2's gate stays at 1.0 s and 1.0 to 3.5 s; only a child that had not written its pid gets a second launch with 5.0 s** and the same margin, to look for its interpreter. The review's form (5.0 s for all) would have replaced what the job `reactor` reads as K2. Reversible by reverting the S6 commit's `test_k2` part.
+**FINDING X07B-20-4: `test_g3c_*` can still fail for time alone.** A child that starts 1.1 s late (planted) takes the TERM before it has set SIGTERM to be ignored and dies by signal 15, not 9. The review's form changes only the upper bound; its timeout of 1.0 s was not changed here.
+**DECISION X07B-20-5 (orchestrator, closes 20-4): `test_g3c_*` gives the child 5.0 s before the TERM** and measures the grace from there, as before; `test_g3b_*` keeps the timeout of 1.0 s. Controls on copies: a child 1.1 s late passes; two graces fail (4.005 s against 3.5 s). Alternative: keep 1.0 s and accept a red leg on a slow runner. Reversible by reverting this commit.
+
+**N1.** The test takes floats as long as a repr gets and a start hash. **Question 5.** On Windows the test asserts CRLF in the raw stderr file; not run on Windows yet, so L44 keeps "read in the code, not measured".
+**N6** (an environment built with `--allow-python-mismatch` verifies) is not repaired: older than this package.
+**The manifest.** Limitation X07B-9-8 is rewritten to what remains (same count, so `HARVEST_SIZE` does not move); the limitation on what changed since the gates names `env.py`. Run ids and hashes are left for the last dispatch.
+
+**The last dispatch (M1; the orchestrator, 2026-12-28): run 52304169727, `reactor=all` at 0ae5aefe8**, the head with X07B-20 and main cc3200298, green in every step. The gates, judged on the records:
+
+| Gate | aarch64 | macOS arm64 | Windows x86-64 |
+| --- | --- | --- | --- |
+| kill-chain module, three times | 26 passed each | 26 passed each | 23 passed, 3 skipped each; K1 20 of 20, slowest 0.448 s; K2 at most 1.032 s; K3 0.550 s; none alive |
+| E1, with `env verify` on every file, before and after | met | met | met |
+| E2, 20 handshakes, slowest | 1.72 s | 4.38 s | 2.16 s |
+| R1, R2, R4 | met | met | met |
+| R3, largest difference (bound 1e-6) | 1.9e-8 | 1.7e-8 | 1.5e-8 |
+
+The ten tube outlets are bit-equal to those of run 52212487652 on each platform: X07B-9b, X07B-20 and main moved no result. Windows ran on an Intel processor (family 6, model 207) this time and gave the bits of the AMD model 17, under another fingerprint; so of three processors only the AMD model 1 gave other bits.
+The three records are replaced (SHA-256 in the manifest, which cites this run); those of the table in part X07B-9b are in the history at dc174ec63. L44 names 0ae5aefe8 and the largest difference there. The commits after it change records, texts and pins only.
+
+## Part CI-SPLIT (LINE08; `docs/briefs/LINE08-CI-SPLIT.md`)
+
+**Built (372f1ff50).** `tests/ci_parts.py`, installed from `tests/conftest.py`: `OPENFLOWSHEET_TEST_PART` = `1/2` or
+`2/2`; any other value, the empty string included, is a usage error; unset, nothing is registered. Table: 50 files of
+60 s or more, from the junit of run 52163123606. By that junit the parts take 126.5 and 122.0 min of test time (4
+testcases not mapped to a file). The variable is removed from the environment once read (xdist excepted), so a test
+that starts its own pytest is not halved. `ci.yml` is unchanged, so CI still runs the whole suite in one Windows job;
+an empty value being an error, a workflow must export the variable only where a part is meant.
+
+**Stopped at `ci.yml` (the brief's stop).** `scripts/release_rc.py junit-cases` downloads `junit-Windows-X64` and reads
+its `pytest.xml`, for the rc items F2-THREE-OS (`release/lines/0.6.json`, `0.7.json`) and L07-TURBINE (`0.7.json`).
+Two Windows uploads under different names would make it report the leg absent. No reader of the job name
+`check (windows-latest)` was found (`release_rc.LEGS` holds the two Linux legs). Proposal, not built: the parts upload
+`junit-part-Windows-X64-1` and `-2`, and a job `junit-windows` (`needs: check`) joins the two `pytest.xml` under one
+`<testsuites>`, takes `node.xml` from part 1 and uploads `junit-Windows-X64`; the readers stay as they are. The other
+way is to teach `junit-cases` two artifacts per leg. Test (e) comes with the workflow.
+
+**Test note.** Some parameter ids hold an object's address (`tests/test_t07_w2d_noncanonical.py`), so the id lists are
+compared with addresses removed.
+
+**Linux legs, not split.** It would need the same joining step for `junit-x86_64` and `junit-aarch64`, which step 1
+reads and hashes, and a `release_rc.py` that reads each leg's log from two jobs (`s1.check.<arch>` looks up one job by
+name). Estimate only: the jobs of run 52163123606 took 202 min (x86-64) and 199 min (aarch64), so about 100 to 110 min
+per part; TX's 28 test files have no measured time here and are not in that figure.
+
+**The workflow (the orchestrator, 2026-12-28; the stop above ruled).** The proposal is taken, with the joining in the existing
+job `identity` in place of a new one: it already waits for `check`, and no list of jobs changes. The matrix of `check` has
+Windows twice, `check (windows-latest, 1/2)` and `check (windows-latest, 2/2)`; the names of the other three legs are as
+before. Both parts run `scripts/check.sh` whole but for pytest's selection (ruff, mypy and node's tests twice, a few
+minutes); the steps after it run in part 1 only. The parts upload `junit-part-Windows-X64-1` and `-2`;
+`scripts/ci_join_junit.py` puts them under `junit-Windows-X64` and fails when a part is missing, is empty, or has a case
+of the other. `release_rc.py` is unchanged. Tried on the junit of run 52163123606: halved by the rule and joined, its
+28376 cases are the same. Test (e) fails when part 2 is dropped, when part 1 stands twice, and when Windows also runs
+whole. `tests/test_rel_ci_release_rc.py` states the new matrix and uploads.
+
+**The first run on CI (52235744299, efa67944a; 2026-12-28), red, and what it showed.** Two Windows parts of 158 and 162 min (limit 300). No test in both parts, none missing: 28400 cases, 4 of them
+files skipped at collection that both parts report, so 28396, the number of the macOS leg. Four faults, none of the selection: (1) `test_ci_parts.py` found `ci_join_junit` only when another test had put `scripts` on the
+path; (2) `test_k05_replay.py` read the matrix without its `include`; (3) Windows prints addresses in capitals, which the comparison of collected names did not take out; (4) the join took the 4 files for an overlap and would have failed:
+such a file is now kept once, a test in two parts still fails. The join was tried on the two real parts of this run: 28396 cases.
+
+## Part CI-SPLIT-2 (LINE08; `docs/briefs/LINE08-CI-SPLIT-2.md`)
+
+**Runner.** GitHub's table for standard runners in public repositories: `ubuntu-latest` and `ubuntu-24.04-arm` have 4 vCPU and
+16 GB. The job prints `nproc` and `free -m` from now on.
+
+**Built.** `check.sh` with `OPENFLOWSHEET_TEST_PARALLEL=1` runs `scripts/ci_parallel_tests.py`: both parts at once, own basetemp,
+cache and log, logs printed afterwards, the sums last (`deselected` left out), junit joined by `ci_join_junit.joined`. DECISION
+CI-SPLIT-2-ARM: the switch is on for both Linux legs; it costs only the condition (same 4 vCPU). Reversible by that condition.
+
+**Shared between the two processes: nothing found that needs grouping**, so `ci_parts.ONE_PART` is empty. Looked for: fixed ports
+(8765, 9000 appear only in calls that do not bind; the servers are patched or refused), `/tmp` names (`corpus-identity.log`,
+`zero-flow-coverage.log` are script defaults no test writes), home and environment store (tests read it or point it at
+`tmp_path`), writes into the tree (none), locks (all under `tmp_path`), the browser (one test file, own profile). Wall-time bounds
+(`test_t07_conformance`, `test_s11_gp_solve`, `test_f3_operations`, `test_f3_store`, `test_rel_wheel_f1_f3`) share only the CPU.
+
+**Trial on TR09** (109 files, 1314 s wall, peak summed RSS 2.34 GiB): both parts exit 0, 4048 passed, 55 skipped. Against CI run
+52308766097 (x86-64), 4087 common ids: six `test_f0_diff` tests pass here and skip on CI (`--diff` runs on ref-x86-64 only);
+16 ids only here (15 of the new test file, 1 whose name holds an address, as the 1 only on CI). Nothing written into the tree,
+`/tmp/corpus-identity.log` untouched. Log `~/.cache/line07/cisplit2/trial.log`.
+
+**Estimate.** Halves of that junit by file: x86-64 5885 s and 5874 s, aarch64 5905 s and 5932 s; the job about 103 min on each
+(5 min outside pytest), about 140 min on a runner as slow as run 52293195388's (273 min), before any slowdown from two processes
+on 4 vCPU, which is not measured. A job ended by its time limit prints no test log, since the logs are printed at the end;
+every 10 min it prints the last line of each part's log (orchestrator, in the judgment).

@@ -64,12 +64,19 @@ on:
         description: "ADR 0055: the standing RC jobs (RP §6.10) at this commit; never re-runs check"
         type: boolean
         default: false
+      # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md section 7): the job `reactor`
+      # alone. `windows` runs its Windows leg, `all` also macOS arm64 and Linux aarch64.
+      reactor:
+        description: "X07b: the external child's gates K1 to K5, the reactor's E1, E2 and R1 to R4 (no other job runs)"
+        type: choice
+        options: [none, windows, all]
+        default: none
 
 jobs:
   check:
     # ADR 0055 D4.2 (RP §6.10): a `release_rc` dispatch never re-runs the suite; step 1 reads the
     # push run at C. Every other event runs it as before.
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}
     # Plan §4.2 K05: the two structural-hash platforms are one Linux x86-64 and one of
     # {Linux aarch64, macOS arm64}. Linux aarch64 chosen (Frank, 2026-09-22); it is the
     # registered option, so no ADR is needed, and it varies the instruction set rather than
@@ -88,7 +95,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        # LINE08-CI-SPLIT: Windows took 230 to over 300 min, so its tests run in two jobs, by whole
+        # test files (`tests/ci_parts.py`; `tests/test_ci_parts.py` checks that every part is here).
+        # What is not a test of `pytest` is reported by part 1 only; `identity` joins the junit.
+        include:
+          - {runner: windows-latest, part: "1/2"}
+          - {runner: windows-latest, part: "2/2"}
     runs-on: ${{ matrix.runner }}
     # X07a: a bound on every leg (the default is 360 min). Windows' pytest step alone took 175 min
     # in run 44618922484, Linux's about 115 min; a hung test ends the job here, not at six hours.
@@ -194,15 +207,33 @@ jobs:
           if [ "${{ runner.os }}" != "Linux" ]; then
             unset OPENFLOWSHEET_REQUIRE_COOLPROP  # X07a: the extra is not installed on this leg
           fi
+          if [ -n "${{ matrix.part }}" ]; then
+            export OPENFLOWSHEET_TEST_PART="${{ matrix.part }}"  # unset, the whole suite runs
+          fi
+          # LINE08-CI-SPLIT-2: each Linux leg (4 cores, 16 GB) runs both halves at once, in this
+          # one job, because the release scripts read its name, its log and its one junit.
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            echo "nproc: $(nproc)"
+            free -m
+            export OPENFLOWSHEET_TEST_PARALLEL=1
+          fi
           ./scripts/check.sh
 
       # ADR 0055 D4.4 (RP §6.2): step 1's record reads each leg's junit (`s1.junit`) and its skips
       # (R-376), whatever the outcome.
       - name: Junit (RP §6.2)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !matrix.part }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: junit-${{ runner.os == 'Linux' && (runner.arch == 'ARM64' && 'aarch64' || 'x86_64') || format('{0}-{1}', runner.os, runner.arch) }}
+          path: ${{ runner.temp }}/junit/
+          if-no-files-found: error
+
+      - name: Junit of one part (`identity` joins them)
+        if: ${{ !cancelled() && matrix.part }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: junit-part-${{ runner.os }}-${{ runner.arch }}-${{ matrix.part == '1/2' && 1 || 2 }}
           path: ${{ runner.temp }}/junit/
           if-no-files-found: error
 
@@ -224,7 +255,7 @@ jobs:
       # S11 (R-843): the thermal reference check's line, uncaptured, so that each architecture's
       # worst |delta|/bound per class is readable (bitwise on x86-64, classed elsewhere).
       - name: S11 thermal reference line (R-843)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != '2/2' }}
         run: python docs/derivations/scripts/s11_thermal_reference.py --check
 
       # F1 (ADR 0060 E-F1-5, F1-WO5): the built-in registry's registry_sha256 equals the committed
@@ -232,7 +263,7 @@ jobs:
       # processes with PYTHONHASHSEED=0 and =random, as its own step so that each leg's result is
       # readable whatever else the full suite above did; the generator's line prints the value.
       - name: F1 E-F1-5 built-in registry identity (ADR 0060)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != '2/2' }}
         run: |
           python -m pytest -q tests/test_f1_builtin_identity.py
           python scripts/registry_builtin.py --check
@@ -249,13 +280,13 @@ jobs:
       # trails and M7's mode are judged on the reference platform only (`corpus_identity.py`);
       # the other measures on every leg. Its log is uploaded, whatever the outcome.
       - name: F0 corpus identity (X07a)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != '2/2' }}
         run: |
           mkdir -p f0-log
           python scripts/corpus_identity.py --check --log f0-log/f0.log
 
       - name: F0 log (X07a)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part != '2/2' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: f0-log-${{ matrix.runner }}
@@ -268,14 +299,17 @@ jobs:
       # floating-point decisions from any cross-platform bitwise promise, and two x86-64
       # runners were measured disagreeing on a converged state's last bits.
       - name: Emit the R0 structural identity
+        if: ${{ matrix.part != '2/2' }}
         run: PYTHONPATH=. python scripts/k05_structural_identity.py --out identity.json
 
       # T02 A34: the recycle's two R1/R2 floats, compared under ADR 0007 D2 rather than for
       # equality, and so kept out of the floats-free identity document.
       - name: Emit T02's R1/R2 floats
+        if: ${{ matrix.part != '2/2' }}
         run: PYTHONPATH=. python scripts/t02_identity.py --floats-out t02-floats.json
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ matrix.part != '2/2' }}
         with:
           name: structural-identity-${{ matrix.runner }}
           path: |
@@ -289,7 +323,7 @@ jobs:
     # suite: `openflowsheet` imports and every test that does not need the extra passes, and
     # those that do skip. One architecture suffices; the extra is a pure-Python question here.
     # Not part of a `release_rc` dispatch (RP §6.10: the RC jobs only).
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
     env:
       OPENBLAS_NUM_THREADS: "1"
@@ -327,7 +361,7 @@ jobs:
     # X07a: it runs when a `check` leg failed too (not on a `release_rc` dispatch, which runs no
     # `check`), and compares the legs that emitted their identity, at least two.
     needs: check
-    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments)) }}
+    if: ${{ !cancelled() && !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -388,6 +422,24 @@ jobs:
               sys.exit("R0 structural artifacts differ across platforms:\n  " + "\n  ".join(failures))
           print(f"G05: R0 structural identity equal across {len(names)} platforms")
           PY
+
+      # LINE08-CI-SPLIT: Windows' junit under the name that `release_rc.py junit-cases` reads.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: ${{ !cancelled() }}
+        with:
+          pattern: junit-part-Windows-X64-*
+          path: junit-parts
+
+      - name: Join the junit of the Windows parts
+        if: ${{ !cancelled() }}
+        run: python scripts/ci_join_junit.py junit-parts junit-windows
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-Windows-X64
+          path: junit-windows/
+          if-no-files-found: error
 
   codehealth:
     # S17 (docs/code-health.md): cce-code-health's debt ratchet over the push or PR range against
@@ -1273,4 +1325,129 @@ jobs:
         with:
           name: rc-ensemble-ubuntu-24.04-arm
           path: ${{ runner.temp }}/rc-ensemble/
+          if-no-files-found: error
+
+  reactor:
+    # X07b (ADR 0033 Amendment 1; docs/design/X07b-c1-windows.md sections 5 and 7): the
+    # external child's kill chain, gates K1 to K5 (order X07B-7; the module's three runs in a row
+    # are K5's), then the reactor itself, gates E1, E2 and R1 to R4 (order X07B-9), each step one
+    # call of `benchmarks/m02/reactor_platform.py`, whose text says what it records. Every step runs
+    # whatever the others did, and every number goes into the artifact: one run shows all there is
+    # to repair.
+    if: github.event_name == 'workflow_dispatch' && inputs.reactor != 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.reactor == 'all' && '["windows-latest", "macos-latest", "ubuntu-24.04-arm"]' || '["windows-latest"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONUTF8: "1"
+      PYTEST_ADDOPTS: -rsfE
+    steps:
+      - name: Check out without line-ending conversion
+        if: ${{ runner.os == 'Windows' }}
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13.5"
+
+      - name: Install the Windows lock
+        if: ${{ runner.os == 'Windows' }}
+        run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
+
+      - name: Install locked dependencies and the project
+        timeout-minutes: 8
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock
+          python -m pip install -e .
+          mkdir -p reactor-record
+
+      - name: Measurements beside the gates (judges nothing)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        env:
+          PYTHONPATH: tests
+        run: python tests/support/reactor_probe.py reactor-record/probe.json
+
+      - name: K1 to K5, first run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-1.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-1.xml tests/test_m02_kill_chain.py
+
+      - name: K1 to K5, second run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-2.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-2.xml tests/test_m02_kill_chain.py
+
+      - name: K1 to K5, third run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        env:
+          OFS_KILL_CHAIN_RECORD: reactor-record/kill-chain-3.json
+        run: python -m pytest -q --junitxml reactor-record/kill-chain-3.xml tests/test_m02_kill_chain.py
+
+      - name: The platform calls and the lost workers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          python -m pytest -q --junitxml reactor-record/workers.xml tests/test_x07a_platform.py \
+            tests/test_t07_w4c_process_executor.py::test_a_killed_worker_ends_its_job_worker_lost \
+            tests/test_t07_w4c_process_executor.py::test_a_retried_ending_appends_the_worker_log_once \
+            tests/test_t07_w4e_error_mapping.py::test_retryable_table_a_worker_that_exited_with_a_code
+
+      - name: Build the reactor environment (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: python benchmarks/m02/reactor_platform.py build --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Verify it before the runs (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python benchmarks/m02/reactor_platform.py verify-before --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Import its libraries one by one (judges no gate)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python benchmarks/m02/reactor_platform.py probe --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Twenty handshakes (E2)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: python benchmarks/m02/reactor_platform.py handshakes --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: The ten points (R1 to R4)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        run: python benchmarks/m02/reactor_platform.py points --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: Verify it after the runs (E1)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python benchmarks/m02/reactor_platform.py verify-after --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - name: The gates E1, E2 and R1 to R4, and the answers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: python benchmarks/m02/reactor_platform.py report --work "$RUNNER_TEMP/r" --report reactor-record
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: reactor-${{ runner.os }}-${{ runner.arch }}
+          path: reactor-record/
           if-no-files-found: error
