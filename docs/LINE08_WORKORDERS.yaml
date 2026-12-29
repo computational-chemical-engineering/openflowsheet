@@ -1728,7 +1728,7 @@ workorders:
     closes: ['close-out: TX-A1 to A18 listed, support matrix; default-install in two halves']
     lane: Sonnet
     status: running
-    order: 233
+    order: 231
     branch: 'wp/TX-WO9b'
     brief: 'docs/briefs/LINE08-TX-WO9b.md'
     judgment: null
@@ -1741,12 +1741,38 @@ workorders:
     closes: ['the code debt that TX adds; a table of layer places for units_v2 and std']
     lane: Opus
     status: running
-    order: 232
+    order: 230
     branch: 'wp/TX-WO16'
     brief: 'docs/briefs/LINE08-TX-WO16.md'
     judgment: null
     merge: null
     note: 'beside TX-WO9b; before the closing review'
+  - id: 'TX-REVIEW-C1'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_STATE.md, point 4'
+    closes: ['closing review: integrator, events, ledger, certificate']
+    lane: reviewer
+    status: briefed
+    order: 232
+    branch: null
+    brief: 'docs/briefs/LINE08-TX-REVIEW-C1.md'
+    judgment: null
+    merge: null
+    note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
+  - id: 'TX-REVIEW-C2'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_STATE.md, point 4'
+    closes: ['closing review: route, units, co-simulation, what a user reads']
+    lane: reviewer
+    status: briefed
+    order: 233
+    branch: null
+    brief: 'docs/briefs/LINE08-TX-REVIEW-C2.md'
+    judgment: null
+    merge: null
+    note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
