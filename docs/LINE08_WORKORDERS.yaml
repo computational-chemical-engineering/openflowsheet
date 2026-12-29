@@ -1825,6 +1825,19 @@ workorders:
     judgment: null
     merge: null
     note: 'blocks the release; a card for the served surface and submit_run.md'
+  - id: 'TX-FIX-F'
+    aliases: []
+    package: 'TX'
+    source: 'the battery of the join of TX-FIX-C, D and E at 6cd244f80'
+    closes: ['the vessel at rest certified; the refusal tests of test_dynamic_document; the text of L-TX-6']
+    lane: Opus
+    status: running
+    order: 230
+    branch: 'wp/TX-FIX-F'
+    brief: 'docs/briefs/LINE08-TX-FIX-F.md'
+    judgment: null
+    merge: null
+    note: 'before the merge of TX'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
