@@ -233,9 +233,10 @@ def test_an_altered_algebraic_column_in_a_start_row(column: str, item: str) -> N
 
 
 @functools.cache
-def _drum_with(level: float | None) -> Any:
+def _drum_with(level: float | None, value: float | str = -1.3e4, stop: float | None = None) -> Any:
     """The cubic drum up to 12 s; with `level` an event ends the step in which its pressure falls
-    below it, after the appearance of the liquid."""
+    below it, after the appearance of the liquid, and gives the duty `value`, `low` for that of its
+    own function. At `stop` the feed of ethylene gets the value that it has."""
     from cubic_drum import (  # type: ignore[import-not-found]  # noqa: PLC0415
         DRUM,
         P_OUT,
@@ -251,10 +252,16 @@ def _drum_with(level: float | None) -> Any:
     revision = outlet_pressures(documents([volume]), P_OUT)
 
     def given() -> Any:
-        problem, opening = opened(filled(revision, [duty([40.0], [-1.4e4, 1.0e4])], 80.0))
-        spec = dataclasses.replace(problem.spec, time_inputs=(), horizon=Horizon(0.0, 12.0))
+        given = [duty([40.0], [-1.4e4, 1.0e4])]
+        if stop is not None:
+            (fed,) = [s for s in revision["specifications"] if s["id"] == "n_C2H4"]
+            held = {"kind": "piecewise_constant", "times": [stop], "values": [fed["value"]] * 2}
+            given.append({"target": {"specification": "n_C2H4"}, "trajectory": held})
+        problem, opening = opened(filled(revision, given, 80.0))
+        inputs = tuple(one for one in problem.spec.time_inputs if one.target != "q_drum~p")
+        spec = dataclasses.replace(problem.spec, time_inputs=inputs, horizon=Horizon(0.0, 12.0))
         problem = dataclasses.replace(problem, spec=spec, policy=TX_DYNAMIC_V1)
-        write = ("q_drum~p", -1.3e4)
+        write = ("q_drum~p", value)
         declared = (
             []
             if level is None
@@ -430,9 +437,14 @@ def test_the_verifier_takes_nothing_from_the_integrator_s_formula() -> None:
                 assert "openflowsheet.dynamic.formula" not in {alias.name for alias in node.names}
 
 
-#: What the four modules of the certificate may read of `dynamic` (TX-design 14.3): the scenario's
-#: inputs at a time and the opening of rows in a recorded set. Neither reaches the integrator.
-READ_OF_DYNAMIC = {"openflowsheet.dynamic.inputs", "openflowsheet.dynamic.reopening"}
+#: What the modules of the certificate may read of `dynamic` (TX-design 14.3): the scenario's
+#: inputs at a time, the opening of rows in a recorded set and the scenario's programs. None reaches
+#: the integrator.
+READ_OF_DYNAMIC = {
+    "openflowsheet.dynamic.inputs",
+    "openflowsheet.dynamic.reopening",
+    "openflowsheet.dynamic.functional",
+}
 
 
 def _at_run_time(tree: ast.AST) -> Iterator[str]:
@@ -452,7 +464,7 @@ def _at_run_time(tree: ast.AST) -> Iterator[str]:
         pending.extend(ast.iter_child_nodes(node))
 
 
-def test_of_dynamic_the_certificate_reads_the_inputs_and_the_reopening_only() -> None:
+def test_of_dynamic_the_certificate_reads_the_documents_and_the_reopening_only() -> None:
     (directory,) = verify.__path__
     paths = sorted(Path(directory).glob("trajectory*.py"))
     assert paths

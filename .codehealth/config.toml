@@ -336,7 +336,7 @@ reason = "R-016: the verifier shares no solve code (it may read structure: rank,
 
 [[architecture.forbid]]
 name = "trajectory-certificate-not-through-the-integrator"
-from = ["openflowsheet.verify.trajectory", "openflowsheet.verify.trajectory_checks", "openflowsheet.verify.trajectory_state", "openflowsheet.verify.trajectory_steps"]
+from = ["openflowsheet.verify.trajectory", "openflowsheet.verify.trajectory_checks", "openflowsheet.verify.trajectory_events", "openflowsheet.verify.trajectory_state", "openflowsheet.verify.trajectory_steps", "openflowsheet.verify.trajectory_times"]
 to = [
     "openflowsheet.dynamic.formula",
     "openflowsheet.dynamic.control",

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from openflowsheet.compile.spec import DomainError
+from openflowsheet.dynamic.functional import FunctionalProblem
 from openflowsheet.dynamic.inputs import input_values, segments_at
 from openflowsheet.dynamic.reopening import open_rows, rendered
 from openflowsheet.material.model import StatePointRefusedError
@@ -90,6 +91,7 @@ class StoredStates:
         self._flashes: dict[tuple[str, bytes], Any] = {}
         #: What events may write, at its first values: the problem may have been run before.
         self._assigned = given.spec.assigned
+        self.functional = FunctionalProblem(given.spec.problem, given.spec.functionals)
         self._write(self._assigned.parameters)
 
     # -- the inputs and what events wrote ---------------------------------------------------------
@@ -113,6 +115,11 @@ class StoredStates:
         values = input_values(self.spec.time_inputs, self._segments, t)
         if values:
             self.problem.set_values(values)
+
+    def outputs(self, x: Array, t: float) -> dict[str, float]:
+        """The outputs of the scenario's programs at `x`, by id."""
+        self._inputs(t)
+        return self.functional.values(x, t, self.problem.parameters)
 
     # -- the signature ----------------------------------------------------------------------------
 

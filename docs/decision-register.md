@@ -23731,8 +23731,18 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 ## R-1453: an algebraic row over its tolerance counts as not settled (2026-12-29)
 
-(2026-12-29; TX; the orchestrator's decision on finding 2 of `docs/reviews/LINE08-TX-review-C1.md`, LINE08-TX-FIX-C.) The updates of a step stop below a tenth of the weights, which grow with rtol; the certificate judges an algebraic row with the absolute tolerance of a held solve. So a sound run at rtol = 1e-3 was `FAILED` where its horizon fell on such a step. A settled state with a row over its tolerance now gets a further update (`dynamic/row_corrector.py`, `_AlgebraicRows`). An update that does not halve the excess asks for the other Jacobian of the attempt; where that one does not halve it either, what is left is rounding and the state is taken. Rows of runs at rtol of about 1e-4 and looser move; the runs that moved are in `docs/TX_DECISIONS.md`, TX-FIX-C.
+(2026-12-29; TX; the orchestrator's decision on finding 2 of `docs/reviews/LINE08-TX-review-C1.md`, LINE08-TX-FIX-C.) The updates of a step stop below a tenth of the weights, which grow with rtol; the certificate judges an algebraic row with the absolute tolerance of a held solve. So a sound run at rtol = 1e-3 was `FAILED` where its horizon fell on such a step. A settled state with a row over its tolerance now gets a further update (`dynamic/row_corrector.py`, `_AlgebraicRows`). An update that does not halve the excess asks for the other Jacobian of the attempt; where that one does not halve it either, what is left is rounding and the state is taken. Rows of runs at rtol of about 1e-4 and looser move, and at every rtol the collapse of the last bubble in a full vessel (F7's boiling water), where the volume row was 5e4 tolerances open: the event is no longer up to 2.5 ms late. The runs that moved are in `docs/TX_DECISIONS.md`, TX-FIX-C.
 
 **Rejected.** A wider tolerance at the last row: it hides a defect of the size of an error in 1e-3. To refuse a step whose row stays over its tolerance: a shorter step has the same rounding, so the run would end typed for nothing. A bound on the rounding from the row's derivatives: it does not know what a kernel's own solve leaves.
 
 **What would reopen it.** A flowsheet whose rows round above their tolerances: its steps are taken, and its certificate fails, as its held solves would.
+
+## R-1454: the certificate of a run in time compares the record with the documents and estimates the local error again (2026-12-29)
+
+(2026-12-29; TX; the orchestrator's decision on finding 1 of `docs/reviews/LINE08-TX-review-C1.md`, LINE08-TX-FIX-C.) The certificate judged the rows against the run's own record, so a run whose record had the same fault was `VERIFIED`. New items, from the documents and the stored rows: `instants`, `breakpoints`, `event_values`, `declared_events`, `step_errors`; the algebraic rows are judged at every accepted step. A step whose estimated local error is 100 times its tolerance fails (20 sound runs: at most 2.25). `verify/trajectory_*` may read `dynamic.functional`, which evaluates the program of an event, besides `dynamic.inputs` and `dynamic.reopening`. `benchmarks/tx/certificate_faults.py --check` plants 14 faults; the certificate fails each.
+
+**Said in the certificate, not checked:** the regime of a controller (taken as recorded), the phase sets between events, events without an action, the start state against the initial condition, a local error below about 100 tolerances, and all that the check shares with the integrator.
+
+**Rejected.** To compare with the run's arming of an event: it is the run's memory, so an own re-arming from the rows stands in its place. A limit of 10 for the error estimate: 4 times the largest sound value, and one column of n may have sqrt(n) of a unit's mean.
+
+**What would reopen it.** A sound run that is `FAILED` by one of the new items. Evidence: `docs/TX_DECISIONS.md`, part TX-FIX-C.

@@ -21,8 +21,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.verify.trajectory_checks import Worst
 from openflowsheet.verify.trajectory_steps import starts_again
+from openflowsheet.verify.trajectory_worst import Worst
 
 if TYPE_CHECKING:
     from openflowsheet.dynamic.exchange import Exchange

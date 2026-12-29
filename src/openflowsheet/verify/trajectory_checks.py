@@ -1,5 +1,6 @@
-"""Items 1, 2 and 4 of a trajectory's certificate (`docs/design/TX-design.md` section 7): the walk
-over the stored rows, restart by restart.
+"""The walk of a trajectory's certificate over the stored rows, restart by restart: the items 1, 2,
+4 and 9 of `docs/design/TX-design.md` section 7, and between them the declared events
+(`trajectory_events`).
 
 At a restart whose event opened a phase the stored state was solved in the set before it, and the
 new set is judged at the first state that was solved in it: the start step's, or the first accepted
@@ -11,30 +12,39 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
-from itertools import pairwise
-from math import isfinite
+from itertools import pairwise, zip_longest
 from typing import TYPE_CHECKING, Final, Literal
 
 import numpy as np
 
+from openflowsheet.verify.trajectory_events import DeclaredEvents
 from openflowsheet.verify.trajectory_state import (
     Evaluated,
     Others,
     StoredStates,
     UnreadableStateError,
 )
-from openflowsheet.verify.trajectory_steps import Segment, past_rows, segments, step_formula
+from openflowsheet.verify.trajectory_steps import (
+    Segment,
+    past_rows,
+    segments,
+    step_error,
+    step_formula,
+)
+from openflowsheet.verify.trajectory_times import stops_of
+from openflowsheet.verify.trajectory_worst import Worst, finite
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.trajectory import TrajectoryRow
+    from openflowsheet.dynamic.weights import WeightedNorm
     from openflowsheet.registry.tokens import Coded
     from openflowsheet.verify.trajectory_state import Signature
     from openflowsheet.verify.trajectory_steps import Group
 
-__all__ = ["Checks", "Outcome", "Worst"]
+__all__ = ["ERROR", "Checks", "Outcome"]
 
 type Outcome = Literal["pass", "fail", "unsupported"]
 type Array = npt.NDArray[np.float64]
@@ -44,6 +54,10 @@ _SETS = ("phase_set", "phase_routing")
 _SKIPS = (0, 1, 3, 7, 15)
 #: A start step is at most this part of the step that is stored after it.
 _START_PART = 0.5
+#: The local error of a step in one balance column, over its tolerance. The integrator's norm is
+#: the root of a unit's mean square, so one column of n may have sqrt(n); 20 sound runs at rtol 1e-3
+#: to 1e-8 have at most 2.3 (R-1454).
+ERROR: Final = 100.0
 #: The typed ends that an event gives, whose step it ended.
 _AT_AN_EVENT: Final = frozenset(
     {
@@ -56,33 +70,6 @@ _AT_AN_EVENT: Final = frozenset(
         "dae_index_unsupported",
     }
 )
-
-
-def finite(value: float) -> float | None:
-    """`value`, or `None`: a document has no infinity."""
-    return value if isfinite(value) else None
-
-
-@dataclass
-class Worst:
-    """The largest value that was seen, and where. A value that is not finite does not hold."""
-
-    limit: float
-    value: float = 0.0
-    subject: str | None = None
-    t: float | None = None
-    checked: int = 0
-
-    def see(self, value: float, subject: str | None, t: float) -> None:
-        self.checked += 1
-        # `float`: numpy's scalar, which a real method gives, is no number of a document
-        value = float(value) if isfinite(value) else float("inf")
-        if self.subject is None or value > self.value:
-            self.value, self.subject, self.t = value, subject, t
-
-    @property
-    def holds(self) -> bool:
-        return self.value <= self.limit
 
 
 @dataclass
@@ -128,24 +115,33 @@ def _apply(held: dict[tuple[str, str], str], group: Group) -> None:
 
 
 class Checks:
-    """`sizes`: the usual size of every column, the floor of a balance row's bracket. `balance_row`
-    is the limit of item 4. `left_out`: (subject, reason) of what could not be checked."""
+    """`norm`: the tolerances of every column; atol over rtol is its usual size, the floor of a
+    balance row's bracket. `balance_row` is the limit of item 4. `left_out`: (subject,
+    reason) of what could not be checked."""
 
-    def __init__(self, given: RunProblem, sizes: Array, balance_row: float) -> None:
-        self._states = StoredStates(given)
+    def __init__(self, given: RunProblem, norm: WeightedNorm, balance_row: float) -> None:
+        self._states, sizes = StoredStates(given), norm.atol / norm.rtol
+        self._stored = given.spec.horizon.interval is None
+        self._events = DeclaredEvents(given, self._states, norm.rtol)
+        self._stops = stops_of(given)
         self._pairs = [pair.column for pair in given.spec.differential_map]
         self._sizes = sizes[self._states.columns]
+        self._atol, self._rtol = norm.atol[self._states.columns], norm.rtol
         self.found = {
             "algebraic_rows": Worst(1.0),
             "phase_sets": Worst(0.0),
             "start_steps": Worst(_START_PART),
             "balance_rows": Worst(balance_row),
+            "step_errors": Worst(ERROR),
+            **self._events.found,
         }
         self._defects = np.zeros(len(self._pairs))
         self.left_out: list[tuple[str, str]] = []
         #: The rows before the present restart, and those of its segment.
         self._before: Sequence[TrajectoryRow] = ()
         self._after: Sequence[TrajectoryRow] = ()
+        #: The newest state that was read.
+        self._last: TrajectoryRow | None = None
         #: The state at the present restart.
         self._origin: Array | None = None
 
@@ -158,27 +154,59 @@ class Checks:
         rows: Sequence[TrajectoryRow],
         groups: Sequence[Group],
         signature: Sequence[tuple[str, str, str]],
-        stored: bool,
         end: Coded | None = None,
     ) -> None:
-        """`stored`: every accepted step has its row. `end`: the typed end of a run that did not
-        reach the horizon; the event that gave it need not be in the record as a group."""
-        by_event = end is not None and end.code in _AT_AN_EVENT
-        parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
+        """`end`: the typed end of a run that did not reach the horizon; the event that gave it need
+        not be in the record as a group."""
+        parts = segments(rows, groups)
         if parts is None:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
             return
-        for part in parts:
-            self._before, self._after, self._origin = self._after, part.rows, part.first.x
-            if part.group is None and part is not parts[0]:
-                self._unrecorded(part, end)
-                return
-            held = self._segment(part, held, stored)
-            if part.start is not None and not _cut(part, parts, groups, by_event):
-                self._start_length(part.start, part.rows)
+        held = self._walked(parts, groups, {(c, s): value for c, s, value in signature}, end)
+        if held is None:
+            return
         last = parts[-1].rows[-1] if parts[-1].rows else None
         if last is not None:
             self._solved(held, last)
+        self.left_out += [(name, "steps_not_stored") for name in sorted(self._events.left_out)]
+
+    def _walked(
+        self, parts: Sequence[Segment], groups: Sequence[Group], held: Signature, end: Coded | None
+    ) -> Signature | None:
+        """The set at the end; none where a restart is not in the record."""
+        by_event = end is not None and end.code in _AT_AN_EVENT
+        for part, after in zip_longest(parts, parts[1:]):
+            if part.group is None and part is not parts[0]:
+                self._unrecorded(part, end)
+                return None
+            held = self._part(part, held)
+            if self._stored:
+                following = None if after is None else after.group
+                self._happened(part, following, end is not None and following is None)
+            if part.start is not None and not _cut(part, parts, groups, by_event):
+                self._start_length(part.start, part.rows)
+        return held
+
+    def _part(self, part: Segment, held: Signature) -> Signature:
+        """The set after the restart of `part` and its steps; `held` is the one before."""
+        self._before, self._after, self._origin = self._after, part.rows, part.first.x
+        if part.group is not None:
+            self._events.written(part.group, self._last)
+        self._last = [part.first, *part.rows][-1]
+        return self._segment(part, held)
+
+    def _happened(self, part: Segment, after: Group | None, ended: bool) -> None:
+        """The declared events at the states of `part`; the group `after` follows its last one.
+        `ended`: the run has its typed end there, and an event may have given it."""
+        if part.group is None:
+            self._events.begins(part.first)
+        elif part.rows or not ended:
+            self._events.restarted(part.first, None if part.rows else after)
+        before = part.start or part.first
+        for row in part.rows[: -1 if ended else None]:
+            stop = next((t for t in self._stops if t > before.t), row.t)
+            self._events.stepped(row, before, after if row is part.rows[-1] else None, stop)
+            before = row
 
     def _unrecorded(self, part: Segment, end: Coded | None) -> None:
         """A restart whose event is not in the record: as a run that ended there leaves it, else a
@@ -190,10 +218,10 @@ class Checks:
 
     # -- a restart and what follows it ------------------------------------------------------------
 
-    def _segment(self, part: Segment, before: Signature, stored: bool) -> Signature:
+    def _segment(self, part: Segment, before: Signature) -> Signature:
         states, first = self._states, part.first
         held, rates, changed, pending = self._after_restart(part, before)
-        if not stored:
+        if not self._stored:
             for group in pending:
                 _apply(held, group)
             return held
@@ -342,10 +370,24 @@ class Checks:
         if found is None:
             self.found["phase_sets"].see(1.0, subject, row.t)
         else:
+            self.found["algebraic_rows"].see(found.worst, found.row, row.t)
             self._balanced(row, found, row.order, s, history)
             states.follow(held, row.x)
+        self._accurate(row, s, history)
         history.add(s, row.x[states.columns])
         return found is not None
+
+    def _accurate(self, row: TrajectoryRow, s: float, history: _History) -> None:
+        """The local error of the step in the balance columns, over their tolerances. The first step
+        after a restart whose slope is not known has none."""
+        nodes, values = history.before()
+        if s <= nodes[0] or len(nodes) <= row.order:  # `_balanced` has the fault
+            return
+        x = row.x[self._states.columns]
+        error = step_error(row.order, nodes, values, s, x)
+        over = error / (self._rtol * np.abs(values[0]) + self._atol)
+        k = int(np.argmax(over))
+        self.found["step_errors"].see(float(over[k]), self._pairs[k], row.t)
 
     def _balanced(
         self, row: TrajectoryRow, found: Evaluated, order: int, s: float, history: _History

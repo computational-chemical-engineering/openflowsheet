@@ -29,6 +29,7 @@ __all__ = [
     "polynomial",
     "segments",
     "starts_again",
+    "step_error",
     "step_formula",
 ]
 
@@ -66,6 +67,19 @@ def step_formula(order: int, nodes: Sequence[float], values: Array, at: float) -
         return StepFormula(a, -values[0] / h)
     value, slope = polynomial(nodes[: order + 1], values[: order + 1], at)
     return StepFormula(a, slope - a * value)
+
+
+def step_error(order: int, nodes: Sequence[float], values: Array, at: float, found: Array) -> Array:
+    """The local error, by column, of a step of `order` that ends in `found` at `at`: M times its
+    distance from the polynomial through the newest k + 1 rows, M the larger of a and abs(a + the
+    sum of a_i - gamma_k), with a_i = h / (at - nodes[i]), i = 0 .. k, a the last of them, the sum
+    over the others and gamma_k = 1 + 1/2 + .. + 1/k."""
+    h = at - nodes[0]
+    *others, last = [h / (at - node) for node in nodes[: order + 1]]
+    gamma = sum(1.0 / j for j in range(1, order + 1))
+    expected, _ = polynomial(nodes[: order + 1], values[: order + 1], at)
+    large = max(last, abs(last + sum(others) - gamma))
+    return np.asarray(large * np.abs(found - expected))
 
 
 class Group(Protocol):
