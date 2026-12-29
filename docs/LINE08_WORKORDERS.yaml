@@ -261,11 +261,11 @@ workorders:
     source: 'docs/reviews/LINE08-X13-review2.md (wp/X13-WO13)'
     closes: ['V7 neither crashes nor gives up by rounding on a reactor fast at its inlet; its words and tests; main into wp/X13-WO13']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 277
     branch: 'wp/X13-WO13'
     brief: 'docs/briefs/LINE08-X13-WO21.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:492'
     merge: null
     note: 'after X13-REVIEW2; then the merge of wp/X13-WO13; before REL080'
   - id: 'D08-X13-R10'
