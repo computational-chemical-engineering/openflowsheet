@@ -161,7 +161,7 @@ def test_killed_after_two_starts_it_computes_the_other_two(
         other = _submit(app, revision, "environment", resume_from=last.as_document())
     assert (other.status, solved) == ("failed", [])
     assert other.error is not None
-    assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
+    assert other.error.message == "checkpoint_incompatible(solver)"
 
     # another request or another policy (F7-REVIEW-C, C-3)
     for key, change, role in (
