@@ -384,6 +384,7 @@ class Regroup:
             as_declared(problem)
             start = _off_bounds(problem, start, set(held))
             result = self._solved(operator, start, opening)
+            result = self._limited(operator, start, opening, result)
         if not result.converged:
             self._judge(result, result.x)
             self._at_the_end()
@@ -394,6 +395,35 @@ class Regroup:
         x = refined(problem, pairs, settled(problem, result.x), self._corrector)
         self._judge(result, x)
         return replace(result, x=x)
+
+    def _limited(
+        self,
+        operator: Any,
+        start: npt.NDArray[np.float64],
+        opening: Mapping[tuple[str, str], Any],
+        result: ContractResult,
+    ) -> ContractResult:
+        """`result`, or where it is blocked the solve in the regimes that admit u (F7-rulings 1.1).
+
+        r is held, so a jump of the setpoint may take u of a loop that tracks past a limit. The
+        valve would then draw a negative flow, and the solve is blocked at the bound before a
+        regime is judged. Such a loop opens at its limit. One loop may move another: again, with no
+        joint regime twice. A flow that is blocked with every loop inside its limits does turn."""
+        tried: list[dict[tuple[str, str], str]] = []
+        while result.outcome == "BOUND_BLOCKED":
+            now = {(c, s): value for c, s, value in result.signature if c == controller.COORDINATE}
+            readings = self._state.reader.readings(result.x)
+            admitting = now | {
+                key: _limit(readings[key[1]]) or value
+                for key, value in now.items()
+                if value == controller.TRACKING
+            }
+            if admitting in (now, *tried):
+                break
+            tried.append(admitting)
+            as_declared(self._state.problem)
+            result = self._solved(operator, start, {**opening, **admitting})
+        return result
 
     def _solved(
         self, operator: Any, start: npt.NDArray[np.float64], opening: Mapping[tuple[str, str], Any]
@@ -617,6 +647,13 @@ def _appears(hit: Hit) -> bool:
     """A phase set's event that a step located, other than a slot that leaves."""
     coordinate, _, name = hit.key
     return coordinate == "phase_set" and not name.startswith("-") and hit.solves > 0
+
+
+def _limit(reading: controller.Reading) -> str | None:
+    """The regime of the limit that the unlimited output is past, by however little."""
+    if reading.limited > reading.out_max:
+        return controller.SATURATED_HIGH
+    return controller.SATURATED_LOW if reading.limited < reading.out_min else None
 
 
 def _off_bounds(
