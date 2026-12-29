@@ -692,7 +692,6 @@ class ProjectStore:
         §6.2: only the job's owner — or recovery, standing in for a dead owner — calls this. The
         update is conditional on a non-terminal status, so two recoverers cannot both end a job.
         """
-        error = None if error is None else error.bounded()
         now = utc_timestamp()
         placeholders = ", ".join("?" for _ in ACTIVE_STATUSES)
         moved = connection.execute(
@@ -702,7 +701,7 @@ class ProjectStore:
                 ending.status,
                 now,
                 _blob(ending.as_document()),
-                None if error is None else _blob(error.as_document()),
+                None if error is None else _blob(error.bounded().as_document()),
                 job_id,
                 *ACTIVE_STATUSES,
             ),
@@ -718,7 +717,7 @@ class ProjectStore:
                 ends_job=True,
                 recorded_at=now,
                 ending=ending,
-                error=error,
+                error=None if error is None else error.bounded(),
             ),
         )
         return True
