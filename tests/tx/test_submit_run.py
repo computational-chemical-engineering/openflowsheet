@@ -263,7 +263,7 @@ def test_the_shipped_registry_runs_it(tmp_path: Path) -> None:
     """Nothing patched: the built-in registry has the kind and its route, and the steam drum of
     `examples/level-loop-*.json` is on a built-in method."""
     for app in support.project(tmp_path / "project"):
-        given = support.drum(app, t_end=SHORT)
+        given = support.drum(app, t_end=SHORT, inputs=[], record="every_step")
         asked = {"revision_id": given["revision"]["revision_id"], "task": "transient"}
         assert dispatch(app, "validate", asked)["status"] == "READY_FOR_TRANSIENT"
         job = support.submitted(app, support.request(given))
