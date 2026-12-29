@@ -1398,3 +1398,47 @@ Brief `LINE08-TX-WO9`; register R-1450. Scripts and logs: `~/.cache/line07/txwo9
 **Not verified at the time of this entry:** the closing battery (below), CI, the three other platforms.
 
 **Closing battery** (`~/.cache/line07/txwo9/bat.sh` at the head of the first log commit; 192 test files, the certificate comparison and F0). Every file exit 0 but four. `test_t08_w2_description_reviews.py`: red on purpose. `test_f7_optimize_resume_nlp.py`: exit 5, its one test is deselected (nlp marker). `test_t07_w5e_application_results.py`: two `message_entry` fixtures carried the old catalogue digest; re-taken by `t07_schema_fixtures.py --write` (`0d353a32...` to `fda7960b...`). `test_submit_run.py`: the new `test_the_shipped_registry_runs_it` was wrong (an input's time beyond the horizon, and an interval record); repaired. Both repairs are in tests and fixtures only; the files that read them were run again after it (`test_submit_run.py` 25 passed; the nine files that read `application_results` or `message_entry` 235 passed). Run hashes against `txwo15/out/hash`: 830 compared, 830 equal; without a partner are the tests whose names hold an address and the new `test_the_shipped_registry_runs_it`. F0 PASS, M1 to M9. 17 of 17 certificate documents equal. `generator_checks.py --affected main`: 35 PASS, 1 UNMET (`m06_w27_facts`, no archive). `mypy`, `ruff check`, `ruff format --check` clean; `registry_builtin --check` and `doc_pages --check` are among the generator checks. `codehealth diff --base wp/TX-WO15`: PASS, 0 touched files, debt 0.00 to 0.00, 0 failures.
+
+## TX-WO16 (the code debt that TX adds), 2026-12-29, branch wp/TX-WO16, base b6abe6deb
+
+Brief `LINE08-TX-WO16`. Scripts and logs: `~/.cache/line07/txwo16/`. No name, schema, message, refusal or result was changed on purpose; the register has no entry for it (R-1452 not used).
+
+**Debt** (`codehealth diff --base main`): the touched files 132.60 at `main`, 143.30 before, 130.30 after.
+
+| file | before | after | what was done |
+| --- | --- | --- | --- |
+| `application/v2_time_start.py` | 5.0 | 0 | `_Vessel._leaving`: what goes out by one port; `start` writes it |
+| `verify/trajectory_checks.py` | 4.0 | 0 | `run` takes the run's typed end in place of `ended` and `by_event`, both read off it; `_unrecorded`; `_start_length` takes the start step its caller has found |
+| `verify/trajectory.py` | 1.0 | 0 | `_statements`; `_AT_AN_EVENT` stands with its one reader |
+| `application/revision_context.py` | 1.0 | 0 | `_component_facts` |
+| `application/v2_time_route.py` | 1.0 | 0 | `_certificate` takes the norm, not the run and the options that it is made of |
+| `dynamic/resume.py` | 1.0 | 0 | `write_checkpoint` takes `StepSettings`, not two of its members |
+
+The two files of `verify` are one commit, since a call changes with its signature; so are `resume.py` and its caller in `stepper.py`.
+
+**What stays, on purpose:**
+
+- `dynamic/search.py`, `StepSearch._with_events` (1.0, cognitive 16 of 15): one loop with its result; `hits` goes from round to round, so a cut would only thread the same locals (playbook, extract-phase, "less than about 2 points: stop there").
+- `std/flash_dynamic.py::_parameter`, `std/pid_dynamic.py::_quantity` (1.0 each): two arguments, a flag and the limits of the domain by name; the tool counts `**domain` as three. The manifest's table reads best so, and an edit moves the files' self-hash, thus the model's identity, the registry digest and its pins, for no reader's gain.
+- `application/validation.py` (+0.2) and `phase/contract.py`: older debt, not touched.
+
+**The layers: measured, nothing changed.** `codehealth arch`, rule `repo-layers`, at b6abe6deb and at `main` with the same trial order (a copy of the tree, `real.py`; the places were found by `sweep.py` over all pairs of places). "New" is what `main` does not have.
+
+| place of `units_v2` and `std` (`std` first) | violations in all | of `units_v2` and `std`: old | new |
+| --- | --- | --- | --- |
+| none, as now | 120 | 41 | 5 |
+| above `dynamic` | 89 | 12 | 3 |
+| above `orchestrator`, just below `units_v2.adapter_v1` | 78 | 4 | 0 |
+| **above `revision_v2`** | 78 | 4 | 0 |
+| the same, `std` just below `application` | 78 | 4 | 0 |
+| above `units_v2.templates`, or above `material` | 79 | 5 | 0 |
+| above `registry` | 100 | 23 | 3 |
+| above `revision_v2`, and `phase` above `run` | 47 | 2 | 0 |
+
+78 is the least that any pair of places gives. The four left are old: `registry` on `units_v2.manifest`, `units_v2.binding` on `application.v2_compiled_run`, `phase.contract` on `units_v2.controller` and on `units_v2.routing`; the last two are there only because `phase` too has no place.
+
+**PROPOSAL TX-WO16-A, for the closing review:** `openflowsheet.std`, then `openflowsheet.units_v2`, directly above `openflowsheet.revision_v2`. Every place from there to `adapter_v1` gives the same count; the lowest is the strictest: it keeps `units_v2` from `thermo`, `models` and `orchestrator`, as the comment at `units_v2.adapter_v1` (the one sanctioned importer of `models`) wants. `methods` and `phase` are open in the same way and are a question of their own. **Note:** `codehealth diff` reads the base's config, so a new order in TX does not clear the five lines of a diff against a `main` that does not have it.
+
+**The two of `verify.trajectory_state` on `dynamic`:** none with TX's own config, two with `main`'s, as TX-design 14.3 has it. So the diff still says FAIL, for seven imports, and no longer for the debt.
+
+**No pin moves:** `registry_builtin.py --check` holds `3f5e25ad...`; none of the changed files is in a hashed module set. `program_sha256` of a checkpoint is over every module, so it changes as with each commit; no file pins it.
