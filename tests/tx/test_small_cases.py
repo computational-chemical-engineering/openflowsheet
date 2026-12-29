@@ -45,12 +45,14 @@ def test_robertson_at_the_default_tolerance() -> None:
 
 def test_doubling_without_a_wait_loses_the_closure(monkeypatch: pytest.MonkeyPatch) -> None:
     """Control: the growth of rounding under repeated doubling at orders 3 to 5. 4.2e-11 here, and
-    2.1e-12 without the fault (1.5e-9 while `StepFormula.past` was the plain sum)."""
-    assert chosen(robertson(), 1.0, 1e-4).closure() <= 0.1 * GROSS
+    2.1e-12 without the fault (1.5e-9 while `StepFormula.past` was the plain sum): the ratio is the
+    criterion (ADR 0083 Amendment 2, proposed)."""
+    sound = chosen(robertson(), 1.0, 1e-4).closure()
+    assert sound <= 0.1 * GROSS
     built = cases.POLICY.integrator
     late = dataclasses.replace(built, steps=dataclasses.replace(built.steps, waiting_order=9))
     monkeypatch.setattr(cases, "POLICY", dataclasses.replace(cases.POLICY, integrator=late))
-    assert chosen(robertson(), 1.0, 1e-4).closure() > 0.2 * GROSS
+    assert chosen(robertson(), 1.0, 1e-4).closure() >= 10.0 * sound
 
 
 def test_a_run_ends_at_its_limit_of_steps() -> None:

@@ -117,6 +117,15 @@ The first run with a property kernel (TX-WO2b) ended where the liquid appears. R
 
 *Exit test:* of the note, section 9: WO2c (A1-1, A1-3, A1-5), WO2d (A1-2, A1-6; its fourth commit stands in `docs/briefs/LINE08-TX-WO2d.md`), and in WO6 and WO7 what is marked R4 and R3 (A1-3, A1-4).
 
+## Amendment 2 (2026-12-29, LINE08-TX-REVIEW-C1; written by LINE08-TX-FIX-C)
+
+**Status:** Proposed. Not accepted by anyone; no accepted sentence above is changed. The texts are the closing review's (`docs/reviews/LINE08-TX-review-C1.md`).
+
+- **A2-1, E-TX-3, the last control.** In place of "without the doubling rule the closure at rtol = 1e-4 exceeds 1e-10 near t = 0.005 s": "without the doubling rule the largest closure of the first second at rtol = 1e-4 is at least 10 times that with it (measured 4.2e-11 and 2.1e-12)." The rule of D1 stays: the growth is the formula's, and other lengths and orders have less margin than this case.
+- **A2-2, added to D2.** "A step after the first of a restart that was made of a longer one which the model refused (`domain`, `below_bound`), that holds no event and leaves every column bit for bit as it was, is not accepted: the run ends `time_step_refused(step_too_short)`."
+
+*Exit test:* `test_small_cases::test_doubling_without_a_wait_loses_the_closure` (A2-1) and `test_short_steps` (A2-2); both rules are built.
+
 ## Defaults on the card (the user's to change)
 
 1. The ledger rule changes (D3). "The rule you signed keeps the balance exact, but it can spoil the amount of a substance of which very little is present while much passes through, and then the run crawls or stops. New rule: the amount is the one the solver finds. The result of the balance itself is kept beside it and is used only to carry the balance to the next step.
