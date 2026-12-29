@@ -142,3 +142,25 @@ def test_a_phase_that_is_recorded_a_second_late(
     (item,) = (i for i in late["certificate"]["items"] if i["id"] == "phase_sets")
     assert item["outcome"] == "fail"
     assert late["events"][0]["t"] == pytest.approx(first["t"] + 1.0, abs=1e-3)
+
+
+@pytest.mark.xfail(strict=True, reason="FINDING TX-FIX-D-S7: the end does not name the method")
+def test_the_end_names_a_method_that_refuses(app: LocalApplication) -> None:
+    """Steam in the shut drum is heated to 22.0 MPa between 647 and 648 K, where the method begins
+    to refuse (`near_critical`). Every step across it is refused, and the last length that is
+    tried is too short: the run says so, and not that the method has no answer there."""
+    fill = {"instance": "drum", "cv": "cv", "T": 647.6, "P": 2.199e7, "composition": {"H2O": 1.0}}
+    start = {
+        "kind": "specified",
+        "values": [{"vid": "lic~r[i]", "value": 0.0}],
+        "fills": [fill],
+    }
+    edits = [
+        ("/instances/1/parameters/vapor_opening/value", 0.0),
+        ("/specifications/0/value", 1.0),
+        ("/specifications/1/value", 4e6),
+    ]
+    given = support.drum(app, *edits, initial_condition=start, inputs=[], t_end=1.0)
+    result = support.result_of(app, support.submitted(app, support.request(given)))
+    assert result["end"]["code"] == "time_step_refused"
+    assert result["end"]["params"]["reason"] == "domain"
