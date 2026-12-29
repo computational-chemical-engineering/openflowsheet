@@ -325,6 +325,9 @@ jobs:
     # Not part of a `release_rc` dispatch (RP §6.10: the RC jobs only).
     if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
+    # The suite in one piece took 244 min on main, too close to the default limit of 360; its two
+    # halves run side by side, as `check`'s do on Linux (`scripts/ci_parallel_tests.py`).
+    timeout-minutes: 300
     env:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
@@ -352,7 +355,7 @@ jobs:
           PY
 
       - name: Run the tests without the extra
-        run: python -m pytest -q -rs
+        run: python scripts/ci_parallel_tests.py -q -rs
 
   identity:
     # G05: the comparison itself, which no single runner can perform. It compares every
