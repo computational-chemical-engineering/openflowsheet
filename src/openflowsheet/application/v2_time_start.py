@@ -142,21 +142,12 @@ class _Vessel:
             self._fill(feeds, fed, fixed, values)
         inputs = tuple(values[name] for name in (*self._amounts, self._h, self._p))
         phases = self._opened(inputs)
-        total = sum(float(slot.n.sum()) for slot in phases.values())
         vapor = self._ports(values, phases)
         space = self._problem.parameters[str(self._volume.volume)]
         level = 0.0
         for port, connection in self._outlets().items():
             slots = [phases[p] for p in vapor.get(port, ())]
-            if not slots:
-                state = (*(0.0 for _ in fed), values[self._h])
-            elif len(slots) == len(phases):  # what comes in goes out by the one port
-                state = (*map(float, fed), values[self._h])
-            else:
-                n = np.sum([slot.n for slot in slots], axis=0)
-                out = float(fed.sum()) / total * n
-                h = sum(float(slot.n.sum()) * slot.h for slot in slots) / float(self._masses @ n)
-                state = (*map(float, out), float(h))
+            state = self._leaving(slots, phases, fed, values[self._h])
             if port != self._gas and slots:
                 part = sum(float(slot.n.sum()) * slot.v for slot in slots) / space
                 level = 1.0 if len(slots) == len(phases) else part
@@ -166,6 +157,26 @@ class _Vessel:
                 sum(state[:-1])
             )  # without h
         values[self._own(self._contents["level"]["column"])] = level
+
+    def _leaving(
+        self,
+        slots: list[_Slot],
+        phases: Mapping[str, _Slot],
+        fed: npt.NDArray[np.float64],
+        h: float,
+    ) -> tuple[float, ...]:
+        """The amounts and the enthalpy of what goes out by the port of `slots`, which are some, all
+        or none of the contents' `phases`. A port of some takes the share of `fed` that they have in
+        the contents, at their own enthalpy; the other two have `h`, the contents'."""
+        if not slots:
+            return (*(0.0 for _ in fed), h)
+        if len(slots) == len(phases):  # what comes in goes out by the one port
+            return (*map(float, fed), h)
+        total = sum(float(slot.n.sum()) for slot in phases.values())
+        n = np.sum([slot.n for slot in slots], axis=0)
+        out = float(fed.sum()) / total * n
+        own = sum(float(slot.n.sum()) * slot.h for slot in slots) / float(self._masses @ n)
+        return (*map(float, out), float(own))
 
     def _fill(
         self,

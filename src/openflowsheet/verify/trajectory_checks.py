@@ -13,7 +13,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import pairwise
 from math import isfinite
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 import numpy as np
 
@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.trajectory import TrajectoryRow
+    from openflowsheet.registry.tokens import Coded
     from openflowsheet.verify.trajectory_state import Signature
     from openflowsheet.verify.trajectory_steps import Group
 
@@ -43,6 +44,18 @@ _SETS = ("phase_set", "phase_routing")
 _SKIPS = (0, 1, 3, 7, 15)
 #: A start step is at most this part of the step that is stored after it.
 _START_PART = 0.5
+#: The typed ends that an event gives, whose step it ended.
+_AT_AN_EVENT: Final = frozenset(
+    {
+        "outlet_flow_reversal",
+        "event_chattering",
+        "simultaneous_event_conflict",
+        "discrete_state_not_adjacent",
+        "holdup_dormancy_unsupported",
+        "reinitialisation_failed",
+        "dae_index_unsupported",
+    }
+)
 
 
 def finite(value: float) -> float | None:
@@ -146,11 +159,11 @@ class Checks:
         groups: Sequence[Group],
         signature: Sequence[tuple[str, str, str]],
         stored: bool,
-        ended: bool,
-        by_event: bool = False,
+        end: Coded | None = None,
     ) -> None:
-        """`stored`: every accepted step has its row. `ended`: before the horizon, `by_event`: at
-        an event, which the record need not have as a group."""
+        """`stored`: every accepted step has its row. `end`: the typed end of a run that did not
+        reach the horizon; the event that gave it need not be in the record as a group."""
+        by_event = end is not None and end.code in _AT_AN_EVENT
         parts, held = segments(rows, groups), {(c, s): value for c, s, value in signature}
         if parts is None:
             self.found["phase_sets"].see(1.0, "events", rows[0].t if rows else 0.0)
@@ -158,17 +171,22 @@ class Checks:
         for part in parts:
             self._before, self._after, self._origin = self._after, part.rows, part.first.x
             if part.group is None and part is not parts[0]:
-                if ended:
-                    self.left_out.append(("last_row", "event_not_recorded"))
-                else:
-                    self.found["phase_sets"].see(1.0, "events", part.first.t)
+                self._unrecorded(part, end)
                 return
             held = self._segment(part, held, stored)
             if part.start is not None and not _cut(part, parts, groups, by_event):
-                self._start_length(part)
+                self._start_length(part.start, part.rows)
         last = parts[-1].rows[-1] if parts[-1].rows else None
         if last is not None:
             self._solved(held, last)
+
+    def _unrecorded(self, part: Segment, end: Coded | None) -> None:
+        """A restart whose event is not in the record: as a run that ended there leaves it, else a
+        fault."""
+        if end is not None:
+            self.left_out.append(("last_row", "event_not_recorded"))
+        else:
+            self.found["phase_sets"].see(1.0, "events", part.first.t)
 
     # -- a restart and what follows it ------------------------------------------------------------
 
@@ -301,11 +319,11 @@ class Checks:
             self._balanced(row, found, 1, row.s, history)
         return found
 
-    def _start_length(self, part: Segment) -> None:
-        """A start step is short beside the step that follows it, unless an event ended that one."""
-        row = part.start
-        if row is not None and row.s is not None and part.rows and part.rows[0].s:
-            self.found["start_steps"].see(row.s / part.rows[0].s, "s", row.t)
+    def _start_length(self, row: TrajectoryRow, rows: Sequence[TrajectoryRow]) -> None:
+        """The start step `row` is short beside the step that follows it, the first of `rows`,
+        unless an event ended that one."""
+        if row.s is not None and rows and rows[0].s:
+            self.found["start_steps"].see(row.s / rows[0].s, "s", row.t)
 
     def _step(
         self, held: Signature, row: TrajectoryRow, history: _History, t_r: float, opened: bool

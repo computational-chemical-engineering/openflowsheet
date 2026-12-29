@@ -47,9 +47,8 @@ from openflowsheet.dynamic.run_rows import read_history, stored_history
 if TYPE_CHECKING:
     import numpy.typing as npt
 
-    from openflowsheet.dynamic.formula import Integrator
     from openflowsheet.dynamic.run_state import RunState
-    from openflowsheet.dynamic.stepper import RunProblem, RunResult
+    from openflowsheet.dynamic.stepper import RunProblem, RunResult, StepSettings
     from openflowsheet.registry.tokens import Coded
 
 __all__ = [
@@ -125,14 +124,14 @@ class Checkpoints:
 def write_checkpoint(
     state: RunState,
     result: RunResult,
-    integrator: Integrator,
-    h_next: float,
+    settings: StepSettings,
     own: tuple[Mapping[str, int], Mapping[str, float]] | None = None,
     notices: Sequence[tuple[float, Coded]] = (),
 ) -> dict[str, Any]:
     """The body at an accepted state of the run that has `result` so far. `own` is what
     its control remembers, by the control's names; without one each step has the integrator's order
-    and the length `h_next`."""
+    and the length of `settings`."""
+    integrator = settings.integrator
     ints, floats = own or ({}, {})
     ledger, start = result.ledger, result.first
     names = _SUMS if ledger.interfaces else ()
@@ -142,7 +141,7 @@ def write_checkpoint(
             "id": integrator.id,
             "version": integrator.version,
             "order": ints.get("order", integrator.order),
-            "h_next": floats.get("h_next", h_next),
+            "h_next": floats.get("h_next", settings.h),
             "ints": dict(ints),
             "floats": dict(floats),
         },

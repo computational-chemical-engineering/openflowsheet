@@ -57,6 +57,7 @@ from openflowsheet.verify.trajectory import StoredRun, TrajectoryCertificate, ce
 if TYPE_CHECKING:
     from openflowsheet.dynamic.run_state import RunState
     from openflowsheet.dynamic.stepper import RunResult
+    from openflowsheet.dynamic.weights import WeightedNorm
     from openflowsheet.registry.tokens import Coded
 
 __all__ = ["RESULT", "ROUTES", "route"]
@@ -159,7 +160,8 @@ def _run(
         return run_problem(bound())
 
     facts = [(t, coded) for t, coded in notices if coded.code in _FACTS]
-    certificate = _certificate(made, options, result, files, facts, rebound)
+    norm = flowsheet_norm(options, made.binding.problem, made.binding.revision.document)
+    certificate = _certificate(norm, result, files, facts, rebound)
     document = result_document(made, result, notices, certificate, files)
     validate_document(RESULT_SCHEMA, document)
     answer = host.output("run_result", RESULT, canonical_json(document))
@@ -171,8 +173,7 @@ _FACTS: Final = frozenset({"state_jump", "event_in_band", "dae_index_near_singul
 
 
 def _certificate(
-    made: TimedRun,
-    options: TransientOptions,
+    norm: WeightedNorm,
     result: RunResult,
     files: TimeFiles,
     facts: Sequence[tuple[float, Coded]],
@@ -183,7 +184,7 @@ def _certificate(
     signature, groups = files.decided()
     stored = StoredRun(
         bind=rebound,
-        norm=flowsheet_norm(options, made.binding.problem, made.binding.revision.document),
+        norm=norm,
         rows=files.rows(),
         signature=signature,
         groups=groups,

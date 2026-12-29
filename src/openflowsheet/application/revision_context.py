@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Final
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
 
 from openflowsheet.application.model_signatures import MODEL_SIGNATURES
 from openflowsheet.material.layout import AttributeKind, ComponentFacts
@@ -20,21 +21,7 @@ def revision_context(revision: RevisionV2) -> ValidationContext:
     ports, a material port taking its `state_definition` (`nTP-v1`); the legacy providers and
     their native conventions. No property method confines a component or forms a solid (ADR-F4,
     F5), and no model declares a manipulable parameter (D9, F6)."""
-    records = legacy_records()
-    components: dict[str, ComponentFacts] = {}
-    for entry in revision.document["component_set"]["components"]:
-        found = records.get(entry["record"])
-        if found is None:
-            continue
-        selection = {
-            "component_set": {"record_source": found.file, "components": [found.component]}
-        }
-        try:
-            masses = component_basis(selection).molecular_weights
-        except RevisionError:
-            continue
-        if found.component in masses:
-            components[entry["id"]] = ComponentFacts("mol", masses[found.component])
+    components = _component_facts(revision.document["component_set"]["components"])
     attribute_kinds = {
         registered.document["id"]: AttributeKind(
             *(registered.document["payload"][key] for key in _ATTRIBUTE_FIELDS)
@@ -63,6 +50,27 @@ def revision_context(revision: RevisionV2) -> ValidationContext:
         frozenset(provider.provider for provider in known),
         frozenset(provider.convention for provider in known),
     )
+
+
+def _component_facts(entries: Sequence[Mapping[str, Any]]) -> dict[str, ComponentFacts]:
+    """By its id, each component of `entries` whose record is a legacy component record (ADR 0061
+    D12) and has a molar mass in its file's basis; the others are left out."""
+    records = legacy_records()
+    components: dict[str, ComponentFacts] = {}
+    for entry in entries:
+        found = records.get(entry["record"])
+        if found is None:
+            continue
+        selection = {
+            "component_set": {"record_source": found.file, "components": [found.component]}
+        }
+        try:
+            masses = component_basis(selection).molecular_weights
+        except RevisionError:
+            continue
+        if found.component in masses:
+            components[entry["id"]] = ComponentFacts("mol", masses[found.component])
+    return components
 
 
 #: `AttributeKind`'s fields, in order, as an `attribute_kind` descriptor's payload names them.

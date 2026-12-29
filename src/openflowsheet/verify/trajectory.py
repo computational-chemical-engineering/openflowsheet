@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from openflowsheet.dynamic.stepper import RunProblem
     from openflowsheet.dynamic.trajectory import TrajectoryRow
     from openflowsheet.dynamic.weights import WeightedNorm
+    from openflowsheet.verify.trajectory_exchanges import NoExchanges
     from openflowsheet.verify.trajectory_steps import Group
 
 __all__ = [
@@ -45,19 +46,6 @@ _NEAR_SINGULAR: Final = "dae_index_near_singular"
 _NOT_STORED: Final = "steps_not_stored"
 #: Why a failed item has no value.
 _NOT_FINITE: Final = "not_finite"
-
-#: The typed ends that an event gives, whose step it ended.
-_AT_AN_EVENT: Final = frozenset(
-    {
-        "outlet_flow_reversal",
-        "event_chattering",
-        "simultaneous_event_conflict",
-        "discrete_state_not_adjacent",
-        "holdup_dormancy_unsupported",
-        "reinitialisation_failed",
-        "dae_index_unsupported",
-    }
-)
 
 #: What every certificate says (S9 of the design).
 STATEMENTS: Final = (
@@ -176,11 +164,9 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
     sizes = np.asarray(record.norm.atol / record.norm.rtol, dtype=np.float64)
     checks = Checks(given, sizes, 1e-9 if numbers is None else numbers.balance_row)
     stored = given.spec.horizon.interval is None
-    ended = record.end is not None
-    by_event = record.end is not None and record.end.code in _AT_AN_EVENT
     own = exchanges_of(given.exchange, record.exchanges)
     groups = own.groups(record.groups)
-    checks.run(record.rows, groups, record.signature, stored, ended, by_event)
+    checks.run(record.rows, groups, record.signature, stored, record.end)
     ledger, floored = _ledger(record, dict(zip(given.problem.variable_ids, sizes, strict=True)))
     exchanged = own.found(record.rows, groups, given.problem.variable_ids, record.ledger)
     found = {**checks.found, **ledger, **exchanged}
@@ -197,17 +183,11 @@ def certify_trajectory(record: StoredRun) -> TrajectoryCertificate:
             for i in items
         )
     near = {coded.code: coded for _, coded in record.facts if coded.code == _NEAR_SINGULAR}
-    statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
-    if not stored:
-        statements.append(NOT_RECHECKED)
-    statements += own.statements(record.rows[-1].t)
-    if record.resumed_at is not None:
-        statements.append(RESUMED.format(t=record.resumed_at))
     return TrajectoryCertificate(
         _status(items, bool(limitations)),
         items,
         (*limitations, *near.values()),
-        tuple(statements),
+        _statements(record, stored, own),
         floored,
         checks.defects if stored else None,
         tuple(record.facts),
@@ -227,6 +207,18 @@ def _status(items: Sequence[CertificateItem], left_out: bool) -> Status:
     if "fail" in outcomes:
         return "FAILED"
     return "UNVERIFIED" if left_out or "unsupported" in outcomes else "VERIFIED"
+
+
+def _statements(record: StoredRun, stored: bool, own: NoExchanges) -> tuple[str, ...]:
+    """Those of every certificate, then what `record` adds: rows that are not `stored`, its `own`
+    exchanges with a co-simulated unit, a checkpoint."""
+    statements = [line.format(rtol=record.norm.rtol) for line in STATEMENTS]
+    if not stored:
+        statements.append(NOT_RECHECKED)
+    statements += own.statements(record.rows[-1].t)
+    if record.resumed_at is not None:
+        statements.append(RESUMED.format(t=record.resumed_at))
+    return tuple(statements)
 
 
 def _ledger(
