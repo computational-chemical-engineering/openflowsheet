@@ -565,6 +565,8 @@ Other limitations: rcond_1 below tau_idx (`dae_index_near_singular`), section 6'
 | **WO8b** Opus | Co-simulation as a unit: class admitted, scenario member, certificate words, R3, cache bypass, state export, exchange record | `units_v2/manifest.py`, `application/v2_dynamic.py`, scenario schema, `runs/transient.py`, catalogue | A15; A12 at a TX-8 exchange | a child without export: the code, no checkpoint, resume refused; a clean `VERIFIED` fails | 220k | WO6, WO7, WO8a |
 | **WO9** Sonnet | Close-out: evidence manifest, support matrix, user guide page, `transient` set `implemented` | docs, evidence, registry seed | A1 to A18 listed as met, missed or not applicable | no pin stale; CI four legs | 150k | all, TX-WO6B and TX-WO6C (R8) too, and the card for ADR 0066's Amendment 3; then one `reviewer` pass |
 
+**Correction to row WO4 (2026-12-29, LINE08-TX-WO9).** The numbers 9.81284 bar, 0.679875 and 0.493377 at 1800 s are not of `bdf.fixed1`. `docs/TX_DECISIONS.md`, part TX-WO4: "FINDING TX-WO4-A: the acceptance numbers 9.81284 bar, 0.679875 and 0.493377 are not of `bdf.fixed1`, as TX-design section 9 and the brief have it. F7-WO6b took them at **order 2**, h = 10 s". With `bdf.fixed1` and h = 10 s the same part measures 9.81263 bar, 0.682514, 0.493458.
+
 **TX-FIX-B** (Opus, one order, about 170k; R7; on `wp/TX-WO5`, before WO6, never beside an order that touches `dynamic/`). Three commits, each with its tests; reference for "equal" is the run hash plugin of TX-WO4 at fced87ad7.
 
 | Commit | Files | Tests: what must fail without the rule | Pass |
