@@ -7,6 +7,7 @@ path."""
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -43,7 +44,7 @@ def offer_to_workers(monkeypatch: pytest.MonkeyPatch, directory: Path) -> None:
     directory.mkdir()
     (directory / "sitecustomize.py").write_text(WORKER.format(offered=OFFERED))
     path = [str(directory), *(entry for entry in sys.path if entry)]
-    monkeypatch.setenv("PYTHONPATH", ":".join(path))
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(path))
 
 
 def project(root: Path, **members: Any) -> Iterator[LocalApplication]:
