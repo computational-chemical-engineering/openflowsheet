@@ -1844,11 +1844,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-T.md (wp/TX-REVT)'
     closes: ['T-1 to T-5 and the corrections of ADR 0066 Amendment 5']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 236
     branch: 'wp/TX-FIX-T'
     brief: 'docs/briefs/LINE08-TX-FIX-T.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:517'
     merge: null
     note: 'before the card ofs-08-read-a-run'
   - id: 'TX-REVIEW-T'
