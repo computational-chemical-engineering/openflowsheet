@@ -1,4 +1,4 @@
-"""The state of a step in which an outlet's flow has turned round (R-1264, R-1457).
+"""The state of a step in which an outlet's flow has turned round (R-1264, R-1455).
 
 The amount of an outlet stays at its bound 0 while its law asks for less. The other columns go to
 the solution in which the flow is what the law asks for: `Solved.held_back` has that part, and the

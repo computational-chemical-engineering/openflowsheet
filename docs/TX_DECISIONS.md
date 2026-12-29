@@ -1497,3 +1497,39 @@ The two files of `verify` are one commit, since a call changes with its signatur
 **FINDING TX-WO16-B, not repaired.** `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2` fails on `tests/tx/test_held_screen.py:244`. It fails the same at b6abe6deb (run in a copy), so it is not this work order's; TX-WO9's battery did not have the file. CI would be red on it.
 
 **Not verified:** CI, the three other platforms, the nlp environment, the test files that read none of the changed modules.
+
+## TX-FIX-D (a setpoint step shuts the valve; a phase that appears in steam is certified), 2026-12-29, branch wp/TX-FIX-D, base 60e9f1469
+
+Brief `docs/briefs/LINE08-TX-FIX-D.md`; review `docs/reviews/LINE08-TX-review-C2.md` M1, M2, S1, S2, S7; register R-1455, R-1456. Scripts and logs: `~/.cache/line07/txfixd/`. All runs through `submit_run` with `composed.iapws95-v1`, the drum of `examples/level-loop-*.json`.
+
+**M1, cause MEASURED (`m1a.py`).** The review's reading holds. At 60 s, setpoint 0.5 to 0.76, both held solves end `BOUND_BLOCKED` in `tracking`, the liquid's amount at 0, u = -0.0151 (0.9: -0.295; 1.5: -1.495). No regime was judged. *Repair:* `Regroup._limited`: each tracking loop whose u is past a limit, by however little, opens at that limit and the solve is made again, while there is a further such loop; no joint regime twice. Only a solve that is blocked twice comes there, so no other solve moves.
+
+| step at 60 s | before | now |
+| --- | --- | --- |
+| 0.5 to 0.7 | runs on | the same |
+| 0.5 to 0.76, 0.8, 0.9, 1.5; 0.2 (steady) to 0.5 | `outlet_flow_reversal` | `saturated_low` at 60 s, `VERIFIED` |
+| 0.5 to 0.2 | `saturated_high` | the same |
+| `out_min` 0.05: 0.5 to 0.76; to 0.9 | `saturated_low`; `outlet_flow_reversal` | `saturated_low`, both |
+| event sets 0.9 at 165.83 s | `outlet_flow_reversal` | `saturated_low` at the event |
+| limit to limit, both ways; limit to inside | not tried | one event each |
+| two loops (level and pressure) at once | not tried | each at its own limit |
+| back pressure 5 to 20 bar, loop tracking or at its upper limit | reversal | reversal |
+
+**M2, cause MEASURED (`tm.py`).** The least distance of the scalar test at the instant is -1.0001e-8 to -1.0015e-8 in five fills: its threshold tau_tm = 1e-8 and the bracket of the location. The method refuses a metastable phase, so the event is located by a yes or no, on the far side of the threshold. *Repair (R-1456):* where neither set holds, the set before is read once more; the test may name a phase that the group opens, if 10 tau_loc earlier (ADR 0083 D5, on the line to the row before) it names none. *Why this is sound:* what a wrong run can hide is a set that is held for 10 tau_loc past the test's own threshold, by the phase that is open from then on (7e-8 s at 70 s). Any other phase that the test would name as well passed its threshold in the same time. The rows, tolerances and limits are as they were, and a run that passed is read as before.
+
+| fill, 1800 s | before | now |
+| --- | --- | --- |
+| 440 K, 8.0, 7.5, 10 bar; 420 K, 10 bar (liquid) | `FAILED` | `VERIFIED` |
+| 440 K, 7.0 bar; 460 K, 10 bar (vapour) | `FAILED` | `VERIFIED` |
+
+*Planted, all `FAILED`:* the phase not recorded; another phase recorded (each at the instant alone and in the whole run); steam 2.3e-4 s late, which is as long as the method answers for the water; TX-4's fluid 1.0 s late.
+
+**S1, the last stored rows are wrong, not wrongly read.** MEASURED (`s1b.py`): at the duty of -2 MW the last two rows have the pressure 0.073 Pa below the back pressure, both flows at 0 and the law asking for -5.8e-6 and -9.2e-6 mol/s, tolerance 1e-9. *Cause:* R-1264 rests on "the corrector gives a signed flow on both sides of 0". With the row test of `bdf.variable` it does not: on the bound the balance row is open by the flow held back, so each step past the reversal is refused. The run comes by quarters of steps, takes one that ends past 0 by less than 1e-6 of the largest flow, and the next one "locates" from there. *Repair:* `dynamic/signed_flow.py` (row test and error test on the flow with its sign), the location goes on until the rows hold, and a flow that passes 0 by less than counts is taken to its 0.
+Duty -2, -1, -0.5, -0.1 MW, 0, and the event of the review: before 5 of 6 `FAILED`, now 6 of 6 `VERIFIED`, with 129 steps for 138 and 179 for 189 in the last two. No feed and no duty: ended at 3500 s `balance_row_not_closed`, `FAILED`; now at rest to 20000 s, `VERIFIED`.
+`DECISION TX-FIX-D-1: where the repair stands -> a subclass of RowCorrector in a file of its own, since TX-FIX-C has row_corrector.py. Alternative: into row_corrector.py after the join. Reversible by: one commit.`
+
+**S2, the same cause.** MEASURED (`s2b.py`): at 0.74999 u falls through 0 at 2.5e-3 1/s; each step past it holds back up to 0.08 of the flow's scale and is refused, so the regime's function is never read past its band (1e-8); the tenth refusal of `drum.u_hold` ends the run (`open_refusals`). *Repair, inside F7-rulings 1.1 and section 2, rule 2:* such a step is read, and the limit is located in it. 0.745, 0.7499, 0.74999, 0.749999, 0.7501, 0.752, 0.7524 run on, `VERIFIED`. A step that ends with u inside the band of 1e-8 is still refused and shortened, as before.
+
+**S7, another cause. FINDING TX-FIX-D-S7, not built.** The shut drum is heated to 22.0 MPa at 648.0 K, the corner of the box in which the method refuses (`near_critical`, `thermo/iapws95.py`: 647 to 648 K, 22.0 to 22.2 MPa). The solves across it end `domain` ("not converged in 100 iterations, last T = 648.0000036 K"); the lengths halve to 1e-15 s and the run says `step_too_short`. The state is right; the reason is not. *Proposal:* where every longer trial of the last attempt was refused `domain`, the end's reason is `domain` with the method's message. That is a new rule for a typed end, for the design lane, with S4's texts. Strict `xfail`: `test_the_end_names_a_method_that_refuses`, the same in 31 steps.
+
+**FINDING TX-WO14-A is a third thing.** MEASURED (`wo14.py`; rtol 1e-8, breakpoint 2490.7246 s): from the restart at 2490.824583705 s every step tried, from 4e-13 to 5.3e-5 s, is solved; none is refused by the corrector or the method. The start step takes none up to 6.6e-6 s. Read, not measured: the stability test still finds vapour there, since the event is located 2.2e-5 s early, and the error test wants a first step shorter than twice that. *Proposal:* a location of a slot that leaves which starts from a step of order 1 goes on until the set without the slot is stable. Not built; its `xfail` is TX-FIX-C's.

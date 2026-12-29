@@ -23728,3 +23728,19 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** Any change to the signed text. A new `model_version`, metadata document or digest of a steady run: none moves.
 
 **What would reopen it.** A sentence of the text that stops being true (a changed text voids both reviews).
+
+## R-1455: a loop that a step takes past its limit is at the limit, and a step past a reversal is solved (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-D, on M1, S1 and S2 of `docs/reviews/LINE08-TX-review-C2.md`; `docs/derivations/F7-rulings.md` 1.1 and section 2; R-1264; `dynamic/regroup.py`, `signed_flow.py`, `search.py`, `run_state.py`, `trials.py`.) At an event a held solve that is blocked at an outlet's bound is made again with each tracking loop whose u is past a limit at that limit; only a flow that is blocked with every loop inside its limits has turned round. In a step the row test and the error test read an outlet's flow with its sign, so a step past a reversal, or past the limit at which a loop shuts the valve, has a solution and the instant is located in it; no state with a held-back flow is accepted beyond what R-1264 leaves. A reversal is located until its rows hold. Evidence: `tests/tx/test_regime_after_a_jump.py`, `test_submit_run_reversal.py`; `docs/TX_DECISIONS.md`, part TX-FIX-D.
+
+**Rejected.** A wider tolerance of the certificate at a reversal: the rows were wrong. The end at the first change of sign: a vessel that comes to rest at its back pressure would end. A lower number than 1e-6 of the largest flow for "turned": it is R-1264's, and the same vessel needs it.
+
+**What would reopen it.** A check valve (X26); a loop whose u stays inside its band of 1e-8 past the limit while its valve asks for a flow below 0.
+
+## R-1456: at the instant of an appearance the stability test may name the phase that the group opens, if it does not 10 tau_loc earlier (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-D, on M2 of `docs/reviews/LINE08-TX-review-C2.md`; `docs/design/TX-design.md` 2.5 and section 7, item 2; ADR 0083 D5; `verify/trajectory_appearance.py`, `trajectory_checks.py`, `trajectory_state.py`.) A method that refuses a metastable phase has its appearance located by the test's answer, so the event lies past the threshold tau_tm by the bracket of the location, and the certificate called every such run of steam `FAILED`. The set before the group is now read once more where no set holds. No tolerance, limit or item changed. Evidence: `tests/tx/test_submit_run_fill.py`; `docs/TX_DECISIONS.md`, part TX-FIX-D.
+
+**Rejected.** A depth of the distance that is let pass: the method has no value of it before the instant, so nothing gives the slope to turn a time into a depth. Leaving the instant unchecked: a phase that is not recorded would pass there.
+
+**What would reopen it.** A sound run whose distance is not monotone on the line between the last two rows.
