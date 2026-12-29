@@ -1662,13 +1662,26 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8d-2 (wp/TX-WO8d)'
     closes: ['a sound run with a breakpoint shortly before a phase event is not called FAILED']
     lane: Opus
-    status: running
+    status: judged-miss
     order: 274
     branch: 'wp/TX-WO14'
     brief: 'docs/briefs/LINE08-TX-WO14.md'
+    judgment: 'docs/LINE08_DECISIONS.md:496'
+    merge: null
+    note: 'after TX-WO8d; the repair is accepted, no follow-up; before TX-WO15'
+  - id: 'TX-WO15'
+    aliases: []
+    package: 'TX'
+    source: 'docs/LINE08_STATE.md, Next action 4'
+    closes: ['main into TX, with the pins, the served-list link and the CI parts']
+    lane: Opus
+    status: briefed
+    order: 231
+    branch: 'wp/TX-WO15'
+    brief: 'docs/briefs/LINE08-TX-WO15.md'
     judgment: null
     merge: null
-    note: 'after TX-WO8d; before TX-WO9 and the merge of TX'
+    note: 'after TX-WO14; before TX-WO9'
   - id: 'CI-SPLIT'
     aliases: []
     package: 'X07B'
