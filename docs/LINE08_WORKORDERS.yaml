@@ -1805,11 +1805,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['M3 to M5, S3 to S6, S8 and the notes of TX-REVIEW-C2']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 235
     branch: 'wp/TX-FIX-E'
     brief: 'docs/briefs/LINE08-TX-FIX-E.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:512'
     merge: null
     note: 'beside TX-FIX-C and -D'
   - id: 'TX-WO17'
@@ -1818,9 +1818,9 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['C-1 to C-7: get_trajectory, the names in the manifest, the schemas served']
     lane: Opus
-    status: briefed
+    status: running
     order: 236
-    branch: null
+    branch: 'wp/TX-WO17'
     brief: 'docs/briefs/LINE08-TX-WO17.md'
     judgment: null
     merge: null
