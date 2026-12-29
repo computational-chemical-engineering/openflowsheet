@@ -1390,7 +1390,7 @@ Brief `LINE08-TX-WO9`; register R-1450. Scripts and logs: `~/.cache/line07/txwo9
 | resume, checkpoints, program, `checkpoint_incompatible` | `test_resumed_job.py` (`test_a_cancelled_job_leaves_a_checkpoint_to_go_on_from`, `test_a_checkpoint_of_another_run_is_refused_by_field`) |
 | same request, same bits | `test_the_same_request_twice_has_the_same_bits` |
 | co-simulated: never `VERIFIED`; checkpoints need the state; all files needed | `test_cosimulated_unit.py::test_the_result_names_what_was_not_checked`, `test_resumed_cosimulation.py::test_a_unit_that_gives_no_state`, `test_a_file_that_is_not_the_one_it_was` |
-| a trace of gas that ends the run | `test_start_step.py`, the run of `gas_into_liquid(1e-8, 0.0)` |
+| a trace of gas that ends the run | `test_start_step.py::test_too_little_gas_ends_typed` |
 | no replay bundle | the mode only: `tests/test_f8_manifest_v2.py::test_d8_a_forced_replay_report_is_refused_construct_unavailable`; no test tries to pack a `run` job |
 | an event exactly on an exchange reaches the child one H later | **no test found**; the rule is stated in `tests/tx/jacket_unit.py` and `plugins.md` |
 | `step_too_short` at rtol 1e-8 before a phase disappears | **no test**; measured once, FINDING TX-WO14-A |
