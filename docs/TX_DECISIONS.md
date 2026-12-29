@@ -1323,3 +1323,44 @@ Brief `LINE08-TX-WO14`; register R-1449. Scripts and logs: `~/.cache/line07/txwo
 **What moved: nothing.** The hashes of 823 runs against `txwo8d/out/fin`: 823 equal. Three more have a memory address in the test's name and were not paired. The 17 certificate documents: byte-equal, `VERIFIED`.
 
 **Not verified.** The cause of FINDING TX-WO14-A; a real property method or an appearing liquid with a stop close behind it; a slot from the restart's opening at other tolerances with the jacket than 1e-6 and 1e-4; CI.
+
+## TX-WO15 (`main` into the TX branch), 2026-12-29, branch wp/TX-WO15, base 06f4d8ab1
+
+Brief `LINE08-TX-WO15`. Scripts and logs: `~/.cache/line07/txwo15/`. Merge commit 68fae8035 (`main` at bdce5583a).
+
+**Dated note on earlier parts.** Link c_29 of part TX-WO6B is **c_30** since this merge: `main`'s c_29 is X07b's (R-1349). Its served digest `40f0a6d2...` is now `4d061fd6...`; without the scenario as a document it is X07b's `77c7b1ab...` exactly. The register entry R-1424 and `docs/interfaces-frozen.md` say so too.
+
+**Conflicts.** Eight, none in `src/`. The register: 30 entries of `main` and 56 of TX since the merge base, all there; no number is taken twice.
+
+**What merged without a conflict and was wrong (point 4).**
+
+- **FINDING TX-WO15-A, not the merge's: the compiler's import closure had the integrator in it.** `tests/f6/test_structure_v2.py::test_f5_the_compiler_closure_holds_the_material_face` is red on TX since TX-WO8b (99a28ae82): `units_v2/cosimulation.py` named `dynamic.exchange` for a type, and the scan follows such an import too, so some fifty modules of the integrator and its imports were in the closure of `units_v2/compile.py` and not in `COMPILER_MODULES`. No battery of TX had the file. Repair 4108b5dfc: the types `Child` and `Given` stand unchanged in `units_v2/cosimulation.py`; `dynamic.exchange` still gives both names; that one module joins `COMPILER_MODULES`. The alternative, all fifty in the set, would move every v2 `model_version` with each edit of the integrator.
+- **A test of `main` expected the old refusal.** R-1407's case (another nlp environment) expects `checkpoint_incompatible(inputs_sha256)`; TX names the role (R-1430), here `solver`. It runs only in the nlp environment, so no CI leg of the default install would show it.
+- **`_canonical_number`.** `main` had not changed it, and TX has no second writer beside it: TX-WO6B only gave the certificate a `float`. The line that TX-WO6B left for this merge (its item 6 (b)) is in, with seven tests: `canonical_json(np.float64(0.5))` is `0.5`.
+- **The event fault of TX-WO11-A:** `main` changed no file of `src/openflowsheet/dynamic` since the merge base, so TX's side stands.
+- **Catalogue, support matrix, envelope, coverage:** their generators agree with the merged text. `TX_UNITS` (PERF-2) and `SCALE-B2`'s table are both in `tests/test_perf2_reconstruct.py`.
+
+**TX-MRG-PIN.** By generator or by run, each with its cause:
+
+| Pin | from (`main`) | to | cause |
+| --- | --- | --- | --- |
+| built-in registry | de39b504 | 3f5e25ad | the registries of both sides (e56db386), then `canonical.py`'s line |
+| message catalogue, two fixtures | 7ef1714b (TX e2b5c8ae) | 0d353a32 | the texts of both sides |
+| `compiler_sha256` | 875b9656 | 7b22066b | `canonical.py`, `units_v2/manifest.py`, `units_v2/cosimulation.py` (new in the set), `compile/structure_v2.py` |
+| PERF-2 F1 cold and replay; F5D | ecb4569a; d341a041 | c21e028c; 0d3e0276 | `compiler_sha256`, by `model_version` |
+| `BASE_MODEL_VERSION` (`tests/f6/test_template_run.py`) | d1346d5b | 8dca3d1a | `canonical.py`, in the set of `composed.iapws95-v1` |
+
+Proof: with `main`'s hashes of those four files forced (`force/sitecustomize.py`) the compiler's digest is 875b9656, the four samples of PERF-2 have `main`'s certificates and x, and the template's version is the old one. F4 unmoved.
+
+**CI's two parts.** 18 files of `tests/tx`, `tests/f6/test_coverage_ci.py` and `test_coverage_cases.py` go into `SLOW_SECONDS`, and `tests/f7/test_resume.py` goes from 157 to 186 s. The factor is 1.11: the 28 files of the table that TX left alone and that this battery ran took 4058 s here, 4508 s in the table. Per file it goes from 0.58 to 2.0 (one file, `test_t07_w6b_mcp.py`, 14); the ones above 1.5 are of the jobs (`test_t07_*`) and `test_k05_replay.py`. The placed files give 6279 and 6338 s.
+
+**Closing battery** (`bat.sh` at 5fb22ca18, two workers, one process per file; after it only the last two repairs of tests, `tests/ci_parts.py` and this log changed).
+
+- 400 test files, each by its exit code: 391 with 0, one with 1 (`tests/f6/test_template_run.py`, the pin above; 0 after it), eight select no test in the default environment (exit 5): `test_e01_b_brightway`, `test_f7_optimize_resume_nlp`, `test_m02_pymrm_env`, `test_m03_nlp_greybox`, `test_m05_g10_replay`, `test_m05_trf`, `test_opt_job_nlp`, `test_opt_replay_nlp`. The four nlp files of them pass in the audited nlp environment (39 tests, `m03_nlp_check.sh`).
+- **TX's runs:** the hashes of 830 runs against TX-WO14's, 830 equal. Three more have a memory address in the test's name and were not paired. The 17 certificate documents: byte-equal.
+- F0 PASS, M1 to M9. Generator checks 35 of 36; `m06_w27_facts` is UNMET (no W27 archive here); `wo_ledger` passes. `mypy`, `ruff check .`, `ruff format --check .`, `registry_builtin.py --check` clean.
+- `codehealth diff --base main`: "DIFF FAIL ... 77 touched files, debt 132.60 -> 143.30, 8 failure(s)". The same rise and the same eight failures as TX alone against the merge base (117.60 to 128.30), so none is this merge's: the debt over the touched files, and seven imports against the layers, in `std/flash_dynamic.py`, `std/pid_dynamic.py` (`material.vid`, each), `units_v2/differential.py` (three) and `verify/trajectory_state.py` (two). Not repaired. For the closing review.
+
+**FINDING TX-WO15-B, not repaired.** `tests/tx/transient_support.py` joins `PYTHONPATH` with `":"`; on Windows the separator is `;`, so the tests that start a job's worker with it should fail on that leg. Read, not run. `os.pathsep` is the repair.
+
+**Not verified.** `test_e01_b_brightway`, `test_m02_pymrm_env`, `test_m05_g10_replay`, `test_m05_trf` (their environments); the seconds on the Windows leg; every platform but this one; CI.
