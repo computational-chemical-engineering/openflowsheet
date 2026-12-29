@@ -1441,7 +1441,7 @@ limitations:
       `expression` laws and no rates per catalyst mass. Steady-state multiplicity is not searched
       and uniqueness is not assessed (notice `steady_state_not_unique_checked`); a very large
       volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
-      `relative`) with a right state. An irreversible reaction at almost full conversion is
+      `relative`) or fail, in both cases with a right state. An irreversible reaction at almost full conversion is
       UNVERIFIED for that relative number alone, and no notice says why.
     evidence:
       - tests/x13/test_x13_cstr.py::test_a16_kinetic_codes
@@ -1458,10 +1458,18 @@ limitations:
       pressure drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its
       scheme is judged on three grids; a profile the elements do not resolve is refused or fails
       `discretisation_unresolved`, and that check does not bound the error unless two doublings
-      gain a factor of 4.
+      gain a factor of 4. Where the profile jumps the check follows it in shorter steps; a reactor
+      that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind
+      an ignition, can fail with every number of elements. A cooled reactor, or one with an
+      endothermic reaction beside an exothermic one, that stands close to the point where cooling
+      just takes away the heat of reaction, can be reported with that steady profile while the real
+      one ignites or goes out; with a small change of the duty the check fails.
     evidence:
       - tests/x13/test_x13_pfr.py::test_a22_pf2_at_4_elements_fails_the_check_with_its_estimate
       - tests/x13/test_x13_pfr.py::test_a16_a_negative_stage_is_discretisation_unresolved
+      - tests/x13/test_x13_jump_rule.py::test_a_slow_second_reaction_does_not_hide_a_false_outlet
+      - tests/x13/test_x13_jump_rule.py::test_a55_an_ignition_that_every_grid_places_at_the_same_wrong_node
+      - tests/x13/test_x13_jump_rule.py::test_a_reactor_on_the_unstable_balance_of_its_heat_does_not_pass
       - doc:docs/derivations/X13-spec.md §3.3
       - doc:docs/derivations/X13-spec.md §10
       - doc:docs/derivations/X13-spec.md §12

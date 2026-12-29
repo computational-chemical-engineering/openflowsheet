@@ -772,8 +772,8 @@ entries:
     rate needs only h. No Langmuir–Hinshelwood or `expression` laws and no rates per catalyst mass. Steady-state
     multiplicity is not searched and uniqueness is not assessed (notice `steady_state_not_unique_checked`);
     a very large volume gives `rate_beyond_resolution`, and the run can then end UNVERIFIED (ill-conditioned,
-    `relative`) with a right state. An irreversible reaction at almost full conversion is UNVERIFIED for
-    that relative number alone, and no notice says why.'
+    `relative`) or fail, in both cases with a right state. An irreversible reaction at almost full conversion
+    is UNVERIFIED for that relative number alone, and no notice says why.'
 - code: L-X13-4
   family: limitation
   kind: notice
@@ -782,7 +782,12 @@ entries:
   summary: '`std.pfr` has the rate law, orders, phase and uniqueness limits of L-X13-3. It has no pressure
     drop, dispersion, wall heat transfer coefficient or catalyst effectiveness. Its scheme is judged on
     three grids; a profile the elements do not resolve is refused or fails `discretisation_unresolved`,
-    and that check does not bound the error unless two doublings gain a factor of 4.'
+    and that check does not bound the error unless two doublings gain a factor of 4. Where the profile
+    jumps the check follows it in shorter steps; a reactor that ignites in the last 1/1024 of its volume,
+    or in which a slower reaction continues behind an ignition, can fail with every number of elements.
+    A cooled reactor, or one with an endothermic reaction beside an exothermic one, that stands close
+    to the point where cooling just takes away the heat of reaction, can be reported with that steady
+    profile while the real one ignites or goes out; with a small change of the duty the check fails.'
 - code: L-F7-1
   family: limitation
   kind: notice

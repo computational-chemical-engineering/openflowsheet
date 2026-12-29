@@ -202,28 +202,25 @@ FALSE = json.loads((ROOT / "docs/derivations/scripts/x13_ignition.json").read_te
 ]
 
 
-def a_false_end(name: str, own: float, row: Any, size: float = 1.0) -> None:
-    """`row` fails on the order alone, at one of the ends that the grids 4, 8 and 16 can have. The
-    last element of each has two ignited outlets, and rounding decides which one a solve reaches
-    (X13-rulings 13); `own` is the one of N = 4."""
+def a_false_end(name: str, own: float, row: Any, size: float = 1.0) -> str:
+    """`row` fails on the order alone, at the end of grids 4, 8 and 16 that belongs to `own`, the
+    outlet of N = 4: HHH or CHH. The last element of each grid has two ignited outlets; rounding
+    decides which one the solver's start reaches, and the check's marches take the all-hot one
+    (X13-rulings 13; X13-WO13). Returns the kind of `own`."""
     outlets = [size * float(x) for x in FALSE[name]["outlets"]["4"]]
     which = 0 if abs(own - outlets[0]) < abs(own - outlets[1]) else 1
     assert own == pytest.approx(outlets[which], rel=0, abs=1e-10 * size)
     assert row.result == "fail" and row.value < row.tolerance
     order = float(row.reason.split("observed order ")[1].split(",")[0])
-    ends = [tuple(map(float, end)) for end in FALSE[name]["ends_eps_order"]]
-    near = [
-        end
-        for end in ends[4 * which : 4 * which + 4]
-        if row.value == pytest.approx(size * end[0], rel=0.005)
-        and order == pytest.approx(end[1], rel=0, abs=0.01)
-    ]
-    assert len(near) == 1, (row.value, order)
+    epsilon, expected = map(float, FALSE[name]["ends_eps_order"][4 * which])
+    assert row.value == pytest.approx(size * epsilon, rel=0.005)
+    assert order == pytest.approx(expected, rel=0, abs=0.01)
+    return "HC"[which]
 
 
 def test_a36_pf5_agrees_on_three_grids_and_fails_on_the_order() -> None:
     row, own = judged(*march(CASES["PF5"], True, dict(SHIFT), False), 4)
-    a_false_end("A36", own, row)
+    assert a_false_end("A36", own, row) == "H"
 
 
 UNRESOLVED = ("rate_beyond_resolution", {"instance": UNIT, "reaction": "r1"})

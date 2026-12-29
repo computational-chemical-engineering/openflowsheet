@@ -1,9 +1,10 @@
-# X13 rulings: questions raised by the four reactor units (D08-X13-R5 to D08-X13-R8)
+# X13 rulings: questions raised by the four reactor units (D08-X13-R5 to D08-X13-R9)
 
 **Authority and scope.** Design-lane rulings of 2026-12-25 on brief `docs/briefs/LINE08-D08-X13-R5.md` (six questions), the seventh question
 X13-IGNITED-START, and one defect found on the way (ruling 8). The texts they change are already changed: X13-spec (sections 3.2 to 6.4, A16, A18, A24,
 A42 to A47, log 13.6), ADR 0082 Amendment 1, ADR 0065 notes 14-1 and 14-2. Register R-1230 to R-1236. Code anchors are at 5308b9879.
 Rulings 11 and 12 (brief `LINE08-D08-X13-R6.md`, same day) were added after the build of ruling 7; their register rows are R-1250 to R-1252. Ruling 13 (brief `LINE08-D08-X13-R7.md`, 2026-12-26): R-1336 to R-1338; it replaces the numbers that rulings 11 and 12 give for A36, A49 and A50. Ruling 15 (brief `LINE08-D08-X13-R8.md`, same day): R-1346; it replaces what rulings 2 and 13 say of the tests of A18, A25 and A34.
+Ruling 16 (brief `LINE08-D08-X13-R9.md`, 2026-12-28): R-1445; it adds a rule to V7 and limits what ruling 13 says of one reaction.
 Numbers marked [g] are claims or values of `docs/derivations/scripts/x13_ignition.py` (99 claims, 60 s, `--check`); the others were measured once
 through the service with throwaway scripts and are quoted as such.
 
@@ -251,6 +252,8 @@ The outlet departs from ξ_eq by h r_3 / (h λ), λ = −r'(ξ_eq): as 1/h in ea
 **What this shows of V7 (X13-V7-TWO-OUTLETS, open).** The margin below 1 is PF5's, not the rule's. For k_ref 0.15488, 260 kJ/mol, N = 2, the end HCC has order 1.044 and ε 8.8e-7 below its limit 9.3e-7 [g]: V7 would pass an outlet that is wrong by more than 0.7. Of 84 marches of 260 to 350 kJ/mol, 26 have such an end (scan, not in the repository).
 It was not met: 7 feeds one ulp apart gave HHH each time. *Needs a fact:* does the verifier's march ever take C on two grids at once? *Default:* no change in 0.8.0's X13, a work order in the build lane: `_March.element` takes the all-hot solution (Newton from the far state) where the cold start ended with stage 3 hot. Then two ends are left, and both fail for every such reactor:
 HHH with order −1, and CHH with log2(1 + b/6), where h r_3 = −b D and b ≤ 2.532, so at most 0.51.
+(closed, X13-WO13, 2026-12-28; R-1441.) Built as this default says, with one difference: Newton's steps start from the element's own stage 3, which is hot, not from the far state; the two give the same solution to 3e-15 mol/s. The scan is `benchmarks/x13/two_outlets.py`. It finds two ends left and no wrong outlet that passes; the largest orders where ε is below its limit are −0.962 (HHH) and 0.472 (CHH). Before, 9 of the 84 marches from 260 to 350 kJ/mol had an end HCC that passed, at 260 and 275 kJ/mol, order up to 1.037 (the "26 of 84" above is of another choice of k_ref, not in the repository).
+**Two reactions: X13-V7-SLOW-SECOND (open, a design question).** A wrong outlet still passes, with every stage hot on every grid: part X13-WO13 of `docs/X13_DECISIONS.md`.
 
 **A50, the mixed inlet (R-1337).** The loop has one steady state (a part of a tank's own outlet returned changes nothing; one crossing [g]), and a converged state is judged by V6 and the balances. So a run has two ends: VERIFIED at the state of 6.4, or FAILED with the notice. The brief's statement is right, and the test asserts it as an equivalence: notice if and only if failed.
 What does hold on every kernel is the reason why the case is not covered: the third start has no feed to march on. There is one march, the second start's, on twice the feed, and it ends cold (0.070474 [g]).
@@ -324,7 +327,7 @@ In all 134 ξ is within 3e-15 mol/s of the registered value, and none is VERIFIE
 *Not a widening.* A solver with a K 1 % off has ξ wrong by 7.1e-4, 2e4 times the limit, and in a converged run V6's row at 3.2e3, 1e10 times 3.1e-7. The new bound admits a relative error of K of 1e-12, no more. V6's own tolerance in the program stays 3.1e-8. The failed end is also made by hand, so that its branch runs on every platform.
 
 **What a user sees** at such a volume: the right extent, with one of three verdicts, by rounding: "converged, UNVERIFIED", "converged, FAILED" or "LINE_SEARCH_FAILED". In every case the notice `rate_beyond_resolution` names the unit and the reaction, says that rounding decides, and advises `std.equilibrium_reactor` or a smaller k_ref or V. The program never says VERIFIED.
-A failed run gives a second notice, `steady_state_not_found(R, flowsheet)`, which advises a better start of the other units. For this cause that is wrong advice. **X13-TWO-NOTICES** (open, build lane, *needs the user's preference* on wording only). *Default:* 0.8.0's X13 stays as it is; a small order leaves out the reason `flowsheet` for a tank that `rate_beyond_resolution` names, and L-X13-3 says that such a run can also fail.
+A failed run gives a second notice, `steady_state_not_found(R, flowsheet)`, which advises a better start of the other units. For this cause that is wrong advice. **X13-TWO-NOTICES** (open, build lane, *needs the user's preference* on wording only). *Default:* 0.8.0's X13 stays as it is; a small order leaves out the reason `flowsheet` for a tank that `rate_beyond_resolution` names, and L-X13-3 says that such a run can also fail. (closed, X13-WO13: both built.)
 
 **A25 (K 1 % off) and A18's control: V = 1e3 m³ (JUDGED_AT).** Here the run must converge, or V6 has nothing to judge. Two limits, δ = 0.01 the error of K:
 - *Above:* the scatter of the row is proportional to V: 2.0e-8 at 1e6, so 2e-11 at 1e3, 50 times below the solver's 1e-9. At 1e4 the factor would be 5.
@@ -349,3 +352,77 @@ Measured at 1e3 m³, 24 runs each: K' = 1.01 K and 0.99 K converge; the rows are
 A27 stays: EQ3 needs 6 balancing iterations and 7 steps, and gets 1 and 2.
 
 **Not verified.** Windows, macOS and ARM themselves. That LINE_SEARCH_FAILED is the only failed end: of 124 single solves recorded at 1e6 m³ 40 failed, and all 40 ended so; STAGNATION needs five accepted steps in a row that lower the merit by less than 1 %, which a row of pure rounding does not give, but it is not excluded by proof.
+
+## 16. Which rule makes V7 refuse a false ignition (X13-V7-SLOW-SECOND, X13-V7-NO-INTERMEDIATE; R-1445; brief D08-X13-R9)
+
+**The rule** (X13-spec 3.3, item 3; order W10, not yet built [2026-12-28: built by X13-WO20]).
+*What it does not close* (2026-12-28): FINDING X13-V7-BALANCE, a cooled reactor at the unstable balance of its heat; see item 5.
+V7 keeps ε, its limit and the order rule. Where both pass and an element of the 4N march *jumps*, the check marches on from that element in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| ≤ 1e-6 max|ξ*|. The last step, from z = 1 − 1/1024, is made once: if it jumps, V7 fails.
+A step of length h (in parts of the reactor) from x jumps if for some reaction r with max_i |ξ_i,r − x_r| > 1e-11 max_c n_I,c the misfit m_r = |l·ξ_r − x_r| / max_i |ξ_i,r − x_r| is above 0.01, where l = (1.5580782, −0.8914115, 1/3) are the Lagrange weights of the three stages at the step's beginning; or if Newton's steps from x (all stages at x) do not converge. A step that jumps is made again, shorter.
+It is candidate (c) with three changes: "ignites" is measured, not read from cold and hot; the march goes on to the outlet; and it is judged there by ε's own limit.
+
+**The claim to be checked.** *Assumptions:* V7's marches solve the collocation equations of 3.3 to rounding; along the reactor dξ/dz = V r(ξ, z), with r as V6 evaluates it; a growing extent starts from a trace of at least 1e-11 max_c n_I,c.
+1. *(Algebra; any number of reactions.)* If each stage of r is within αD of x_r or of x_r + D, D ≠ 0, and not all three at x_r, then m_r ≥ (1/3 − 2.783 α)/(1 + α), above 0.01 for α ≤ 0.11: Σ l_i = 1, Σ|l_i| = 2.783, and the least |Σ l_i| over the seven sets of hot stages is 1/3 (stage 3 alone). So the ends H (m = 1) and C (m = 0.558) of ruling 13 both jump, in every extent that ignites.
+2. *(Any number.)* Where ξ_r is smooth, m_r = h² |ξ_r'''| / (60 |ξ_r'|) to leading order (c₁c₂c₃ = 1/10): w²/60 for growth or decay as exp(±w z/h). It is of order 2 and bounds no error by itself.
+3. *(One reaction, du/dt = (1 + u/p)^p with 1 ≤ p ≤ ∞, which is linear growth to an exponential, from any state, since the form is kept under a shift and a scaling of u.)* A step with m ≤ 0.01 has w = h r'(x) < 0.8, and the state at its end is one that the reactor passes at a time that differs from the step's by at most 3.7e-5 h (p = 1; 1.1e-5 for p = ∞).
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: 3.8e-5 for 3.7e-5. It does not hold once the reactant runs out or an equilibrium is near: there m passes through 0, and a step with m ≤ 0.01 can be wrong by 0.08 of the ignition length (B = 7).]
+4. *(From 3.)* The equation has no z in it, so these differences add: at most 3.7e-5 of the reactor's length, whatever the number of steps. The march can be on the wrong side only if the reactor ignites within 3.7e-5 of its outlet. It then jumps in the last step, which is 26 times longer. So for item 3's rates no false ignition passes, and none that the reactor has is denied outside the last 1/1024.
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: for "So for item 3's rates no false ignition passes" read "For a rate of item 3's form up to the outlet, without a duty, no false ignition passes. Through an ignition with depletion this is measured, not proved: at most 9.3e-5 of the length in 193 800 marches."]
+5. *(From 1 to 4.)* If no element of the 4N march jumps, it is itself such a march, and nothing is added.
+   [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: a march without a jump is not thereby right: X13-V7-BALANCE.]
+
+Items 1 and 2 are proofs. Item 3 is a numerical maximum over w ≤ 12 and seven p (`--check`, 16 s). **For two or more reactions, for a duty, and for a rate not of item 3's form the rule is a check, not a proof**: the scans below.
+
+**The numbers, and why no tolerance is new.** *0.01:* 33 times below the least misfit of a jump. At 0.03 the bound of item 3 is 6.2e-4, no longer small against 1/1024; at 0.003 it is 1.9e-6 and the steps are 1.6 to 1.8 times as many. Right reactors that do not ignite have at most 0.0087 (PF1, N = 1, which fails anyway) and 0.0014 where V7 passes. It decides which elements are looked at again, never the verdict by itself.
+*1e-11:* Newton's steps stop at 1e-13 of the feed (3.3), and that over 0.01 is the least change whose shape can be read. At 1e-9 the march places the ignition of a trace of 1e-10 wrongly by 2.7e-2; at 1e-11 by 1.2e-5 at most, for 5 to 11 % more steps. *1/1024:* the shortest element of the finest grid of any revision (N ≤ 256): a jump there is one that no N resolves.
+
+**The falsifier** (`benchmarks/x13/resolved_march.py`, `.json`; outside `src/`). The march of the rule against the reactor by LSODA (SciPy), or against the closed form (isothermal autocatalysis, a logistic curve). Only the rate function is shared.
+
+| Part (N) | Marches | On the wrong side | Ignited / not / jumps in the last 1/1024 | Largest error |
+| --- | --- | --- | --- | --- |
+| all outlets that X13-WO13 calls wrong, one reaction, 120 to 350 kJ/mol (1, 2, 4) | 136 | 0 | none / 88 / 48 | 2.9e-4 mol/s against a quadrature, whose own table has 120 steps |
+| the same, two reactions | 48 | 0 | 12 / 0 / 36 | see below |
+| consecutive, methanation 3e-8 to 1, shift at 0.9 to 1.1 of its ignition (1, 2, 4, 8) | 120 | 0 | 40 / 40 / 40 | ignition 3.8e-6 of the length; outlet 1.3e-5 mol/s |
+| parallel, the shift again at 60 kJ/mol, 1e-6 to 1e-2 (1, 2, 4, 8) | 72 | 0 | 44 / 16 / 12 | 3.7e-06; 1.3e-05 mol/s |
+| cooled, duty −300 W, methanation 3e-8 (1, 2, 4, 8) | 20 | 0 | 8 / 12 / 0 | 3.9e-6; 2.8e-6 mol/s |
+| isothermal autocatalysis, closed form, traces 1e-4 to 1e-10 (1, 2, 4, 8) | 60 | 0 | 28 / 32 / 0 | shift 1.2e-5 of the length (item 4: 3.7e-5) |
+| adiabatic autocatalysis, 150 and 300 kJ/mol (1, 2, 4, 8) | 72 | 0 | 52 / 20 / 0 | 6.7e-5, which is LSODA's: its absolute tolerance is 1e-3 of the trace 1e-10 |
+
+The smallest case and the four wrong ends jump in the last 1/1024 (the reactor ignites at 1.0010): V7 fails, for 1.6 to 2.2 s more. The third column counts the marches whose end is ignited where the reactor is not, or the reverse. The consecutive reactors at 0.99997 and 1.00003 of an ignition are all refused, on both sides, as item 4 asks.
+*A correction to X13-WO13:* 12 of its 18 parallel outlets, those with k 1e-3 and 1e-2, are not wrong. The second reaction adds to the first, and LSODA has these reactors ignite at z = 0.963 to 0.9975. V7 refuses them today, for ε.
+
+**A second wrong outlet that V7 passes now (X13-V7-PLACE).** The shift at 1.3 of its ignition (300 kJ/mol), methanation 0.01, N = 8. The reactor does ignite, at z = 0.76923 (LSODA; 1/1.3). The grids of 8, 16 and 32 all ignite at once from z = 0.75, a node of each. Behind the ignition methanation runs at 0.031 to 0.035 mol/s, so the outlet has 0.008326 mol/s of CH4 made instead of 0.007644. V7: ε 4.4e-4 of its limit, order 1.025. The rule: 1142 times the limit.
+So nested grids agree on where an ignition is although each is wrong, by up to one element. No N ≤ 256 resolves such a reactor to 1e-6: the error is the rate behind the ignition times its misplacement.
+
+**A false ignition with one reaction (X13-V7-AUTOCATALYTIC).** What 3.3 and R-1441 say of one reaction holds for the shift with orders in its reactants only. With order 1 in H2 as well, 1e-10 mol/s of H2 fed and k_ref 341.33 (300 kJ/mol, N = 1), H2 grows as exp(16 z) and the outlet is 9.2e-4. Each element of the grids of 1, 2 and 4 is longer than 3.64 growth lengths, the pole of the scheme's growth factor, so each grid ignites in its **first** element, and the hot elements behind it bring the outlets to one value within 1e-11.
+V7 passes: ε 1.2e-5 of its limit, no order formed, outlet 0.932373. The rule: 1.3e9 times the limit.
+
+**Why the others lose.**
+- *(a), the last element ignites:* it passes X13-V7-PLACE, where the last grid ignites in element 25 of 32. It passes a false ignition too: see X13-V7-AUTOCATALYTIC below. It would also refuse a reactor that rightly ignites in its last element.
+- *(b), the order by component:* there is no order in X13-V7-AUTOCATALYTIC. It passes the smallest case itself: the two extents have orders 1.627 and 1.000 there, with differences of 4.9e-8 and 4.6e-8 mol/s, both far above rounding. It passes X13-V7-PLACE too (1.025, 1.026).
+- *(c) as worded* asks whether the element's end is cold. In X13-V7-PLACE it is hot, and rightly.
+- *A step's comparison with its two halves* instead of m: both can ignite falsely and agree, which is the fault itself.
+
+**What moves on the controls.** PF1 (N = 1 to 16), PF2 (2 to 16), PF3, PF4, PF5, PF7 and the served example: nothing, no added march. PF6: it jumps in element 11 of 32; the added march gives the same ratio, 3.641e-4, and VERIFIED stays. Time: 5.5 s to 9.2 s on PF6, nothing on the others (process time, one core). A V7 that fails now is not marched again and keeps its row bit for bit.
+
+**What a right reactor is told.** One that ignites inside itself keeps its verdict if nothing slow goes on behind the ignition. One that ignites in its last 1/1024, or would just behind its outlet, fails with a reason of its own: 0.1 % of k_ref or volume turns its outlet from 0.2 to 0.93. None of these passed before with one reaction (order −1).
+
+**The texts.** The code `discretisation_unresolved(<unit>, <N>)` carries both; its parameters do not change, so no schema does. The rows' reasons, after the code:
+- `the profile jumps in element 23 of the 32 of the finest grid, and a march in shorter steps ends 0.00068 mol/s from the outlet (limit 6.9e-07): the elements do not place an ignition well enough, or ignite where the reactor does not`
+  [2026-12-28, X13-WO20: built, the row says 0.00079. The rule takes the largest over the reactions, which is the first extent's; 0.00068 is the second's.]
+- `the reactor ignites, or nearly does, in the last 1/1024 of its volume: no number of elements resolves its outlet`
+
+An added march that fails gives `unsupported`, `the check's own march failed: …`, as today. The catalogue's *action* of the code gets the sentence: "If the reason says that the profile jumps, the reaction ignites near the outlet or a slower one continues behind the ignition; more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or a higher or lower feed temperature, moves the ignition away from the outlet."
+L-X13-4 gets: "Where the profile jumps the check follows it in shorter steps; a reactor that ignites in the last 1/1024 of its volume, or in which a slower reaction continues behind an ignition, can fail with every number of elements."
+(2026-12-29; X13-WO21, on `docs/reviews/LINE08-X13-review2.md`, question 5.) The first reason and the action have other words now, because the distance is that of an extent and a jump in the first element need not be an ignition; the message of a failed added march names the element from which on it found no solution. The texts in force are those of `verify/plug_flow_check.py` and of the catalogue.
+
+**Second question: X13-V7-NO-INTERMEDIATE.** Confirmed through the service: shift and methanation, CO 1, H2O 3 and nothing else, 600 K, 1 bar, 1 m³, N = 8: CONVERGED, right, and UNVERIFIED for V7 alone (`unsupported`). *The class:* any reaction with a reactant and a product that are both below about |ν| 1e-7 of the largest feed at the inlet, so every series whose intermediate and end product are not fed; a trace of 1e-12 does not help.
+*Ruled: repair, in W10.* Where neither side is allowed, `_shifted` takes the upward difference at a feed in which every amount is raised by 2 size max|ν|, for both of its states. Only the slope of Newton's method moves, by 1e-6 or less; the residual, and so the solution, do not. [2026-12-28, X13-WO20, by `docs/reviews/LINE08-X13-check3.md`: "by 1e-6 or less" holds for orders of 1 and of 2 or more only.] Tried: the same reactor at N = 16 is VERIFIED (ε 1.79e-7, limit 7.85e-7); A → B → C → D from pure A, isothermal, N = 16: 0.52763344725, 0.24884081362, 0.04267466829 against the closed form 0.52763344726, 0.24884081344, 0.04267466828.
+*Rejected:* cutting negative amounts off at 0 in the slope, which loses the coupling of the third reaction to the second and fails on that chain; the two extents moved together, which needs a direction for each set of reactions.
+
+(2026-12-28: W10 is built by X13-WO20, with the review's strict `xfail` on X13-V7-BALANCE; `docs/X13_DECISIONS.md`.)
+
+**W10** (one order, Opus, build lane, before 0.8.0; `verify/plug_flow_check.py`, about 60 lines). (1) The rule, from the prototype's `misfit` and `divided`; the 4N march notes its first jump and is not made twice; no `_spent` in the added march. (2) `_shifted`. (3) The two reasons, the catalogue's action, L-X13-4 with its derived files and the fixtures that carry the catalogue's hash. (4) A53 to A59 of X13-spec 7; the strict `xfail` becomes a test that passes; `two_outlets.py` follows the new call.
+*Controls:* the rule taken out: A54 and A55 fail. The value, order and outcome of the 16 checks of X13-WO13 bit for bit. F0 passes: no corpus case has a `std.pfr` that jumps, or it is named.
+
+**Not shown.** Two reactions beyond the scans; more than two, for the rule. An autocatalyst fed below 1e-11 of the largest feed, whose growth starts under the floor. A reaction whose whole extent is below that floor. A rate not of item 3's form, as one that stands still and then explodes. A wrong outlet with a VERIFIED certificate was looked for in 7 runs through the service with a slow second or an autocatalytic reaction, and not found. That the solver can place an ignition: it cannot, and V7 now says so. The added march at a T near the limit of the method's domain.

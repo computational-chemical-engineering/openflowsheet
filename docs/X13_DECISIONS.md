@@ -498,3 +498,193 @@ No failure is an exact pin of the reference platform, so nothing was repaired. T
 - FINDING X13-WO12-KC2 (a run that does not converge). KC2 at 1e6 m³, `test_a18_kc2_tends_to_the_equilibrium[1000000.0]` and `test_a25_a_solver_with_a_wrong_equilibrium_constant_fails_v6`, assert CONVERGED. Of 20 seeds, LINE_SEARCH_FAILED in: A18 0 on Haswell and 2 on Nehalem; A25 [1.01] 0 and 1; A25 [0.99] 1 and 0. The largest residual left is 1.35e-9 to 2.81e-9 against the rate row's 1e-9 (one ulp of ĥ moves that row by 3.1e-9, ruling 2); in A18 the extent is right to 1.3e-15 mol/s. Ruling 13 read A18 as "stay" from 20 values of k_ref on Haswell. *Proposed default:* as at 1e7 m³, assert the extent, the notice and "not VERIFIED", and take the outcome from CONVERGED or LINE_SEARCH_FAILED; A25 at a smaller volume.
 - FINDING X13-WO12-A34 (a registered number that rounding decides). `test_a34_accuracy_and_the_floor_of_the_split` expects the exit `newton` at a stopping tolerance of 0. A state whose potentials round to exact equality meets 0 and is returned: under 21 of 41 seeds (0 to 40) one of VL2, VL3, VL4 does (accuracy 0 to 6.3e-16), EQ5 and TP3 under none. The test already leaves EQ3 and VL1 out for this reason. Ruling 13 read it as "a limit that nothing can meet"; 0 is met. *Proposed default:* a negative tolerance, which no state meets, if the controls admit it.
 - FINDING X13-WO12-HELD-BASES (not of rounding). `tests/f7/test_held_bases.py` does not import when it runs alone: `probe_units` is in `tests/f6`, which the file does not put on the path; it passes in one process with files that do. Its row above is with `tests/f6` on the path. Left to F7's branch, which works on these files.
+
+## X13-WO13: the verifier's march takes the all-hot solution (2026-12-28; base 5004e8157; R-1441)
+
+Order: `docs/briefs/LINE08-X13-WO13.md`; authority: X13-rulings 13, *Default*, and 15 (X13-TWO-NOTICES).
+
+**The fault, shown first** (commit af5fac4b3). A Newton start with stage 1 at 0.1 mol/s beyond the element's beginning and stages 2 and 3 at the far state puts the last element of the grids 4 and 8 on C. With N = 2, k_ref 0.1548828, 260 kJ/mol V7 passes the outlet 0.93237231: order 1.04354, ε 8.8167e-7 below 9.3237e-7. The outlets are the registered ones to 1e-12.
+
+**The repair** (`_March._all_hot`).
+
+- *Stage 3 hot:* |ξ_3 − ξ_2| below 1e-3 of |ξ_3 − x|, the element's change (largest over the reactions), and that change above 1e-6 of ξ_3. Measured, one reaction: at most 1.8e-6 where hot; at least 0.36 elsewhere from 260 kJ/mol, and 2.2e-3 in the scan with 120 kJ/mol. At 120 kJ/mol an ignition is mild and the numbers come close to the limit, but the false outlets there have ε at least 1.1e4 times its limit.
+- *Another solution:* stage 1 differs by more than the same 1e-3 of the change. Same solution: 5e-15 mol/s at most; another one: 0.7. If stage 1 is hot already, nothing is solved again.
+- DECISION X13-WO13-START: the second solve starts with all stages at the element's own stage 3, not at `_spent`'s state as the ruling and the brief say. Both give the same solution (3e-15 mol/s in the scan of one reaction, 2e-14 with two). `_spent` costs 0.5 to 20 s, this 0.1 s; and with a second reaction not yet ended the far state is the end of both reactions, which leads to another solution (0.80 mol/s apart, consecutive, k 1e-2). Reversible: one line.
+- FINDING: an element before the ignition has an ignited solution too (PF5, all elements), so a second solve without the test of stage 3 would make false ignitions.
+
+**What moved.** Nothing: value, order, outcome and the two marches' outlets of 16 checks (PF1 at N = 1 to 16, PF2 at 2 to 16, PF3 to PF7, PF6 as two halves, the served example) are equal bit for bit. PF5 through the service does not converge, so V7 has no row there. Time of the check, s, before and after:
+
+| | PF1, 16 | PF2, 16 | PF3 | PF4 | PF5 | PF6 | PF7 | example |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 4.94 | 5.97 | 11.11 | 3.05 | 12.48 | 4.67 | 17.16 | 2.90 |
+| after | 5.01 | 5.94 | 11.28 | 2.94 | 12.47 | 4.70 | 16.91 | 2.86 |
+
+**A36, A48, A49.** The verifier's grids of 8 and 16 cannot be C any more. A36 (its own march gives N = 4 too): HHH alone. A49 (the solver's outlet): HHH or CHH. A48 asserts no end of the eight and stays as it is.
+
+**The scan** (`python -m benchmarks.x13.two_outlets`, result beside it; every igniting element is put on C first). The order is counted where ε is below its limit; elsewhere ε fails the outlet.
+
+| | Marches | Wrong outlets | of these ε below its limit | Marches with a wrong end that passes, before | after | Largest order after, HHH and CHH |
+| --- | --- | --- | --- | --- | --- | --- |
+| X13-spec 3.3 (120, 300 kJ/mol) | 66 | 59 | 21 | 0 | 0 | −0.967, 0.469 |
+| 260 to 350 kJ/mol, k_ref 0.95 to 0.9995 of ignition | 84 | 77 | 54 | 9 | 0 | −0.962, 0.472 |
+
+Where a wrong end has an order of 1 or more, ε is at least 1.7e4 times its limit. The 9 are ends HCC at 260 and 275 kJ/mol, order 1.002 to 1.037. The ruling's 26 of 84 is another choice of k_ref, which is not in the repository.
+
+**Two reactions** (the shift at 0.999 of its ignition, 260 and 300 kJ/mol, with a second one; every outlet is wrong). The claim of the ruling does not hold.
+
+| Second reaction, k(500 K) | Marches | ε below its limit | Marches with a wrong end that passes, before | Wrong ends that pass, after |
+| --- | --- | --- | --- | --- |
+| parallel, the shift again at 60 kJ/mol, 1e-4 to 1e-2 | 18 | 0 | 0 | 0 |
+| consecutive, methanation at 120 kJ/mol, 1e-7 to 1 | 30 | 7 | 5 | **4** |
+
+The 4 are at 300 kJ/mol: HHH at k 1e-7 (N = 1 and 2; order 1.148, 1.040) and 1e-6 (N = 4; 1.162), CHH at 1e-7 (N = 4; 1.219). The limit 1e-3 of "hot" separates nothing with a second reaction of k 1e-2 or 1, whose own extent moves between stages 2 and 3 (8.6e-4 and 1.01e-3 are the nearest numbers); stage 1 can stay cold there, and ε is 990 times its limit or more.
+
+- FINDING X13-V7-SLOW-SECOND (**open, a design question; the order's stop**). *Smallest case:* the shift at k(500 K) 0.140676 (0.999 of its ignition), 300 kJ/mol; methanation at k(500 K) 3e-8, 120 kJ/mol, orders CO 1, H2 3; feed CO 1, H2O 3, H2 0.05, CH4 0.01 mol/s at 500 K and 1 bar, 1 m³, N = 1. V7 passes: ε 0.100 of its limit, order 1.070; the outlet has 0.931 mol/s of CO converted, the reactor 0.205. *Why:* the slow reaction moves by 9.3e-8, 4.6e-8, 2.3e-8 mol/s on the three grids, in proportion to the hot length V/N; that is a difference of order 1, larger than the one of order −1 of the ignited reaction. The repair does not touch it: all stages are hot. At N = 1, 2 and 4 the scan finds such a k.
+  *Through the service*, the feed and volume times 1e-3 and 1e-4, N = 1 and 2: V7 passes in 4 runs of 4 and no check fails; the certificate was UNVERIFIED each time (at 1e-4 the regularity is RANK_DEFICIENT), never VERIFIED. That is not a protection by design.
+  *Proposal:* V7 also fails where the last element of the finest march ignites (stage 3 hot, stage 1 or the element's beginning not), since then no grid shows that the ignition lies before the outlet. PF6, which ignites inside the reactor, would keep its verdict. To decide it: whether a false ignition can lie one element earlier at 4N, and what a right reactor that ignites in its last element is told.
+  Registered as a strict `xfail`, `test_a_slow_second_reaction_does_not_hide_a_false_outlet`.
+- FINDING X13-V7-NO-INTERMEDIATE: with reactions in series and neither the intermediate nor the last product in the feed (H2 and CH4 both 0) the check's march fails at the inlet ("a stage has a negative amount"): the difference quotient of the second extent has a negative amount on both sides. V7 is then `unsupported` and the run cannot be VERIFIED. Seen with the check's march alone, not through the service; it was so before this order; not repaired.
+
+**X13-TWO-NOTICES.** `steady_state_not_found(<unit>, flowsheet)` is left out for a tank that `rate_beyond_resolution` names; the other reasons and the other tanks keep theirs. No notice is reworded. L-X13-3 (source: `benchmarks/t08/support_envelope.yaml`): the run "can then end UNVERIFIED ... or fail, in both cases with a right state"; its three derived files are written by their generators.
+
+**Pins.** The hash of the message catalogue in the two `message_entry` fixtures moved with L-X13-3's text, 6d6ba1e0 to 37c4121c; written by `scripts/t07_schema_fixtures.py --write` in a commit of their own.
+
+| Gate | Result |
+| --- | --- |
+| Repair taken out | the two tests of `test_the_check_s_marches_take_the_all_hot_solution` fail |
+| 114 test files (`tests/x13`, surface suites, files that name a changed file), by exit code | 113 at 0; `test_t07_w5e_application_results.py` failed on the pin above and passes with it (61) |
+| Rehearsal, seeds 0 to 4 on Haswell and Nehalem, the tests of this order (23) | 10 runs of 10 pass |
+| Changed test files in the default environment | 66 passed, 1 skipped, 1 xfailed |
+| F0 | PASS, M1 to M9 |
+| ruff check and format; mypy | clean; 666 files |
+| `generator_checks.py --affected 5004e8157` | 31 PASS; `wo_ledger` fails, for merges without a row |
+| `codehealth diff --base 5004e8157` | debt 5.00 to 5.00 |
+
+**Not verified.** Windows, macOS and ARM themselves. More than two reactions, isothermal reactors, and N above 4 in the scan. That no run through the service can be VERIFIED at an outlet of X13-V7-SLOW-SECOND.
+
+## X13-WO20: V7 follows a jump of its march (2026-12-28; base 8fe49bdf0; R-1447)
+
+Order: `docs/briefs/LINE08-X13-WO20.md`; authority: X13-rulings 16 (W10) and `docs/reviews/LINE08-X13-check3.md`.
+
+**Built** in `verify/plug_flow_check.py`.
+
+- *The rule.* `_March.outlet` notes its first element that jumps and the state before it, so the 4N march is not made twice. `estimated` is the row by ε and the order. Only where it passes and an element jumps, `_March.divided` marches on; it starts Newton's steps at the step's own beginning alone, without `_spent` and `_all_hot`. The outlets of all added marches are those of the prototype bit for bit (the 6 `ends` and 16 `controls` of `resolved_march.json`).
+- *The slope.* `_shifted` gives differences. Where neither side is allowed, both states are taken with every amount raised by 2 size max|ν|.
+- *The words.* The two reasons of ruling 16, the action of `discretisation_unresolved`, L-X13-4 with the balance in a user's words.
+
+**A number of the ruling that the build does not give.** Ruling 16 and A55 say that the reason of X13-V7-PLACE names 6.8e-4 mol/s. The rule takes the largest over the reactions, and that is the first extent's, 7.9e-4 (0.921255 against 0.922045); 6.8e-4 is the second's (0.008326 against 0.007644). The ruling's own ratio, 1142 times the limit, belongs to 7.9e-4. DECISION X13-WO20-DISTANCE: the reason names the largest, 0.00079 -> as the rule judges. Alternative: the extent with the largest relative distance. Reversible: one line.
+
+**What moved.** Nothing on the 16 controls: value, order, outcome, reason and the two marches' outlets are equal bit for bit. PF6 has its added march, from element 11 of 32. Time of the check, s, process time, before and after:
+
+| | PF1, 16 | PF2, 16 | PF3 | PF4 | PF5 | PF6 | PF6, two halves | PF7 | example |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 4.78 | 5.78 | 10.79 | 2.83 | 12.04 | 4.57 | 5.26 | 16.66 | 2.73 |
+| after | 4.80 | 5.72 | 10.76 | 2.84 | 12.05 | 8.22 | 9.51 | 16.56 | 2.73 |
+
+**A53 to A59** (`tests/x13/test_x13_jump_rule.py`): all pass. A53's largest shift is 3.7e-5 on the prototype's grid of steps, within 3 % of the review's 3.8e-5. A54: at N = 4 with methanation 1e-7 the check's own outlet fails on the order as before, and the solver's end CHH on the rule. The registered `xfail` of X13-V7-SLOW-SECOND is A54's first case and passes. FINDING X13-V7-BALANCE has a strict `xfail` on the first row of the review's table.
+
+**Controls,** each planted in a separate worktree and taken out.
+
+| Planted | Result |
+| --- | --- |
+| the rule out | 7 of the 8 tests of A54 and A55 fail; the eighth is the case that the order fails |
+| the last step of 1/1024 out | 5 of the 6 tests of A54 fail: the end is still refused, but for another reason |
+| the misfit read at the element's end | 8 of 9 fail, with the test of the misfit itself |
+| `_shifted` as it was | both tests of A59 fail; the run is UNVERIFIED |
+
+A first form of the third control (the end's weights against the state at the beginning) makes every step jump, and its march took too long to finish; it was stopped.
+
+**A measurement for the design lane** (`benchmarks/x13/growth_per_element.py`, `.json`; no verdict reads it). The growth of an element is its length times the largest real part of an eigenvalue of V dr/dx along the energy balance, at its stages; only elements that do not jump count. The pole of the scheme's growth factor is 3.64.
+
+| Group | Cases, V7 passes | Largest growth of an element, the three grids, where V7 passes | The same, all cases | Largest on the 4N grid, all cases | Sum over the reactor (4N), all cases | Where the largest lies |
+| --- | --- | --- | --- | --- | --- | --- |
+| the balance cases (N = 1, 2) | 3, 3 | 58.95 to 67.5 | the same | 14.74 to 16.88 | 65.2 to 111 | the last element; N = 1: the only one |
+| the 16 controls | 16, 8 | −0.094 to 0.550 | −0.75 to 0.550 | −0.75 to 0.518 | 0 to 2.16 | PF6: the inlet at N, z = 0.28 at 4N, before the ignition |
+| consecutive (N = 8): the scan of ruling 16 and the shift at 1.3 | 32, 4 | 0.498 to 0.644 | 0.482 to 0.644 | 0.293 to 0.644 | 2.39 to 2.97 | the elements before the ignition |
+| cooled, away from the balance | 20, 15 | 0.123 to 0.583 | 0.123 to 0.615 | 0.031 to 0.583 | 0.57 to 3.83 | the inlet where the duty is above the balance, else before the ignition or at the outlet |
+
+One number separates them here. The largest growth is at most 0.644 in every case that is not at the balance, 5.6 times below 3.64, and at least 58.9 at the balance, 16 times above it. On the 4N grid alone it is at least 14.7, 4.0 times above. The sum separates too, 3.83 against 65.2, but its margin has no pole to be read against.
+*Limits:* three balance cases, all of one reaction and of N = 1 and 2; the right ones have N of 8 or more where V7 passes. The 20 cooled reactors are methanation at 80, 120 and 300 kJ/mol with 0.25, 0.5, 0.75, 1.5 and 2 times the balancing duty (N = 8, growth 1 per reactor length at the inlet) and the five of ruling 16 with −300 W (N = 16). Between 0.75 and 1.5 times the balance nothing was measured. A first choice of the 15, in an excess of H2, had no march in 12 of them and was replaced. No rule is proposed.
+
+**Not changed, seen:** `docs-site/guide/generic-units.md` says that the check fails "with the number to try"; the two new reasons name no number.
+
+- FINDING X13-V7-PLACE-ROUNDING (seen in the rehearsal, seed 2 on Nehalem). In X13-V7-PLACE the igniting element of the grid of 16 can end with stage 1 cold. `_all_hot` leaves it: with a second reaction of k 1e-2 stages 2 and 3 differ by about 1.04e-3 of the change, just above its limit of 1e-3 (X13-WO13 says that this limit separates nothing there). The order is then −0.000 and V7 refuses the outlet before the rule is asked. The wrong outlet is refused either way, for another reason. A right outlet of such a reactor could be refused by the same rounding; not looked for. The test of A55 allows both reasons and judges the rule on the all-hot outlets. No limit is changed.
+
+| Gate | Result |
+| --- | --- |
+| 122 test files (`tests/x13`, surface suites, files that name a changed file), by exit code, at f729b4ce5 | 122 at 0 |
+| Rehearsal, seeds 0 to 4 on Haswell and Nehalem, the new test file | first form: 9 of 10, seed 2 on Nehalem fails (the finding above). Second form: 9 of 10, the same seed, by a fault of the test's own spy. Final form: seed 2 on Nehalem, 0 on Haswell and 1 on Nehalem pass; the other seven were not repeated after the last change, which is one assertion on the path that only seed 2 takes |
+| Seeds 5 to 10 on both, the tests of false outlets and the `xfail` | 12 of 12 pass (second form) |
+| The new test file here and in the default environment | 28 passed, 1 xfailed in each (second form; A55 again in the final form) |
+| F0 | PASS, M1 to M9; no corpus case moves |
+| ruff check and format; mypy | clean; 669 files |
+| `generator_checks.py --affected 90fa287b0` | 31 PASS; `wo_ledger` fails, for a merge without a row |
+| `codehealth diff --base 90fa287b0` | debt 2.00 to 2.00, 0 failures |
+
+**Not verified.** Windows, macOS and ARM themselves. The balance through the service. The growth between 0.75 and 1.5 times the balancing duty, and right reactors at N below 8.
+
+## X13-WO21: rounding no longer stops V7's added march (2026-12-29; base ba692bf41; R-1447)
+
+Order: `docs/briefs/LINE08-X13-WO21.md`; authority: `docs/reviews/LINE08-X13-review2.md`, findings 1, 3 and 4.
+
+**Built** in `verify/plug_flow_check.py`.
+
+- *The amount.* `stage` reads an amount from -1e-15 of the largest feed up to 0 as 0 (`_TRACE`); below that it refuses as before. All marches of the check use `stage`, so the 2N and 4N marches have it too.
+- *The step.* `shrinks` is at least 0.1, and the guard on h is read after every step.
+- *The message:* "a march in shorter steps found no solution from element n of the g of the finest grid on"; n is the element where the march stopped, not the one where it began.
+
+**The two causes are apart.** The review says that the first repair alone makes all five of `SERIES` pass. With the guard after every step that is not so: without the bound on `shrinks` 620 K and 682 K stop. There the first step is refused 6 and 9 times because Newton's steps do not converge in it, not for an amount, and the old rule then shortened every later step by all of it.
+
+**The larger scan** (600 series reactors of `crash2.py`, seed 1, cheap method; one line per reactor). The first element of the 4N march jumps in 572. The added march from the inlet:
+
+| | outlet | gave up | crash |
+| --- | --- | --- | --- |
+| before | 558 | 10 | 1 |
+| after | 569 | 0 | 0 |
+
+(The other 3 have no march with N elements, before or after.) No exception, and no "found no solution". The check itself, on all 597 with a march: pass 546 -> 560, `unsupported` 25 -> 13, crash 1 -> 0, fail 25 -> 24. No pass became anything else, and each pass is within ε's limit of the march from the inlet. Verdicts or reasons that differ:
+
+| Reactors (index) | Before -> after | Cause |
+| --- | --- | --- |
+| 40, 80, 97, 171, 327, 360, 393, 446, 475, 584 | gave up -> pass | finding 1 |
+| 423 | crash -> pass | finding 1 |
+| 274, 427 | `unsupported`, no solution in a march with 2N or 4N elements -> pass | the same rounding in `element` |
+| 460 | fail, ε 1.13 mol/s -> pass | the same: Newton's first try was refused, and the start from far downstream gave a false ignition on the finer grids. The extent, 0.0426, is that of the march from the inlet |
+| 391, 397 | fail by the jump -> fail by the order | the finer grids take the other solution; the outlet is wrong in both |
+
+*The 13 that stay `unsupported`, and the 3 without a march, are not rounding.* In each the march with N, 2N or 4N elements stops, not the added one. Newton's last move asks for an amount from -1e-8 to -3.5 mol/s, over 1e6 times the tolerance; with amounts down to -1e-6 of the feed admitted, either the march still fails or its solution has an amount of -1e-8 to -6e-7 of the feed: the scheme's own negative stage.
+
+*The claimed outlet of this scan is the check's own march with N elements, and it changed by rounding in 77 of the 597:* an element that ignites can take its other solution. For the solver nothing changes. **The crash was never seen on the registered method;** the scan is on the cheap one.
+
+**The words: where the review's proposal was not true.**
+
+- *Reason 1.* "The elements place this jump wrongly" is false where the jump is at the inlet and only the split between two reactions is wrong. Now: "do not resolve this jump, or make one that the reactor does not have".
+- *Action.* "Use more elements" is not a help for two reactions that compete at the inlet: of four such reactors (cheap method) none passes with 4, 16 or up to 64 times N (at most 64 elements), and all four pass with a feed 60 or 120 K colder, one of them with 8 elements for 2. For the reaction that speeds itself up both help (X13-V7-AUTOCATALYTIC, registered: at N = 16 and 64 the extent is right to 0.3 % and the check asks for 81 elements; 40 K colder it passes at N = 1). The text gives each cause its own cure.
+- *Guide.* A number of elements is also given where the composition jumps, if ε or the order fails; the place and the distance only where they pass; and the third reason, the ignition at the outlet, was missing.
+- *L-X13-4:* as proposed; repeated on the first balance case with the duty moved by -1, 0.2 and 5 %: the check fails in all three, and the extent moves by at most 5.1 %.
+
+**Tests.** `SERIES`; the tolerance itself; ten planted refusals; steps that only shrink; the shift by two rate laws, N = 2, 10.3 times ε's limit; A55's rule path asserts that ε passed.
+
+**Controls,** in a separate worktree, on the tests of rounding, A54, A55 and the new ones (12):
+
+| Planted | Result |
+| --- | --- |
+| the tolerance at 0 | 2 fail: `SERIES` 475 K, the test of the tolerance |
+| the bound on `shrinks` out | 3 fail: `SERIES` 620 K and 682 K, the ten refusals |
+| the distance allowed 1000 times ε's limit | 1 fails: the new case at 10.3 times |
+| the guard read after a refused step only | the test of shrinking steps fails |
+
+**What moved.** Nothing on the 16 controls: value, order, outcome, reason and the marches' outlets are equal bit for bit, the added marches of PF6 included.
+
+**Merge of main (64b9817ef), ca05f69d0.** Three conflicts, those of the brief. Pin re-taken: the catalogue's hash in the two `message_entry` fixtures, because the merged catalogue has this branch's action and L-X13-4 and main's limitations. The registry digest did not move.
+
+| Gate, at d888c070a (only this log is newer) | Result |
+| --- | --- |
+| 167 test files (`tests/x13`, the surface suites, files that the merge or the pins touch), by exit code | 165 at 0; `test_m02_pymrm_env.py` and `test_m03_nlp_greybox.py` select no test in the default environment (exit 5) |
+| A53 to A59 | pass (37 passed, 1 xfailed: X13-V7-BALANCE) |
+| F0 | PASS, M1 to M9 |
+| ruff check and format; mypy; `registry_builtin.py --check` | clean; 675 files; clean |
+| `generator_checks.py --affected 5004e8157` | 115 PASS, 0 FAIL, 9 UNMET of 124 |
+| `codehealth diff --base main` | debt 5.00 to 5.00, 0 failures |
+
+**Not verified.** The crash on the registered method; Windows, macOS and ARM; the rehearsal of other BLAS kernels; the two test files that select nothing here.

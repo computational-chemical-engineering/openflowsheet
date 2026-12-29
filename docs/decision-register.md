@@ -22209,6 +22209,8 @@ quantised state on an exact path, diverges at fixed entropy); no change (Newton 
 
 **Open: X13-V7-TWO-OUTLETS.** At 260 kJ/mol one of the eight ends passes V7 (order 1.044). It was not met in a run. Default: a build-lane work order that makes the verifier's march take the all-hot solution.
 
+**Dated line, 2026-12-28 (X13-WO13; R-1441).** Answered: the march takes it, and the end that passed cannot be formed any more for one reaction. A slow second reaction gives V7 another way to pass a false outlet: X13-V7-SLOW-SECOND, open (R-1441). A36 and A49 keep the ends HHH and CHH.
+
 ## R-1337: A50 asserts where the tank's march ends and the two ends of a run, not which solve converges (LINE08-D08-X13-R7) (2026-12-26)
 
 (2026-12-26; X13; design lane, D08-X13-R7.) Text: `docs/derivations/X13-rulings.md` ruling 13; X13-spec A50; `docs-site/guide/generic-units.md`, "Recycles".
@@ -23198,6 +23200,46 @@ same comparison. The hash of a file conda rewrites can only be taken after the r
 ## R-1412: ADR 0032 Amendment 2 and ADR 0025 Amendment 1 are Accepted (2026-12-27; X07B-16)
 
 (2026-12-27; LINE08-X07B-16; the user.) Decision Desk `ofs-08-x07b-amendments`, choice A, signed 2026-12-27 07:09Z, VERIFIED: "Accept ADR 0032 Amendment 2 and ADR 0025 Amendment 1 as written at wp/X07b 33c642c06, and merge wp/X07b into main when its CI is green." Only the status lines changed. The merge waits for green CI.
+
+## R-1441: the verifier's march of a plug-flow reactor takes the all-hot solution of an element that ignites (2026-12-28; X13-WO13)
+
+(2026-12-28; LINE08-X13-WO13; build lane, on ruling 13's *Default*.) Where `_March.element` ends with stages 2 and 3 within 1e-3 of the element's change and stage 1 not, Newton's steps start again with all stages at stage 3, and that solution is taken if its stage 1 differs by more than the same 1e-3. V7 then has two ends for a false ignition, HHH and CHH, and both fail for one reaction (150 marches, largest order 0.472).
+
+**Rejected.** The start from the far state, as the ruling and the brief say: it gives the same solution to 3e-15 mol/s, costs 0.5 to 20 s where the other costs 0.1 s, and with a second reaction not yet ended it leads to another solution. A second solve of every element: an element before the ignition has an ignited solution too, which is a false one.
+
+**What moved.** No value, order or outcome of V7 on PF1 to PF7 or the served example. **Also decided:** X13-TWO-NOTICES by its default: `steady_state_not_found(<unit>, flowsheet)` is not given to a tank that `rate_beyond_resolution` names.
+
+**Open: X13-V7-SLOW-SECOND.** With a slow second reaction V7 passes a false outlet although every grid is all hot. **What would reopen it.** The answer to that question. Evidence: `benchmarks/x13/two_outlets.json`, `tests/x13/test_x13_two_outlets.py`; `docs/X13_DECISIONS.md`, part X13-WO13.
+
+**Dated line, 2026-12-28 (D08-X13-R9; R-1445).** Answered by the jump rule. "Both fail for one reaction" holds for the shift with orders in its reactants only: with order 1 in a product fed as a trace, V7 passes a false outlet with one reaction too (X13-V7-AUTOCATALYTIC).
+
+## R-1445: V7 follows a jump of its finest march in shorter steps, and judges the outlet there (2026-12-28; D08-X13-R9)
+
+(2026-12-28; LINE08-D08-X13-R9; design lane; ruling 16 of `docs/derivations/X13-rulings.md`; decided, **not yet built**: order W10 [2026-12-28: built by X13-WO20, R-1447].) ε, its limit and the order rule stay. Where both pass and an element of the 4N march jumps, the check marches on from there in steps that do not jump, to an outlet ξ*, and also needs (4/3) max|ξ_N − ξ*| within ε's limit. A step jumps where the parabola through its three stages misses the state at its beginning by more than 0.01 of the change in the step, for any reaction. The last 1/1024 of the reactor is one step; if it jumps, V7 fails with a reason of its own. `discretisation_unresolved` carries both reasons.
+
+**Why.** Three wrong outlets pass V7 today: a false ignition beside a slow second reaction (X13-V7-SLOW-SECOND), a false ignition of one autocatalytic reaction in the first element of every grid (X13-V7-AUTOCATALYTIC), and a true ignition that nested grids all place at the same wrong node, with a slower reaction behind it (X13-V7-PLACE).
+
+**Rejected.** (a) Failing where the last element ignites: the second and third are elsewhere. (b) An order for each extent: in the first both extents have order 1 or more. (c) as the brief words it, which stops at the element's end: in the third that end is hot, and rightly. A step against its two halves: both can ignite falsely and agree.
+
+**Also decided.** X13-V7-NO-INTERMEDIATE is repaired in W10: the slope's difference quotient at a feed raised by a trace, where neither side of the state is allowed.
+
+**What moves.** No row of PF1 to PF7 or the served example; PF6's check takes 9.2 s instead of 5.5 s. A reactor that ignites in front of a slower reaction can fail with every N. No tolerance and no schema changes. **For one reaction with a rate of the form (1 + u/p)^p it is a proof up to a numerical maximum; for two or more it is a check.**
+
+**What would reopen it.** A wrong outlet that passes with the rule; a right one that it refuses more than 1/1024 of the length from an ignition; a verdict of the `derivation-checker` against the claim of ruling 16. Evidence: `benchmarks/x13/resolved_march.py`, `.json`.
+
+**Dated line, 2026-12-28 (R-1447).** The checker gave that verdict: one wrong outlet passes the whole rule, X13-V7-BALANCE (`docs/reviews/LINE08-X13-check3.md`). "A proof up to a numerical maximum" holds up to the outlet, without a duty and before the reactant runs out. The rule stays: it adds refusals and passes nothing that V7 refused.
+
+## R-1447: the jump rule of V7 is built; it does not close V7 (2026-12-28; X13-WO20)
+
+(2026-12-28; LINE08-X13-WO20; build lane, on R-1445 and `docs/reviews/LINE08-X13-check3.md`.) `verify/plug_flow_check.py`: the 4N march notes its first element that jumps; only where ε and the order pass, `_March.divided` marches on from there and its outlet is judged by ε's own limit. A row that failed before keeps its value, order and reason. `_shifted` takes the upward difference at a raised feed where neither side is allowed, so a series whose intermediate is not fed is judged. Closed: X13-V7-SLOW-SECOND, X13-V7-AUTOCATALYTIC, X13-V7-PLACE, X13-V7-NO-INTERMEDIATE.
+
+**Decided in the build.** The reason of a jump names the largest distance over the reactions, as the rule does: 0.00079 mol/s in X13-V7-PLACE. Ruling 16 and A55 name 0.00068, which is the second extent's. `estimated` is the row by ε and the order alone; the scans of `benchmarks/x13/two_outlets.py` call it.
+
+**Open: FINDING X13-V7-BALANCE.** A cooled reactor near the unstable balance of its heat passes ε, the order and the jump rule on every grid while the reactor ignites or is quenched. A strict `xfail` pins it, and L-X13-4 says it to the user. `benchmarks/x13/growth_per_element.py` measures the growth in an element for the design lane; no verdict reads it.
+
+**What would reopen it.** As R-1445. Evidence: `tests/x13/test_x13_jump_rule.py`, `benchmarks/x13/growth_per_element.json`; `docs/X13_DECISIONS.md`, part X13-WO20.
+
+**Dated line, 2026-12-29 (X13-WO21, on `docs/reviews/LINE08-X13-review2.md`).** "Closed" was not true for X13-V7-NO-INTERMEDIATE. Still open was a reactor that is fast at its inlet: rounding put the amount of a product that is not fed below 0 at every length of a step, and the added march gave up or divided by zero. What closes it: an amount from -1e-15 of the largest feed up to 0 is read as 0; the shortening of a step is carried on to the next by a factor of at least 0.1; the shortest step is checked after every step. The texts now speak of an extent, not of the outlet. No limit changed. Evidence: `docs/X13_DECISIONS.md`, part X13-WO21.
 
 ## R-1440: `external-subprocess-v1` is registered on four platforms, by one list; another Windows stays refused (2026-12-28; X07B-9b)
 
