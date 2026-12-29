@@ -622,3 +622,58 @@ One number separates them here. The largest growth is at most 0.644 in every cas
 | `codehealth diff --base 90fa287b0` | debt 2.00 to 2.00, 0 failures |
 
 **Not verified.** Windows, macOS and ARM themselves. The balance through the service. The growth between 0.75 and 1.5 times the balancing duty, and right reactors at N below 8.
+
+## X13-WO21: rounding no longer stops V7's added march (2026-12-29; base ba692bf41; R-1447)
+
+Order: `docs/briefs/LINE08-X13-WO21.md`; authority: `docs/reviews/LINE08-X13-review2.md`, findings 1, 3 and 4.
+
+**Built** in `verify/plug_flow_check.py`.
+
+- *The amount.* `stage` reads an amount from -1e-15 of the largest feed up to 0 as 0 (`_TRACE`); below that it refuses as before. All marches of the check use `stage`, so the 2N and 4N marches have it too.
+- *The step.* `shrinks` is at least 0.1, and the guard on h is read after every step.
+- *The message:* "a march in shorter steps found no solution from element n of the g of the finest grid on"; n is the element where the march stopped, not the one where it began.
+
+**The two causes are apart.** The review says that the first repair alone makes all five of `SERIES` pass. With the guard after every step that is not so: without the bound on `shrinks` 620 K and 682 K stop. There the first step is refused 6 and 9 times because Newton's steps do not converge in it, not for an amount, and the old rule then shortened every later step by all of it.
+
+**The larger scan** (600 series reactors of `crash2.py`, seed 1, cheap method; one line per reactor). The first element of the 4N march jumps in 572. The added march from the inlet:
+
+| | outlet | gave up | crash |
+| --- | --- | --- | --- |
+| before | 558 | 10 | 1 |
+| after | 569 | 0 | 0 |
+
+(The other 3 have no march with N elements, before or after.) No exception, and no "found no solution". The check itself, on all 597 with a march: pass 546 -> 560, `unsupported` 25 -> 13, crash 1 -> 0, fail 25 -> 24. No pass became anything else, and each pass is within ε's limit of the march from the inlet. Verdicts or reasons that differ:
+
+| Reactors (index) | Before -> after | Cause |
+| --- | --- | --- |
+| 40, 80, 97, 171, 327, 360, 393, 446, 475, 584 | gave up -> pass | finding 1 |
+| 423 | crash -> pass | finding 1 |
+| 274, 427 | `unsupported`, no solution in a march with 2N or 4N elements -> pass | the same rounding in `element` |
+| 460 | fail, ε 1.13 mol/s -> pass | the same: Newton's first try was refused, and the start from far downstream gave a false ignition on the finer grids. The extent, 0.0426, is that of the march from the inlet |
+| 391, 397 | fail by the jump -> fail by the order | the finer grids take the other solution; the outlet is wrong in both |
+
+*The 13 that stay `unsupported`, and the 3 without a march, are not rounding.* In each the march with N, 2N or 4N elements stops, not the added one. Newton's last move asks for an amount from -1e-8 to -3.5 mol/s, over 1e6 times the tolerance; with amounts down to -1e-6 of the feed admitted, either the march still fails or its solution has an amount of -1e-8 to -6e-7 of the feed: the scheme's own negative stage.
+
+*The claimed outlet of this scan is the check's own march with N elements, and it changed by rounding in 77 of the 597:* an element that ignites can take its other solution. For the solver nothing changes. **The crash was never seen on the registered method;** the scan is on the cheap one.
+
+**The words: where the review's proposal was not true.**
+
+- *Reason 1.* "The elements place this jump wrongly" is false where the jump is at the inlet and only the split between two reactions is wrong. Now: "do not resolve this jump, or make one that the reactor does not have".
+- *Action.* "Use more elements" is not a help for two reactions that compete at the inlet: of four such reactors (cheap method) none passes with 4, 16 or up to 64 times N (at most 64 elements), and all four pass with a feed 60 or 120 K colder, one of them with 8 elements for 2. For the reaction that speeds itself up both help (X13-V7-AUTOCATALYTIC, registered: at N = 16 and 64 the extent is right to 0.3 % and the check asks for 81 elements; 40 K colder it passes at N = 1). The text gives each cause its own cure.
+- *Guide.* A number of elements is also given where the composition jumps, if ε or the order fails; the place and the distance only where they pass; and the third reason, the ignition at the outlet, was missing.
+- *L-X13-4:* as proposed; repeated on the first balance case with the duty moved by -1, 0.2 and 5 %: the check fails in all three, and the extent moves by at most 5.1 %.
+
+**Tests.** `SERIES`; the tolerance itself; ten planted refusals; steps that only shrink; the shift by two rate laws, N = 2, 10.3 times ε's limit; A55's rule path asserts that ε passed.
+
+**Controls,** in a separate worktree, on the tests of rounding, A54, A55 and the new ones (12):
+
+| Planted | Result |
+| --- | --- |
+| the tolerance at 0 | 2 fail: `SERIES` 475 K, the test of the tolerance |
+| the bound on `shrinks` out | 3 fail: `SERIES` 620 K and 682 K, the ten refusals |
+| the distance allowed 1000 times ε's limit | 1 fails: the new case at 10.3 times |
+| the guard read after a refused step only | the test of shrinking steps fails |
+
+**What moved.** Nothing on the 16 controls: value, order, outcome, reason and the marches' outlets are equal bit for bit, the added marches of PF6 included.
+
+**Merge of main (64b9817ef), ca05f69d0.** Three conflicts, those of the brief. Pin re-taken: the catalogue's hash in the two `message_entry` fixtures, because the merged catalogue has this branch's action and L-X13-4 and main's limitations. The registry digest did not move.
