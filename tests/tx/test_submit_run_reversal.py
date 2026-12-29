@@ -77,6 +77,24 @@ def test_a_vessel_comes_to_rest(app: LocalApplication, rtol: float, back: float)
     assert result["certificate"]["status"] == "VERIFIED"
 
 
+@pytest.mark.parametrize(("rtol", "at"), [(1e-6, 5e3), (1e-6, 1e4), (1e-5, 1e4)])
+def test_a_vessel_at_rest_is_heated(app: LocalApplication, rtol: float, at: float) -> None:
+    """The flow starts again. The held solve at the duty's step ended the run there, twice as an
+    `outlet_flow_reversal` and once as `reinitialisation_failed`, for a flow of -3e-11 mol/s."""
+    result = _run(app, 1.2e4, *_rest((at, 1e4)), rtol=rtol)
+    assert (result["t_reached"], result["end"]) == (1.2e4, None)
+    assert result["certificate"]["status"] == "VERIFIED"
+
+
+@pytest.mark.parametrize("duty", [-1e4, -1.0, -0.01])
+def test_a_vessel_at_rest_is_cooled(app: LocalApplication, duty: float) -> None:
+    """The flow turns round as soon as its row shows it, however slowly."""
+    result = _run(app, 1.2e4, *_rest((1e4, duty)))
+    assert result["end"]["code"] == "outlet_flow_reversal"
+    assert 1e4 <= result["t_reached"] < 10001.0
+    assert result["certificate"]["status"] == "VERIFIED"
+
+
 @pytest.mark.parametrize("setpoint", [0.7499, 0.74999, 0.7501])
 def test_a_valve_that_shuts_from_almost_shut(app: LocalApplication, setpoint: float) -> None:
     """The setpoint leaves the valve open by 1e-4 of its travel or less, and the loop shuts it soon

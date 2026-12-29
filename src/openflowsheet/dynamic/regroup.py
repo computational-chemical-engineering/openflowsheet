@@ -381,6 +381,8 @@ class Regroup:
         start = held_start(problem, x, held)
         result = self._solved(operator, start, opening)
         if result.outcome == "BOUND_BLOCKED":
+            result = self._at_rest(held, start, opening) or result
+        if result.outcome == "BOUND_BLOCKED":
             as_declared(problem)
             start = _off_bounds(problem, start, set(held))
             result = self._solved(operator, start, opening)
@@ -394,6 +396,35 @@ class Regroup:
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
         x = refined(problem, pairs, settled(problem, result.x), self._corrector)
         self._judge(result, x)
+        return replace(result, x=x)
+
+    def _at_rest(
+        self,
+        held: Mapping[str, float],
+        start: npt.NDArray[np.float64],
+        opening: Mapping[tuple[str, str], Any],
+    ) -> ContractResult | None:
+        """The solve for outlets that are at rest: the law of one may ask for a flow back into the
+        unit that is less than its row's tolerance, and a solve that starts on the bound is blocked
+        there. Here such a flow may go below 0 by about that much, and is then 0. `None` where no
+        outlet rests, or where the solve or a row does not hold: a flow may then have turned."""
+        state, problem = self._state, self._state.problem
+        place = {name: problem.variable_ids.index(name) for name in state.outlets}
+        resting = [n for n, at in place.items() if start[at] == 0.0 and state.rests(n)]
+        if not resting:
+            return None
+        lower = {name: -_OFF * problem.scaling.column[name] for name in resting}
+        operator = held_operator(problem, state.spec.differential_map, held, lower)
+        as_declared(problem)
+        result = self._solved(operator, start, opening)
+        if not result.converged:
+            return None
+        x = np.array(result.x)
+        for name in resting:
+            x[place[name]] = max(0.0, x[place[name]])
+        rows = zip(operator.row_ids, operator.residual(x), strict=True)
+        if any(abs(value) > operator.row_tolerance[row] for row, value in rows):
+            return None
         return replace(result, x=x)
 
     def _limited(
