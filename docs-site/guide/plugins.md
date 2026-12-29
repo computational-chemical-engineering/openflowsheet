@@ -324,7 +324,7 @@ with no phase routing, reactions or energy ports; other features of the unit man
 with the built-in units only.
 
 **A unit that integrates itself (co-simulation).** A unit for a
-[run in time](generic-units.md#units-that-run-in-time) gives its states to the flowsheet's solver, which integrates them
+[run in time](runs-in-time.md) gives its states to the flowsheet's solver, which integrates them
 together with all others and controls the error (model exchange). **Use this form if you can.** A unit whose program
 must keep its own time steps declares `execution.class: cosimulation`, `stateful: true`, `modes: [dynamic]` and, in
 `exchange`, the ports by which it receives values (`receives`, signal inlets) and gives flows (`gives`, energy ports).
@@ -347,6 +347,8 @@ Its class has a method `child()` that returns the program as a Python object wit
   for bit*: each number that a later `advance` reads and is not given, unrounded. `restore(bytes)` takes the place of
   `start` in a new object. The program stores the bytes and compares their hash; it cannot see that something is
   missing, and the resumed run would then differ from an uninterrupted one. Checkpoints are taken at exchanges only.
+  To go on, the run reads the job's `exchange-record.json`, `exchange-records/part-*.json` and `exchange-records/state-*.bin`: all of
+  them are needed.
 - `export_state()` may return `None`. The run then has no checkpoints, says so
   (`cosimulation_state_not_exported`) and cannot be resumed. The same holds if it raises an error, whose words are then
   in the notice.

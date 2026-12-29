@@ -25,8 +25,19 @@ change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test
 command line (`project init`, `api commit_change`, `api solve`).
 
 **The level loop.** `level-loop-revision.json` and `level-loop-scenario.json` are a steam drum with a level controller
-(`std.flash.dynamic`, `std.pid.dynamic`) and a step of its feed. No public operation runs them yet (the run kind
-`transient` is refused); `tests/tx/test_dynamic_units.py` binds the pair and runs it with the internal step loop.
+(`std.flash.dynamic`, `std.pid.dynamic`) and a step of its feed. `submit_run` with the run kind `transient` runs them:
+
+```sh
+openflowsheet project init plant
+openflowsheet api --project plant commit_change --json-file change.json   # sets the members of level-loop-revision.json
+openflowsheet api --project plant submit_run --json-file run.json
+```
+
+`change.json` has one `set` edit for each member of the revision but `revision_id` and `parent_revision`, with
+`"new_revision_id": "level-drum-r1"`; `run.json` is `{"run_kind": {"id": "transient"}, "documents": {"revision":
+{"revision_id": "level-drum-r1"}, "dynamic_scenario": {"document": <level-loop-scenario.json>}}, "idempotency_key":
+"run-1"}`. The run reaches 1800 s. The scenario records every 10 s, so its certificate is `UNVERIFIED`: record
+`every_step` for `VERIFIED`.
 
 An example is a demonstration, never gate evidence by itself: release claims come from the
 registered benchmark cases and the evidence manifests (plan §5.1, §6).

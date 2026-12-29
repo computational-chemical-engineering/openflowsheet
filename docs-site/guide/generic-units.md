@@ -115,9 +115,8 @@ state only the law `pi` is available. When you only need a target value, specify
 
 ## Units that run in time
 
-This version has the first two models of units that hold material or a state in time. It has no run for them yet: the
-run kind `transient` is listed and refused with
-[`run_kind_unavailable`](../messages/refusals.md#run_kind_unavailable), and a steady solve or `validate` of a flowsheet
+This version has the first two models of units that hold material or a state in time. Submit them with `submit_run`,
+run kind `transient`, with a scenario; see [Runs in time](runs-in-time.md). A steady solve or `validate` of a flowsheet
 with such a unit answers [`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name. A request
 names a run kind as `{"id": ..., "version": ...}`; the result of its job names it as the pair `[id, version]`. A quantity
 outside its range below is refused in a run in time with
@@ -148,7 +147,8 @@ the limit, so the output does not stay at the limit after the error has turned. 
 are above 0, and `out_min` is below `out_max`.
 
 The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair of
-documents: a steam drum with its level controller, and the scenario of a feed step in it.
+documents: a steam drum with its level controller, and the scenario of a feed step in it; see
+[Runs in time](runs-in-time.md).
 
 ## Templates
 
@@ -170,7 +170,6 @@ that converges is checked by its certificate as every other.
 
 ## What is not available
 
-- Dynamic simulation. Two [units that run in time](#units-that-run-in-time) are there; the run is not.
 - A distillation column. Use the version 1 unit for it.
 - The energy summary and [optimisation](optimisation.md) for these runs. The [stream table](stream-table.md) gives the
   temperatures and phases; the bundle's `solution-state.json` holds enthalpies.

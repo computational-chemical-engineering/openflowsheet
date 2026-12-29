@@ -6,7 +6,10 @@
   the run kinds and solver routes this build knows are listed.
 - A stopped `optimization` job can be resumed (`resume_from`) once one of its starts has ended; a `simulation` cannot.
 - A project in which an optimisation was resumed needs 0.8 or later: 0.7.1 cannot list its jobs.
-- There is no dynamic simulation yet: the run kind `transient` is listed and refused.
+- Dynamic simulation: the run kind `transient` runs a flowsheet with units that hold material in time, from a scenario
+  (guide: Runs in time). It has a result with a certificate, checkpoints and `resume_from`; an interval record gives
+  `UNVERIFIED`. A run in time has no replay bundle. An event exactly on an exchange reaches a co-simulated unit one
+  interval later. A breakpoint shortly before a phase disappears can end a run at `rtol` 1e-8 (`step_too_short`).
 - Two units for it are registered, `std.flash.dynamic` (a drum that holds its contents) and `std.pid.dynamic` (a controller
   with integral action in time). A steady solve with one of them is refused with `mode_unsupported` and its name.
 - Fixed (also in 0.7.0): a run with a zero feed, a specified outlet temperature and a flowing outlet hint no longer ends in `ValueError: phase_report: stable reason 'zero_flow'`.

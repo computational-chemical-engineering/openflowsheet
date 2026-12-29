@@ -114,6 +114,7 @@ nav:
       - Revision continuation: guide/revision-continuation.md
       - Cost estimation and LCA: guide/assessment.md
       - Adsorbed phase: guide/adsorbed-phase.md
+      - Runs in time: guide/runs-in-time.md
       - Events in a run in time: guide/events.md
       - Interfaces: guide/interfaces.md
       - Plugins (extensions): guide/plugins.md

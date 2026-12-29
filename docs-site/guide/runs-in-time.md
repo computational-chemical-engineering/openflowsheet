@@ -1,0 +1,76 @@
+# Runs in time
+
+A run in time starts from a flowsheet and a **scenario** and follows the amounts and energies held in its units as time
+goes on. The units that hold something are described in [Units that run in time](generic-units.md#units-that-run-in-time).
+
+## Submit a run
+
+`submit_run` (Python, the command line, HTTP and MCP) with the run kind `transient`:
+
+```json
+{
+  "run_kind": {"id": "transient"},
+  "documents": {
+    "revision": {"revision_id": "..."},
+    "dynamic_scenario": {"document": {"scenario_format": "openflowsheet-dynamic-scenario-v1", "...": "..."}}
+  },
+  "idempotency_key": "run-1"
+}
+```
+
+The only policy of the kind is its default, so `policy_id` can be left out. The scenario is given as the document
+itself; the job's request then names it `{"artifact_id": ...}`, and you can send that to use it again. A request for
+`validate` with the task `transient` checks the revision alone, without a scenario.
+
+The options are those of `transient-options.schema.json`, among them `rtol` (the relative tolerance of the local
+error of a step, 1e-6 by default), `atol`, `h_max`, `max_steps` and `checkpoint_every`.
+
+## The scenario
+
+The scenario names its revision by the content hash (`content_sha256` in `list_revisions`). It says:
+
+- `t0` and `t_end`, in seconds, and `record`: `"every_step"`, or `{"interval_s": ...}`;
+- `initial_condition`: `steady_at_t0`, or the fills of the units that hold something;
+- `inputs`: values that change in time, such as a step of a feed;
+- `events` and `programs`: what happens when a quantity passes a value, see [Events](events.md);
+- `quasi_steady`, `variants`, `variant_parameters` and, for a co-simulated unit, `exchanges`.
+
+The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair.
+
+## The result
+
+The job is `completed` when the run has come to its end or has stopped with a reason; that says nothing about whether
+the result is right. `result.json` has `t_reached`, `end` (`null` at the horizon, else why the run stopped early),
+the events, statistics, a ledger of amounts and energies, the checkpoints, the notices and a certificate. The
+trajectory is in the job's other files, listed by `trajectory/manifest.json`.
+
+A second program reads the stored trajectory and writes the certificate. **With `record` as an interval it cannot
+check the balances from step to step, and the run is `UNVERIFIED`** (`not_rechecked`, reason `steps_not_stored`);
+record `every_step` when you need `VERIFIED`. `VERIFIED` is a check of the stated equations, not of the property
+method, and it does not bound the error in time.
+
+## Stop and go on
+
+`cancel_job` stops a run; the rows written until then are kept. A job writes checkpoints as it goes (the option
+`checkpoint_every` counts accepted steps). Give a `run_checkpoint` output of a job as `resume_from` of a new request
+with the same revision, scenario, options and policy; the run goes on from there under the same program version. Else
+it is refused [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start
+the run again.
+
+The same request on the same machine with the same version gives the same result.
+
+## Co-simulated units
+
+A unit whose program keeps its own time steps takes part by exchanging values every step H; see
+[A unit that integrates itself](plugins.md). Its result is never `VERIFIED`, and an event that falls exactly on an
+exchange reaches the unit one interval H later. Such a run has checkpoints, at exchanges only, if the unit exports its
+state.
+
+## What is not there
+
+- A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of
+  its decisions; to repeat it, submit the same request again.
+- A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the
+  run: lengthen the run, or start with the gas in it.
+- At `rtol` 1e-8, a breakpoint shortly before a phase disappears can end a run with `time_step_refused` (`step_too_short`).
+  This was seen once and its cause is not known.
