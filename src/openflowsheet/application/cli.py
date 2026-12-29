@@ -1036,30 +1036,10 @@ def command_streams(arguments: argparse.Namespace) -> int:
 
 
 def command_trajectory(arguments: argparse.Namespace) -> int:
-    """ADR 0066 Amendment 5: named quantities of a run in time against time, as text, JSON or CSV,
-    or the list of them. Exits as `command_streams` does. A refusal has no pages."""
+    """`cli_trajectory.run`. Exits as `command_streams` does."""
     from openflowsheet.application import cli_trajectory
-    from openflowsheet.application.authz import PolicyRefusedError
-    from openflowsheet.application.errors import ApplicationError
-    from openflowsheet.application.local import LocalApplication
-    from openflowsheet.application.operations import dispatch
-    from openflowsheet.application.store_records import StoreError
 
-    try:
-        application = LocalApplication.open(arguments.project)
-    except (StoreError, PolicyRefusedError) as error:
-        print(_human_text(error), file=sys.stderr)
-        return 1
-    with application:
-        try:
-            document = cli_trajectory.assembled(
-                lambda asked: dispatch(application, "get_trajectory", asked),
-                cli_trajectory.request(arguments),
-            )
-        except ApplicationError as refused:
-            return _print_refusal(refused.error, document=arguments.format == "json")
-    cli_trajectory.write(document, arguments)
-    return 0
+    return cli_trajectory.run(arguments, _human_text, _print_refusal)
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -21,8 +21,8 @@ from openflowsheet.application.store import ProjectStore, atomic_write_bytes
 from openflowsheet.application.store_records import ArtifactRow
 from openflowsheet.application.v2_scenario import DynamicRefusedError, time_refusals
 from openflowsheet.canonical import canonical_json
+from openflowsheet.dynamic.schema_findings import judged
 from openflowsheet.schema_check import DocumentSchemaError
-from openflowsheet.schema_findings import judged
 
 __all__ = ["given", "register"]
 

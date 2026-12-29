@@ -29,11 +29,11 @@ from openflowsheet.application.v2_instances import (
     with_defaults,
 )
 from openflowsheet.dynamic.inputs import TimeInput
+from openflowsheet.dynamic.schema_findings import judged
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, content_hash
 from openflowsheet.revision_v2.parse import parse
 from openflowsheet.schema_check import DocumentSchemaError
-from openflowsheet.schema_findings import judged
 from openflowsheet.units import UnitConversionError, convert_input_value
 from openflowsheet.units_v2.binding import v2_units
 

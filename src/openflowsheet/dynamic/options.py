@@ -23,10 +23,10 @@ import numpy as np
 
 from openflowsheet.dynamic.control import ControlSettings
 from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
+from openflowsheet.dynamic.schema_findings import judged
 from openflowsheet.dynamic.weights import WeightedNorm, blocks_of
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import SCHEMA_DIR, DocumentSchemaError
-from openflowsheet.schema_findings import judged
 from openflowsheet.units_v2.binding import owner_of
 
 if TYPE_CHECKING:
