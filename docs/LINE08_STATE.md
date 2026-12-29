@@ -15,7 +15,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1451.** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), txwo4 (wp/TX-WO9 from cbc601eeb = TX's head with main in it), tx (wp/TX-WO10 e268338fd), txwo8 (wp/TX-WO12, joined), d08tx (wp/D08-TX9), cisplit2 (merged), x07bwin (merged), k0, k1p, codex-review-20261212.
-- main's CI is green on every job at bdce5583a (run 52474742754). Longest: `default-install` 244 min; TX adds to it, so compare its limit before TX is pushed.
+- main's CI is green on every job at bdce5583a (run 52474742754). Longest: `default-install` 244 min; TX adds to it, its limit is the default 360 min, so it takes the two halves at once (as CI-SPLIT-2 did for the Linux legs) in TX-WO9b, before TX is pushed.
 
 ## Next action
 
