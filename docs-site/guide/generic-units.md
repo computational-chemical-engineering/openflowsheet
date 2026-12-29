@@ -120,7 +120,9 @@ run kind `transient`, with a scenario; see [Runs in time](runs-in-time.md). A st
 with such a unit answers [`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name. A request
 names a run kind as `{"id": ..., "version": ...}`; the result of its job names it as the pair `[id, version]`. A quantity
 outside its range below is refused in a run in time with
-[`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid).
+[`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid): in the revision, in
+`variant_parameters`, in each value of an input's trajectory and in each number that an event sets. A value that a
+program computes is known only in the run, and is not checked against the range.
 
 **`std.flash.dynamic`** is a vertical drum of one volume. It holds the amounts of the components and the internal energy;
 its pressure, temperature and phases follow from them. It is a variant of `std.flash`, with the same ports.
