@@ -677,3 +677,14 @@ Order: `docs/briefs/LINE08-X13-WO21.md`; authority: `docs/reviews/LINE08-X13-rev
 **What moved.** Nothing on the 16 controls: value, order, outcome, reason and the marches' outlets are equal bit for bit, the added marches of PF6 included.
 
 **Merge of main (64b9817ef), ca05f69d0.** Three conflicts, those of the brief. Pin re-taken: the catalogue's hash in the two `message_entry` fixtures, because the merged catalogue has this branch's action and L-X13-4 and main's limitations. The registry digest did not move.
+
+| Gate, at d888c070a (only this log is newer) | Result |
+| --- | --- |
+| 167 test files (`tests/x13`, the surface suites, files that the merge or the pins touch), by exit code | 165 at 0; `test_m02_pymrm_env.py` and `test_m03_nlp_greybox.py` select no test in the default environment (exit 5) |
+| A53 to A59 | pass (37 passed, 1 xfailed: X13-V7-BALANCE) |
+| F0 | PASS, M1 to M9 |
+| ruff check and format; mypy; `registry_builtin.py --check` | clean; 675 files; clean |
+| `generator_checks.py --affected 5004e8157` | 115 PASS, 0 FAIL, 9 UNMET of 124 |
+| `codehealth diff --base main` | debt 5.00 to 5.00, 0 failures |
+
+**Not verified.** The crash on the registered method; Windows, macOS and ARM; the rehearsal of other BLAS kernels; the two test files that select nothing here.
