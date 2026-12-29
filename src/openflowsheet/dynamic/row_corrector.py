@@ -241,16 +241,22 @@ class RowCorrector(Corrector):
                 continue
             if settled(update.size, last, self._numbers):
                 found, open_row = self._judged(step, newton, point, update)
-                if found is not None and self._once_more:
-                    return *self._further(step, newton, point, found), None, count + 1
                 if found is not None:
-                    return found, point, None, count
+                    return self._taken(step, newton, point, found, count)
                 if step.algebraic.stalled:
                     break
             elif last is not None and update.size > self._numbers.diverging * last:
                 break
             last = update.size
         return None, point, open_row, count
+
+    def _taken(
+        self, step: _Step, newton: _Newton, point: _Point, found: Solved, count: int
+    ) -> tuple[Solved, _Point, None, int]:
+        """What `_iterated` gives with the solution `found` at `point`."""
+        if self._once_more:
+            return *self._further(step, newton, point, found), None, count + 1
+        return found, point, None, count
 
     def _further(
         self, step: _Step, newton: _Newton, point: _Point, found: Solved

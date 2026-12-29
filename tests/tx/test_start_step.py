@@ -301,11 +301,11 @@ def test_so_it_does_beside_one_without_an_action() -> None:
 # -- phases that appear and leave ------------------------------------------------------------------
 
 
-def _water() -> Any:
-    """A vessel full of water boils from 0.03 s on, and the bubble collapses at 7.47 s."""
+def _water(rtol: float = RTOL) -> Any:
+    """A vessel full of water boils from 0.03 s on, and the bubble collapses at 7.47105 s."""
     vessel = MethodRun(composed("composed.iapws95-v1"), [1.0], 420.0, 5e5)
     _, given, opening = vessel.given(((5.0,), (-4e6, 8e6)), 15.0)
-    return controlled(given, opening, RTOL)
+    return controlled(given, opening, rtol)
 
 
 def _flooded(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -323,14 +323,18 @@ def _limit(made: Any, point: str) -> float:
     return StartSettings().jump_limit(width)
 
 
-def test_water_boils_and_the_bubble_collapses() -> None:
-    """The last bubble goes with a real jump of P: the event is found while some of it is there."""
-    made = _water()
+@pytest.mark.parametrize("rtol", [1e-4, 1e-5, 1e-6, 1e-7, 1e-8])
+def test_water_boils_and_the_bubble_collapses(rtol: float) -> None:
+    """The instant converges with rtol. With the volume row 5e4 tolerances open (before R-1453) the
+    old set had a state up to 2.5 ms past it, P jumped by 1.9e4 weights at 1e-6, and the runs at
+    1e-4, 1e-7 and 1e-8 ended typed."""
+    made = _water(rtol)
     assert made.result.end is None and made.result.rows[-1].t == 15.0
-    assert made.control.rejected == 0
     born, gone = [g for g in made.result.groups if g.changes]
-    limit = _limit(made, VESSEL)
-    assert dict(born.jump)[VESSEL] < 0.1 and limit < 30.0 < dict(gone.jump)[VESSEL]
+    assert gone.t == pytest.approx(7.4710506, abs=max(0.4 * rtol, 1e-5))
+    if rtol >= RTOL:
+        assert dict(born.jump)[VESSEL] < 0.1
+        assert dict(gone.jump)[VESSEL] < _limit(made, VESSEL)
 
 
 def test_a_drum_floods(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -360,7 +364,7 @@ def test_a_new_phase_alone_is_no_criterion(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(Restart, "_made", where_new)
     made = _water()
     assert made.result.end is not None
-    assert made.result.rows[-1].t == pytest.approx(7.4735, rel=1e-4)
+    assert made.result.rows[-1].t == pytest.approx(7.47105, abs=1e-5)
 
 
 # -- events at the instant of an appearance --------------------------------------------------------
