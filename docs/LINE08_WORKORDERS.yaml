@@ -1838,17 +1838,30 @@ workorders:
     judgment: null
     merge: null
     note: 'before the merge of TX'
+  - id: 'TX-FIX-T'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-T.md (wp/TX-REVT)'
+    closes: ['T-1 to T-5 and the corrections of ADR 0066 Amendment 5']
+    lane: Sonnet
+    status: running
+    order: 236
+    branch: 'wp/TX-FIX-T'
+    brief: 'docs/briefs/LINE08-TX-FIX-T.md'
+    judgment: null
+    merge: null
+    note: 'before the card ofs-08-read-a-run'
   - id: 'TX-REVIEW-T'
     aliases: []
     package: 'TX'
     source: 'descriptions/REVIEW.json at 41a76f556'
     closes: ['the design-lane review of get_trajectory, submit_run and get_artifact; a trial over MCP']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 236
     branch: 'wp/TX-REVT'
     brief: 'docs/briefs/LINE08-TX-REVIEW-T.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:516'
     merge: null
     note: 'before the card ofs-08-read-a-run'
   - id: 'X07B-SPEC'
