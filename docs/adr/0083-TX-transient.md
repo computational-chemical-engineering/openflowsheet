@@ -124,6 +124,9 @@ The first run with a property kernel (TX-WO2b) ended where the liquid appears. R
 - **A2-1, E-TX-3, the last control.** In place of "without the doubling rule the closure at rtol = 1e-4 exceeds 1e-10 near t = 0.005 s": "without the doubling rule the largest closure of the first second at rtol = 1e-4 is at least 10 times that with it (measured 4.2e-11 and 2.1e-12)." The rule of D1 stays: the growth is the formula's, and other lengths and orders have less margin than this case.
 - **A2-2, added to D2.** "A step after the first of a restart that was made of a longer one which the model refused (`domain`, `below_bound`), that holds no event and leaves every column bit for bit as it was, is not accepted: the run ends `time_step_refused(step_too_short)`."
 
+- **A2-3, E-TX-9, the last clause.** In place of "`tests/f7` with `bdf.fixed1` passes unedited": "the runs of `tests/f7` with `bdf.fixed1` are bit-equal to those before TX, but for the runs that end at or pass the reversal of an outlet's flow: their end moves by at most 1e-8 s, and one step more is allowed (R-1455; measured on nine runs, at most 5.6e-9 s). Two tests of refusals have new values, since a value outside its parameter's domain is now refused first (R-1457)." The ruling is TX-REVIEW-C2's, question 7, which had "equal hashes"; the exception is TX-FIX-D's, made after it.
+- **A2-4, E-TX-2 on TX-8.** The comparison with IDAS (TX-A16) does not hold for TX-8: the exchange with a unit that integrates itself is no part of IDAS. The other clauses hold for TX-8 (TX-REVIEW-C2, question 7).
+
 *Exit test:* `test_small_cases::test_doubling_without_a_wait_loses_the_closure` (A2-1) and `test_short_steps` (A2-2); both rules are built.
 
 ## Defaults on the card (the user's to change)
