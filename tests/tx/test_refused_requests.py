@@ -11,6 +11,7 @@ import pytest
 import transient_support as support  # type: ignore[import-not-found]
 
 from openflowsheet.application.local import LocalApplication
+from openflowsheet.messages.render import render_code
 
 WHERE = "/documents/dynamic_scenario"
 OPENING = {"instance": "drum", "parameter": "vapor_opening"}
@@ -138,3 +139,29 @@ def test_a_refusal_says_what_and_where_without_python(app: LocalApplication) -> 
     assert job.error.message == "schema_invalid(/t_end) at scenario#/t_end"
     explained = app.explain("schema_invalid")
     assert explained.summary != "Refused: schema invalid." and explained.complete
+
+
+# -- S4: what a `time_step_refused` says ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("reason", "given", "told"),
+    [
+        ("step_limit", {}, "max_steps"),
+        ("cosimulated_unit_failed", {"unit": "jacket", "detail": "ValueError: none"}, "program"),
+        ("exchange_values_invalid", {"unit": "jacket", "detail": "not finite: heat"}, "program"),
+    ],
+)
+def test_each_reason_of_a_refused_step_says_what_to_do(
+    reason: str, given: dict[str, str], told: str
+) -> None:
+    said = render_code("time_step_refused", {"reason": reason, "time": "30", **given})
+    assert told in said["action"] and "even the smallest length" not in said["why"]
+    for value in given.values():
+        assert value in said["summary"]
+
+
+def test_the_entry_names_each_reason(app: LocalApplication) -> None:
+    entry = app.explain("time_step_refused")
+    for name in ("step_limit", "cosimulated_unit_failed", "exchange_values_invalid"):
+        assert name in entry.why and name in entry.action
