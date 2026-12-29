@@ -17,7 +17,7 @@ import pytest
 from test_x13_pfr import SHIFT, check
 from unit_support import document, failing, power_law, quantity, rate, run
 
-from benchmarks.x13 import jump_rule_check, resolved_march
+from benchmarks.x13 import jump_rule_check, jump_rule_review2, resolved_march
 from benchmarks.x13 import two_outlets as scan
 from openflowsheet.verify import plug_flow_check
 from openflowsheet.verify.plug_flow_check import _March
@@ -255,6 +255,73 @@ def test_a59_the_check_s_march_of_three_reactions_in_series() -> None:
     first, second = 1.0 - a, 1.0 - a - k[0] / (k[1] - k[0]) * (a - b)
     third = 1.0 - sum(math.exp(-x) * math.prod(y / (y - x) for y in k if y != x) for x in k)
     assert end == pytest.approx([first, second, third], rel=0, abs=1e-8)
+
+
+@pytest.fixture
+def cheap(monkeypatch: Any) -> None:
+    """The check on the cheap method of `benchmarks/x13/jump_rule_review2.py`."""
+    for name, value in jump_rule_review2.replaced().items():
+        monkeypatch.setattr(plug_flow_check, name, value)
+
+
+@pytest.mark.usefixtures("cheap")
+@pytest.mark.parametrize("row", jump_rule_review2.SERIES, ids=lambda row: f"{row[0]:.0f}K-{row[1]}")
+def test_rounding_does_not_stop_the_added_march(row: Any) -> None:
+    """A series from CO and H2O alone that is fast at the inlet: Newton's first move of the
+    methanation is 0 with rounding, which can put CH4 below 0 at every length of the step. The
+    outlets are right (docs/reviews/LINE08-X13-review2.md, finding 1)."""
+    given, elements = jump_rule_review2.series_reactor(row), row[1]
+    own = jump_rule_review2.march(given).outlet(elements)
+    assert jump_rule_review2.judged(given, elements, own) == "pass"
+
+
+def test_only_rounding_is_read_as_a_zero_amount() -> None:
+    """Down to -1e-15 of the largest feed the state is that of the amount 0; below, refused."""
+    feed = {**scan.FEED, "CH4": 0.0}
+    law = (1.0, 80e3, 1.0, 80e3)
+    march = _March(*scan.reactor(jump_rule_review2.two(*law), feed), "FLUID", "x")
+    y = march.beginning()
+
+    def at(extent: float) -> Any:
+        rates, flow = march.stage(np.array([0.1, extent, y[-1]]))
+        return *rates, flow
+
+    assert at(-0.9e-15 * march.scale) == pytest.approx(at(0.0), rel=1e-13)
+    with pytest.raises(plug_flow_check.MarchError, match="negative amount"):
+        at(-1.1e-15 * march.scale)
+
+
+def planted(fits: Any, patch: Any) -> tuple[_March, list[tuple[float, float]]]:
+    """A march whose steps have the misfits `fits`, one after the other, and its accepted steps."""
+    taken: list[tuple[float, float]] = []
+
+    def step(_: Any, state: Any, z: float, h: float) -> Any:
+        fit = next(fits)
+        if fit <= plug_flow_check._SMOOTH:
+            taken.append((z, h))
+        return np.tile(state, (3, 1)), fit
+
+    patch.setattr(_March, "_step", step)
+    return _March(*next(iter(resolved_march.controls()))[1], "FLUID", "x"), taken
+
+
+def test_a_step_that_was_shortened_often_does_not_shorten_the_next_ones(monkeypatch: Any) -> None:
+    """Ten refusals leave a step 1e-10 as long. The march goes on in steps that grow again."""
+    fits = itertools.chain([math.inf] * 10, itertools.repeat(0.0))
+    march, taken = planted(fits, monkeypatch)
+    assert march.divided(np.array([0.0, 500.0]), 0, 4) is not None
+    lengths = [h for _, h in taken[:-2]]
+    assert lengths[0] == pytest.approx(0.25e-10)
+    assert min(b / a for a, b in itertools.pairwise(lengths)) >= 0.4 * (1.0 - 1e-12)
+    assert max(lengths) == 0.25
+
+
+def test_steps_that_only_shrink_end_the_march(monkeypatch: Any) -> None:
+    """Each step is accepted and the next one is shorter: the march stops, and says where."""
+    march, _ = planted(itertools.repeat(0.009), monkeypatch)
+    told = "found no solution from element 36 of the 64 of the finest grid on"
+    with pytest.raises(plug_flow_check.MarchError, match=told):
+        march.divided(np.array([0.0, 500.0]), 32, 64)
 
 
 @pytest.mark.xfail(

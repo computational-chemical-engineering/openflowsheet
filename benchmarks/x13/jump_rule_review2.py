@@ -5,7 +5,8 @@ tests' records, so that the march's own code runs about 50 times faster; nothing
 
 `series`: shift and methanation from CO and H2O alone, with a fast first element. Rounding puts the
 CH4 of Newton's first move below zero, at every length of the step, and `_March.divided` gives up or
-divides by zero. The same with amounts down to -1e-15 of the feed read as zero.
+divides by zero. The same with amounts down to -1e-15 of the feed read as zero. That was at
+54c7cd6ea; since X13-WO21 the check reads them so itself, and all pass on both lines.
 `rounding`: right outlets whose verdict changes when k_ref moves in its last digits.
 
 `python -m benchmarks.x13.jump_rule_review2` prints both; about four minutes on one core."""
@@ -114,10 +115,14 @@ def judged(given: tuple[Any, ...], elements: int, own: Any) -> str:
     return f"{row.result} {(row.reason or '').split(': ', 1)[-1]}".strip()
 
 
+def series_reactor(row: tuple[float, int, float, float, float, float]) -> tuple[Any, ...]:
+    t, _, *law = row
+    return reactor(two(*law), {**scan.FEED, "CH4": 0.0}, t)
+
+
 def series() -> None:
-    feed = {**scan.FEED, "CH4": 0.0}
-    for t, n, *law in SERIES:
-        given = reactor(two(*law), feed, t)
+    for row in SERIES:
+        (t, n, *_), given = row, series_reactor(row)
         own = march(given).outlet(n)
         for allowed in (0.0, 1e-15):
             with mock.patch.object(March, "allowed", allowed):
@@ -139,12 +144,17 @@ def rounding() -> None:
         print(f"N {n}, k {k:.4f}: {off:.2g} of the limit off; {dict(told)}", flush=True)
 
 
+def replaced() -> dict[str, Any]:
+    """What of `plug_flow_check` has another value on the cheap method."""
+    return {
+        "_March": March,
+        "Mixture": lambda face, records, t, p, phases: (records, t),
+        "standard_gibbs": lambda at: Cheap(tuple(dict(at[0]))).gibbs(at[1]),
+    }
+
+
 def main() -> None:
-    with (
-        mock.patch.object(v7, "_March", March),
-        mock.patch.object(v7, "Mixture", lambda face, records, t, p, phases: (records, t)),
-        mock.patch.object(v7, "standard_gibbs", lambda at: Cheap(tuple(dict(at[0]))).gibbs(at[1])),
-    ):
+    with mock.patch.multiple(v7, **replaced()):
         series()
         rounding()
 

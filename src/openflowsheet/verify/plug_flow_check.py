@@ -56,6 +56,9 @@ _ITERATIONS: Final = 50
 #: An element is solved when its last step is below this part of the feed, or at rounding.
 _STEP: Final = 1e-13
 _ROUNDING: Final = 1e-11
+#: An amount from minus this part of the largest feed up to 0 is a 0 with rounding: a component that
+#: is not fed has it where Newton's first move of its extent is 0.
+_TRACE: Final = 1e-15
 #: Stage 3 of an element is hot, at the state where the reactions end, where the extents of stages 2
 #: and 3 differ by less than this part of their change over the element. Measured on one reaction
 #: (X13-WO13, 120 to 350 kJ/mol): at most 2e-6 where it is hot, and at least 2e-3 elsewhere (0.3
@@ -190,12 +193,16 @@ class _March:
         return _Fluid(flow, ln_phi, read.volume)
 
     def stage(self, y: Array, raised: float = 0.0) -> tuple[Array, float]:
-        """The rates and the enthalpy flow at y = (ξ, T), with every amount `raised`."""
+        """The rates and the enthalpy flow at y = (ξ, T), with every amount `raised`.
+        An amount that rounding alone puts below 0 is read as 0."""
         one, temperature = self.one, float(y[-1])
         amounts = np.array(one.feed) + self.nu @ y[:-1] + raised
         low, high = self.provider.describe().domain["T"]
-        if float(amounts.min()) < 0.0 or not low <= temperature <= high:
+        least = float(amounts.min())
+        if least < -_TRACE * self.scale or not low <= temperature <= high:
             raise MarchError("a stage has a negative amount or leaves the method's domain")
+        if least < 0.0:
+            amounts = np.maximum(amounts, 0.0)
         fluid = self._fluid(temperature, amounts)
         total = math.fsum(amounts)
         fractions = {c: float(n) / total for c, n in zip(self.names, amounts, strict=True)}
@@ -381,13 +388,16 @@ class _March:
             change = max(0.1, 0.8 * math.sqrt(_SMOOTH / max(fit, 1e-12)))
             if fit > _SMOOTH:
                 h *= min(change, 0.5)
-                if h < 2.0**-100:
-                    raise MarchError("no step is short enough")
-                continue
-            z, state = end if reaches else z + h, y[-1]
-            # Towards an ignition the steps shrink, each as the one before.
-            shrinks, before = min(1.0, h / before), h
-            h = min(longest, h * min(change, 4.0) * shrinks)
+            else:
+                z, state = end if reaches else z + h, y[-1]
+                # Towards an ignition the steps shrink, each as the one before.
+                shrinks, before = max(0.1, min(1.0, h / before)), h
+                h = min(longest, h * min(change, 4.0) * shrinks)
+            if h < 2.0**-100:
+                raise MarchError(
+                    "a march in shorter steps found no solution from element "
+                    f"{int(z * grid + 1e-9) + 1} of the {grid} of the finest grid on"
+                )
         y, fit = self._step(state, z, 1.0 - z)
         return None if fit > _SMOOTH else y[-1, :-1]
 
