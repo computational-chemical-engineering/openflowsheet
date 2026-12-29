@@ -99,23 +99,30 @@ class StepSearch:
         self._before = ahead[1] if ahead is not None else 0
         while True:
             trials = self.trials(order)
-            try:
-                full = trials.solve(h, end)
-                if self._judge(full, trials.history):
-                    found = self._with_events(trials, full, ())
-                else:
-                    found = Found(None, trials.solves)
-            except StepRefusedError as refused:
-                if refused.reason == "below_bound" and trials.order_made > 1:
-                    order, solves = 1, solves + trials.solves
-                    continue
-                found = self._refused(trials, h, refused, smallest)
-            found = self._proven(found)
-            if self._overshot(found.trial) and trials.order_made > 1:
-                order, solves = 1, solves + trials.solves
-                continue
-            found = self._turned(trials, found)
-            return replace(found, solves=solves + trials.solves)
+            found = self._attempt(trials, h, end, smallest)
+            solves += trials.solves
+            if found is not None:
+                return replace(found, solves=solves)
+            order = 1
+
+    def _attempt(
+        self, trials: Trials, h: float, end: float | None, smallest: float
+    ) -> Found | None:
+        """The step over `trials`, or `None` where one of order 1 is to be made in its place."""
+        try:
+            full = trials.solve(h, end)
+            if self._judge(full, trials.history):
+                found = self._with_events(trials, full, ())
+            else:
+                found = Found(None, trials.solves)
+        except StepRefusedError as refused:
+            if refused.reason == "below_bound" and trials.order_made > 1:
+                return None
+            found = self._refused(trials, h, refused, smallest)
+        found = self._proven(found)
+        if self._overshot(found.trial) and trials.order_made > 1:
+            return None
+        return self._turned(trials, found)
 
     def _turned(self, trials: Trials, found: Found) -> Found:
         """`found`, or the step to the first reversal of an outlet's flow in it. The corrector gives
@@ -123,19 +130,15 @@ class StepSearch:
 
         A flow that ends past 0 by less than counts as turned does not end the run. Where the rows
         do not hold there the step goes to its 0, and the next one shows whether it turns or is at
-        rest: from 0 a step of order 1 leaves no row open but where it turns. Fixed steps go on
-        there until it counts as turned (F7 rulings R4-7)."""
+        rest: from 0 a step of order 1 leaves no row open but where it turns."""
         trial, name = found.trial, None
         if trial is None or found.hits:
             return found
         for column in self._state.outlets:  # each location leaves only what turns round earlier
-            if column in self._state.turned(trial.solved):
-                trial, name = self._reversal(trials, trial, column), column
-            elif self._state.leaves(column, trial.solved):
-                rests = self._state.rests(column)
-                if (rests and not self._control.by_error) or not self._opens(trial):
-                    continue
-                trial, name = self._reversal(trials, trial, column), column if rests else name
+            turned = column in self._state.turned(trial.solved)
+            if turned or self._passes(column, trial):
+                trial = self._reversal(trials, trial, column)
+                name = column if turned or self._state.rests(column) else name
         if trial is found.trial:
             return found
         recorded = tuple(hit for hit in found.recorded if hit.length <= trial.h)
@@ -149,11 +152,20 @@ class StepSearch:
         not count as turned. A formula of higher order goes on with the fall of the contents that
         ended with the flow, and takes the pressure below the back pressure. At order 1 contents
         that nothing changes stay bit for bit."""
-        if trial is None or not self._control.by_error:
+        if trial is None:
             return False
         state, turned = self._state, self._state.turned(trial.solved)
-        past = [n for n in state.outlets if n not in turned and state.leaves(n, trial.solved)]
-        return any(state.rests(name) for name in past) and self._opens(trial)
+        others = (name for name in state.outlets if name not in turned)
+        return any(self._passes(name, trial) and state.rests(name) for name in others)
+
+    def _passes(self, column: str, trial: Trial) -> bool:
+        """Whether a row does not hold at the end of `trial`, where the flow `column` is past 0 but
+        does not count as turned. Steps without error control go on from rest until it does (F7
+        rulings R4-7)."""
+        state = self._state
+        if not state.leaves(column, trial.solved):
+            return False
+        return (self._control.by_error or not state.rests(column)) and self._opens(trial)
 
     def _opens(self, trial: Trial) -> bool:
         """Whether a row does not hold at the end of `trial`."""
