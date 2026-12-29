@@ -1297,3 +1297,24 @@ Brief `LINE08-TX-WO14`; register R-1449. Scripts and logs: `~/.cache/line07/txwo
 | the vapour disappears, breakpoint -1, -0.1, -0.01, 0.01, 0.1 s off; -1, -0.1, 0.1 s at 1e-4 and 1e-8 | none | all |
 | jacket, exchange 0.10 s and 0.50 s after it | both, by `algebraic_rows` | none |
 | jacket, exchange 4.8, 9.86 and 9.90 s after it | all three, by the second way | none |
+
+**In short:** the fault needs a stop within about 0.3 s after the appearance, or the jacket: with it every run in which the vapour appears ended `FAILED`, at each of eleven steps from 9.9 to 330 s. A phase that disappears does not have it. One run of the table with the disappearance ends itself, `time_step_refused(step_too_short)` at 2490.82458 s (rtol 1e-8, breakpoint at 2490.7246 s), with a certificate that holds: before and after the repair. **FINDING TX-WO14-A,** not looked into: it is the integrator's, not the certificate's.
+
+**Part 2, the repair (cd953e5ed; R-1449).** *Authority:* `TX-design.md` section 7, item 2, "a start step's row (R4) is a solved state of the new set: its algebraic rows within the same tolerances"; 2.5, by which the phase is open at the restart and solved at the start step's end; 15.3, TX-WO6A-3, whose condition for reopening is met; and the sentence of `open_at` above.
+
+- `StoredStates._seeded`: a slot that the flash names at no state asked is claimed at another state than the one that is read, first at the restart, then at the near ones; never at the state's own inputs. `Checks._read` tries this after the five openings of before, if none of them holds. The rows, tolerances, limits, items and the stability test are as they were; a state still has to hold in one opening of the recorded set. No run is touched: only `verify/` changed.
+- **MEASURED.** All 46 runs of the table and `loc.py`'s kind end without a failed item (jacket: `UNVERIFIED`, as every co-simulated run is), the worst algebraic row 0.022 of its tolerance. The state of the finding reads 1.7656e-9 mol/s, 2.9e-4 tolerances off.
+- **The planted fault: a miss as the brief has it, and why.** `flow_vapor` of the start step's row off by 1e-3 of its value is 1.8e-12 to 3.2e-12 mol/s; the row's tolerance is 1e-9. So it is `VERIFIED`, and no reading of that row can tell it without another tolerance. The base says the same wherever it reads the row rightly (`plant.py`, horizon 400 s: `VERIFIED`, 0.0051); it refused it near a stop only because it refused the sound row too.
+
+  | `flow_vapor` of the start row, horizon 358 s | base | now |
+  | --- | --- | --- |
+  | sound | FAILED, 1937 | VERIFIED, 0.016 |
+  | 1e-3 of its value off | FAILED, 1937 | VERIFIED, 0.016 |
+  | 5e-10 mol/s off | FAILED, 1937 | VERIFIED, 0.50 |
+  | 1.1e-9 mol/s off | FAILED, 1936 | FAILED, 1.10 |
+  | twice its value | FAILED, 1934 | FAILED, 3.24 |
+  | the seed's 1.9406e-6 | FAILED by `volume_state` | FAILED, 1937 |
+
+  With a horizon of 400 s the answers of the base and of now are equal in all six, and 1e-3 off in the last row (0.061 mol/s) is `FAILED` in both, 6.1e4.
+- **Tests:** `test_a_stop_soon_after_a_phase_appears` (five), `test_the_flow_of_a_phase_that_appears_is_wrong` (two), `test_the_run_s_own_opening_is_enough`, `test_a_run_in_which_the_vapour_appears` (jacket). On the base eight of the nine fail; the ninth is the fault of 1.1e-9, refused there too.
+- `codehealth diff --base b76cccaac`: PASS, 2 touched files, debt 4.00 to 4.00.
