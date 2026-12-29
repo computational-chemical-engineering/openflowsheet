@@ -1789,7 +1789,7 @@ An event sets R1~x[segment] to 3, which is not possible from its value before th
 
 - **Summary:** Unit &lt;instance&gt; is not resolved with &lt;elements&gt; elements along its length.
 - **Why:** The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
-- **Do:** Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+- **Do:** Increase the number of elements of the unit, for example by a factor of two to four, and solve again. If the reason says that the profile jumps, or that the reactor ignites at its outlet, look where. In the first element it is often a fast reaction at the inlet that competes with another one (lower the feed temperature), or a reaction that speeds itself up in elements that are too long (lower the feed temperature or use more elements). Further on the reaction ignites: more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or another feed temperature, moves the ignition.
 - **Parameters:** `instance` (text), `elements` (text)
 
 Example:
@@ -1797,7 +1797,7 @@ Example:
 ```text
 Unit R-101 is not resolved with 8 elements along its length.
   Why:     The reactor is divided into elements, and the composition is computed at a few points in each. When the reaction is fast compared with the length of one element, the computed profile is wrong or becomes negative. The verification repeats the calculation with two and four times as many elements and compares the outlets.
-  Do:      Increase the number of elements of the unit, for example by a factor of two to four, and solve again.
+  Do:      Increase the number of elements of the unit, for example by a factor of two to four, and solve again. If the reason says that the profile jumps, or that the reactor ignites at its outlet, look where. In the first element it is often a fast reaction at the inlet that competes with another one (lower the feed temperature), or a reaction that speeds itself up in elements that are too long (lower the feed temperature or use more elements). Further on the reaction ignites: more elements may then not be enough (the largest number is 256), and a somewhat larger or smaller volume, or another feed temperature, moves the ignition.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    discretisation_unresolved (openflowsheet explain discretisation_unresolved)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#discretisation_unresolved

@@ -58,9 +58,11 @@ so that its rest is the equilibrium of the method. The tank holds one phase; two
 `std.pfr` is a plug-flow reactor at constant pressure with the same rate laws. `thermal` is `uniform_flux` (the duty is
 spread evenly along the reactor; 0 is adiabatic) or `isothermal` (one temperature, the variable `x[t_reactor]`, and the duty that this needs).
 `elements` (1 to 256) is the number of parts the reactor is divided into. It is never changed for you: the verification
-repeats the calculation with two and four times as many elements, and the check `discretisation.<unit>` fails with the
-number to try when the outlet is not resolved to 1e-6. For `isothermal`, the check `isothermal.<unit>` ties `t_reactor`
-to the outlet's enthalpy. A single element that is too long for the reaction is refused
+repeats the calculation with two and four times as many elements, and the check `discretisation.<unit>` fails when
+the outlet is not resolved to 1e-6. Its reason gives a number of elements to try. Where the three calculations agree but
+the composition jumps within one element, it gives instead the element of the jump and how far an extent is from a finer
+calculation, or it says that the reactor ignites at its outlet: more elements may not help there. For `isothermal`, the
+check `isothermal.<unit>` ties `t_reactor` to the outlet's enthalpy. A single element that is too long for the reaction is refused
 (`discretisation_unresolved`). See `examples/plug-flow-reactor.changeset.json`.
 
 `list_models` does not list these units. The registry does, and it also says whether a unit goes with a method:
