@@ -1727,7 +1727,7 @@ workorders:
     source: 'docs/design/TX-design.md section 9, row WO9'
     closes: ['close-out: TX-A1 to A18 listed, support matrix; default-install in two halves']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 233
     branch: 'wp/TX-WO9b'
     brief: 'docs/briefs/LINE08-TX-WO9b.md'
@@ -1740,7 +1740,7 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md:504'
     closes: ['the code debt that TX adds; a table of layer places for units_v2 and std']
     lane: Opus
-    status: briefed
+    status: running
     order: 232
     branch: 'wp/TX-WO16'
     brief: 'docs/briefs/LINE08-TX-WO16.md'
