@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-29 23:45Z; clock `date -u`)
+## Position (2026-12-29 23:30Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 184 (merged 102, judged-pass 52, running 0, briefed 0, open 10, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
@@ -21,7 +21,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **Limit (hub, 12-29 evening): at most two agents at a time, also at night, until Thu 12-31 13:00 CET.** Prefer scripts and Sonnet; a review only where a landing needs one. TX first. No agent runs now.
 
-1. **Judge the battery of TX's head** (ba4822206; 4efdcdd7f adds one ADR text only). Runs detached since 12-29 23:40Z, about 2 h: PIDs in `~/.cache/line07/txend/pids`, started by `bat.sh list.txt`; done when `bat.out` has its last lines; results in `out/bat/sum` (exit code, item, tail), logs beside it. 320 items: tests that TX touches, `@f0`, `@gen` (against main), `@certs`, `@faults`. Expected not 0: `test_f7_optimize_resume_nlp`, `test_opt_job_nlp` (their tests are deselected without the nlp environment). `test_t08_w2_description_reviews` is green now. Hashes: `python3 ~/.cache/line07/txwo14/cmp.py ~/.cache/line07/txjoin/out/hash ~/.cache/line07/txend/out/hash`: only the vessel at rest may move.
+1. **Judge the battery of TX's head** (ba4822206; 4efdcdd7f adds one ADR text only). Runs detached since 12-29 23:22Z, about 2 h: PIDs in `~/.cache/line07/txend/pids`, started by `bat.sh list.txt`; done when `bat.out` has its last lines; results in `out/bat/sum` (exit code, item, tail), logs beside it. 320 items: tests that TX touches, `@f0`, `@gen` (against main), `@certs`, `@faults`. Expected not 0: `test_f7_optimize_resume_nlp`, `test_opt_job_nlp` (their tests are deselected without the nlp environment). `test_t08_w2_description_reviews` is green now. Hashes: `python3 ~/.cache/line07/txwo14/cmp.py ~/.cache/line07/txjoin/out/hash ~/.cache/line07/txend/out/hash`: only the vessel at rest may move.
 2. **Before the push:** manifest `evidence/TX/<commit>/manifest.json` with `status: tested` (form: `evidence/F7`); `codehealth diff` against main (it fails by the import cycle rule; measured 138.10 -> 135.80 before WO17, WO17 adds about 4, accepted by TX-REVIEW-T); the exits table in `docs/TX_DECISIONS.md` (part TX-WO9b) brought up to C2's question 7.
 3. **Two requests to hub together** (the user asked for nothing else; card wording: "the user", action text for every option):
    - ADR 0083 Amendment 2 as it stands at 4efdcdd7f: A2-1 to A2-4, text in `docs/adr/0083-TX-transient.md`.
