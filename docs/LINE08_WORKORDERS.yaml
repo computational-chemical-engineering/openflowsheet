@@ -2510,3 +2510,5 @@ non_wo_merges:
     reason: 'the records branch takes main (CI-SPLIT-2); no work order'
   - merge: 'ca05f69d'
     reason: 'package-branch sync merge (main into wp/X13-WO13); no work order'
+  - merge: 'fa4b1bb9'
+    reason: 'the records branch takes main (X13-WO13); no work order'
