@@ -1521,7 +1521,8 @@ limitations:
   - id: L-TX-3
     text: >-
       A run in time cannot be packed into a replay bundle in this version. Its job keeps the
-      trajectory and the record of its decisions; to repeat it, submit the same request again.
+      trajectory and the record of its decisions; to repeat it, submit it again with a new
+      `idempotency_key`.
     evidence:
       - tests/test_f8_manifest_v2.py::test_d8_a_forced_replay_report_is_refused_construct_unavailable
       - doc:docs-site/guide/runs-in-time.md
@@ -1543,9 +1544,10 @@ limitations:
       - doc:docs-site/guide/runs-in-time.md
   - id: L-TX-6
     text: >-
-      At `rtol` 1e-8, a breakpoint shortly before a phase disappears can end a run
-      `time_step_refused` (`step_too_short`). It was measured once, has no test, and its cause is
-      not known (FINDING TX-WO14-A).
+      A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the
+      default `rtol` with no breakpoint near (measured once, TX-REVIEW-C2 S7), and at `rtol` 1e-8
+      with a breakpoint shortly before (measured once, FINDING TX-WO14-A). Neither has a test and
+      the cause is not known.
     evidence:
       - doc:docs/TX_DECISIONS.md
   - id: L-TX-7

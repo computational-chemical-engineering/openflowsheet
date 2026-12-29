@@ -30,7 +30,8 @@ error of a step, 1e-6 by default), `atol`, `h_max`, `max_steps` and `checkpoint_
 The scenario names its revision by the content hash (`content_sha256` in `list_revisions`). It says:
 
 - `t0` and `t_end`, in seconds, and `record`: `"every_step"`, or `{"interval_s": ...}`;
-- `initial_condition`: `steady_at_t0`, or the fills of the units that hold something;
+- `initial_condition`: `steady_at_t0`, or `specified`: the fills of the units that hold something, and in `values` the
+  other held variables, such as the integral of a controller (`lic~r[i]`);
 - `inputs`: values that change in time, such as a step of a feed;
 - `events` and `programs`: what happens when a quantity passes a value, see [Events](events.md);
 - `quasi_steady`, `variants`, `variant_parameters` and, for a co-simulated unit, `exchanges`.
@@ -44,7 +45,7 @@ the result is right. `result.json` has `t_reached`, `end` (`null` at the horizon
 the events, statistics, a ledger of amounts and energies, the checkpoints, the notices and a certificate. The
 trajectory is in the job's other files, listed by `trajectory/manifest.json`.
 
-A second program reads the stored trajectory and writes the certificate. **With `record` as an interval it cannot
+A second part of the program, in the same job, reads the stored trajectory and writes the certificate. **With `record` as an interval it cannot
 check the balances from step to step, and the run is `UNVERIFIED`** (`not_rechecked`, reason `steps_not_stored`);
 record `every_step` when you need `VERIFIED`. `VERIFIED` is a check of the stated equations, not of the property
 method, and it does not bound the error in time.
@@ -52,7 +53,7 @@ method, and it does not bound the error in time.
 ## Stop and go on
 
 `cancel_job` stops a run; the rows written until then are kept. A job writes checkpoints as it goes (the option
-`checkpoint_every` counts accepted steps). Give a `run_checkpoint` output of a job as `resume_from` of a new request
+`checkpoint_every` counts accepted steps; a run shorter than `checkpoint_every` steps leaves no checkpoint). Give a `run_checkpoint` output of a job as `resume_from` of a new request
 with the same revision, scenario, options and policy; the run goes on from there under the same program version. Else
 it is refused [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start
 the run again.
@@ -69,8 +70,10 @@ state.
 ## What is not there
 
 - A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of
-  its decisions; to repeat it, submit the same request again.
+  its decisions; to repeat it, submit it again with a new `idempotency_key` (the same request
+  with its key returns the job that ran).
 - A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to the next change ends the
   run: lengthen the run, or start with the gas in it.
-- At `rtol` 1e-8, a breakpoint shortly before a phase disappears can end a run with `time_step_refused` (`step_too_short`).
-  This was seen once and its cause is not known.
+- A run can end `time_step_refused` (`step_too_short`) about where a phase disappears: at the default `rtol` and with
+  no breakpoint near (seen once, with a drum's vapour valve shut and a large duty), and at `rtol` 1e-8 with a
+  breakpoint shortly before (seen once). The cause is not known.
