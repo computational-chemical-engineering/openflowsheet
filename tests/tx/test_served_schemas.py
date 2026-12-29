@@ -3,6 +3,7 @@ needs, and the example in the scenario's schema runs as it stands."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from openflowsheet.application.artifact_service import SERVED_SCHEMAS
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.application.store import ArtifactRow
 from openflowsheet.schema_check import SCHEMA_BASE, SCHEMA_DIR
 
 
@@ -36,6 +38,31 @@ def test_the_schemas_are_served_as_published_and_in_pages(tmp_path: Path) -> Non
             read(app, "job")
         assert error.value.error.code == "not_found"
         assert "schema:dynamic-scenario" in error.value.error.message
+
+
+def test_a_stored_schema_id_is_served_and_another_is_refused(tmp_path: Path) -> None:
+    """A revision may be named `schema`; its replacement report has an id of the reserved form."""
+    for app in support.project(tmp_path / "plant"):
+        stored = "schema:model_replacement:U1"
+        data = b'{"instance_id":"U1"}'
+        (app.files_root / "report.json").write_bytes(data)
+        row = ArtifactRow(
+            artifact_id=stored,
+            job_id=None,
+            kind="model_replacement_report",
+            name="model-replacement-U1.json",
+            sha256=hashlib.sha256(data).hexdigest(),
+            size_bytes=len(data),
+            relpath="report.json",
+        )
+        with app.store.writing() as connection:
+            app.store.register_artifacts(connection, [row])
+        answer = dispatch(app, "get_artifact", {"artifact_id": stored})
+        assert (answer["value"], answer["sha256"]) == ({"instance_id": "U1"}, row.sha256)
+        with pytest.raises(ApplicationError) as error:
+            dispatch(app, "get_artifact", {"artifact_id": "schema:model_replacement:U2"})
+        assert error.value.error.code == "not_found"
+        assert "no such schema" in error.value.error.message
 
 
 def test_the_run_kind_names_the_schema_of_its_document(tmp_path: Path) -> None:
