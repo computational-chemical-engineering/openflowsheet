@@ -1,6 +1,6 @@
 Return an artifact (a job output or a bundle member), projected: {"subject_id", "pointer", "sha256", "value", "truncated", "next_cursor"}. A replay bundle is {"manifest", "files": [{"name", "kind", "artifact_id", "sha256", "size_bytes"}]}; each member is read by its own artifact_id, "<bundle id>/<file name>" (a solve state: "<bundle id>/solution-state.json" with pointer "/variables/<id>").
 
-Published schemas have reserved ids: "schema:" and dynamic-scenario, functional-program, expression, transient-options or transient-result.
+Published schemas have reserved ids: "schema:" and dynamic-scenario, functional-program, expression, transient-options or transient-result. A trajectory_chunk is binary: use get_trajectory.
 
 Effect: none. Right needed: read. This tool never returns raw bytes: reach a whole artifact by paging.
 

@@ -60,8 +60,9 @@ method, and it does not bound the error in time.
 
 ## Read the values
 
-`get_trajectory` gives chosen quantities against time, in SI units. Every number is a row that the run stored; nothing
-is interpolated. Without variables it lists those there are, with their kind and unit. On the command line:
+`get_trajectory` gives chosen quantities against time, in SI units. Every number is from a row that the run stored; the
+operation makes none. Without variables it lists those there are, with their kind and unit. With `record` as an
+interval, the stored rows between two steps are interpolated and a restart can lack its first row. On the command line:
 
 ```console
 $ openflowsheet trajectory --project plant --job job-000001
@@ -89,11 +90,12 @@ with LocalApplication.open(Path("plant")) as app:
   time asked for, also when fewer rows are shown.
 - At most `max_rows` rows are shown (200, or what you ask for up to 2000). The first and the last row, the extremes and
   the restarts are kept; `thinned` counts what had to be left out of these. `every` gives all rows, in pages.
-- At a restart (a step of an input, an event that changes something) there are two rows at one time: the state before
-  it, and the state after it with `order` 0.
+- At a restart (a step of an input, an event with actions) there are two rows at one time: the state before it, and
+  the state after it with `order` 0. An event without actions has no row; its time is in `result.json`.
 - `t_from` and `t_to` choose the rows between two times. Between two stored rows there is none: a run takes long steps
   where little happens, so an interval can be empty.
 - A job that is still running, or was cancelled, gives the rows written until then, with `complete` false.
+  A run can stop before `t_end` and be `complete`: see `span[1]`, and `end` in `result.json`.
 
 The values are not a verification; see the certificate.
 

@@ -752,8 +752,9 @@ class LocalApplication:
         cursor: str | None = None,
     ) -> TrajectoryView:
         """ADR 0066 Amendment 5 (E-2): named quantities of a run in time against time, in SI, any
-        principal's job (`read` covers them all). Every number is a stored row; none is
-        interpolated.
+        principal's job (`read` covers them all). Every number is from a stored row; the operation
+        makes none. With `record` as an interval, the stored rows between two steps are
+        interpolated and a restart can lack its first row.
 
         Parameters
         ----------

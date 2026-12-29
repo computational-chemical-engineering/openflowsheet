@@ -23771,9 +23771,9 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A sound run whose distance is not monotone on the line between the last two rows.
 
-## R-1458: the values of a run in time are read by `get_trajectory`, in stored rows only (2026-12-29; Proposed)
+## R-1458: the values of a run in time are read by `get_trajectory`, which makes no row of its own (2026-12-29; Proposed)
 
-(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Proposed: it waits for the user's card `ofs-08-read-a-run`.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `dcdaaf3d…`: one tool added.
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Proposed: it waits for the user's card `ofs-08-read-a-run`.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `8553835c…` (`dcdaaf3d…` before the text review): one tool added.
 
 **Rejected.** A projection of a chunk in `get_artifact`; the names from binding the revision again; a second file with the names; `GET`; interpolation to times that a client names. The reasons are in the amendment.
 

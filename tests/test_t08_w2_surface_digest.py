@@ -408,7 +408,7 @@ TX_SCENARIO_SERVED_SHA256 = "4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b66
 TX_TEXT_SERVED_SHA256 = "983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f"
 #: TX-WO17 (R-1458) added the tool `get_trajectory` (`scripts/m07a_rc.py`'s `D_32`). Without it, it
 #: is `TX_TEXT_SERVED_SHA256` (c_32 onto c_31).
-TX_READ_SERVED_SHA256 = "dcdaaf3ddcf670e13ed90380753001eddd8e1dc3d486b388e1d3b42e9c68911d"
+TX_READ_SERVED_SHA256 = "8553835c5a79033ebaaa49a5f8af2ae1b17ad3cbf9eb66dc14d3b1377ebe7691"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of

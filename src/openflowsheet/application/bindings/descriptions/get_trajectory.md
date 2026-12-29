@@ -1,12 +1,12 @@
-Read a run in time (a "transient" job): its quantities against time, in SI. Returns {"job_id", "complete", "span", "variables": [{"id", "kind", "unit"}], "fields", "rows", "summary", "thinned", "returned", "stored", "next_cursor"}.
+Read a run in time (a "transient" job): its quantities against time, in SI. Returns {"job_id", "complete", "span", "variables", "fields", "rows", "summary", "thinned", "returned", "stored", "next_cursor"}.
 
-With job_id alone it lists the variables (in pages) and no rows. Then send "variables", 1 to 100 of these ids: each row is [t, order, a value per variable], as "fields" says; t in s. Every number is a stored row, never interpolated. A restart (an input step, an event) has two rows at one t: before it, and after it with order 0.
+With job_id alone it lists the variables (id, kind, unit; in pages), no rows. Then send "variables", 1 to 100 ids: a row is [t, order, a value per variable], as "fields" says; t in s. A restart (an input step, an event with actions) has two rows at one t: before it, and after it with order 0. An event without actions has none; its t: run_result. With "record" an interval, rows between steps are interpolated and a restart can lack its first row.
 
-"t_from" and "t_to" (included) choose the rows; the state at the end: both span[1]. An interval without a stored row is empty. "summary" gives each variable's first, last, least and greatest value with its t over all stored rows chosen, also when rows are thinned.
+"t_from" and "t_to" (included) choose the rows, maybe none; the last state: both span[1]. "summary": first, last, least and greatest value, with t, over all stored rows chosen, also when thinned.
 
-More than "max_rows" (2 to 2000, default 200), or than fit in 64 KiB, are thinned; first, last, extremes and restarts stay. "thinned" counts those of them left out; null: no row is. "every": true pages through all instead ("cursor": a non-null "next_cursor").
+More than "max_rows" (2 to 2000, default 200), or than fit in 64 KiB, are thinned; first, last, extremes, restarts stay; "thinned" counts those lost; null: no row left out. "every": true pages through all ("cursor": the "next_cursor").
 
-A running or cancelled job gives what is written ("complete" false). Refusals: not_ready before that; not_found for a job without a trajectory; invalid_request for an unknown variable, with the nearest ids.
+An unfinished job gives what is written ("complete" false). A run can stop before t_end and be "complete": see span[1]. Refusals: not_ready (no row yet), not_found (no trajectory), invalid_request (names the nearest ids).
 
 Effect: none. Right needed: read. Rows are not a verification: see get_job_result.
 

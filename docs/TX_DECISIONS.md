@@ -1661,3 +1661,12 @@ The specification is question 0 of `docs/reviews/LINE08-TX-review-C2.md`. **ADR 
 **MISS, debt.** Against `wp/TX-FIX-C` 43.30 -> 47.40; against `main` 156.30 over 92 files. 4.0 of it is `get_trajectory` with eight parameters, in the protocol and in the facade, as the amendment has it; 0.1 is `artifact_service.py`. Two times in one argument would lower it and make Python differ from the other surfaces.
 
 **Not verified:** CI, the other platforms, the nlp environment, test files that read none of the changed modules, a client over MCP on these tasks (the trial calls `dispatch`).
+
+## TX-FIX-T (the words of the text review), 2026-12-29, branch wp/TX-FIX-T
+
+Specification: `docs/reviews/LINE08-TX-review-T.md`. Texts: `get_trajectory.md` T-1 to T-3 (1499 characters; both its reviews stay pending); proposed `submit_run` T-1, T-5 (1500) and `get_artifact` T-4 (1444); the signed served texts are untouched.
+
+- Amendment 5 (still Proposed): the three corrections of question 4 and the sentence that `rows` holds numbers only. The same words in the guide, the docstrings, `interfaces-frozen.md`, R-1458's title and the card.
+- One code change (E-3): a `schema:` id that is not one of the five is looked up in the store first (`schema:model_replacement:<instance>` of a revision named `schema`); test in `tests/tx/test_served_schemas.py`.
+- Served list with the card's texts: 479,248 characters. Link c_32 follows its own unsigned, unmerged text: `D_32` `dcdaaf3d` -> `8553835c`, file pin `171af63c` -> `7342fbb2` (hand constants in `scripts/m07a_rc.py` and `test_t08_w2_surface_digest.py`).
+- **Debt of `get_trajectory`'s parameters: accepted by the review** (question 5): seven parameters, 2.0 points in the protocol and 2.0 in the facade, exactly as `get_stream_table`; each is a member of the request on every surface, and joining `t_from` and `t_to` would make Python differ from HTTP and MCP.
