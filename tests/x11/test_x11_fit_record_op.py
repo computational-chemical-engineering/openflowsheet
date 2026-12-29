@@ -46,9 +46,9 @@ REPO_ROOT: Final = Path(__file__).resolve().parents[2]
 AGENT: Final = "agent-x11"
 ABSENT: Final = "0" * 64
 #: The served MCP tool list's size and the HTTP route count before X11 (SL-18d's list).
-#: All but `fit_record`: 35 tools and 37 routes before X11, and `submit_run` since F7.
-TOOLS_WITHOUT_X11: Final = 36
-ROUTES_WITHOUT_X11: Final = 38
+#: All but `fit_record`: 35 tools and 37 routes before X11, and `submit_run` since F7, `get_trajectory` since TX.
+TOOLS_WITHOUT_X11: Final = 37
+ROUTES_WITHOUT_X11: Final = 39
 
 
 def _register(app: LocalApplication, record: dict[str, Any]) -> str:
