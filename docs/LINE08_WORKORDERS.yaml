@@ -1818,11 +1818,11 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['C-1 to C-7: get_trajectory, the names in the manifest, the schemas served']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 236
     branch: 'wp/TX-WO17'
     brief: 'docs/briefs/LINE08-TX-WO17.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:515'
     merge: null
     note: 'blocks the release; a card for the served surface and submit_run.md'
   - id: 'TX-FIX-F'
@@ -1838,6 +1838,19 @@ workorders:
     judgment: null
     merge: null
     note: 'before the merge of TX'
+  - id: 'TX-REVIEW-T'
+    aliases: []
+    package: 'TX'
+    source: 'descriptions/REVIEW.json at 41a76f556'
+    closes: ['the design-lane review of get_trajectory, submit_run and get_artifact; a trial over MCP']
+    lane: reviewer
+    status: running
+    order: 236
+    branch: 'wp/TX-REVT'
+    brief: 'docs/briefs/LINE08-TX-REVIEW-T.md'
+    judgment: null
+    merge: null
+    note: 'before the card ofs-08-read-a-run'
   - id: 'X07B-SPEC'
     aliases: []
     package: 'X07b'
