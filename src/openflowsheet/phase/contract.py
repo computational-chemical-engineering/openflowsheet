@@ -139,7 +139,7 @@ from openflowsheet.orchestrator.phase_contract import (
 from openflowsheet.phase.compiled_problem import CompiledProblem
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
 from openflowsheet.phase.observations import Screened, observed_direction, screen_values
-from openflowsheet.phase.types import EquilibriumResult, StabilityReport
+from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import controller
 from openflowsheet.units_v2.routing import Assignment, distance, toward
@@ -489,6 +489,10 @@ class _Run:
         self.signatures[core] = signature
         return core
 
+    def points(self) -> list[str]:
+        """The `phase_set` points of the frozen signature, in its order."""
+        return [slot.subject for slot in self.frozen if slot.coordinate == PHASE_SET]
+
     # -- the screen and the kernel ----------------------------------------------------------------
 
     def _kernel(self, point: str, x: npt.NDArray[np.float64]) -> PhaseSet:
@@ -613,39 +617,51 @@ class _Run:
         moved = self._zero_flow_closure(result.x)
         if moved is not None:
             return moved
+        inadmissible = self._inadmissible(result.x)
+        if inadmissible is not None:
+            signature, _ = self.kernel_signature(result.x)
+            value = next(s for s in signature if s.subject == inadmissible).entry()[2]
+            cause = f"inadmissible({inadmissible}, {value})"
+            return self._closure_projection(signature, result.x, cause)
+        moved = self._discrete_closure(result.x)
+        if moved is None:
+            self._swapped_row_test(result.x)
+        return moved
+
+    def _inadmissible(self, x: npt.NDArray[np.float64]) -> str | None:
+        """The first `phase_set` point that a witness or a negative amount refuses at the converged
+        `x`, else `None`. Writes the closure's reports (`closure`) and, ruling 1, the refused
+        point's tm_min (`closure_observed`)."""
+        points = self.points()
+        for point in points:  # F5-W2a3 R2: a native point's values become the flash at x*
+            self.model.settle(point, self.problem.point_inputs(point, x))
         reports: list[tuple[str, StabilityReport]] = []
-        inadmissible: str | None = None
-        for slot in self.frozen:  # F5-W2a3 R2: a native point's values become the flash at x*
-            if slot.coordinate == PHASE_SET:
-                self.model.settle(slot.subject, self.problem.point_inputs(slot.subject, result.x))
-        for slot in self.frozen:
-            if slot.coordinate != PHASE_SET:
-                continue
-            inputs = self.problem.point_inputs(slot.subject, result.x)
-            report = self.model.stability(slot.subject, inputs)
-            amounts = self.model.evaluate(slot.subject, inputs).amounts
-            reports.append((slot.subject, report))
-            if inadmissible is None and (
+        refused: tuple[str, float | None] | None = None
+        for point in points:
+            inputs = self.problem.point_inputs(point, x)
+            report = self.model.stability(point, inputs)
+            amounts = self.model.evaluate(point, inputs).amounts
+            reports.append((point, report))
+            if refused is None and (
                 report.witness is not None or any(amount < 0.0 for amount in amounts)
             ):
-                inadmissible = slot.subject
+                refused = point, report.tm_min
         self.closure = tuple(reports)
-        if inadmissible is not None:  # ruling 1: the closure's tm_min of the refused set
-            tm_min = dict(reports)[inadmissible].tm_min
-            self.closure_observed = {} if tm_min is None else {f"tm_min:{inadmissible}": tm_min}
-        if inadmissible is None:
-            moved = self._discrete_closure(result.x)
-            if moved is not None:
-                return moved
-            self._swapped_row_test(result.x)
+        if refused is None:
             return None
-        signature, _ = self.kernel_signature(result.x)
-        value = next(s for s in signature if s.subject == inadmissible).entry()[2]
+        inadmissible, tm_min = refused
+        self.closure_observed = {} if tm_min is None else {f"tm_min:{inadmissible}": tm_min}
+        return inadmissible
+
+    def _closure_projection(
+        self, signature: Signature, x: npt.NDArray[np.float64], cause: str
+    ) -> Conversion:
+        """The restart in `signature` at the closing state `x`."""
         return Conversion(
             signature=self.remember(signature),
-            opening=result.x,
+            opening=x,
             source="closure_projection",
-            cause=f"inadmissible({inadmissible}, {value})",
+            cause=cause,
         )
 
     def _zero_flow_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
@@ -662,12 +678,8 @@ class _Run:
                 first = first or signature[index]
         if first is None:
             return None
-        return Conversion(
-            signature=self.remember(tuple(signature)),
-            opening=x,
-            source="closure_projection",
-            cause=f"kernel_disagrees({first.subject}, {first.value})",
-        )
+        cause = f"kernel_disagrees({first.subject}, {first.value})"
+        return self._closure_projection(tuple(signature), x, cause)
 
     def _discrete_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
         """The closure of the coordinates an admissible `x` decides: the routings, then the
@@ -688,12 +700,8 @@ class _Run:
                 continue
             signature = list(self.frozen)
             signature[index] = replace(slot, value=toward(frozen, routed.assignment))
-            return Conversion(
-                signature=self.remember(tuple(signature)),
-                opening=x,
-                source="closure_projection",
-                cause=f"routing_order_changed({slot.subject})",
-            )
+            cause = f"routing_order_changed({slot.subject})"
+            return self._closure_projection(tuple(signature), x, cause)
         return None
 
     def _controller_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
@@ -881,12 +889,7 @@ class _Run:
         if first is None:
             return None
         value = next(s for s in signature if s.subject == first).entry()[2]
-        return Conversion(
-            signature=self.remember(signature),
-            opening=result.x,
-            source="closure_projection",
-            cause=f"kernel_disagrees({first}, {value})",
-        )
+        return self._closure_projection(signature, result.x, f"kernel_disagrees({first}, {value})")
 
     def at_candidate(self, candidate: Candidate, cause: str) -> Conversion:
         return Conversion(
@@ -941,18 +944,13 @@ class _Run:
         the compiled problem's trial map when it has one (W3 rulings §15.4)."""
         problem = self.problem
         frozen = core_signature(self.frozen)
-        nan = tuple(math.nan for _ in problem.row_ids)
 
         def residual(x: npt.NDArray[np.float64]) -> Evaluation:
             at_opening = np.array_equal(x, opening)
             if not at_opening:  # D3: the opening state is not screened
-                reported, refused = self.screen(x)
-                if reported != self.frozen:
-                    self.line_search.note(self.frozen, reported)
-                    # a phase-rejected trial's values are never read (`newton._rejection`)
-                    return Evaluation("ok", values=nan, signature=self.remember(reported))
-                if refused is not None:
-                    return Evaluation("out_of_domain", message=refused)
+                rejected = self._rejected_trial(x)
+                if rejected is not None:
+                    return rejected
             try:
                 values = tuple(float(value) for value in problem.residual(x))
             except DomainError as error:
@@ -980,6 +978,17 @@ class _Run:
             trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
             exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
         )
+
+    def _rejected_trial(self, x: npt.NDArray[np.float64]) -> Evaluation | None:
+        """A trial's answer where its screen moves the signature (noted in the line search) or
+        refuses a point; `None` for a trial whose residual is evaluated."""
+        reported, refused = self.screen(x)
+        if reported != self.frozen:
+            self.line_search.note(self.frozen, reported)
+            # a phase-rejected trial's values are never read (`newton._rejection`)
+            nan = (math.nan,) * len(self.problem.row_ids)
+            return Evaluation("ok", values=nan, signature=self.remember(reported))
+        return None if refused is None else Evaluation("out_of_domain", message=refused)
 
 
 #: A prescribed opening (`solve`): a coordinate and its subject to the value it opens with.
@@ -1115,58 +1124,65 @@ def _reopen(
     flash's set (default (iv)); then each routing (`_open_routing`). Returns the signature the
     attempt freezes and its opening state. D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError`
     from either `model.open` leaves as `_OpenRefusedError`, naming the point."""
-    model = run.model
-
-    def opened(point: str, inputs: Sequence[float]) -> EquilibriumResult:
-        try:
-            return model.open(point, inputs)
-        except StatePointRefusedError as error:
-            raise _OpenRefusedError(error.coded, point) from error
-
-    dormant = {
-        slot.subject
-        for slot in run.frozen
-        if slot.coordinate == PHASE_SET and model.opened_dormant(slot.subject)
-    }
-    slots = list(signature)
+    dormant = {point for point in run.points() if run.model.opened_dormant(point)}
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
-            found = opened(slot.subject, run.problem.point_inputs(slot.subject, x))
-            if found.signature != slot.value:  # opening_check asked the same flash
+            # opening_check asked the same flash
+            if _reopened_set(run, slot.subject, x) != slot.value:
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
-    for index, slot in enumerate(signature):  # R3: zero_flow_form at every opening
-        if slot.coordinate == ZERO_FLOW_FORM:
-            slots[index] = replace(slot, value=run.problem.zero_flow_form(slot.subject, x))
+    slots = [  # R3: zero_flow_form at every opening
+        replace(slot, value=run.problem.zero_flow_form(slot.subject, x))
+        if slot.coordinate == ZERO_FLOW_FORM
+        else slot
+        for slot in signature
+    ]
     x = _reseed(run, tuple(slots), x)
     for index, (slot, old) in enumerate(zip(signature, run.frozen, strict=True)):
         if slot.subject in dormant and slot.coordinate == PHASE_SET and slot.value == old.value:
             # default (iv); a point still dormant opens dormant again (no flash, same set)
-            inputs = run.problem.point_inputs(slot.subject, x)
-            slots[index] = replace(slot, value=opened(slot.subject, inputs).signature)
+            slots[index] = replace(slot, value=_reopened_set(run, slot.subject, x))
     signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
     _open_regimes(run, signature)
     return signature, x
 
 
+def _reopened_set(run: _Run, point: str, x: npt.NDArray[np.float64]) -> PhaseSet:
+    """`point` opened at the restart state `x`: its set. D5 item 3 (W3-RV-1-F1): a
+    `StatePointRefusedError` from `model.open` leaves as `_OpenRefusedError`, naming the point."""
+    inputs = run.problem.point_inputs(point, x)
+    try:
+        return run.model.open(point, inputs).signature
+    except StatePointRefusedError as error:
+        raise _OpenRefusedError(error.coded, point) from error
+
+
+@dataclass(frozen=True, slots=True)
+class _Opened:
+    """Where an attempt opens: its state, the source and the phase-rejected trial, if any."""
+
+    x: npt.NDArray[np.float64]
+    source: str
+    trial: Candidate | None
+
+
 def _attempt_record(
     run: _Run,
     attempt: int,
-    source: str,
-    trial: tuple[int, int, float] | None,
-    x: npt.NDArray[np.float64],
+    opened: _Opened,
     result: NewtonResult,
     decision: Decision,
     pattern: Any,
 ) -> AttemptRecord:
-    """`solve`'s record of one attempt: its index, source and trial, its frozen signature,
-    opening state digest, Newton outcome, decision, pattern, observations and notes."""
+    """`solve`'s record of one attempt: its index, its opening's source, trial and state digest,
+    its frozen signature, Newton outcome, decision, pattern, observations and notes."""
+    trial = opened.trial
     return AttemptRecord(
         attempt,
         rendered(run.frozen),
-        source,
-        trial,
-        state_sha256(x, run.problem.variable_ids),
+        opened.source,
+        None if trial is None else (trial.iteration, trial.halving, trial.alpha),
+        state_sha256(opened.x, run.problem.variable_ids),
         result.outcome,
         result.iterations,
         decision.kind,
@@ -1214,9 +1230,8 @@ def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]], Any]:
     themselves are the frozen signature's values; the forms are applied last, after every point
     that can refuse."""
     openings = getattr(run.model, "openings", None)
-    points = [slot.subject for slot in run.frozen if slot.coordinate == PHASE_SET]
     return (
-        None if openings is None else openings(points),
+        None if openings is None else openings(run.points()),
         dict(run.near_threshold),
         getattr(run.problem, "labelled", None),
     )
@@ -1364,23 +1379,14 @@ def solve(
         raise ContractRefusedError(refusal)
     run = _Run(problem, policy)
     run.kernel_once = kernel_once
-    x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
-    try:
-        run.frozen, x = _open(run, x, opening)
-    except DomainError as error:
-        return ContractResult("EVALUATION_ERROR", x, (), (), (), f"opening: {error}", counters)
-    refused = run._check(x, run.remember(run.frozen), None)
-    if refused is not None:
-        message = f"checkpoint_incompatible({refused.detail})"
-        return ContractResult(
-            "CHECKPOINT_INCOMPATIBLE", x, rendered(run.frozen), (), (), message, counters
-        )
+    opened = _first_opening(run, np.array([float(v) for v in x0], dtype=np.float64), opening)
+    if isinstance(opened, ContractResult):
+        return opened
     used: list[AttemptSignature] = []
     records: list[AttemptRecord] = []
-    source, trial = "initializer", None
-    attempt = 0
     nearest: NearestResult | None = None  # ruling 1 (Q2): the last converged attempt's
+    attempt = 0
     while True:
         run.begin()
         frozen = run.remember(run.frozen)
@@ -1388,15 +1394,15 @@ def solve(
         wall = _Wall(policy, run)
         pattern = jacobian_pattern(problem.pattern(), problem.row_ids, problem.variable_ids)
         result = solve_newton(
-            run.attempt_problem(x),
-            x,
+            run.attempt_problem(opened.x),
+            opened.x,
             policy,
             trace=trace,
             signature=frozen,
             attempt=attempt,
             counters=counters,
             observer=wall,
-            opening=x,
+            opening=opened.x,
         )
         counters = result.counters
         settle = getattr(problem, "settle", None)  # LINE07-X08 ruling 11: before closure reads x
@@ -1416,19 +1422,43 @@ def solve(
             policy=policy,
             used=used,
         )
-        decision = _conflicting(run, decision)
-        opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
-        if decision.kind == "restart":
-            opened, decision = _restart_opening(run, decision)
-        elif decision.outcome == "ACTIVE_SET_CYCLING":
-            opened, decision = _recurrence(run, decision)
-        records.append(_attempt_record(run, attempt, source, trial, x, result, decision, pattern))
-        if decision.kind != "restart":
+        following, decision = _next_opening(run, _conflicting(run, decision))
+        records.append(_attempt_record(run, attempt, opened, result, decision, pattern))
+        if following is None:
             return _final(run, attempt, result, decision, records, nearest)
         conversion = decision.conversion
-        assert conversion is not None and opened is not None
-        run.frozen, x = opened
-        source = conversion.source
-        chosen = conversion.trial
-        trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)
+        assert conversion is not None
+        run.frozen, x = following
+        opened = _Opened(x, conversion.source, conversion.trial)
         attempt += 1
+
+
+def _first_opening(
+    run: _Run, x: npt.NDArray[np.float64], opening: Opening | None
+) -> _Opened | ContractResult:
+    """The first attempt's opening from the initializer's `x` (`_open`; it freezes the run's
+    signature), or the result of a solve that has none: `EVALUATION_ERROR` where a point refuses,
+    `CHECKPOINT_INCOMPATIBLE` where the opening fails its check."""
+    try:
+        run.frozen, x = _open(run, x, opening)
+    except DomainError as error:
+        return ContractResult("EVALUATION_ERROR", x, (), (), (), f"opening: {error}", Counters())
+    refused = run._check(x, run.remember(run.frozen), None)
+    if refused is not None:
+        message = f"checkpoint_incompatible({refused.detail})"
+        frozen = rendered(run.frozen)
+        return ContractResult("CHECKPOINT_INCOMPATIBLE", x, frozen, (), (), message, Counters())
+    return _Opened(x, "initializer", None)
+
+
+def _next_opening(
+    run: _Run, decision: Decision
+) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
+    """The opening of the attempt after `decision` and the decision as it then stands: a restart's
+    (`_restart_opening`) or a recurrence with progress (`_recurrence`); `None` where the decision
+    ends the solve."""
+    if decision.kind == "restart":
+        return _restart_opening(run, decision)
+    if decision.outcome == "ACTIVE_SET_CYCLING":
+        return _recurrence(run, decision)
+    return None, decision
