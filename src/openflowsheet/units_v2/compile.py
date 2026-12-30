@@ -817,24 +817,25 @@ def _routed_inputs(
 
 
 @dataclass(frozen=True)
-class _Streams:
-    """What a derived specification is lowered against: the variables' quantity kinds and, by
-    connection, the layouts, the routed outlets' point inputs (`_routed_inputs`) and the producer
-    keys (`stream_methods`)."""
+class _Lowering:
+    """What a derived specification is lowered against: the material model its XP point is
+    registered on, the variables' quantity kinds and, by connection, the layouts, the routed
+    outlets' point inputs (`_routed_inputs`) and the producer keys (`stream_methods`)."""
 
+    material: MaterialModel
     kinds: Mapping[str, str]
     layouts: Mapping[str, ConnectionLayout]
     routed: Mapping[str, _DerivedInputs | None]
     producers: Mapping[str, str]
 
 
-def _derived_inputs(name: str, streams: _Streams) -> _DerivedInputs | None:
+def _derived_inputs(name: str, lowering: _Lowering) -> _DerivedInputs | None:
     """What an X-form row on the stream `name` is written on: a routed outlet's point inputs, else
     the connection's own slots; `None` where the stream has no `h` or `P`, or not one substream,
     or is a routed outlet `_routed_inputs` gives none for."""
-    if name in streams.routed:
-        return streams.routed[name]
-    layout = streams.layouts[name]
+    if name in lowering.routed:
+        return lowering.routed[name]
+    layout = lowering.layouts[name]
     fields = _slots(layout)
     if "h" not in fields or "P" not in fields or len(layout.substreams) != 1:
         return None
@@ -843,14 +844,14 @@ def _derived_inputs(name: str, streams: _Streams) -> _DerivedInputs | None:
     return _DerivedInputs(amounts, substream, fields["h"][0], fields["P"][0])
 
 
-def _derived(row: SpecificationRow, streams: _Streams, material: MaterialModel) -> _Derived | Coded:
-    """`row`'s XP point registered on `material` (under the stream's producer key, F4-BND §4.4)
+def _derived(row: SpecificationRow, lowering: _Lowering) -> _Derived | Coded:
+    """`row`'s XP point registered (under the stream's producer key, F4-BND §4.4)
     and its X-form row on the stream's `_derived_inputs`, or its refusal."""
     assert row.derived is not None
     quantity, name = row.derived
-    if name not in streams.layouts:
+    if name not in lowering.layouts:
         return Coded("specification_target_unknown", {"specification": row.id})
-    inputs = _derived_inputs(name, streams)
+    inputs = _derived_inputs(name, lowering)
     if inputs is None:
         return _unavailable(f"derived_stream:{name}")
     if quantity not in _XP_SPECS:
@@ -860,12 +861,12 @@ def _derived(row: SpecificationRow, streams: _Streams, material: MaterialModel) 
     spec = (_XP_SPECS[quantity], ("P", "specific"))
     point = point_id(row.id, _XP_POINT)
     try:
-        symbols = material.state_point(
+        symbols = lowering.material.state_point(
             point,
             StateInputs((amounts,), (row.target, pressure)),
             material_spec(spec),
             # a stream no compiled unit produces keeps the bare key (one composition only)
-            streams.producers.get(name, substream.substream),
+            lowering.producers.get(name, substream.substream),
             PhasePolicy("method", "equilibrium"),
             OutputRequest(per_phase=("h", "n"), mixture=()),
             # (T, P) may not fix the state (sheet C3); (β, P) is refused typed where it would not
@@ -982,7 +983,7 @@ def _sunk(
 
 
 def _derived_rows(
-    rows: Sequence[SpecificationRow], streams: _Streams, material: MaterialModel
+    rows: Sequence[SpecificationRow], lowering: _Lowering
 ) -> tuple[list[_Derived], list[Coded]]:
     """Each derived row of `rows` (a specification's, or a probe's under its connection id,
     `units_v2.signals`) lowered by `_derived`, and the refusals, each in order. An X input that is
@@ -992,15 +993,25 @@ def _derived_rows(
     for row in rows:
         if row.derived is None:
             continue
-        if row.target in streams.kinds:  # a unit's own `x[X]` under the specification's id
+        if row.target in lowering.kinds:  # a unit's own `x[X]` under the specification's id
             refusals.append(_unavailable(f"derived_input:{row.target}"))
             continue
-        lowered = _derived(row, streams, material)
+        lowered = _derived(row, lowering)
         if isinstance(lowered, Coded):
             refusals.append(lowered)
         else:
             found.append(lowered)
     return found, refusals
+
+
+def _lowered_probes(
+    signals: Sequence[SignalRow], lowering: _Lowering
+) -> tuple[list[SignalRow], list[_Derived], list[Coded]]:
+    """The signals from a probe, their probe targets lowered and the refusals (`_derived_rows`); a
+    signal from a unit port (`std.pid`'s `out`) has none, its `<c>~s` is that unit's owned
+    variable."""
+    probed = [s for s in signals if s.probe is not None]
+    return probed, *_derived_rows([s.probed for s in probed], lowering)
 
 
 def _signal_refusals(
@@ -1098,15 +1109,12 @@ class _Stated:
 def _stated(
     specifications: Sequence[SpecificationRow],
     signals: Sequence[SignalRow],
-    streams: _Streams,
-    material: MaterialModel,
+    lowering: _Lowering,
 ) -> tuple[_Stated, list[Coded]]:
     """The specifications and the signals from a probe with their derived rows lowered, and those
-    rows' refusals. A signal from a unit port (`std.pid`'s `out`) has no probe: its `<c>~s` is
-    that unit's owned variable."""
-    derived, refusals = _derived_rows(specifications, streams, material)
-    probed = [s for s in signals if s.probe is not None]
-    probes, unprobed = _derived_rows([s.probed for s in probed], streams, material)
+    rows' refusals."""
+    derived, refusals = _derived_rows(specifications, lowering)
+    probed, probes, unprobed = _lowered_probes(signals, lowering)
     return _Stated(specifications, derived, probed, probes), [*refusals, *unprobed]
 
 
@@ -1205,8 +1213,10 @@ def compile_units(
     bound = [_bound_unit(unit, material, opening, energies, state or {}) for unit in units]
     columns = _unit_columns(connections, bound)
     layouts = {c.connection: c for c in connections}
-    streams = _Streams(dict(columns), layouts, _routed_inputs(bound), stream_methods(units))
-    stated, refusals = _stated(specifications, signals, streams, material)
+    lowering = _Lowering(
+        material, dict(columns), layouts, _routed_inputs(bound), stream_methods(units)
+    )
+    stated, refusals = _stated(specifications, signals, lowering)
     columns += [(e.variable, e.kind) for e in energies]
     columns += stated.columns
     kinds = dict(columns)
