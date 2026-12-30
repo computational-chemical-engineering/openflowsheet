@@ -2427,15 +2427,15 @@ workorders:
     aliases: []
     package: 'LINE08'
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
-    closes: ['verify/tpd_search.py, phase/stability.py, phase/contract.py; the identity commit of CH08']
+    closes: ['verify/tpd_search.py, phase/stability.py, phase/contract.py']
     lane: Opus
-    status: open
+    status: running
     order: 288
-    branch: null
-    brief: null
+    branch: 'wp/CH08-B'
+    brief: 'docs/briefs/LINE08-CH08-B.md'
     judgment: null
     merge: null
-    note: 'from the head of CH08-A'
+    note: 'base db7d1e626, the code of CH08-A'
   - id: 'CH08'
     aliases: []
     package: 'LINE08'
@@ -2448,7 +2448,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the review and the close-out of A and B'
+    note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the identity commit, the review and the close-out'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
