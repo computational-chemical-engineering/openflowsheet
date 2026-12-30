@@ -35,7 +35,7 @@
       "exit_code": 0
     },
     {
-      "cmd": "scripts/m03_nlp_check.sh --no-inventory <env> <cache> -- tests/test_opt_job_nlp.py; the same with tests/test_f7_optimize_resume_nlp.py (at e0a4d7f7f, in the audited nlp environment, verified as locked): 6 and 1 passed",
+      "cmd": "scripts/m03_nlp_check.sh --no-inventory ~/.cache/line07/x07b3a/env ~/.cache/line07/x07b3a/cache -- tests/test_opt_job_nlp.py; the same with tests/test_f7_optimize_resume_nlp.py (at e0a4d7f7f, in the audited nlp environment, verified as locked): 6 and 1 passed",
       "cwd": ".claude/worktrees/txfixc",
       "exit_code": 0
     },
