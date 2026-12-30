@@ -2429,13 +2429,26 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['verify/tpd_search.py, phase/stability.py, phase/contract.py']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 288
     branch: 'wp/CH08-B'
     brief: 'docs/briefs/LINE08-CH08-B.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:538'
     merge: null
     note: 'base db7d1e626, the code of CH08-A'
+  - id: 'CH08-REVIEW'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/LINE08-CH08-A.md, the plan'
+    closes: ['independent review of wp/CH08']
+    lane: reviewer
+    status: running
+    order: 289
+    branch: 'wp/CH08'
+    brief: 'docs/briefs/LINE08-CH08-REVIEW.md'
+    judgment: null
+    merge: null
+    note: 'at 772c8af80, base wp/TX-FIX-C 3ea6d5d76'
   - id: 'CH08'
     aliases: []
     package: 'LINE08'
