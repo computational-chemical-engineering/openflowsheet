@@ -2249,6 +2249,24 @@ entries:
       - params: {construct: property_methods, foundation: F4}
       - params: {construct: cosimulation, foundation: one_unit_per_run}
       - params: {construct: cosimulation, foundation: exchange_not_declared}
+  # F7-WO11: `units_v2/compile.py`, before a state point is registered.
+  - code: carried_components_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: A property method does not take the amounts that are carried
+    args: [place, carried, method, components]
+    params:
+      place: {type: text, label: state point or connection}
+      carried: {type: text, label: what is carried}
+      method: {type: text, label: property method}
+      components: {type: text, label: components of the method}
+    summary: "{place!raw} carries {carried!raw}, but its property method {method!raw} is for {components!raw}, in that order."
+    why: "The amounts go to the property method by position, without their names. With other components, or the same ones in another order, the method would take one amount for another and give a wrong temperature without a warning. The amounts are not reordered."
+    action: "Choose a property method whose components are {carried!raw}, in this order, or change the material definition so that it carries {components!raw}, in this order. The groups of a conserved basis are carried in the order of their ids, whatever their order in the document."
+    see_also: [species_basis_incompatible]
+    examples:
+      - params: {place: "T1#contents", carried: "CO2, H2O, MEA", method: amine-groups, components: "MEA, CO2, H2O"}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal

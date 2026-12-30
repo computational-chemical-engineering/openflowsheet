@@ -63,7 +63,9 @@ connection labels that connection and any other form the unit-owned `x[<field>]`
 (std.flash's ĥ_D; DECISION F6-W5b4a-3); a point
 whose amounts are rows, whose port carries more than one connection or more than one substream,
 whose spec quantity is not a slot of its `{port}` input's connection, or whose input's quantity
-kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point
+kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point,
+or a connection under its producer's method, whose carried ids are not the method's components in
+the method's order (`carried_components_mismatch`; F7-WO11: amounts are given by position); a point
 the material model refuses (its code); `inactive_phase_read(<row>, <phase>)` (D6) at a `fixed`
 opening, whose active set is the compile's (an `equilibrium` point's raw reads are judged per
 opening by the route's problem, `application.v2_compiled_run.V2Problem`; F6-W4b3a); a
@@ -396,6 +398,52 @@ def _feeding(
     return connections, substream
 
 
+def _carried_names(layout: ConnectionLayout, substream: SubstreamLayout) -> tuple[str, ...]:
+    """The ids of the amounts that `layout` carries in its `substream`, in order."""
+    return tuple(str(layout.slots[i].index[0]) for i in substream.carried)
+
+
+def _admit_carried(
+    place: str, carried: Sequence[tuple[str, ...]], methods: str, material: MaterialModel
+) -> None:
+    """Refuse amounts whose ids (one tuple per inlet of `place`) are not the components of the
+    method keyed `methods`, in its order: a point hands its method the amounts by position, so
+    another order would give a wrong answer (F7-WO11)."""
+    composition = material.composition(methods)
+    components = composition.provider.describe().components
+    for names in carried:
+        if names != components:
+            params = {
+                "place": place,
+                "carried": ", ".join(names),
+                "method": composition.method,
+                "components": ", ".join(components),
+            }
+            raise CompileRefusedError([Coded("carried_components_mismatch", params)])
+
+
+def _admit_connections(
+    connections: Sequence[ConnectionLayout], producers: Mapping[str, str], material: MaterialModel
+) -> None:
+    """`_admit_carried` for every connection of one substream under its producer's method: the
+    points that no unit asks for (a derived specification's, the verifier's, the stream table's)
+    take a connection's amounts under that key, by position."""
+    for layout in connections:
+        if layout.connection in producers and len(layout.substreams) == 1:
+            names = _carried_names(layout, layout.substreams[0])
+            _admit_carried(layout.connection, [names], producers[layout.connection], material)
+
+
+def _point_names(
+    request: StatePointRequest, wiring: WiringV2, contribution: ContributionV2
+) -> list[tuple[str, ...]]:
+    """The ids of the amounts of an admitted `request` (`_point_inputs`), one tuple per inlet."""
+    if request.amounts[0] == "holdup":
+        return [holdups.carried(holdups.contents(contribution, request))]
+    connections, _ = _feeding(request, wiring, str(request.amounts[1]))
+    return [_carried_names(c, c.substreams[0]) for c in connections]
+
+
 def _point_inputs(
     binding: UnitBinding,
     request: StatePointRequest,
@@ -431,7 +479,7 @@ def _point_inputs(
         _spec_input(instance, first, request.spec[0], wiring, owned, request.node),
         _spec_input(instance, second, request.spec[1], wiring, owned, request.node),
     )
-    names = [str(connections[0].slots[i].index[0]) for i in connections[0].substreams[0].carried]
+    names = _carried_names(connections[0], connections[0].substreams[0])
     return StateInputs(inlets, spec, _extents(binding, request, names)), substream
 
 
@@ -487,6 +535,8 @@ def _bind_point(
     else:
         policy = PhasePolicy(active)
     methods = composition_key(substream, unit.binding.method_sets[request.side])
+    names = _point_names(request, unit.wiring, contribution)
+    _admit_carried(point_id(instance, request.id), names, methods, material)
     records = material.components(methods)
     _admit_rates(unit, records, material.composition(methods))
     requested = OutputRequest(
@@ -1213,9 +1263,9 @@ def compile_units(
     bound = [_bound_unit(unit, material, opening, energies, state or {}) for unit in units]
     columns = _unit_columns(connections, bound)
     layouts = {c.connection: c for c in connections}
-    lowering = _Lowering(
-        material, dict(columns), layouts, _routed_inputs(bound), stream_methods(units)
-    )
+    producers = stream_methods(units)
+    _admit_connections(connections, producers, material)
+    lowering = _Lowering(material, dict(columns), layouts, _routed_inputs(bound), producers)
     stated, refusals = _stated(specifications, signals, lowering)
     columns += [(e.variable, e.kind) for e in energies]
     columns += stated.columns

@@ -8,6 +8,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final
 
@@ -27,11 +28,24 @@ from group_tank import (  # type: ignore[import-not-found]  # noqa: E402
     posed,
 )
 from method_runs import MethodRun  # type: ignore[import-not-found]  # noqa: E402
-from tank_support import POINT, UNIT  # type: ignore[import-not-found]  # noqa: E402
+from probes import ProbeSteadyTank  # type: ignore[import-not-found]  # noqa: E402
+from tank_support import (  # type: ignore[import-not-found]  # noqa: E402
+    POINT,
+    UNIT,
+    TankCase,
+    probe_units,
+)
 from test_probe_tank import _worst as worst_entry  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.dynamic.stepper import StepSettings, run  # noqa: E402
 from openflowsheet.methods.phase_model import Field  # noqa: E402
+from openflowsheet.units_v2.compile import (  # noqa: E402
+    CompiledUnitsV2,
+    CompileRefusedError,
+    PointOpening,
+    UnitToCompile,
+    compile_units,
+)
 
 STEPS: Final = (4.0, 2.0, 1.0)
 
@@ -156,19 +170,61 @@ class Reordered(GroupGas):  # type: ignore[misc]
         return dataclasses.replace(values, **found)
 
 
-def test_a_method_in_another_order_is_not_refused() -> None:
-    """FINDING F7-WO10-1, as measured: the point gets the amounts by position and nothing compares
-    the names, so that the MEA of this method is the CO2 of the connection. With a check in the
-    compiler this fails where the tank is compiled, and a refusal takes its place."""
-    right = posed(closed=False)
-    case, at = right.case, right.opening.x
-    state = case.state(at)
-    given = (*(state[v] for v in case.amounts), state[case.h], state[case.p])
+MISMATCH: Final = {
+    "carried": "CO2, H2O, MEA",
+    "method": "f7.mea-groups",
+    "components": "MEA, CO2, H2O",
+}
+HEATED: Final = "U1#inlet"
+
+
+def _refused(compiled: Callable[[], Any]) -> dict[str, str]:
+    with pytest.raises(CompileRefusedError) as raised:
+        compiled()
+    (coded,) = raised.value.refusals
+    assert coded.code == "carried_components_mismatch"
+    return dict(coded.params)
+
+
+def _heater(face: Callable[[], Any]) -> CompiledUnitsV2:
+    """A unit with a point on each of its two ports, on the group basis."""
+    medium = medium_of(face)
+    layouts = [medium.layout(name) for name in ("S1", "S2")]
+    opening = PointOpening(medium.slots, frozenset(medium.slots))
+    unit = probe_units.ProbeHeater(medium.slots)
+    return compile_units(
+        [UnitToCompile(unit, probe_units.binding("U1", *layouts), probe_units.wiring(*layouts))],
+        layouts,
+        medium.model(),
+        {HEATED: opening, "U1#outlet": opening},
+        configuration_sha256="c" * 64,
+        data_lock_sha256="a" * 64,
+    )
+
+
+def test_a_method_in_another_order_is_refused() -> None:
+    """FINDING F7-WO10-1: a point gets the amounts by position, so that the MEA of this method would
+    be the CO2 of the contents (431.83 K for 400.00 K, before the check)."""
     vessel = MethodRun(medium_of(Reordered), CONTENTS, *START, flow=1.0)
-    other = vessel.given(((), (0.0,)), 1.0)[0]
-    assert other.amounts == case.amounts
-    other.model.open(POINT, given)
-    found = [c.model.evaluate(POINT, given).temperature for c in (case, other)]
-    print(f"\nT of one state: {found[0]:.2f} K, and {found[1]:.2f} K in the other order")
-    assert found[0] == pytest.approx(START[0], abs=1e-6)
-    assert abs(found[1] - found[0]) > 1.0
+    assert _refused(lambda: vessel.given(((), (0.0,)), 1.0)) == {"place": POINT, **MISMATCH}
+
+
+def test_the_point_of_a_port_is_refused_too() -> None:
+    assert _refused(lambda: _heater(Reordered)) == {"place": HEATED, **MISMATCH}
+
+
+def test_a_connection_without_a_point_is_refused_too() -> None:
+    """The steady tank asks for no point; the verifier would, on its outlet."""
+    feed = ((0.8, 0.4, 0.4), 0.0, 3e5)
+    pins = {"duty": 0.0, "pressure": 3e5}
+    unit = ProbeSteadyTank()
+    assert _refused(lambda: TankCase(unit, feed, pins, medium_of(Reordered))) == {
+        "place": "S2",
+        **MISMATCH,
+    }
+    assert TankCase(unit, feed, pins, medium_of(GroupGas)).compiled.points == {}
+
+
+def test_the_same_names_in_the_same_order_compile() -> None:
+    assert set(_heater(GroupGas).points) == {HEATED, "U1#outlet"}
+    assert posed(closed=False).case.compiled.points.keys() == {POINT}

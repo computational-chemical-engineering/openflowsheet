@@ -50,7 +50,7 @@ from openflowsheet.methods.vocabulary import VERSION  # noqa: E402
 from openflowsheet.thermo import PropertyCapabilities  # noqa: E402
 
 #: In the order in which a connection carries them, by id: a point hands its method the amounts by
-#: position, and the compiler does not compare the names (FINDING F7-WO10-1).
+#: position, and the compiler refuses a method in another order (F7-WO11).
 GROUPS: Final = ("CO2", "H2O", "MEA")
 #: kg/mol, of the groups (`test_held_bases`).
 MASSES: Final = (0.0440095, 0.018015, 0.0610831)
