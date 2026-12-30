@@ -8,26 +8,26 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-30 00:39Z; clock `date -u`)
+## Position (2026-12-30 00:45Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 185 (merged 102, judged-pass 53, running 0, briefed 0, open 10, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
+`WO-LEDGER 0.8: wo 185 (merged 102, judged-pass 53, running 1, briefed 0, open 9, moved 0, dropped 0, judged-miss 20); exits 14 (met 10, partly 3, open 0, moved 1); line items 6 (met 3, open 3); problems 0`
 
 - 0.7.0 is released. On main: F7, X13, X07b with Windows (367deb77e), SCALE-B, CI-SPLIT, CI-SPLIT-2 (a99f55949) and X13-WO13 (d16e8beb6: V7 follows a jump), with these records. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1462 (R-1460 is TX-FIX-F's).** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
+- **Next free register number: R-1464 (R-1462, R-1463 are F7-WO10's).** Next evidence id needs an amendment of ADR 0059 D3 (the last is 12).
 - Worktrees: d08f7c (records), **txfixc (wp/TX-FIX-C e0a4d7f7f = TX's head: every TX work order and fix order joined)**, txend-run (detached at ba4822206, the battery's tree, may go), and joined ones to delete when TX lands: txwo4, txwo16, txwo17, txrevc1, txrevc2, txrevt, txfixd, txfixe, txfixf, txjoin-run, tx, txwo8, d08tx; cisplit2, x07bwin (merged); k0, k1p, codex-review-20261212.
 - main's CI is green on every job at bdce5583a (run 52474742754). Longest: `default-install` 244 min; TX adds to it, its limit is the default 360 min: two halves at once by TX-WO9b item 4, before TX is pushed.
 
 ## Next action
 
-**Limit (hub, 12-29 evening): at most two agents at a time, also at night, until Thu 12-31 13:00 CET.** Prefer scripts and Sonnet; a review only where a landing needs one. TX first. No agent runs now.
+**Limit (hub, 12-29 evening): at most two agents at a time, also at night, until Thu 12-31 13:00 CET.** Prefer scripts and Sonnet; a review only where a landing needs one. TX first. F7-WO10 runs (Opus, worktree f7wo10, wp/F7-WO10).
 
 1. **Done:** the battery of TX's head PASS, TX-WO18 PASS, the manifest `evidence/TX/5ab1979c9...` (`tested`), wp/TX-FIX-C at e0a4d7f7f, clean, not pushed.
 2. **Two cards wait for the user** (sent to hub 12-30): `ofs-08-tx-amendment-2` (text `docs/briefs/LINE08-TX-A2-CARD.md`) and `ofs-08-tx-merge` (text `docs/briefs/LINE08-TX-MERGE-CARD.md`: the merge with the health FAIL, and the scope of 0.8.0). Act only on VERIFIED, with the exact action text of the brief (`decision_desk_verify.py`; script to copy: `~/.cache/line07/deskrun.py`; desk slug 4d3fbb3d-7930-4fe3-9bca-91b5fd11355b, tools `db_get`, `db_list` with `as_file`, `db_write` with `ifVersion`).
 3. After Amendment 2 is signed: set its status, re-take the manifest (`~/.cache/line07/mk_tx.py`: TX.EXITS to `pass`, drop its first limitation) and the harvest (`tx_harvest.py`), `HARVEST_SIZE`, `--emit`, commit.
 4. After the signature: push wp/TX-FIX-C (its branch name may become wp/TX), CI on all legs (`default-install` in two halves, limit 300 min, not run in CI yet), merge, F0 on main, push main, delete the joined worktrees; then the layer order of `std` and `units_v2` (directly above `revision_v2`; TX-REVIEW-C1) on main.
 5. To rule by the design lane, not before the merge: S7 (a method that refuses gives the end `step_too_short`), FINDING TX-WO14-A.
-   **While the cards wait, next: brief and launch F7-WO10** (Opus, one agent; needed for 0.8.0 under every option of the card; test code only, base wp/TX-FIX-C e0a4d7f7f in a worktree of its own; source `docs/F7_DECISIONS.md`, F7-WO9, E-F7-1), then CH08's plan. No job runs now.
-6. **As the budget allows:** W3-VCKEY, X13-WO2c (with FINDING SCALE-B2-1), X13-WO1, the trial figures of X13-UNITS to hub, F7-WO10, F4R-4, F5-TAIL, X11-EST, CH08. REL080: the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted. `.venv-nlp` of the root checkout is to be built again; M03 N1 lapses at the next release candidate. D08-X13-R10 is open.
+   **While the cards wait: F7-WO10 runs** (`docs/briefs/LINE08-F7-WO10.md`): judge it on its report; it joins after TX's merge. Beside it: CH08's plan.
+6. **As the budget allows:** W3-VCKEY, X13-WO2c (with FINDING SCALE-B2-1), X13-WO1, the trial figures of X13-UNITS to hub, F7-WO10, F4R-4, F5-TAIL, X11-EST, CH08. REL080: the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted. `.venv-nlp` of the root checkout is to be built again (a good one: `~/.cache/line07/x07b3a/env`, with `x07b3a/cache`); M03 N1 lapses at the next release candidate. D08-X13-R10 is open.
 
 **Cards.** Two wait: point 2. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>", and one sentence why if the debt rises (hub, 12-28; `~/session_communicator/shared/procedures/decision-desk.md` v2). `ofs-08-c1-windows` is executed. To prepare: ADR 0079 for SCALE-C (hub waits for the DECISION-REQUEST: the last digits that move, compiled code on four platforms); what of the moved items stays in 0.8; after 0.8, re-check of old results and resume across versions (ORCH-VER-1), with the replay bundle.
 

@@ -1037,10 +1037,10 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO9: E-F7-1 partly'
     closes: ['E-F7-1: a probe tank solved on the MEA, CO2, H2O group basis, with a test-only property method']
     lane: Opus
-    status: open
+    status: running
     order: 234
-    branch: null
-    brief: null
+    branch: 'wp/F7-WO10'
+    brief: 'docs/briefs/LINE08-F7-WO10.md'
     judgment: null
     merge: null
     note: 'after TX-WO6; test code only unless it finds a fault'
