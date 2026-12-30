@@ -122,6 +122,7 @@ import numpy.typing as npt
 import scipy.sparse as sp
 
 from openflowsheet.application.plugin_identity import misdeclared
+from openflowsheet.application.revision_context import revision_context
 from openflowsheet.application.v2_controllers import (
     Loops,
     RegimeRow,
@@ -261,9 +262,10 @@ from openflowsheet.units_v2.binding import (
     admit,
     energy_connections,
     record_component_facts,
+    signal_models,
     signal_rows,
     specification_rows,
-    validation_context,
+    v2_units,
 )
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
@@ -752,7 +754,7 @@ def _topology(
     # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
     # `units_v2.compile`; an instance owning it is the compiler's refusal)
     kinds.update(_derived_kinds(specifications))
-    signals, refused = signal_rows(revision)
+    signals, refused = signal_rows(revision, signal_models(v2_units(registry)))
     refusals.extend(refused)
     kinds.update(_signal_kinds(signals))
     seeds, unread = hint_seeds(document, layouts)
@@ -2787,6 +2789,4 @@ def _facts(revision: RevisionV2, lock: DataLock) -> MaterialFacts:
     components = {}
     for entry in revision.document["component_set"]["components"]:
         components[entry["id"]] = record_component_facts(entry["id"], lock.record(entry["record"]))
-    return MaterialFacts(
-        tuple(components), components, validation_context(revision).attribute_kinds
-    )
+    return MaterialFacts(tuple(components), components, revision_context(revision).attribute_kinds)

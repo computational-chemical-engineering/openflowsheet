@@ -95,6 +95,10 @@ RULES = {
     "separated_contents has the outlets of the routing",
     "an outlet's law is a choice of the known laws",
     "every name of separated_contents exists and has its kind",
+    # ADR 0083 D8 (TX-WO8b).
+    "only a co-simulated unit has an exchange",
+    "an exchange receives by signal inlets",
+    "a flow of an exchange is that of an energy port",
 }
 
 
@@ -146,6 +150,7 @@ def test_one_valid_fixture_per_d2_shape() -> None:
         "drum-holdup-dynamic",
         "controller-signals",
         "cosimulation-variant",
+        "cosimulation-exchange",
         "drum-separated-contents",
         "controller-default-from",
     }

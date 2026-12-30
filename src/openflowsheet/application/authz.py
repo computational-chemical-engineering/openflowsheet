@@ -82,6 +82,8 @@ OPERATION_RIGHTS: Final[Mapping[str, Right]] = {
     "get_artifact": "read",
     # ADR 0068 (ST): an ended job's stream table, as `get_artifact` reads its bundle
     "get_stream_table": "read",
+    # ADR 0066 Amendment 5: the stored rows of a run in time, as `get_artifact` reads its files
+    "get_trajectory": "read",
     "list_audit": "read",
     # ADR 0058 D7 (MSG): a message-catalogue entry
     "explain": "read",

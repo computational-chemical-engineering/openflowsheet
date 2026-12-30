@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests" / d) for d in ("x13", "f4", "f7")]
 
 import document_support  # type: ignore[import-not-found]  # noqa: E402
-import drum_units  # type: ignore[import-not-found]  # noqa: E402
 import test_x13_cstr as reactor  # type: ignore[import-not-found]  # noqa: E402
 import unit_support  # type: ignore[import-not-found]  # noqa: E402
 
@@ -54,7 +53,7 @@ def test_a_steady_cstr_before_a_dynamic_drum(monkeypatch: pytest.MonkeyPatch) ->
         unit_support.RecordStore.in_memory(),
         unit_support.LegacyStore(unit_support.available_records),
     )
-    bound = bind_dynamic(revision, scenario, store, registry=drum_units.registry())
+    bound = bind_dynamic(revision, scenario, store)
     assert [(n.code, dict(n.params)) for n in bound.notices] == [
         ("quasi_steady_unit", {"instance": reactor.UNIT})
     ]

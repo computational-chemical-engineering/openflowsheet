@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/functional-program.schema.json",
   "title": "FunctionalProgram",
-  "description": "ADR 0066 D9: quantities computed from a problem's state and parameters, outside its residual: event functions, action values, objectives, constraints, report quantities. An output's formula is an expression document (`expression.schema.json`) named by its SHA-256, or a built-in. Data only: a member this schema does not have is refused, so no document carries code. Closed objects.",
+  "description": "ADR 0066 D9: quantities computed from a problem's state and parameters, outside its residual: event functions, action values, objectives, constraints, report quantities. An output's formula is an expression document (`expression.schema.json`), or a built-in. Data only: a member this schema does not have is refused, so no document carries code. Closed objects.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -37,14 +37,35 @@
         },
         "parameters": {
           "type": "object",
-          "description": "What an expression's `p` names stand for: name -> parameter id of the main problem.",
+          "description": "What an expression's `p` names stand for: name -> parameter id of the main problem, or a value with its kind, in the kind's SI unit.",
           "propertyNames": {
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\[[^\\[\\]]+\\])?$"
           },
           "additionalProperties": {
-            "type": "string",
-            "minLength": 1
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
           }
         }
       }
@@ -79,27 +100,26 @@
             "pattern": "^[a-z][a-z0-9_]*$"
           },
           "expression": {
-            "oneOf": [
-              {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
-              },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "builtin"
-                ],
-                "properties": {
-                  "builtin": {
-                    "enum": [
-                      "time"
-                    ],
-                    "description": "`time`: t, in s."
-                  }
+            "if": {
+              "type": "object",
+              "required": [
+                "builtin"
+              ]
+            },
+            "then": {
+              "additionalProperties": false,
+              "properties": {
+                "builtin": {
+                  "enum": [
+                    "time"
+                  ],
+                  "description": "`time`: t, in s."
                 }
               }
-            ]
+            },
+            "else": {
+              "$ref": "https://github.com/frankp/process-runtime/schemas/expression.schema.json"
+            }
           }
         }
       }

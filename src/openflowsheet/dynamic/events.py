@@ -45,11 +45,16 @@ class EventConflictError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Assigned:
-    """What only events change: the integer states, and the parameters written so far (a real-valued
-    state is one)."""
+    """What only events change: the integer states, and the parameters that they may write (a
+    real-valued state is one). `DynamicSpec.assigned` has them at the start of a run."""
 
     states: Mapping[str, int]
     parameters: Mapping[str, float]
+
+    @property
+    def values(self) -> dict[str, float]:
+        """Both by id."""
+        return {**self.states, **self.parameters}
 
 
 @dataclass(frozen=True, slots=True)

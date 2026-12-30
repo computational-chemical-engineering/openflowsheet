@@ -2,14 +2,16 @@
 
 `WatchReader.read` evaluates every function of `watch.py` that the problem has at an accepted or a
 trial state: of each opened point, routing and controller, of each control volume, and of the
-declared events. It holds the bands and the location tolerances, which do not change during a run.
+declared events. It holds the location tolerances and the bands. The band of an event that is linear
+in the algebraic columns it reads follows their size at the state that is read (TX-design 2.6,
+"Band"); every other one does not change during a run.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import pairwise
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
@@ -44,6 +46,22 @@ class Volume:
     masses: tuple[float, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class _EventBand:
+    """R2's delta of a declared event. `floor` is its kind's; `scale` its function's and `noise`
+    what a state is known to over it. `parts`, of a linear one: each algebraic column that it reads,
+    its abs(slope) and its nominal."""
+
+    floor: float
+    scale: float
+    noise: float
+    parts: tuple[tuple[int, float, float], ...] = ()
+
+    def at(self, x: npt.NDArray[np.float64]) -> float:
+        size = sum(slope * (abs(float(x[k])) + nominal) for k, slope, nominal in self.parts)
+        return watch.band(self.floor, max(self.scale, size), (self.noise,))
+
+
 class WatchReader:
     def __init__(
         self,
@@ -51,48 +69,58 @@ class WatchReader:
         spec: DynamicSpec,
         policy: DynamicPolicy,
         volumes: Sequence[Volume],
-        corrector_tolerance: float,
+        event_noise: float,
         start: tuple[npt.NDArray[np.float64], float],
     ) -> None:
-        """`start`: a state and its time, at which the functions' derivatives have a value."""
+        """`event_noise`: what an event that reads algebraic columns is known to, over its scale.
+        `start`: a state and its time, at which the constant derivatives are read."""
         self._problem, self._policy, self.volumes = problem, policy, tuple(volumes)
         self._at = {name: k for k, name in enumerate(problem.variable_ids)}
-        self._tolerance = corrector_tolerance
+        self._event_noise = event_noise
         self.functional = FunctionalProblem(spec.problem, spec.functionals)
         self.events = {event.id: event for event in spec.events}
         held = {self._at[pair.column] for pair in spec.differential_map}
-        algebraic = self._algebraic_readers(held, *start)
-        self._event_algebraic = {e.id: e.function in algebraic for e in spec.events}
+        slopes = self.functional.slopes(*start, problem.parameters)
+        self._slopes = {
+            event.id: {k: c for k, c in slopes[event.function].items() if k not in held}
+            for event in spec.events
+        }
         self._event_bands = {event.id: self._event_band(event) for event in spec.events}
 
-    def _algebraic_readers(
-        self, differential: set[int], x: npt.NDArray[np.float64], t: float
-    ) -> set[str]:
-        """The functional outputs that read an algebraic column."""
-        found = self.functional.gradients(x, t, self._problem.parameters)
-        if found is None:
-            return set()
-        matrix = found[0]
-        read = (
-            row
-            for column, (first, last) in enumerate(pairwise(matrix.indptr))
-            if column not in differential
-            for row in matrix.indices[first:last]
-        )
-        return {self.functional.outputs[row].id for row in read}
+    @property
+    def reads_algebraic(self) -> bool:
+        """Whether a declared event reads an algebraic column."""
+        return any(self._slopes.values())
 
-    def _event_band(self, event: Event) -> float:
+    @property
+    def linear(self) -> frozenset[str]:
+        """The events that read algebraic columns and are linear in them: each derivative by such a
+        column is a finite constant of the problem."""
+        return frozenset(
+            event
+            for event, slopes in self._slopes.items()
+            if slopes and all(c is not None and math.isfinite(c) for c in slopes.values())
+        )
+
+    def follow(self, nominals: Mapping[str, float]) -> None:
+        """From now on the band of each linear event follows the columns that it reads."""
+        sizes = [float(nominals[name]) for name in self._problem.variable_ids]
+        for event in self.linear:
+            slopes = self._slopes[event].items()
+            parts = tuple((k, abs(c), sizes[k]) for k, c in slopes if c)
+            self._event_bands[event] = replace(self._event_bands[event], parts=parts)
+
+    def _event_band(self, event: Event) -> _EventBand:
         kind = self.functional.kinds[event.function]
         floor = self._policy.event_floor(kind)
-        if not self._event_algebraic[event.id]:
-            return watch.band(floor)
-        scale = self._policy.solve.scales.get(kind, 0.0)
-        return watch.band(floor, scale, (self._tolerance,))
+        read = bool(self._slopes[event.id])
+        scale = self._policy.solve.scales.get(kind, 0.0) if read else 0.0
+        return _EventBand(floor, scale, self._event_noise)
 
     def location_tolerance(self, key: Key, t: float, h: float) -> float:
         """tau_loc of a function in a step from `t` of length `h`."""
         numbers = self._policy.locator
-        exact = key[0] == "event" and not self._event_algebraic[key[1]]
+        exact = key[0] == "event" and not self._slopes[key[1]]
         part = numbers.c_loc_differential if exact else numbers.c_loc_algebraic
         return part * (abs(t) + abs(h))
 
@@ -127,7 +155,7 @@ class WatchReader:
         values = self.outputs(x, t)
         for event in self.events.values():
             direction: watch.Direction = "both" if event.direction == "either" else event.direction
-            delta = self._event_bands[event.id]
+            delta = self._event_bands[event.id].at(x)
             found += watch.event_watches(event.id, values[event.function], direction, delta)
         return {(w.coordinate, w.subject, w.name): w for w in found}
 

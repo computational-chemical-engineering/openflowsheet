@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": [
     "integrator",
+    "t_r",
     "history",
     "signature",
     "assigned",
@@ -58,11 +59,11 @@
           }
         }
       },
-      "description": "`ints` and `floats` are the integrator's own numbers, by the names it registers; `bdf.fixed1` has none."
+      "description": "`ints` and `floats` are what the step control remembers, by its own names; a run with steps of one length has none. `bdf.variable`: `order` and `h_next` of the next attempt, `steps_at_this_order_and_h` and the length `h_last` of them, `starting` (1 in the starting phase), `accepted`, `rejected` and `unsolved` steps, `steps_since_doubling` (absent before the first doubling after a restart), `balance_row_not_closed:<row>` the refusals of that row, `shortest_part` the smallest h/s of an attempt."
     },
     "t_r": {
       "type": "number",
-      "description": "The time of the last restart, for an integrator whose rows have `s`."
+      "description": "The time of the last restart. A row's time is t_r + s, rounded; the two are never stored as their sum."
     },
     "history": {
       "type": "array",
@@ -72,15 +73,13 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "s",
           "order",
           "x",
+          "X",
           "q"
         ],
         "properties": {
-          "t": {
-            "type": "number",
-            "description": "The time, for an integrator without `t_r`."
-          },
           "s": {
             "type": "number",
             "description": "The time since the last restart; below 0 in a slope row."
@@ -97,26 +96,14 @@
           "X": {
             "type": "string",
             "contentEncoding": "base64",
-            "description": "The balance rows' own values of the differential columns, for an integrator that keeps them."
+            "description": "The balance rows' own values of the differential columns, in the differential map's order. The next steps read them and not `x`."
           },
           "q": {
             "type": "string",
             "contentEncoding": "base64",
-            "description": "The running integrals: net_inflow of every balance, then sources of every balance."
+            "description": "The running integrals: net_inflow of every balance, then sources of every balance. With a co-simulated unit each of the two is followed by its interfaces, since the last restart."
           }
-        },
-        "oneOf": [
-          {
-            "required": [
-              "t"
-            ]
-          },
-          {
-            "required": [
-              "s"
-            ]
-          }
-        ]
+        }
       },
       "description": "Newest first; one row after a restart."
     },
@@ -202,20 +189,18 @@
                 ]
               },
               {
-                "type": "number"
-              },
-              {
-                "type": "number"
+                "type": "number",
+                "minimum": 0
               },
               {
                 "type": "boolean"
               }
             ],
             "items": false,
-            "minItems": 7,
-            "maxItems": 7
+            "minItems": 6,
+            "maxItems": 6
           },
-          "description": "[coordinate, subject, name, state, band, re-arm level, whether it came into its band from `armed`]."
+          "description": "[coordinate, subject, name, state, the value at the last firing if that was positive (0 otherwise), whether it came into its band from `armed`]. Not the band: it comes with the value that is read at the state."
         },
         "notices": {
           "type": "array",
@@ -264,6 +249,7 @@
         "t0",
         "start",
         "throughput",
+        "closure",
         "removals"
       ],
       "properties": {
@@ -282,22 +268,35 @@
         "closure": {
           "type": "string",
           "contentEncoding": "base64",
-          "description": "Optional: per balance, the largest closure over all accepted steps, which the trajectory cannot give again. No run of this version writes or reads it."
+          "description": "Per balance, the largest closure over all accepted steps, which the trajectory cannot give again."
         },
         "removals": {
           "type": "array",
           "maxItems": 0,
           "description": "D15's removals; no event takes a holdup out in this version."
+        },
+        "given": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Of a run with a co-simulated unit only: the sum of what the unit said it gave, one number per interface, then the corrections of the compensated sums."
+        },
+        "received": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "Of a run with a co-simulated unit only, as `given`: what the owner received up to the last restart."
         }
       },
-      "description": "The running integrals are those of `history`'s first row."
+      "description": "The running integrals are those of `history`'s first row; that of an interface runs since the last restart."
     },
     "counters": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "accepted_steps",
-        "corrector_solves"
+        "corrector_solves",
+        "location_solves",
+        "jacobians",
+        "orders"
       ],
       "properties": {
         "accepted_steps": {
@@ -307,35 +306,29 @@
         "corrector_solves": {
           "type": "integer",
           "minimum": 0
+        },
+        "location_solves": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jacobians": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "The accepted steps of each order."
         }
       }
-    }
-  },
-  "if": {
-    "required": [
-      "t_r"
-    ]
-  },
-  "then": {
-    "properties": {
-      "history": {
-        "items": {
-          "required": [
-            "s"
-          ]
-        }
-      }
-    }
-  },
-  "else": {
-    "properties": {
-      "history": {
-        "items": {
-          "required": [
-            "t"
-          ]
-        }
-      }
+    },
+    "child_state": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Of a run with a co-simulated unit only: the SHA-256 of the state that the unit exported at the checkpoint's exchange, before it advanced. The bytes are a file of the job beside the checkpoint; their format is the unit's own."
     }
   }
 }

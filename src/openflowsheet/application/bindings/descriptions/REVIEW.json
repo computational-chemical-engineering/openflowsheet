@@ -1,5 +1,5 @@
 {
-  "description": "T07 design note \u00a711.3 (W6c, gate G15). The SHA-256 of each MCP tool description as served (the file's UTF-8 bytes) and its length in characters (at most 1500). A changed text changes its hash and fails G15 until this record is updated, which voids any review of the old text. Reviews: the design lane's (status pending_design_review until it reviews this exact hash) and the human review, Frank's, recorded separately (\u00a717 F4; status pending). No agent marks a review done on its own work.",
+  "description": "T07 design note §11.3 (W6c, gate G15). The SHA-256 of each MCP tool description as served (the file's UTF-8 bytes) and its length in characters (at most 1500). A changed text changes its hash and fails G15 until this record is updated, which voids any review of the old text. Reviews: the design lane's (status pending_design_review until it reviews this exact hash) and the human review, Frank's, recorded separately (§17 F4; status pending). No agent marks a review done on its own work.",
   "operations": {
     "cancel_job": {
       "tool": "cancel_job",
@@ -104,20 +104,20 @@
     "get_artifact": {
       "tool": "get_artifact",
       "file": "get_artifact.md",
-      "sha256": "22cb20636e1f01efa15af3458e83978ad762e5d5279229db8d8723e6e7122883",
-      "characters": 1253,
+      "sha256": "a31ae47bc33329c8558cd5aa115c10f7e03ca15c4c54fa0c1daf2dd8afdf5aba",
+      "characters": 1444,
       "reviews": [
         {
           "review_kind": "design-lane",
           "status": "reviewed",
-          "reviewed_by": "reviewer (design lane), docs/reviews/T08-description-review.md",
-          "reviewed_at": "2026-10-01"
+          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-TX-review-T.md",
+          "reviewed_at": "2026-12-29"
         },
         {
           "review_kind": "human",
           "status": "reviewed",
-          "reviewed_by": "Frank Peters",
-          "reviewed_at": "2026-09-29"
+          "reviewed_by": "the user, Decision Desk ofs-08-read-a-run",
+          "reviewed_at": "2026-12-29"
         }
       ]
     },
@@ -384,20 +384,20 @@
     "submit_run": {
       "tool": "submit_run",
       "file": "submit_run.md",
-      "sha256": "648df67513b89c90bf889033d3efa408e4912c96395baec6f87f3d711abe8bbe",
-      "characters": 1489,
+      "sha256": "a6f1af9209a002281cb38d90fcfc06443e7e125c4656c306fc15949d978bc87a",
+      "characters": 1500,
       "reviews": [
         {
           "review_kind": "design-lane",
           "status": "reviewed",
-          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-F7-review-C.md question 4 (replacement text, applied as given)",
-          "reviewed_at": "2026-12-26"
+          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-TX-review-T.md",
+          "reviewed_at": "2026-12-29"
         },
         {
           "review_kind": "human",
           "status": "reviewed",
-          "reviewed_by": "the user, Decision Desk ofs-08-submit-run-text",
-          "reviewed_at": "2026-12-26"
+          "reviewed_by": "the user, Decision Desk ofs-08-read-a-run",
+          "reviewed_at": "2026-12-29"
         }
       ]
     },
@@ -738,6 +738,26 @@
           "status": "reviewed",
           "reviewed_by": "the user, Decision Desk ofs-line07-x11-desc-human",
           "reviewed_at": "2026-12-17"
+        }
+      ]
+    },
+    "get_trajectory": {
+      "tool": "get_trajectory",
+      "file": "get_trajectory.md",
+      "sha256": "7342fbb29dcd0e1711c8c6268188b0d327af8066490e895e2c64fd42dcc30761",
+      "characters": 1499,
+      "reviews": [
+        {
+          "review_kind": "design-lane",
+          "status": "reviewed",
+          "reviewed_by": "reviewer (design lane), docs/reviews/LINE08-TX-review-T.md",
+          "reviewed_at": "2026-12-29"
+        },
+        {
+          "review_kind": "human",
+          "status": "reviewed",
+          "reviewed_by": "the user, Decision Desk ofs-08-read-a-run",
+          "reviewed_at": "2026-12-29"
         }
       ]
     }

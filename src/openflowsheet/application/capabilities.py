@@ -401,7 +401,7 @@ def _draft_pairs(revision: Mapping[str, Any]) -> tuple[str, list[tuple[str, str]
 def _lowered_draft(revision: Mapping[str, Any]) -> tuple[Mapping[str, Any], tuple[Coded, ...]]:
     """ADR 0062 D12 (ADR 0019 Amendment 9) for a `schema_version` 2 draft: its lowering, from
     which the pairs are read as from a v1 draft, and the notices of F2's checks
-    (`revision_v2.validate` against `validation.revision_context`). The v2 schema's refusal is
+    (`revision_v2.validate` against `revision_context.revision_context`). The v2 schema's refusal is
     `invalid_request` at its pointer; F2's errors and the lowering's `construct_unavailable` refuse
     it `revision_unsupported`, the first in `detail.unbound`, all of them in `detail.hint`, sorted
     (F2 decision WO6b-5)."""

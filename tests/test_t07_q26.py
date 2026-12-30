@@ -477,6 +477,11 @@ def test_t07_q26_no_external_state() -> None:
     scalars -= ADMINISTRATION_SCALARS
     assert {s for s in scalars if "resume_from" in s[1]} == CHECKPOINT_SCALARS
     scalars -= CHECKPOINT_SCALARS
+    # ADR 0066 Amendment 5: which stored rows to read, two times and a count; none is a state.
+    assert {s for s in scalars if s[0] == "get_trajectory"} == {
+        ("get_trajectory", name) for name in ("t_from", "t_to", "max_rows")
+    }
+    scalars = {s for s in scalars if s[0] != "get_trajectory"}
     names = {path.split("/")[-1] for _, path in scalars}
     assert names == {
         "wall_time_s",  # under `budgets`

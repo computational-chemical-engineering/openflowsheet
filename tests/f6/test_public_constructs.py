@@ -86,7 +86,8 @@ def _state(run: Any) -> dict[str, float]:
 
 def test_every_std_unit_has_a_public_case() -> None:
     registered = {u.id for u in default_registry().descriptors(["unit_model"])}
-    assert {u for u in registered if u.startswith("std.")} == {*UNITS, "std.pid"}
+    in_time = {"std.flash.dynamic", "std.pid.dynamic"}  # no steady mode: tests/tx
+    assert {u for u in registered if u.startswith("std.")} == {*UNITS, "std.pid", *in_time}
 
 
 @pytest.mark.parametrize("unit_id", UNITS)

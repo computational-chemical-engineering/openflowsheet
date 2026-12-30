@@ -41,9 +41,8 @@ if TYPE_CHECKING:
     from openflowsheet.graph.trace import Declaration
     from openflowsheet.models.revision_flowsheet import RevisionError
     from openflowsheet.records.stack import StoreStack
-    from openflowsheet.registry import Registry
     from openflowsheet.registry.tokens import Coded
-    from openflowsheet.revision_v2 import RevisionV2, ValidationContext
+    from openflowsheet.revision_v2 import RevisionV2
     from openflowsheet.studies.nlp.closure import ReadinessCode
     from openflowsheet.studies.nlp.request import StaticReadiness
     from openflowsheet.units import UnitConversion
@@ -123,6 +122,8 @@ def validate(
     schema_outcome = _schema_stage(document, task, now)
     if isinstance(schema_outcome, ValidationReport):
         return schema_outcome
+    if task == "transient":
+        return _transient_report(document, now, records)
     if document.get("schema_version") == 2:
         # ADR 0062 D12 (ADR 0019 Amendment 9): every later stage reads the lowered document.
         lowered = _v2_stage(document, task, now, records)
@@ -454,6 +455,55 @@ def _first_schema_error(document: Mapping[str, Any]) -> tuple[str, str] | None:
 V2_SCHEMA: Final[str] = "process-revision-v2.schema.json"
 
 
+def _transient_report(
+    document: Mapping[str, Any], now: Callable[[], str], records: StoreStack | None
+) -> ValidationReport:
+    """TX-design section 7: a schema-valid `document` as a run in time binds it, without a scenario.
+    `v2_admission` is of the steady run and refuses such a revision for its mode. A revision of an
+    earlier schema has no unit that runs in time."""
+    from openflowsheet.application.v2_dynamic import check_revision
+    from openflowsheet.application.v2_scenario import DynamicRefusedError
+    from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
+    from openflowsheet.records.store import RecordStore
+    from openflowsheet.registry.tokens import Coded
+    from openflowsheet.revision_v2 import parse
+
+    refused: list[str] = []
+    if document.get("schema_version") != 2:
+        refused = [rendered_coded(Coded("mode_unsupported", {"mode": "dynamic"}))]
+    else:
+        store = records or StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
+        try:
+            check_revision(parse(document), store)
+        except DynamicRefusedError as error:
+            refused = [rendered_coded(refusal.coded) for refusal in error.refusals]
+    return ValidationReport(
+        revision_id=_revision_id(document),
+        task="transient",
+        status="INVALID" if refused else "READY_FOR_TRANSIENT",
+        checks=(
+            Check(
+                id="SCHEMA-01",
+                stage="schema",
+                result="FAIL" if refused else "PASS",
+                message="; ".join(refused) or TRANSIENT_MESSAGE,
+                implicated_objects=(),
+            ),
+        ),
+        structural_counts=None,
+        structural_counts_absent_reason=TRANSIENT_COUNTS_ABSENT,
+        provenance={"produced_by": TRANSIENT_PRODUCED_BY, "timestamp": now()},
+    )
+
+
+#: The report of `_transient_report`.
+TRANSIENT_MESSAGE: Final[str] = "every required key present; compiled for a run in time"
+TRANSIENT_COUNTS_ABSENT: Final[str] = (
+    "the start of a run in time decides which equations hold, and it is in the scenario"
+)
+TRANSIENT_PRODUCED_BY: Final[str] = "K06 validator; binding of a run in time (TX-WO6)"
+
+
 def _v2_stage(
     document: Mapping[str, Any],
     task: Task,
@@ -490,6 +540,9 @@ def _v2_stage(
             provenance={"produced_by": V2_COMPILED_PRODUCED_BY, "timestamp": now()},
         )
     rendered = [rendered_coded(coded) for coded in admission.refusals]
+    reason = _absent_reason(admission.refusals)
+    if reason is NO_STEADY_STRUCTURE:
+        rendered.append(RUNS_IN_TIME)
     return ValidationReport(
         revision_id=_revision_id(document),
         task=task,
@@ -504,9 +557,32 @@ def _v2_stage(
             ),
         ),
         structural_counts=None,
-        structural_counts_absent_reason="the revision is not well formed",
+        structural_counts_absent_reason=reason,
         provenance={"produced_by": SCHEMA_ONLY_PRODUCED_BY, "timestamp": now()},
     )
+
+
+def _absent_reason(refusals: Sequence[Coded]) -> str:
+    """Why a refused v2 revision has no structural counts: it is not well formed, or all that is
+    refused of it is that a unit has no steady mode (`units_v2.binding.steady_refusals`)."""
+    if all(
+        coded.code == "mode_unsupported"
+        and coded.params.get("mode") == "steady"
+        and "instance" in coded.params
+        for coded in refusals
+    ):
+        return NO_STEADY_STRUCTURE
+    return "the revision is not well formed"
+
+
+NO_STEADY_STRUCTURE: Final[str] = (
+    "a unit of the flowsheet runs in time only, so it has no steady structure; run it in time "
+    "(`submit_run` with the run kind `transient`, or `validate` with the task `transient`)"
+)
+#: What `SCHEMA-01` adds where that is all that is refused (TX review C2, C-7).
+RUNS_IN_TIME: Final[str] = (
+    "it runs in time: `submit_run`, run kind `transient`; `validate` with the task `transient`"
+)
 
 
 #: DECISION F8-SL18b-2: the report of a revision on the v2-compiled route. Its structural
@@ -535,7 +611,7 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     """ADR 0062 D12 for a parsed v2 `revision`, by LINE07-slice D-S5's dispatch.
 
     (1) F2's errors and notices (`revision_v2.validate` against
-    `units_v2.binding.validation_context`: F2's context plus the registry's v2 units); (2) the
+    `v2_findings.validation_context`: F2's context plus the registry's v2 units); (2) the
     lowering: a revision that lowers is `lowered`, the v1 path, unchanged (with any F2 error,
     `refused` with F2's errors, as before); (3) else the compiler's admission
     (`units_v2.binding.admit`, and `plugin_identity.selection_refusals` for an installed plugin's
@@ -565,24 +641,36 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
 
     A revision with template instances is flattened first, from the revisions of `records`
     (`v2_templates.flattened`, ADR 0065 D13); what does not flatten is `refused`. Every step reads
-    the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12)."""
+    the flattened revision, which never lowers (its ids are not v1 ids; ADR 0062 D12).
+
+    A revision with a unit that has no steady mode is refused for that alone
+    (`units_v2.binding.steady_refusals`): what such a unit owns, only a run in time binds, so the
+    steady checks would call its variables unknown."""
     from openflowsheet.application.plugin_identity import selection_refusals
     from openflowsheet.application.v2_controllers import loop_refusals
+    from openflowsheet.application.v2_findings import (
+        compiled_findings,
+        f4_preview,
+        validation_context,
+    )
     from openflowsheet.application.v2_templates import flattened
     from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import admit, validation_context
+    from openflowsheet.units_v2.binding import admit, steady_refusals
     from openflowsheet.units_v2.templates import TemplateRefusedError
 
     try:
         revision, templates = flattened(revision, records)
     except TemplateRefusedError as refused:
         return V2Admission("refused", None, refused.refusals, ())
+    unsteady = steady_refusals(revision.document)
+    if unsteady:
+        return V2Admission("refused", None, tuple(unsteady), ())
     context = validation_context(revision)
     errors, notices = v2_validate(revision, context)
     lowered = None if templates else _lowering(revision)
     if lowered is None:
-        errors, notices = _compiled_findings(revision, context, records, (errors, notices))
-        judged = tuple(coded for coded in errors if not _f4_preview(coded))
+        errors, notices = compiled_findings(revision, context, records, (errors, notices))
+        judged = tuple(coded for coded in errors if not f4_preview(coded))
         compiler = (*admit(revision), *selection_refusals(revision))
         errors = (*judged, *compiler, *loop_refusals(revision.document))
         if not errors:
@@ -591,44 +679,6 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
         return V2Admission("lowered", lowered, (), notices)
     unique = {coded.sort_key(): coded for coded in errors}
     return V2Admission("refused", None, tuple(unique[key] for key in sorted(unique)), notices)
-
-
-def _compiled_findings(
-    revision: RevisionV2,
-    context: ValidationContext,
-    records: StoreStack | None,
-    found: tuple[tuple[Coded, ...], tuple[Coded, ...]],
-    registry: Registry | None = None,
-) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
-    """F2's `(errors, notices)` on the compiled branch (`v2_admission`): `found`, or F2's again
-    against `context` widened from `records`, without the targets `admit` judges."""
-    from openflowsheet.application.confinement import with_confined
-    from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import unit_field_targets, with_record_components
-
-    errors, notices = found
-    if records is not None:
-        widened = with_confined(
-            with_record_components(context, revision, records), revision, records
-        )
-        if widened is not context:
-            errors, notices = v2_validate(revision, widened)
-    judged = unit_field_targets(revision, registry)
-    return tuple(coded for coded in errors if not _judged_target(coded, judged)), notices
-
-
-def compiled_errors(
-    revision: RevisionV2, records: StoreStack, registry: Registry
-) -> tuple[Coded, ...]:
-    """F2's refusals of a flattened `revision` that the compiled route keeps, against the units of
-    `registry` (the binder of a dynamic document, `v2_dynamic`)."""
-    from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import validation_context
-
-    context = validation_context(revision, registry)
-    found = v2_validate(revision, context)
-    errors, _ = _compiled_findings(revision, context, records, found, registry)
-    return tuple(coded for coded in errors if not _f4_preview(coded))
 
 
 def _lowering(revision: RevisionV2) -> Mapping[str, Any] | None:
@@ -642,88 +692,9 @@ def _lowering(revision: RevisionV2) -> Mapping[str, Any] | None:
         return None
 
 
-def _judged_target(coded: Coded, judged: Mapping[str, Coded | None]) -> bool:
-    """F2's `specification_target_unknown(<S>)` for a specification whose target names an
-    instance of a v2 unit, which `admit` judges (DECISION LINE07-X08-WO3a-ii)."""
-    return coded.code == "specification_target_unknown" and coded.params["specification"] in judged
-
-
-def _f4_preview(coded: Coded) -> bool:
-    """F2's `construct_unavailable(<construct>, F4)`: a construct F2 previews as F4's."""
-    return coded.code == "construct_unavailable" and coded.params["foundation"] == "F4"
-
-
 def rendered_coded(coded: Coded) -> str:
     """A typed refusal as `<code>(<param values, in order>)`, as `revision_v2` renders it."""
     return f"{coded.code}({', '.join(coded.params.values())})"
-
-
-def revision_context(revision: RevisionV2) -> ValidationContext:
-    """The `revision_v2.ValidationContext` of a parsed v2 `revision`, from what this build holds
-    (ADR 0062 D12; F2 decision WO6b-4): each component whose record is a legacy component record
-    (ADR 0061 D12), with the molar mass its file's basis gives it, a molar amount basis and no
-    charge; the attribute kinds the registry holds; each model of the builder table with its
-    ports, a material port taking its `state_definition` (`nTP-v1`); the legacy providers and
-    their native conventions. No property method confines a component or forms a solid (ADR-F4,
-    F5), and no model declares a manipulable parameter (D9, F6)."""
-    from openflowsheet.application.model_signatures import MODEL_SIGNATURES
-    from openflowsheet.material.layout import AttributeKind, ComponentFacts
-    from openflowsheet.models.revision_flowsheet import (
-        RevisionError,
-        component_basis,
-        legacy_providers,
-    )
-    from openflowsheet.registry import default_registry
-    from openflowsheet.revision_v2 import ModelFacts, PortFacts, ValidationContext
-    from openflowsheet.revision_v2.lower import legacy_records
-
-    records = legacy_records()
-    components: dict[str, ComponentFacts] = {}
-    for entry in revision.document["component_set"]["components"]:
-        found = records.get(entry["record"])
-        if found is None:
-            continue
-        selection = {
-            "component_set": {"record_source": found.file, "components": [found.component]}
-        }
-        try:
-            masses = component_basis(selection).molecular_weights
-        except RevisionError:
-            continue
-        if found.component in masses:
-            components[entry["id"]] = ComponentFacts("mol", masses[found.component])
-    attribute_kinds = {
-        registered.document["id"]: AttributeKind(
-            *(registered.document["payload"][key] for key in _ATTRIBUTE_FIELDS)
-        )
-        for registered in default_registry().descriptors(["attribute_kind"])
-    }
-    models = {
-        model: ModelFacts(
-            {
-                port.name: PortFacts(
-                    port.kind,
-                    port.direction,
-                    frozenset(() if port.state_definition is None else (port.state_definition,)),
-                )
-                for port in signature.ports
-            }
-        )
-        for model, signature in MODEL_SIGNATURES.items()
-    }
-    providers = legacy_providers()
-    known = (*providers.registered.values(), providers.otherwise)
-    return ValidationContext(
-        components,
-        attribute_kinds,
-        models,
-        frozenset(provider.provider for provider in known),
-        frozenset(provider.convention for provider in known),
-    )
-
-
-#: `AttributeKind`'s fields, in order, as an `attribute_kind` descriptor's payload names them.
-_ATTRIBUTE_FIELDS: Final = ("scope", "partition", "classed", "quantity_kind")
 
 
 def _as_json(node: Any) -> Any:

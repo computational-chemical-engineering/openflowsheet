@@ -25,7 +25,7 @@ from openflowsheet.application.v2_dynamic import DynamicBinding  # noqa: E402
 from openflowsheet.application.v2_dynamic_run import run_problem  # noqa: E402
 from openflowsheet.dynamic.opening import open_run  # noqa: E402
 from openflowsheet.dynamic.resume import Checkpoints  # noqa: E402
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run  # noqa: E402
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, run  # noqa: E402
 
 AMOUNT, ENERGY, INTEGRAL = "drum@mixed#cv~N[H2O]", "drum#cv~U", "lic~r[i]"
 PRESSURE: Final = 1.0e6
@@ -132,4 +132,4 @@ def drum_run(
     held = {name: state[name] for name in (AMOUNT, ENERGY, INTEGRAL)}
     x = np.array([state[v] for v in problem.variable_ids])
     opening = open_run(problem, pairs, found.policy.solve, x, held)
-    return problem, run(given, opening, settings, checkpoints=checkpoints)
+    return problem, run(given, opening, settings, Along(checkpoints=checkpoints))

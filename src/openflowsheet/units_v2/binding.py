@@ -1,7 +1,8 @@
 """A v2 revision's view of the registry's v2 units: the validation context and admission (ADR
 0065 D5, D15; LINE07 slice SL-11, D-S5).
 
-`validation_context(revision)` is F2's context (`application.validation.revision_context`) plus,
+`application.v2_findings.validation_context(revision)` is F2's context
+(`application.revision_context`) plus,
 for every `unit_model` descriptor whose payload is a v2 manifest, its ports and manipulable
 parameters from the manifest. `admit(revision)` is the compiler's admission of a revision that
 did not lower: the typed refusals of what the slice does not build (I4), the D15 role check and
@@ -100,7 +101,7 @@ A parameter of a v2 unit instance that its manifest does not declare is
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
@@ -113,6 +114,7 @@ from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.controller import MODELS as CONTROLLERS
+from openflowsheet.units_v2.cosimulation import exchanges
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
@@ -133,8 +135,9 @@ __all__ = [
     "owner_of",
     "signal_rows",
     "specification_rows",
+    "steady_refusals",
+    "unit_facts",
     "v2_units",
-    "validation_context",
     "with_record_components",
 ]
 
@@ -186,16 +189,10 @@ def _facts(manifest: Mapping[str, Any]) -> ModelFacts:
     return ModelFacts(ports, manipulable, h_mass=True)
 
 
-def validation_context(revision: RevisionV2, registry: Registry | None = None) -> ValidationContext:
-    """F2's context of `revision` plus the registry's v2 units (D-S5 step 1). A v2 unit's id
-    shadows a v1 builder of the same id."""
-    from openflowsheet.application.validation import revision_context
-
-    base = revision_context(revision)
-    models = dict(base.models)
-    for (identifier, _), entry in sorted(v2_units(registry).items()):
-        models[identifier] = _facts(entry.document["payload"])
-    return replace(base, models=models)
+def unit_facts(registry: Registry | None = None) -> dict[str, ModelFacts]:
+    """What F2 reads of each of the registry's v2 units, by id."""
+    found = sorted(v2_units(registry).items())
+    return {identifier: _facts(entry.document["payload"]) for (identifier, _), entry in found}
 
 
 def record_component_facts(component_id: str, record: Mapping[str, Any]) -> ComponentFacts:
@@ -334,7 +331,9 @@ def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> 
 
 
 def _unbuilt(
-    document: Mapping[str, Any], reacting: Mapping[str, bool] = MappingProxyType({})
+    document: Mapping[str, Any],
+    reacting: Mapping[str, bool] = MappingProxyType({}),
+    built: Collection[str] = CONTROLLERS,
 ) -> list[Coded]:
     """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
     the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
@@ -350,7 +349,7 @@ def _unbuilt(
         found.append(_unavailable(f"section:{namespace}", "F6"))
     models = _models(document)
     for connection in document["connections"]:
-        refused = _connection_unbuilt(connection, models)
+        refused = _connection_unbuilt(connection, models, built)
         if refused is not None:
             found.append(refused)
         if "phase_assertion" in connection:
@@ -495,10 +494,17 @@ def _multiplicity_refusals(
     return found
 
 
-def _connection_unbuilt(connection: Mapping[str, Any], models: Mapping[str, str]) -> Coded | None:
-    """A signal connection with a port end on a unit other than `std.pid` (F6-WO7b builds
-    `std.pid`'s `pv` and `out`)."""
-    if connection["kind"] == "signal" and _foreign_port(connection, models):
+def signal_models(units: Mapping[tuple[str, str], Registered]) -> frozenset[str]:
+    """The models whose signal ports are built: the controllers, and the co-simulated units that
+    say what they exchange (`units_v2.cosimulation`)."""
+    return frozenset(CONTROLLERS) | {model for (model, _), u in units.items() if exchanges(u)}
+
+
+def _connection_unbuilt(
+    connection: Mapping[str, Any], models: Mapping[str, str], built: Collection[str]
+) -> Coded | None:
+    """A signal connection with a port end on a unit that is not of the `built` models."""
+    if connection["kind"] == "signal" and _foreign_port(connection, models, built):
         return _unavailable(f"signal_port:{connection['id']}", "F6-WO7b")
     return None
 
@@ -508,10 +514,12 @@ def _models(document: Mapping[str, Any]) -> dict[str, str]:
     return {i["id"]: i["model"]["id"] for i in document["instances"]}
 
 
-def _foreign_port(connection: Mapping[str, Any], models: Mapping[str, str]) -> bool:
-    """A signal connection with a port end on a unit other than `std.pid` or its dynamic variant."""
+def _foreign_port(
+    connection: Mapping[str, Any], models: Mapping[str, str], built: Collection[str]
+) -> bool:
+    """A signal connection with a port end on a unit that is not of the `built` models."""
     ends = (connection["from"], connection["to"])
-    return any("port" in e and models.get(e.get("instance")) not in CONTROLLERS for e in ends)
+    return any("port" in e and models.get(e.get("instance")) not in built for e in ends)
 
 
 def _probe(
@@ -554,9 +562,12 @@ def _sunk_into(to: Mapping[str, Any], sinks: set[str], refusals: list[Coded]) ->
     return sink
 
 
-def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Coded, ...]]:
+def signal_rows(
+    revision: RevisionV2, built: Collection[str] = CONTROLLERS
+) -> tuple[tuple[SignalRow, ...], tuple[Coded, ...]]:
     """The revision's signal connections from a probe as `SignalRow`s, in `connections` order,
-    and the refusals of those not lowered (module docstring); a unit port end is `_unbuilt`'s."""
+    and the refusals of those not lowered (module docstring); a unit port end is `_unbuilt`'s, but
+    for the `built` models (`signal_models`)."""
     rows: list[SignalRow] = []
     refusals: list[Coded] = []
     sinks: set[str] = set()
@@ -564,7 +575,7 @@ def signal_rows(revision: RevisionV2) -> tuple[tuple[SignalRow, ...], tuple[Code
     models = _models(revision.document)
     energies = _energy_variables(revision.document)
     for connection in revision.document["connections"]:
-        if connection["kind"] != "signal" or _foreign_port(connection, models):
+        if connection["kind"] != "signal" or _foreign_port(connection, models, built):
             continue
         cid, kind, to = connection["id"], connection["quantity_kind"], connection["to"]
         source = connection["from"]
@@ -740,6 +751,19 @@ def unit_field_targets(
     return judged
 
 
+def steady_refusals(document: Mapping[str, Any], registry: Registry | None = None) -> list[Coded]:
+    """`mode_unsupported(steady, <instance>)` for each instance of a v2 unit without a steady mode
+    (ADR 0066 A-3b; `docs/design/F7-refresh.md` 3.7), in document order."""
+    units = v2_units(_registry(registry))
+    found = []
+    for instance in document["instances"]:
+        unit = units.get((instance["model"]["id"], instance["model"]["version"]))
+        if unit is not None and "steady" not in unit.document["payload"]["modes"]:
+            params = {"mode": "steady", "instance": instance["id"]}
+            found.append(Coded("mode_unsupported", params))
+    return found
+
+
 def _method(method: Any, registry: Registry) -> Registered | None:
     """The registered `property_method` `method` names, `None` where it names none (the
     MethodSet object form, an unknown id or a version the registry cannot read)."""
@@ -812,13 +836,14 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     found_registry = _registry(registry)
     document = revision.document
     units = v2_units(found_registry)
-    refusals = [*body_refusals(document), *_unbuilt(document, _reacting(document, units))]
+    built = signal_models(units)
+    refusals = [*body_refusals(document), *_unbuilt(document, _reacting(document, units), built)]
     refusals.extend(_multiplicity_refusals(document, units))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
     refusals.extend(refused)
     refusals.extend(derived_targets(document, rows))
-    refusals.extend(signal_rows(revision)[1])
+    refusals.extend(signal_rows(revision, built)[1])
     refusals.extend(_manipulable_refusals(document, units))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)

@@ -797,6 +797,29 @@ Attribute psd of substream solid in definition slurry is declared more than once
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#attribute_redundant
 ```
 
+<a id="balance_row_not_closed"></a>
+
+## `balance_row_not_closed`: A balance does not close in a time step
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The balance row &lt;row&gt; does not close in this time step.
+- **Why:** What is held at the end of a step must agree with the balance over the step, to 1e-11 of what is held and what passes through. Here every other test of the solve was met and this one was not: noise in a flow or a rate that is computed inside the balance does that.
+- **Do:** Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance.
+- **Parameters:** `row` (text)
+- **See also:** [`time_step_refused`](#time_step_refused)
+
+Example:
+
+```text
+The balance row drum~holdup[A] does not close in this time step.
+  Why:     What is held at the end of a step must agree with the balance over the step, to 1e-11 of what is held and what passes through. Here every other test of the solve was met and this one was not: noise in a flow or a rate that is computed inside the balance does that.
+  Do:      Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    balance_row_not_closed (openflowsheet explain balance_row_not_closed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#balance_row_not_closed
+```
+
 <a id="balance_source_unexplained"></a>
 
 ## `balance_source_unexplained`: A held amount changed without a cause
@@ -1121,7 +1144,7 @@ Unit R-101 cannot be set up: component Na+ carries an electric charge.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** This run cannot continue from the checkpoint: "&lt;field&gt;" differs.
-- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+- **Why:** A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported.
 - **Do:** Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
 - **Parameters:** `field` (text)
 - **See also:** [`checkpoint_unsupported`](#checkpoint_unsupported)
@@ -1129,8 +1152,8 @@ Unit R-101 cannot be set up: component Na+ carries an electric charge.
 Example:
 
 ```text
-This run cannot continue from the checkpoint: "inputs_sha256" differs.
-  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems.
+This run cannot continue from the checkpoint: "options" differs.
+  Why:     A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported.
   Do:      Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    checkpoint_incompatible (openflowsheet explain checkpoint_incompatible)
@@ -1412,6 +1435,28 @@ property_methods is not available in this version; it needs foundation F4.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
 ```
 
+Example:
+
+```text
+The flowsheet has a second co-simulated unit, and a run can have one.
+  Why:     A co-simulated unit integrates itself and meets the flowsheet at fixed times. This version does that with one such unit.
+  Do:      Keep one co-simulated unit, or use a unit whose states the flowsheet's own solver integrates.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    construct_unavailable (openflowsheet explain construct_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
+```
+
+Example:
+
+```text
+The co-simulated unit does not say what it exchanges with the flowsheet, so it cannot run.
+  Why:     The manifest of such a unit names, in 'exchange', the ports by which it receives values and gives flows. This one has no such member.
+  Do:      Add 'exchange' to the unit's manifest, with 'receives' (signal inlets) and 'gives' (energy ports).
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    construct_unavailable (openflowsheet explain construct_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#construct_unavailable
+```
+
 <a id="continuation_level"></a>
 
 ## `continuation_level`: Continuation level
@@ -1578,6 +1623,41 @@ The entry at /entries/2 uses the correlation form acme.antoine, which is not reg
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    correlation_form_unknown (openflowsheet explain correlation_form_unknown)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#correlation_form_unknown
+```
+
+<a id="cosimulation_state_not_exported"></a>
+
+## `cosimulation_state_not_exported`: A co-simulated unit does not give its state for checkpoints
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run cannot be stored and continued later: the co-simulated unit &lt;unit&gt; does not give its state (&lt;detail&gt;).
+- **Why:** This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+- **Do:** Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
+- **Parameters:** `unit` (text), `detail` (text, optional)
+- **Not supported:** missing capability: checkpoints of a run whose co-simulated unit exports no state
+- **See also:** [`checkpoint_incompatible`](#checkpoint_incompatible)
+
+Example:
+
+```text
+The run cannot be stored and continued later: the co-simulated unit jacket does not give its state.
+  Why:     This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+  Do:      Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    cosimulation_state_not_exported (openflowsheet explain cosimulation_state_not_exported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#cosimulation_state_not_exported
+```
+
+Example:
+
+```text
+The run cannot be stored and continued later: the co-simulated unit jacket does not give its state (OSError: no file).
+  Why:     This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected.
+  Do:      Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    cosimulation_state_not_exported (openflowsheet explain cosimulation_state_not_exported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#cosimulation_state_not_exported
 ```
 
 <a id="dae_index_unsupported"></a>
@@ -2046,16 +2126,16 @@ An event cannot be located on a quantity of kind diffusivity: no smallest meanin
 **Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
 - **Summary:** The moment at which &lt;event&gt; happens could not be found.
-- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+- **Why:** A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept.
+- **Do:** Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears.
 - **Parameters:** `event` (text)
 
 Example:
 
 ```text
 The moment at which phase_set:V1#cv happens could not be found.
-  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept.
-  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero.
+  Why:     A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept.
+  Do:      Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    event_location_failed (openflowsheet explain event_location_failed)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_location_failed
@@ -2081,6 +2161,29 @@ The event trip has two actions on specification:q_drum.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    event_target_duplicate (openflowsheet explain event_target_duplicate)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#event_target_duplicate
+```
+
+<a id="exchange_step_missing"></a>
+
+## `exchange_step_missing`: The scenario does not say how often a co-simulated unit exchanges values
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The scenario gives no exchange step for the co-simulated unit &lt;instance&gt;.
+- **Why:** This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one.
+- **Do:** Add 'exchanges' to the scenario, with &lt;instance&gt; and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error.
+- **Parameters:** `instance` (text)
+- **See also:** [`splitting_error_uncontrolled`](notices.md#splitting_error_uncontrolled)
+
+Example:
+
+```text
+The scenario gives no exchange step for the co-simulated unit jacket.
+  Why:     This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one.
+  Do:      Add 'exchanges' to the scenario, with jacket and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    exchange_step_missing (openflowsheet explain exchange_step_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#exchange_step_missing
 ```
 
 <a id="exchanger_specification"></a>
@@ -2524,17 +2627,17 @@ The formula of component CH3OH does not match its elemental composition.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The functional program is not valid at &lt;pointer&gt;.
-- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-- **Do:** Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+- **Why:** A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event.
+- **Do:** Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
 - **Parameters:** `pointer` (text)
 - **See also:** [`expression_invalid`](#expression_invalid)
 
 Example:
 
 ```text
-The functional program is not valid at /outputs/0/expression.
-  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's.
-  Do:      Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program.
+The functional program is not valid at /programs/limits/names/variables/P.
+  Why:     A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event.
+  Do:      Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    functional_program_invalid (openflowsheet explain functional_program_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#functional_program_invalid
@@ -3231,7 +3334,7 @@ The state was computed with the property method cubic.pr-v1, but the revision as
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
 - **Summary:** The run's mode &lt;mode&gt; is not supported here (&lt;reason&gt;); unit: &lt;instance&gt;.
-- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+- **Why:** A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. To run the flowsheet in time, submit it with the run kind 'transient' and a scenario. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
 - **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;. For a controller refused as `proportional_only`, set `law: pi`.
 - **Parameters:** `mode` (text), `instance` (text, optional), `reason` (text, optional)
 - **Not supported:** missing capability: unit models and runs in mode {mode!raw}
@@ -3241,7 +3344,7 @@ Example:
 
 ```text
 The run's mode dynamic is not supported here.
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Why:     A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. To run the flowsheet in time, submit it with the run kind 'transient' and a scenario. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
   Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic. For a controller refused as `proportional_only`, set `law: pi`.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)
@@ -3252,7 +3355,7 @@ Example:
 
 ```text
 A proportional-only controller (law p) has no steady state of its own: a steady run needs integral action (law pi).
-  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
+  Why:     A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. To run the flowsheet in time, submit it with the run kind 'transient' and a scenario. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own.
   Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in steady. For a controller refused as `proportional_only`, set `law: pi`.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    mode_unsupported (openflowsheet explain mode_unsupported)
@@ -4865,8 +4968,8 @@ The grant to revoke holds a right this credential does not hold.
 Example:
 
 ```text
-The run kind "transient" is not available in this version.
-  Why:     OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
+The run kind "synthesis" is not available in this version.
+  Why:     OpenFlowsheet lists every run kind it is designed to have. This one is declared but not built yet: it belongs to the development package X24.
   Do:      Choose a built run kind: the list_capabilities operation gives each one's status.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    run_kind_unavailable (openflowsheet explain run_kind_unavailable)
@@ -4943,13 +5046,36 @@ The scenario names the revision 9ab0, but the revision given is 3f1c.
 
 <a id="schema_invalid"></a>
 
-## `schema_invalid`: Schema invalid
+## `schema_invalid`: A document does not have the required form
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-*No plain-language explanation is written yet; the summary is the technical one.*
+- **Summary:** The document is not valid at &lt;pointer&gt; (&lt;rule&gt;).
+- **Why:** Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+- **Do:** Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+- **Parameters:** `pointer` (text, optional), `rule` (text, optional)
 
-- **Summary:** Refused: schema invalid.
+Example:
+
+```text
+The document is not valid at /inputs/0/trajectory/values.
+  Why:     Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+  Do:      Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    schema_invalid (openflowsheet explain schema_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#schema_invalid
+```
+
+Example:
+
+```text
+The document is not valid at /inputs/0/trajectory/values (piecewise_constant has one value more than times: 1 time, 1 value).
+  Why:     Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it.
+  Do:      Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    schema_invalid (openflowsheet explain schema_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#schema_invalid
+```
 
 <a id="self_hash_unavailable"></a>
 
@@ -5208,8 +5334,8 @@ This project has registered no solve policy.
 Example:
 
 ```text
-The solver route "transient" is not available in this version.
-  Why:     OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package TX.
+The solver route "loa" is not available in this version.
+  Why:     OpenFlowsheet lists every solver route it is designed to have. This one is declared but not built yet: it belongs to the development package X24.
   Do:      Choose a built solver route: the list_capabilities operation gives each one's status.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    solver_route_unavailable (openflowsheet explain solver_route_unavailable)
@@ -5928,20 +6054,120 @@ The input of specification:n_feed has a breakpoint at or before the start of the
 
 **Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
-- **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;).
-- **Why:** A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-- **Do:** Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
-- **Parameters:** `reason` (code), `time` (text)
+- **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;, row &lt;row&gt;).
+- **Why:** A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+- **Do:** For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+- **Parameters:** `reason` (code), `time` (text), `row` (text, optional), `unit` (text, optional), `detail` (text, optional)
+- **See also:** [`balance_row_not_closed`](#balance_row_not_closed)
 
 Example:
 
 ```text
 The run stopped at 35.2 s: no further time step could be solved (domain).
-  Why:     A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept.
-  Do:      Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
+  Why:     A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+  Do:      For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 35.2 s: the step needed for the tolerance is too short to be taken (step_too_short).
+  Why:     The solver shortens a step until its estimated error is within the tolerances. Here no step was short enough before it became so short that rounding hides it. A value that jumps, or that grows without limit, does this; so does a tolerance far below the accuracy of the property method. The results up to this moment are kept.
+  Do:      Look at the last results before 35.2 s for a value that changes very fast. If that is right for your process, set a larger rtol, or a larger absolute tolerance for that quantity (atol for its kind, atol_columns for one variable). Otherwise correct the input or the event that causes the change.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 35.2 s: it has made the largest number of steps it may make (step_limit).
+  Why:     The option max_steps limits the accepted steps of a run. It was reached before the end time. The results up to this moment are kept.
+  Do:      If the results up to 35.2 s look right, run again with a larger max_steps, or with a larger rtol, which needs fewer steps. If they show an event that repeats quickly, widen the gap between the values that switch it on and off.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 30 s: the co-simulated unit jacket raised an error (ValueError: no solution).
+  Why:     This unit integrates itself with a program of its own, which failed at this exchange with the flowsheet. The results up to this moment are kept.
+  Do:      Look at what the unit received at 30 s in the exchange record of the run, and correct the unit's parameters or its program.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 30 s: the co-simulated unit jacket did not give its flows as numbers (not finite: heat).
+  Why:     At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept.
+  Do:      Correct the unit's program, or the parameters that lead to such a value.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The replay stopped at 30 s: its exchange with the co-simulated unit jacket is not the one in the record (exchange 3 at t = 30.0 s is not in the record).
+  Why:     A replay does not run the unit. It takes the unit's values from the exchange record of the run, and compares the time and the values that the flowsheet gives with those in the record. Here they are not the same, so the values after this exchange would belong to another run. The results up to this moment are kept.
+  Do:      Replay the run with its own documents, its own exchange record and the version of the program that made it. Nothing has to be changed in the unit.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+Example:
+
+```text
+The run stopped at 35.2 s: no further time step could be solved (balance_row_not_closed, row drum~holdup[A]).
+  Why:     In every solved step the balance row drum~holdup[A] missed by more than the solver's tolerance allows, at every step length tried. The results up to this moment are kept.
+  Do:      Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    time_step_refused (openflowsheet explain time_step_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#time_step_refused
+```
+
+<a id="tolerance_target_unknown"></a>
+
+## `tolerance_target_unknown`: A tolerance is given for something the flowsheet does not have
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The run's options give an absolute tolerance for &lt;name&gt;, which this flowsheet does not have.
+- **Why:** An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+- **Do:** Correct the name &lt;name&gt;, or remove it: a variable without a tolerance of its own gets one from rtol.
+- **Parameters:** `name` (text), `member` (text, optional)
+
+Example:
+
+```text
+The option atol gives a tolerance for the quantity kind pressures, which no variable of this flowsheet has.
+  Why:     An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+  Do:      Use the kind of a variable of this flowsheet, for example amount, energy, pressure or temperature; the integral of a controller has the kind integral(<kind>). For one variable, use atol_columns with its id. Or remove pressures: a kind without a tolerance of its own gets one from rtol.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    tolerance_target_unknown (openflowsheet explain tolerance_target_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tolerance_target_unknown
+```
+
+Example:
+
+```text
+The run's options give a tolerance for the variable drum~x[P], which this flowsheet does not have.
+  Why:     An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused.
+  Do:      Use the id of a variable exactly as the results show it, with its capital and small letters. For all variables of one quantity kind, use atol with the kind. Or remove drum~x[P]: a variable without a tolerance of its own gets one from rtol.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    tolerance_target_unknown (openflowsheet explain tolerance_target_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tolerance_target_unknown
 ```
 
 <a id="too_few_components"></a>

@@ -25,10 +25,10 @@ from test_t05b_contract import Solved, solve
 
 from openflowsheet.canonical import canonical_json
 from openflowsheet.compile.casadi_backend import compile_problem
+from openflowsheet.numerics.conditioning import ONENORMEST_SEED
 from openflowsheet.numerics.linear import factorize
 from openflowsheet.verify.certificate import BoundDeclaration, verify_revision
 from openflowsheet.verify.regularity import (
-    ONENORMEST_SEED,
     screen,
     solution_error_bound,
     target_jacobian,

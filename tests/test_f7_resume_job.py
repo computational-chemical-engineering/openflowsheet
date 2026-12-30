@@ -1,7 +1,7 @@
 """F7-WO8 (ADR 0066 D12 to D14, Amendment 1 A-9; exits E-F7-9, E-F7-10): a run in time inside a
-`run` job, shown with the probe kind of `f7_run_probe`, since `transient` stays `declared` until TX:
-its chunks and checkpoints are output events before the job ends, and another job resumes from
-one."""
+`run` job, shown with the probe kind of `f7_run_probe`, a kind of this file's own and not
+`transient`: its chunks and checkpoints are output events before the job ends, and another job
+resumes from one."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.canonical import document_sha256
 from openflowsheet.dynamic.checkpoint import Envelope
-from openflowsheet.dynamic.stepper import StepSettings, resume, run
+from openflowsheet.dynamic.stepper import Along, StepSettings, resume, run
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.runs.route import RunHost
 from openflowsheet.runs.time_files import TimeFiles
@@ -60,9 +60,9 @@ def _tank_route(host: RunHost) -> None:
 
     if files.body is None:
         start = opened_at(given.problem, {"N": 1.0, "y": 2.0})
-        run(given, start, settings, on_row, files.checkpoints)
+        run(given, start, settings, Along(on_row, files.checkpoints))
     else:
-        resume(given, files.body, settings, on_row, files.checkpoints)
+        resume(given, files.body, settings, Along(on_row, files.checkpoints))
     files.finish()
 
 
@@ -138,10 +138,10 @@ def test_chunks_and_checkpoints_are_events_and_another_job_goes_on(app: LocalApp
 @pytest.mark.parametrize(
     ("change", "field"),
     [
-        ({"revision": "s"}, "inputs_sha256"),
-        ({"every": 23}, "inputs_sha256"),  # F7-REVIEW-C, C-6: these three are TimeFiles' own
-        ({"policy": {"theta": 0.25}}, "inputs_sha256"),
-        ({"optional": ["xdot"]}, "inputs_sha256"),
+        ({"revision": "s"}, "revision"),
+        ({"every": 23}, "time_files"),  # F7-REVIEW-C, C-6: these three are TimeFiles' own
+        ({"policy": {"theta": 0.25}}, "time_files"),
+        ({"optional": ["xdot"]}, "time_files"),
         ({"model": "m-2"}, "model_version"),
         ({"extensions": [["unit", "x", "1.0.0"]]}, "extensions_used_sha256"),
     ],

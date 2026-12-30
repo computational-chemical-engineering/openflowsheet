@@ -13,10 +13,11 @@ import pytest
 import yaml
 from test_admission_sides import _probe_package
 
+from openflowsheet.application.v2_findings import validation_context
 from openflowsheet.messages.catalogue import CATALOGUE
 from openflowsheet.registry import Registry, discovery
 from openflowsheet.revision_v2 import parse
-from openflowsheet.units_v2.binding import admit, v2_units, validation_context
+from openflowsheet.units_v2.binding import admit, v2_units
 
 ROOT = Path(__file__).resolve().parents[2]
 LEGACY = ROOT / "tests/fixtures/schemas/v2/process_revision/valid/legacy_only.yaml"
@@ -135,6 +136,8 @@ def test_validation_context_adds_the_v2_units(probed: Registry) -> None:
         ("std.equilibrium_reactor", "1.0.0"),  # X13-UNITS
         ("std.cstr", "1.0.0"),  # X13-UNITS
         ("std.pfr", "1.0.0"),  # X13-UNITS
+        ("std.flash.dynamic", "1.0.0"),  # TX-WO4
+        ("std.pid.dynamic", "1.0.0"),  # TX-WO4
     }
     heater = context.models["probe.heater"]
     assert heater.ports["inlet"].definitions == frozenset({"mat-v1"})

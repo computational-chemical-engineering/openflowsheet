@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from openflowsheet.dynamic.ledger import Balance, ConnectionTerm
 from openflowsheet.dynamic.reader import Volume
+from openflowsheet.dynamic.reopening import as_declared
 from openflowsheet.dynamic.stepper import RunProblem
 from openflowsheet.registry.tokens import Coded
 
@@ -37,8 +38,14 @@ class LedgerRefusedError(Exception):
 
 
 def run_problem(binding: DynamicBinding) -> RunProblem:
-    """`binding` as the step loop reads it. Raises `LedgerRefusedError`."""
+    """`binding` as the step loop reads it, its problem as it was bound: a run leaves in it its
+    last inputs and what its events wrote, and the next start would be solved with them. Raises
+    `LedgerRefusedError`."""
     problem, holdups = binding.problem, binding.spec.holdups
+    t0 = binding.spec.horizon.t0
+    inputs = {i.target: i.value(0, t0) for i in binding.spec.time_inputs}
+    problem.set_values({**binding.spec.assigned.parameters, **inputs})
+    as_declared(problem)
     pairs = binding.spec.differential_map
     return RunProblem(
         problem,
@@ -47,6 +54,7 @@ def run_problem(binding: DynamicBinding) -> RunProblem:
         volumes_of(problem, holdups),
         balances_of(problem, holdups, pairs),
         outlets_of(problem),
+        binding.exchange,
     )
 
 

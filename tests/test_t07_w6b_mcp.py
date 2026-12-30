@@ -52,6 +52,7 @@ from t07_mcp_support import (
     in_session,
     project_with_grant,
 )
+from t07_transport_support import TIME_JOB, inject_time_job
 from x06_schema_support import (
     administration_requests,
     branches_requests,
@@ -341,6 +342,8 @@ async def _scenario(session: Session, direct: LocalApplication, record: Transcri
     await pair(
         "stream table", "get_stream_table", {"job_id": job_id, "pointer": "/streams", "limit": 2}
     )
+    # ADR 0066 Amendment 5 (TX): the stored rows of a run in time.
+    await pair("trajectory", "get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]})
 
     # Refusals: each is the same error document over MCP as in-process.
     await pair("not found", "get_job", {"job_id": "job-999999"})
@@ -350,6 +353,7 @@ async def _scenario(session: Session, direct: LocalApplication, record: Transcri
     await pair("reserved key", "submit_job", solve | {"idempotency_key": "auto:mine"})
     await pair("unknown code", "explain", {"code": "phase_regim_mismatch"})
     await pair("no job's table", "get_stream_table", {"job_id": "job-999999"})  # ADR 0068
+    await pair("no trajectory", "get_trajectory", {"job_id": job_id})  # Amendment 5
     await pair(
         "no such unit",
         "check_admission",
@@ -370,6 +374,7 @@ def transcript(tmp_path_factory: pytest.TempPathFactory) -> Transcript:
     pytest.importorskip("mcp")
     root = tmp_path_factory.mktemp("w6b")
     capability, token_file = project_with_grant(root / "project", ("draft", "execute", "read"))
+    inject_time_job(root / "project")
     record = Transcript()
     direct = LocalApplication.open(root / "project", capability=capability)
     try:
@@ -497,6 +502,7 @@ def test_g14_refusals_reach_mcp_as_tool_errors_with_the_api_error(transcript: Tr
         "reserved key": "invalid_request",
         "unknown code": "not_found",  # `explain` (ADR 0058 D7)
         "no job's table": "not_found",  # `get_stream_table` (ADR 0068)
+        "no trajectory": "not_found",  # `get_trajectory` of a steady job (ADR 0066 Amendment 5)
         "no such unit": "not_found",  # `check_admission` (ADR 0060 D11)
         "no policy": "forbidden",  # `assess_rights` (ADR 0061 D13)
         # ADR 0078 D5.2 (X06): the session's principal lacks `policy`

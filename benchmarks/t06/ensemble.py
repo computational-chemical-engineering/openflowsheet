@@ -70,6 +70,7 @@ from openflowsheet.application.revision_run import legacy_plan
 from openflowsheet.models import flow_id
 from openflowsheet.models.revision_flowsheet import pin_specifications
 from openflowsheet.models.syn001.flowsheet import Syn001Flowsheet
+from openflowsheet.numerics.conditioning import TAU_ILL
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import SolveEvent, SolvePolicy
 from openflowsheet.orchestrator import revision
@@ -454,7 +455,7 @@ def _events(events: Sequence[SolveEvent]) -> list[list[Any]]:
 def _branch(rcond: float | None, estimate: float, limit: float | None) -> str:
     """§8.3: the decision the screen takes on its numbers — `τ_ill`'s relative test (escalate),
     K04 §7.4's absolute limit, or neither."""
-    if rcond is None or not math.isfinite(rcond) or rcond < regularity_module.TAU_ILL:
+    if rcond is None or not math.isfinite(rcond) or rcond < TAU_ILL:
         return "relative"
     if limit is not None and estimate > limit:
         return "absolute"

@@ -53,6 +53,7 @@ from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import without_opt
 from prisma_schema_support import PRISMA_KINDS, PRISMA_MOVED_OPERATIONS, without_prisma
 from st_schema_support import ST_OPERATIONS
+from tx_read_schema_support import TX_READ_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
@@ -87,6 +88,7 @@ DEF_OF_OPERATION: dict[str, str] = {
     "explain": "message_entry",
     # ADR 0068 (ST): the stream table is a projection, as every other view
     "get_stream_table": "projection",
+    "get_trajectory": "trajectory_view",
     # ADR 0060 D11 (F1, ADR 0019 Amendment 7)
     "list_capabilities": "capability_page",
     "check_admission": "admission_report",
@@ -124,6 +126,7 @@ DEFS = frozenset(
         "rights_row",
         "record_finding",
         "branch",
+        "trajectory_point",
     }
 )
 #: R4-G3: SHA-256 of `canonical_json` of each operation's fully resolved response schema, taken at
@@ -581,9 +584,22 @@ SNAPSHOT_X07B: dict[str, str | None] = {
 }
 #: The rows later than X04, each with its own snapshot (F1's, F3's, X06's, X11's and F7's; F2
 #: adds no row).
-LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS | X11_OPERATIONS | F7_SUBMIT_OPERATIONS
+#: TX-WO17 (ADR 0066 Amendment 5, E-2; R-1458): the row `get_trajectory`, `trajectory_view`.
+SNAPSHOT_TX_READ: dict[str, str | None] = {
+    "get_trajectory": "63d1ef07d1f5ef2280eaa8563b676ba09310d4cd03ab60a76bf5e7f24668ca72",
+}
+LATER_ROWS = (
+    F1_OPERATIONS
+    | F3_OPERATIONS
+    | X06_OPERATIONS
+    | X11_OPERATIONS
+    | F7_SUBMIT_OPERATIONS
+    | TX_READ_OPERATIONS
+)
 #: The rows before F7-WO7b's `submit_run`, which every earlier snapshot covers.
-EARLIER_ROWS = {name: op for name, op in OPERATIONS.items() if name not in F7_SUBMIT_OPERATIONS}
+#: The rows before TX-WO17 (R-1458) added `get_trajectory`, and those before `submit_run`.
+ROWS = {name: op for name, op in OPERATIONS.items() if name not in TX_READ_OPERATIONS}
+EARLIER_ROWS = {name: op for name, op in ROWS.items() if name not in F7_SUBMIT_OPERATIONS}
 
 
 def _without_specifications(schema: Any) -> Any:
@@ -631,7 +647,7 @@ SNAPSHOT_BEFORE_F7: dict[str, str | None] = {
 
 def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     measured = {name: _digest(_live_response(op)) for name, op in OPERATIONS.items()}
-    assert len(measured) == 41
+    assert len(measured) == 42
     assert measured == {
         **SNAPSHOT_BEFORE_F7,
         **SNAPSHOT_F7,
@@ -641,7 +657,9 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F7_CHECKPOINT,
         **SNAPSHOT_F7_DOCUMENTS,
         **SNAPSHOT_X07B,
+        **SNAPSHOT_TX_READ,
     }
+    assert set(SNAPSHOT_TX_READ) == TX_READ_OPERATIONS
     assert set(SNAPSHOT_X07B) == X07B_MOVED_OPERATIONS
     assert set(SNAPSHOT_F7) == F7_MOVED_OPERATIONS
     assert set(SNAPSHOT_F6_CYCLE) == F6_CYCLE_MOVED_OPERATIONS
@@ -678,12 +696,10 @@ def test_f7_runs_without_their_additions_every_response_is_its_earlier_snapshot(
 
 def test_f7_submit_without_its_additions_every_response_is_its_earlier_snapshot() -> None:
     earlier = {**SNAPSHOT_BEFORE_F7, **SNAPSHOT_F7, **SNAPSHOT_X13, **SNAPSHOT_F7_RUNS}
-    live = {
-        name: _digest(without_f7_checkpoint(_wo8_response(op))) for name, op in OPERATIONS.items()
-    }
+    live = {name: _digest(without_f7_checkpoint(_wo8_response(op))) for name, op in ROWS.items()}
     stripped = {
         n: _digest(without_f7_submit(without_f7_checkpoint(_wo8_response(op))))
-        for n, op in OPERATIONS.items()
+        for n, op in ROWS.items()
     }
     assert stripped == {**earlier, "submit_run": earlier["get_job"]}
     assert {n for n in live if live[n] != earlier.get(n)} == set(SNAPSHOT_F7_SUBMIT)
@@ -697,7 +713,7 @@ def test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snaps
         **SNAPSHOT_F7_RUNS,
         **SNAPSHOT_F7_SUBMIT,
     }
-    live = {name: _wo8_response(op) for name, op in OPERATIONS.items()}
+    live = {name: _wo8_response(op) for name, op in ROWS.items()}
     assert {n: _digest(without_f7_checkpoint(row)) for n, row in live.items()} == earlier
     assert {n for n in live if _digest(live[n]) != earlier[n]} == set(SNAPSHOT_F7_CHECKPOINT)
 
@@ -705,7 +721,7 @@ def test_f7_checkpoint_without_its_additions_every_response_is_its_earlier_snaps
 def test_with_the_document_sha256_every_response_is_f7_checkpoints_snapshot() -> None:
     moved = {n: _digest(_wo8_response(OPERATIONS[n])) for n in SNAPSHOT_F7_DOCUMENTS}
     assert moved == {n: SNAPSHOT_F7_CHECKPOINT[n] for n in SNAPSHOT_F7_DOCUMENTS}
-    live = {n: _f7_response(op) for n, op in OPERATIONS.items()}
+    live = {n: _f7_response(op) for n, op in ROWS.items()}
     assert {n for n, row in live.items() if with_document_sha256(row) != row} == set(moved)
 
 
@@ -721,8 +737,8 @@ def test_x07b_without_the_record_every_response_is_its_snapshot_before() -> None
         **SNAPSHOT_F7_CHECKPOINT,
         **SNAPSHOT_F7_DOCUMENTS,
     }
-    assert {n: _digest(_f7_response(op)) for n, op in OPERATIONS.items()} == before
-    live = {n: _live_response(op) for n, op in OPERATIONS.items()}
+    assert {n: _digest(_f7_response(op)) for n, op in ROWS.items()} == before
+    live = {n: _live_response(op) for n, op in ROWS.items()}
     assert {n for n, row in live.items() if without_x07b(row) != row} == set(SNAPSHOT_X07B)
 
 
@@ -1396,6 +1412,7 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
         + sorted(X06_OPERATIONS)
         + sorted(X11_OPERATIONS)
         + sorted(F7_SUBMIT_OPERATIONS)
+        + sorted(TX_READ_OPERATIONS)
     )
     # ADR 0019 Amendment 3 (A3.2) moves `diff_revisions` too; its own test below.
     assert moved == ["list_models", "diff_revisions"]

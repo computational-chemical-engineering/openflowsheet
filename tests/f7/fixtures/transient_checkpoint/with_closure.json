@@ -7,7 +7,12 @@
  },
  "counters": {
   "accepted_steps": 4,
-  "corrector_solves": 10
+  "corrector_solves": 10,
+  "jacobians": 0,
+  "location_solves": 0,
+  "orders": {
+   "1": 4
+  }
  },
  "events": {
   "groups": 1,
@@ -26,8 +31,7 @@
     "high",
     "rising",
     "armed",
-    1e-08,
-    1e-08,
+    0.0,
     false
    ],
    [
@@ -35,8 +39,7 @@
     "low",
     "falling",
     "armed",
-    1e-08,
-    1e-08,
+    0.0,
     false
    ],
    [
@@ -44,8 +47,7 @@
     "seen",
     "rising",
     "armed",
-    1e-07,
-    1e-07,
+    0.0,
     false
    ],
    [
@@ -53,8 +55,7 @@
     "seen",
     "falling",
     "below",
-    1e-07,
-    1e-07,
+    0.0,
     false
    ],
    [
@@ -62,23 +63,24 @@
     "near",
     "falling",
     "armed",
-    1e-07,
-    1e-07,
+    0.0,
     false
    ]
   ]
  },
  "history": [
   {
+   "X": "P/elaFWIYKg=",
    "order": 1,
    "q": "v+IhO4OwAik/8LYGF2BhvA==",
-   "t": 0.7761289389117569,
+   "s": 0.25,
    "x": "P/elaFWIYKhAB6VoVYhgpw=="
   },
   {
+   "X": "P/mZmZmZqpg=",
    "order": 0,
    "q": "v9hvwtyb0/4/72sUoYE/Lw==",
-   "t": 0.5261289389117569,
+   "s": 0.0,
    "x": "P/mZmZmZqphACZmZmZmqmA=="
   }
  ],
@@ -97,11 +99,12 @@
   "y": 3.2
  },
  "ledger": {
+  "closure": "PVGXmYEt6hE=",
   "removals": [],
   "start": "P/AAAAAAAAA=",
   "t0": 0,
-  "throughput": "P/nGo9k4YtA=",
-  "closure": "PVGXmYEt6hE="
+  "throughput": "P/nGo9k4YtA="
  },
- "signature": []
+ "signature": [],
+ "t_r": 0.5261289389117569
 }

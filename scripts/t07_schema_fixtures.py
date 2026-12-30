@@ -87,6 +87,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import yaml  # noqa: E402
 from f3_schema_support import user_component  # noqa: E402
 from t07_jobs_support import cancel_while_queued, commit, lifecycle_violations  # noqa: E402
+from t07_transport_support import TIME_JOB, inject_time_job  # noqa: E402
 from x06_schema_support import (  # noqa: E402
     administration_requests,
     solve_policies_requests,
@@ -169,6 +170,8 @@ RESULTS_VALID = {
     "ambient_pressure_result": "one_bar_declared",
     "grant_result": "read_grant_within_limits",
     "revoke_result": "read_grant_revoked",
+    "trajectory_view": "three_rows",
+    "trajectory_point": "greatest",
 }
 #: X06-WO4 (ADR 0078 D5.2): each `Administration` write's `$def`.
 ADMINISTRATION_RESULTS = {
@@ -373,6 +376,11 @@ def application_results_documents() -> dict[str, Any]:
                 response = call(name, request)
                 if name in ADMINISTRATION_RESULTS:
                     responses[ADMINISTRATION_RESULTS[name]] = response
+            # TX (ADR 0066 Amendment 5): the rows of a run in time, by `inject_time_job`.
+            inject_time_job(application.store.directory)
+            table = call("get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]})
+            responses["trajectory_view"] = table
+            responses["trajectory_point"] = table["summary"][0]["greatest"]
             violations = lifecycle_violations(application)
             if violations:
                 raise SystemExit(f"the fixture job breaks the lifecycle: {violations}")

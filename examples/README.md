@@ -24,6 +24,21 @@ notebook's closing cell states in bold with the value it computes.
 change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test_x13_examples.py` solves each with the
 command line (`project init`, `api commit_change`, `api solve`).
 
+**The level loop.** `level-loop-revision.json` and `level-loop-scenario.json` are a steam drum with a level controller
+(`std.flash.dynamic`, `std.pid.dynamic`) and a step of its feed. `submit_run` with the run kind `transient` runs them:
+
+```sh
+openflowsheet project init plant
+openflowsheet api --project plant commit_change --json-file change.json   # sets the members of level-loop-revision.json
+openflowsheet api --project plant submit_run --json-file run.json
+```
+
+`change.json` has one `set` edit for each member of the revision but `revision_id` and `parent_revision`, with
+`"new_revision_id": "level-drum-r1"`, `"expected_revision": null` and an `idempotency_key`; `run.json` is `{"run_kind": {"id": "transient"}, "documents": {"revision":
+{"revision_id": "level-drum-r1"}, "dynamic_scenario": {"document": <level-loop-scenario.json>}}, "idempotency_key":
+"run-1"}`. The run reaches 1800 s and its certificate is `VERIFIED`: the scenario records `every_step`. With `record` as an
+interval the certificate is `UNVERIFIED`.
+
 An example is a demonstration, never gate evidence by itself: release claims come from the
 registered benchmark cases and the evidence manifests (plan §5.1, §6).
 

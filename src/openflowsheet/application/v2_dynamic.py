@@ -1,18 +1,20 @@
 """The binder of a dynamic document (ADR 0066 D4, D5, Amendment 1; design note F7-refresh 3.7).
 
-`bind_dynamic` takes a v2 revision, a scenario and the functional programs it names, and gives the
-compiled problem and its `DynamicSpec`, or raises `DynamicRefusedError`. The compile is the steady
-route's (`v2_compiled_run`) on the revision `v2_scenario.effective` makes, with the dynamic
-instances bound in dynamic mode. Beside that it binds:
+`bind_dynamic` takes a v2 revision and a scenario, and gives the compiled problem and its
+`DynamicSpec`, or raises `DynamicRefusedError`. The compile is the steady route's
+(`v2_compiled_run`) on the revision `v2_scenario.effective` makes, with the dynamic instances
+bound in dynamic mode. Beside that it binds:
 
 - the time inputs and the events to parameters: a parameter bound twice, by a signal, a time input
   or an event's `set`, is `parameter_binding_conflict`;
+- the scenario's functional programs, also one that no event names;
 - the event functions, each of a kind that has a floor in the policy document, and the events'
   values: one from an output of another kind than its target's is `quantity_kind_mismatch`;
 - a `specified` start: every held variable has one value, of `values` or of a fill. A fill is the
   unrestricted flash of its composition at (T, P), scaled to the volume. One component whose other
   phase is as stable there, within the policy's `stability_floor`, has no unique one:
-  `fill_undetermined(<instance>)`.
+  `fill_undetermined(<instance>)`;
+- the exchanges with a co-simulated unit (`v2_exchange`).
 
 `TimedProblem` is `V2Problem` with the parameters that change in time as arguments: the parametric
 twin of the same rows (ADR 0008 X9), so a new segment of an input compiles nothing. It also writes
@@ -33,10 +35,14 @@ import scipy.sparse as sp
 
 from openflowsheet.application import v2_compiled_run as route
 from openflowsheet.application.v2_controllers import RateRow, loop_refusals
+from openflowsheet.application.v2_exchange import check_units, exchanged
+from openflowsheet.application.v2_findings import compiled_errors
 from openflowsheet.application.v2_scenario import (
     DynamicRefusedError,
     Refusal,
     effective,
+    in_program,
+    invalid,
     located,
     parsed_scenario,
     refused,
@@ -45,8 +51,6 @@ from openflowsheet.application.v2_scenario import (
 )
 from openflowsheet.application.v2_separation import separations
 from openflowsheet.application.v2_templates import flattened
-from openflowsheet.application.validation import compiled_errors
-from openflowsheet.canonical import document_sha256
 from openflowsheet.compile.casadi_backend import TwinEvaluationError, compile_parametric_twin
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.dynamic.events import Event
@@ -57,7 +61,6 @@ from openflowsheet.dynamic.functional import (
 )
 from openflowsheet.dynamic.spec import DynamicSpec, Fill, Horizon, InitialCondition
 from openflowsheet.dynamic.zero_passing import Passage, passages
-from openflowsheet.expressions.grammar import ExpressionRefusedError
 from openflowsheet.material.model import (
     OutputRequest,
     PhasePolicy,
@@ -73,7 +76,7 @@ from openflowsheet.records.lock import data_lock_sha256
 from openflowsheet.registry import default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2.parse import parse
-from openflowsheet.units_v2.binding import admit, owner_of, signal_rows, v2_units
+from openflowsheet.units_v2.binding import admit, owner_of, signal_models, signal_rows, v2_units
 from openflowsheet.units_v2.compile import specification_row_id, specification_value_id
 from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
 from openflowsheet.units_v2.templates import TemplateRefusedError
@@ -83,6 +86,7 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from openflowsheet.application.v2_scenario import Effective
+    from openflowsheet.dynamic.exchange import Exchange
     from openflowsheet.numerics.solve_record import SolvePolicy
     from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry import Registry
@@ -116,6 +120,8 @@ class TimedProblem(route.V2Problem):
         self._passages = passages(self)
         #: The passages of the units whose zero-flow form is open (`zero_passing.zeros_passed`).
         self.without_flow: tuple[Passage, ...] = ()
+        #: How many times `jacobian` was asked for.
+        self.jacobians = 0
 
     def set_values(self, values: Mapping[str, float]) -> None:
         """New values of some of the timed parameters; the points' openings stay."""
@@ -172,6 +178,7 @@ class TimedProblem(route.V2Problem):
         return tuple(own.get(at, v) for at, v in enumerate(found)) if own else found
 
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
+        self.jacobians += 1
         found, rates = super().jacobian(x), self._rates()
         separated = [s.rows(x) for s in self._separations.values()]
         if not rates and not separated:
@@ -239,6 +246,8 @@ class DynamicBinding:
     data_lock_sha256: str
     #: Start values that a fill gives beside the held ones: `x[h]` and `x[p]` of its contents.
     guess: Mapping[str, float]
+    #: The exchange with the co-simulated unit, when there is one; its child is not made yet.
+    exchange: Exchange | None = None
 
 
 def bind_dynamic(
@@ -246,13 +255,10 @@ def bind_dynamic(
     scenario: Any,
     store: StoreStack,
     *,
-    programs: Sequence[Any] = (),
-    expressions: Sequence[Any] = (),
     policy: DynamicPolicy = F7_DYNAMIC_V1,
     registry: Registry | None = None,
 ) -> DynamicBinding:
-    """Bind and compile (module docstring). `programs` and `expressions` are the documents the
-    scenario names by SHA-256."""
+    """Bind and compile (module docstring)."""
     units = registry or default_registry()
     authored = parse(revision) if isinstance(revision, Mapping) else revision
     given = parsed_scenario(scenario, authored)
@@ -261,6 +267,7 @@ def bind_dynamic(
     except TemplateRefusedError as error:
         raise DynamicRefusedError([located(c, authored) for c in error.refusals]) from error
     run = effective(flat, given, units)
+    cosimulated = check_units(run, units)
     _admitted(run, store, units)
     timed = _TimedTargets(run, given, units)
     solve = policy.solve
@@ -276,7 +283,7 @@ def bind_dynamic(
     )
     problem.set_values({g.target: g.value(0, given["t0"]) for g in timed.inputs})
     binder = _Events(given, timed, {s.id: s.quantity_kind for s in states}, policy)
-    binder.scenario(programs, expressions, _parameter_kinds(run, units, problem), problem)
+    binder.scenario(_parameter_kinds(run, units, problem), problem)
     binder.units(contributed)
     if binder.refusals:
         raise DynamicRefusedError(binder.refusals)
@@ -297,7 +304,25 @@ def bind_dynamic(
         holdups={name: found.holdups for name, found in contributed.items() if found.holdups},
         horizon=horizon,
     )
-    return DynamicBinding(run.revision, spec, problem, policy, tuple(run.notices), lock, guess)
+    spec, exchange = exchanged(cosimulated, spec, given, topology, contributed)
+    notices = tuple(run.notices)
+    return DynamicBinding(run.revision, spec, problem, policy, notices, lock, guess, exchange)
+
+
+def check_revision(
+    revision: RevisionV2, store: StoreStack, *, registry: Registry | None = None
+) -> None:
+    """The revision's own part of `bind_dynamic`, for a validation, which has no scenario: its units
+    as they stand, admitted and compiled in time. Raises `DynamicRefusedError`."""
+    units = registry or default_registry()
+    try:
+        flat, templates = flattened(revision, store)
+    except TemplateRefusedError as error:
+        raise DynamicRefusedError([located(c, revision) for c in error.refusals]) from error
+    run = effective(flat, {"quasi_steady": [], "variants": {}, "variant_parameters": {}}, units)
+    check_units(run, units)
+    _admitted(run, store, units)
+    _compiled(run, store, units, F7_DYNAMIC_V1.solve, templates)
 
 
 def _compiled(
@@ -355,19 +380,23 @@ class _TimedTargets:
     def __init__(self, run: Effective, scenario: Mapping[str, Any], registry: Registry) -> None:
         document = run.revision.document
         units = v2_units(registry)
-        self._manipulable = {
-            i["id"]: {
-                p["name"]: p["manipulable"]
-                for p in units[(i["model"]["id"], i["model"]["version"])].document["payload"][
-                    "parameters"
-                ]
-            }
+        declared = {
+            i["id"]: units[(i["model"]["id"], i["model"]["version"])].document["payload"][
+                "parameters"
+            ]
             for i in document["instances"]
+        }
+        self._manipulable = {
+            name: {p["name"]: p["manipulable"] for p in found} for name, found in declared.items()
+        }
+        self._domains = {
+            (name, p["name"]): p["domain"] for name, found in declared.items() for p in found
         }
         self._specifications = {s["id"] for s in document["specifications"]}
         self._refusals: list[Refusal] = []
         #: What a signal or an earlier time input gives.
-        self._bound = {row.sink for row in signal_rows(run.revision)[0] if row.sink is not None}
+        signals, _ = signal_rows(run.revision, signal_models(units))
+        self._bound = {row.sink for row in signals if row.sink is not None}
         targets = []
         for at, entry in enumerate(scenario["inputs"]):
             targets.append(self._free(entry["target"], f"/inputs/{at}/target"))
@@ -380,9 +409,33 @@ class _TimedTargets:
             for k, action in enumerate(event["actions"])
             if "set" in action
         }
+        late += self._outside_domains(scenario)
         if self._refusals or late:
             raise DynamicRefusedError([*self._refusals, *late])
         self.ids = tuple(dict.fromkeys((*targets, *self.actions.values())))
+
+    def _outside_domains(self, scenario: Mapping[str, Any]) -> list[Refusal]:
+        """Each value of an input's trajectory, and each number an action sets, outside the
+        `domain` of its parameter. A value from a program is not known before the run."""
+        given = [
+            (entry["target"], value, f"/inputs/{at}/trajectory/values/{k}")
+            for at, entry in enumerate(scenario["inputs"])
+            for k, value in enumerate(entry["trajectory"]["values"])
+        ]
+        given += [
+            (action["set"], action["value"], f"/events/{at}/actions/{k}/value")
+            for at, event in enumerate(scenario["events"])
+            for k, action in enumerate(event["actions"])
+            if "set" in action and not isinstance(action["value"], Mapping)
+        ]
+        found = []
+        for target, value, pointer in given:
+            key = (target.get("instance", ""), target.get("parameter", ""))
+            domain = self._domains.get(key, {})  # a specification has none
+            if not domain.get("min", -math.inf) <= value <= domain.get("max", math.inf):
+                params = {"instance": key[0], "parameter": key[1]}
+                found.append(refused("parameter_quantity_invalid", params, "scenario", pointer))
+        return found
 
     def _free(self, target: Mapping[str, str], pointer: str) -> str:
         """`parameter`, refused where something else gives it; "" stands for a refused one."""
@@ -441,21 +494,24 @@ def _parameter_kinds(run: Effective, registry: Registry, problem: TimedProblem) 
 # -- events ----------------------------------------------------------------------------------------
 
 
+type _Outputs = Mapping[tuple[str, str], FunctionalOutput]
+
+
 def _program_outputs(
-    programs: Sequence[Any],
-    expressions: Sequence[Any],
-    parameters: Mapping[str, str],
-    problem: TimedProblem,
-) -> dict[str, FunctionalOutput]:
-    """The outputs of the scenario's functional programs, by output id."""
-    by_sha = {document_sha256(e): e for e in expressions}
-    known: dict[str, FunctionalOutput] = {}
-    for program in programs:
+    programs: Mapping[str, Any], parameters: Mapping[str, str], problem: TimedProblem
+) -> _Outputs:
+    """The outputs of the scenario's functional programs, by the program's name and their own."""
+    known: dict[tuple[str, str], FunctionalOutput] = {}
+    refusals = []
+    for name, program in programs.items():
         try:
-            found = program_outputs(program, by_sha, problem.topology.kinds, parameters)
-        except (FunctionalRefusedError, ExpressionRefusedError) as error:
-            raise DynamicRefusedError([Refusal(error.coded, "scenario", "/events")]) from error
-        known.update((output.id, output) for output in found)
+            found = program_outputs(program, problem.topology.kinds, parameters)
+        except FunctionalRefusedError as error:
+            refusals.append(in_program(name, error.coded, error.pointer))
+            continue
+        known.update(((name, output.id.split(":")[1]), output) for output in found)
+    if refusals:
+        raise DynamicRefusedError(refusals)
     return known
 
 
@@ -477,20 +533,14 @@ class _Events:
         self.outputs: dict[str, FunctionalOutput] = {}
         self.refusals: list[Refusal] = []
 
-    def scenario(
-        self,
-        programs: Sequence[Any],
-        expressions: Sequence[Any],
-        parameters: Mapping[str, str],
-        problem: TimedProblem,
-    ) -> None:
-        known = _program_outputs(programs, expressions, parameters, problem)
+    def scenario(self, parameters: Mapping[str, str], problem: TimedProblem) -> None:
+        known = _program_outputs(self._scenario.get("programs", {}), parameters, problem)
         self._parameters = parameters
         seen: set[str] = set()
         for at, event in enumerate(self._scenario["events"]):
             pointer = f"/events/{at}"
             if event["id"] in seen:
-                self._refuse("schema_invalid", {"pointer": f"{pointer}/id"}, f"{pointer}/id")
+                self.refusals.append(invalid(f"{pointer}/id", "an event before it has this id"))
             seen.add(event["id"])
             self._event(at, event, known, pointer)
 
@@ -498,11 +548,11 @@ class _Events:
         self,
         at: int,
         event: Mapping[str, Any],
-        known: Mapping[str, FunctionalOutput],
+        known: _Outputs,
         pointer: str,
     ) -> None:
         """Event `at` of the scenario, at `pointer`."""
-        function = self._output(event["function"], known, f"{pointer}/function")
+        function = self._function(event["function"], known, f"{pointer}/function")
         if function is not None:
             self._floor(self.outputs[function].quantity_kind, f"{pointer}/function")
         actions = [
@@ -564,21 +614,27 @@ class _Events:
         except EventFloorError as error:
             self.refusals.append(Refusal(error.coded, "scenario", pointer))
 
-    def _output(
-        self, named: Mapping[str, str], known: Mapping[str, FunctionalOutput], pointer: str
-    ) -> str | None:
-        key = f"{named['program']}:{named['output']}"
-        if key not in known:
+    def _output(self, named: Mapping[str, str], known: _Outputs, pointer: str) -> str | None:
+        output = known.get((named["program"], named["output"]))
+        if output is None:
             self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
             return None
-        self.outputs[key] = known[key]
-        return key
+        self.outputs[output.id] = output
+        return output.id
+
+    def _function(self, named: Mapping[str, str], known: _Outputs, pointer: str) -> str | None:
+        """An event's function: an output of the role `event`."""
+        output = self._output(named, known, pointer)
+        if output is not None and self.outputs[output].role != "event":
+            self._refuse("functional_program_invalid", {"pointer": pointer}, pointer)
+            return None
+        return output
 
     def _action(
         self,
         place: tuple[int, int],
         action: Mapping[str, Any],
-        known: Mapping[str, FunctionalOutput],
+        known: _Outputs,
         pointer: str,
     ) -> EventAction | None:
         if "empty" in action:
@@ -596,7 +652,7 @@ class _Events:
             return EventAction("set", self._timed.actions[place], value)
         if action["assign"] not in self._states:
             at = f"{pointer}/assign"
-            self._refuse("schema_invalid", {"pointer": at}, at)
+            self.refusals.append(invalid(at, "not a variable with a balance in time"))
             return None
         return EventAction("assign", action["assign"], value)
 
@@ -655,7 +711,7 @@ class _Start:
 
     def give(self, column: str, value: float, pointer: str) -> None:
         if column not in self._held:
-            self._refuse("schema_invalid", {"pointer": pointer}, pointer)
+            self.refusals.append(invalid(pointer, "not a variable that the start gives"))
         elif column in self._values:
             self._refuse("parameter_binding_conflict", {"target": column}, pointer)
         self._values[column] = value
@@ -697,8 +753,8 @@ def _filled(
     components = model.composition(methods).provider.describe().components
     total = sum(fill.composition.values())
     if not set(fill.composition) <= set(components) or total <= 0.0:
-        at = f"{pointer}/composition"
-        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+        rule = f"fractions with a sum above 0, of {', '.join(components)}"
+        return invalid(f"{pointer}/composition", rule)
     fractions = [fill.composition.get(c, 0.0) / total for c in components]
     single = sum(1 for z in fractions if z) == 1
     try:
@@ -726,8 +782,8 @@ def _volume(
     holdups = contributed[fill.instance].holdups
     volume = next((v for v in holdups if v.cv == fill.cv), None)
     if volume is None or volume.volume is None:
-        at = f"{pointer}/cv"
-        return refused("schema_invalid", {"pointer": at}, "scenario", at)
+        rule = f"not a control volume of a given size of {fill.instance}"
+        return invalid(f"{pointer}/cv", rule)
     return volume
 
 

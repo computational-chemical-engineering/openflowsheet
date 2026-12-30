@@ -843,6 +843,20 @@ class ParametricTwin:
         """`∂F/∂p_P` at `(x, p_P)`: rows `equation_ids`, columns the requested pinned inputs."""
         return self._matrix(self._jacobian_p, x, values, self.parameter_ids)
 
+    def structure_x(self) -> tuple[tuple[int, int, bool], ...]:
+        """The stored entries (row, column) of `∂F/∂x` in the order of its values, and whether the
+        entry depends on nothing: no variable and no requested pinned input. From the dependency
+        patterns alone; nothing is evaluated."""
+        function = self._jacobian_x
+        rows, columns = function.sparsity_out(0).get_triplet()
+        moving = {row for k in (0, 1) for row in function.jac_sparsity(0, k, True).row()}
+        entries = enumerate(zip(rows, columns, strict=True))
+        return tuple((row, column, k not in moving) for k, (row, column) in entries)
+
+    def entries_x(self, x: StateVector, values: Mapping[str, float]) -> tuple[float, ...]:
+        """The values of `structure_x`'s entries as the backend gives them, finite or not."""
+        return tuple(map(float, self._evaluate(self._jacobian_x, x, values).nonzeros()))
+
     def block_calls(self) -> Mapping[str, Mapping[str, int]]:
         """Per-block value and Jacobian callback counts since construction (ADR 0003 D5.5): how
         many property-block evaluations the twin's residuals and Jacobians have cost."""

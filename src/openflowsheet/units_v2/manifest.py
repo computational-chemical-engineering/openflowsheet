@@ -43,7 +43,9 @@ state, in the ADR's order:
   (the binder of a dynamic document fills it; `docs/design/F7-rulings-R3.md` section 7);
 - `separated_contents` (section 2 there) names a point over a control volume with one
   `phase_routing` entry, whose ports are its `outlets`, and parameters, `x` variables and rows of
-  the kinds the law reads.
+  the kinds the law reads;
+- `exchange` (ADR 0083 D8) is a co-simulated unit's: signal inlets and energy ports
+  (`units_v2.cosimulation`).
 
 The D16 `coverage` block (Amendment 8 (2)) is the schema's alone: its optional `min_components`
 (an integer >= 1; absent, `registry.capability.MIN_COMPONENTS_DEFAULT`, 1) is what admission step
@@ -70,6 +72,7 @@ from openflowsheet.canonical import first_noncanonical
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 from openflowsheet.serialize import HOLDUP_KINDS
+from openflowsheet.units_v2.cosimulation import exchange_problem
 from openflowsheet.units_v2.manifest_holdups import differential_problem
 from openflowsheet.units_v2.nodes import index_parts, nodes_problem
 
@@ -618,6 +621,7 @@ def manifest_problem(
         _carried_form(manifest),
         _defaults_from(manifest),
         _separation(manifest),
+        exchange_problem(manifest),
     ):
         if found is not None:
             return found

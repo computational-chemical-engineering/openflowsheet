@@ -431,3 +431,121 @@ entries:
     action: "Nothing is needed if the variant's own parameters describe the same equipment. Check that they do."
     examples:
       - params: {instance: drum, parameter: pressure_drop}
+
+  # TX-design 2.6, "Band" (TX-WO2d). Emitter: `dynamic/run_state.py`.
+  - code: event_in_band
+    family: notice
+    kind: notice
+    complete: true
+    title: An event ended too close to its condition to decide
+    args: [event]
+    params: {event: {type: text, label: event}}
+    summary: "The condition of event {event!raw} ended within the accuracy to which it is known. Whether the event happened cannot be said."
+    why: "A computed pressure, temperature or level is known to a small part of its size. At the end of the run the condition of this event was closer to zero than that, on neither side of it for certain. A condition that is multiplied by a very small number is always this close."
+    action: "Give the condition a threshold that the quantity clearly passes, or write it in the quantity itself, for example P - 24.5 bar, without a small factor."
+    examples:
+      - params: {event: relief_opens}
+
+  # TX-design 2.5, "What it could hide" (D08-TX-R7, TX-WO6). Emitter: `application/v2_time_result.py`.
+  - code: state_jump
+    family: notice
+    kind: notice
+    complete: true
+    title: The contents moved in one instant when their phases changed
+    args: [point]
+    params:
+      point: {type: text, label: contents}
+      variable: {type: text, optional: true, label: variable}
+      size: {type: text, optional: true, label: change}
+      unit: {type: text, optional: true, label: unit}
+      weights: {type: text, optional: true, label: change in units of the accuracy asked for}
+      time: {type: text, optional: true, label: "time, s"}
+    summary: "The state of {point!raw} moved in one instant when its phases changed[: {variable!raw} by {size!raw}][ {unit!raw}][, {weights!raw} times the accuracy asked for][, at {time!raw} s]."
+    why: "When a phase appears or disappears, the pressure and the enthalpy of the contents should not move. The program finds that moment when a very small part of the phase is still there. In a vessel full of liquid, that small part is a pressure. The run went on from the new state. Amounts and energy did not move, so no balance is concerned."
+    action: "Compare the size of the change with what matters to you. If it is too large, the moment of the phase change is not accurate enough for your question; a little gas in the vessel, or a liquid that can be compressed more, makes it smaller."
+    examples:
+      - params: {point: "drum#contents", variable: "drum~x[p]", size: "-0.5", unit: Pa, weights: "453", time: "2490.82"}
+      - params: {point: "drum#contents"}
+
+  # TX-design section 7, "Without the accepted steps" (TX-WO6A). Emitter: `verify/trajectory.py`.
+  - code: not_rechecked
+    family: notice
+    kind: notice
+    complete: true
+    title: A part of the run in time was not checked again
+    args: [subject, reason]
+    params:
+      subject: {type: code, label: what was not checked}
+      reason: {type: code, label: reason}
+    summary: "The check after the run did not cover {subject!raw} ({reason!raw})."
+    why: "After a run in time a second program reads the stored trajectory and checks it. The subject 'balance_rows' with the reason 'steps_not_stored' means that whether the balances hold from step to step in time was not checked, because the scenario asked for a record at intervals and not of every step. The reason 'cosimulated_interior' means that the subject is a unit that integrates itself: the program sees what it exchanges with the flowsheet, not whether its own equations hold. The reason 'not_built' means that this version does not have the check. The result is then not verified."
+    action: "For 'cosimulated_interior', test the unit's program apart from the flowsheet. For 'steps_not_stored', set record to every_step in the scenario and run again. For 'not_built', compare the result with an independent calculation."
+    examples:
+      - params: {subject: balance_rows, reason: steps_not_stored}
+      - params: {subject: jacket, reason: cosimulated_interior}
+
+  # ADR 0083 D9 (TX-WO8b). Emitter: `verify/trajectory_exchanges.py`.
+  - code: splitting_error_uncontrolled
+    family: notice
+    kind: notice
+    complete: true
+    title: The error of exchanging values at fixed times is not known
+    args: [unit, step, hold]
+    params:
+      unit: {type: text, label: unit}
+      step: {type: text, label: "time between exchanges, s"}
+      hold: {type: code, label: what is held in between}
+    summary: "The co-simulated unit {unit!raw} exchanged values with the flowsheet every {step!raw} s. The error that this makes is not controlled ({hold!raw})."
+    why: "The unit integrates itself. Between two exchanges each side keeps the other's last values, although they change in reality. With 'zero_order' they are constant over the step, and the error is about proportional to the step. The accuracy asked for in the options does not limit it."
+    action: "Run again with half the step ('exchanges' in the scenario). The change of the result is about the error that is left. Halve again until it is small enough for you."
+    see_also: [exchange_step_missing]
+    examples:
+      - params: {unit: jacket, step: "10", hold: zero_order}
+
+  # ADR 0067 D10, ADR 0083 D8 (TX-WO8b). Emitter: `application/v2_time_result.py`.
+  - code: cache_bypassed
+    family: notice
+    kind: notice
+    complete: true
+    title: No stored answers are used for a co-simulated unit
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+    summary: "The exact cache was not used for the co-simulated unit {unit!raw}: it was computed in this run."
+    why: "The cache gives an earlier answer again when the inputs are exactly the same. The answer of this unit also depends on a state of its own, which the program does not see. The results are not affected."
+    action: "Nothing needs to be done. A second run computes the unit again and may differ in the last digits on another computer."
+    examples:
+      - params: {unit: jacket}
+
+  # ADR 0067, D8 (TX-WO7). Emitter: `dynamic/forced_replay.py`.
+  - code: forced_replay_divergence
+    family: notice
+    kind: notice
+    complete: true
+    title: The repeated run does not follow the recorded decisions
+    args: [seq]
+    params:
+      seq: {type: number, label: number of the entry}
+    summary: "The repetition of a run in time differs from its decision record at entry {seq}."
+    why: "A run in time records the length and the order of every step, and its events. A repetition takes the recorded steps and looks for the events again. At this entry the step did not end where the record has it, or another event or phase set was found. The record may have been changed, or an event is so close to its limit that rounding decides it."
+    action: "Check that the decision record is the one of the run. If it is, run the flowsheet again without the record and compare the events."
+    examples:
+      - params: {seq: "175"}
+
+  # ADR 0083, A1-1 (TX-WO6). Emitter: `application/v2_time_result.py`.
+  - code: event_not_located
+    family: notice
+    kind: notice
+    complete: true
+    title: The moment of an event is known only between two times
+    args: [event, after, until]
+    params:
+      event: {type: text, label: event}
+      after: {type: text, label: "from, s"}
+      until: {type: text, label: "to, s"}
+    summary: "Event {event!raw} happened between {after!raw} s and {until!raw} s. Its moment could not be found more closely."
+    why: "A run finds the moment of an event with shorter and shorter time steps. Directly after a phase or a component appears, the shortest steps can have no solution. This event changes nothing in the run, so the run went on. An event that does change something ends the run instead."
+    action: "Use the two times as the limits of the moment. If you need it more closely, start with a little of the phase or the component in the vessel."
+    see_also: [event_location_failed]
+    examples:
+      - params: {event: relief_opens, after: "12", until: "12.0187"}

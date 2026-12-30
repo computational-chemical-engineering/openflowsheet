@@ -41,6 +41,13 @@ document at the compiler's admission: it reports one check, `SCHEMA-01`, and no 
 | `std.component_separator` | `duty` | `split_top`, `p_top`, `p_bottom`, and its outlet specifications |
 | `std.pid` | signals `pv`, `out` | `sp`, `out_min`, `out_max`, `action`, `law`, `gain` |
 
+Two more units hold something in time. A steady solve refuses them; see [Units that run in time](#units-that-run-in-time).
+
+| Unit | Ports besides material | You give |
+| --- | --- | --- |
+| `std.flash.dynamic` | `duty` | `volume`, `shape`, `inlet_pressure`, `dp_nominal`, and per outlet `vapor_` and `liquid_` a choice `outlet`, a `capacity` and an `opening` |
+| `std.pid.dynamic` | signals `pv`, `out` | what `std.pid` takes, and `tau_i`, `pv_span`, `out_bias`; `tau_t` if it is not `tau_i` |
+
 The two equilibrium reactors give an outlet at chemical and phase equilibrium. `std.gibbs_reactor` lets every
 component form that the elements of its inlets allow; `std.equilibrium_reactor` lets only the reactions you name run,
 so a component outside them passes unchanged. Both need `cubic.pr-v1` and, for each reacting component, a data record
@@ -106,6 +113,48 @@ signal from `out`, until `pv` is at `sp` or `out` is at a limit. `sp` has the qu
 have that of `out` ([`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid) otherwise). At steady
 state only the law `pi` is available. When you only need a target value, specify it directly, for example an outlet temperature.
 
+## Units that run in time
+
+This version has the first two models of units that hold material or a state in time. Submit them with `submit_run`,
+run kind `transient`, with a scenario; see [Runs in time](runs-in-time.md). A steady solve of a flowsheet with such a
+unit, and `validate` with the task `simulation`, answer
+[`mode_unsupported`](../messages/refusals.md#mode_unsupported) with the unit's name; `validate` with the task
+`transient` answers `READY_FOR_TRANSIENT` when the flowsheet can run in time. A request
+names a run kind as `{"id": ..., "version": ...}`; the result of its job names it as the pair `[id, version]`. A quantity
+outside its range below is refused in a run in time with
+[`parameter_quantity_invalid`](../messages/refusals.md#parameter_quantity_invalid): in the revision, in
+`variant_parameters`, in each value of an input's trajectory and in each number that an event sets. A value that a
+program computes is known only in the run, and is not checked against the range.
+
+**`std.flash.dynamic`** is a vertical drum of one volume. It holds the amounts of the components and the internal energy;
+its pressure, temperature and phases follow from them. It is a variant of `std.flash`, with the same ports.
+
+| Parameter | Kind or choice | Meaning |
+| --- | --- | --- |
+| `volume` | `volume`, above 0 | the volume of the contents |
+| `shape` | `vertical` | the level is the liquid's part of the volume, 0 to 1 |
+| `inlet_pressure` | `upstream`, `vessel` | `upstream`: the feed has its own pressure and is throttled at the inlet. `vessel`: the inlet stream has the drum's pressure, for a source that leaves the pressure open, as the outlet of another drum |
+| `vapor_outlet`, `liquid_outlet` | `valve`, `valve_void`, `pump` | the law of the outlet's flow, below |
+| `vapor_capacity`, `liquid_capacity` | `molar_flow`, 0 or more | the flow at opening 1 and the nominal pressure drop |
+| `vapor_opening`, `liquid_opening` | `dimensionless`, 0 to 1 | the opening; a signal or an input can move it |
+| `dp_nominal` | `pressure`, above 0 | the nominal pressure drop |
+
+The flow of an outlet is opening times capacity times a factor: (P - P_out)/`dp_nominal` for `valve`; that times the
+part of the volume that its phase fills for `valve_void`, so that the flow ends with the phase; 1 for `pump`. An outlet
+without a phase, or with its valve shut, has a flow of exactly zero. The level is the variable `x[level]` and the
+pressure `x[p]`; a signal can probe both.
+
+**`std.pid.dynamic`** is a controller with limits. With the error e = `sp` - `pv` and its integral r in time, the output is
+`out_bias` + K (e + r/`tau_i`), where K = `gain` (`out_max` - `out_min`)/`pv_span` for `reverse` and minus that for
+`direct`. `law: p` leaves r out. At a limit the integral moves, with the time constant `tau_t`, to the value at which the
+output without limits is u = limit + (`tau_t`/`tau_i`) K e. That is the limit itself only at e = 0, so the output does
+not stay at the limit after the error has turned. `gain`, `tau_i`, `tau_t` and `pv_span`
+are above 0, and `out_min` is below `out_max`.
+
+The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair of
+documents: a steam drum with its level controller, and the scenario of a feed step in it; see
+[Runs in time](runs-in-time.md).
+
 ## Templates
 
 A committed version 2 revision can serve as a block in another one. An instance with the model id `template`
@@ -126,7 +175,6 @@ that converges is checked by its certificate as every other.
 
 ## What is not available
 
-- Dynamics: every `std.*` unit runs in steady mode only.
 - A distillation column. Use the version 1 unit for it.
 - The energy summary and [optimisation](optimisation.md) for these runs. The [stream table](stream-table.md) gives the
   temperatures and phases; the bundle's `solution-state.json` holds enthalpies.

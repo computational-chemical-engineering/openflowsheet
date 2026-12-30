@@ -1,9 +1,10 @@
 """The operations table and the one dispatch every binding goes through (§4.3, §10.4, §11.6).
 
 `OPERATIONS` is the only routing source: one row per protocol method — `Application`'s four,
-`JobControl`'s eight (`submit_run` is ADR 0019 Amendment 11's), `Inspection`'s thirteen
+`JobControl`'s eight (`submit_run` is ADR 0019 Amendment 11's), `Inspection`'s fourteen
 (`list_audit` is ADR 0019 Amendment 3's, `explain`
-ADR 0058 D7's, `get_stream_table` ADR 0068's, `list_capabilities` and `check_admission` ADR 0060
+ADR 0058 D7's, `get_stream_table` ADR 0068's, `get_trajectory` ADR 0066 Amendment 5's,
+`list_capabilities` and `check_admission` ADR 0060
 D11's), `Records`' five (ADR 0061 D13, ADR 0019 Amendment 8), `Branches`' three (ADR 0078 D2,
 ADR 0019 Amendment 18), `SolvePolicies`' two (ADR 0078 D4), `Administration`'s four (ADR 0078
 D5) — and `artifact_bytes`, the raw export. A row names its method, the right it needs, its
@@ -186,11 +187,29 @@ def _run_member(name: str) -> dict[str, str]:
     return _ref(f"job.schema.json#/$defs/run_body/properties/{name}")
 
 
+#: ADR 0066 Amendment 3 C-1: `run_body`'s documents, and the scenario also as the document itself.
+#: No `oneOf` for it: an error below one has the pointer and the text of the whole member. The
+#: document's own schema is judged at submission (`run_documents.given`).
+_RUN_DOCUMENTS: Final[Mapping[str, Any]] = {
+    "type": "object",
+    "properties": {
+        "dynamic_scenario": {
+            "type": "object",
+            "additionalProperties": False,
+            "minProperties": 1,
+            "maxProperties": 1,
+            "properties": {"artifact_id": ARTIFACT_ID, "document": {"type": "object"}},
+        }
+    },
+    "additionalProperties": _ref(
+        "job.schema.json#/$defs/run_body/properties/documents/additionalProperties"
+    ),
+}
 #: ADR 0066 D11: `submit_run`'s request, `run_body`'s members and the idempotency key.
 SUBMIT_RUN_REQUEST: Final = _object(
     {
         "run_kind": _run_member("run_kind"),
-        "documents": _run_member("documents"),
+        "documents": _RUN_DOCUMENTS,
         "idempotency_key": ID,
     },
     {name: _run_member(name) for name in ("policy_id", "options", "resume_from")},
@@ -776,6 +795,31 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             _result("projection"),
             ("GET", "/v1/jobs/{job_id}/stream-table"),
             decode=_members("job_id", *_VIEW, "display_units", "transport"),
+        ),
+        # ADR 0066 Amendment 5 (E-2): the stored rows of a run in time. A `POST`, since over HTTP a
+        # query member carries one value and `variables` is a list.
+        _row(
+            "get_trajectory",
+            "read",
+            _object(
+                {"job_id": ID},
+                {
+                    "variables": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "uniqueItems": True,
+                        "items": {"type": "string", "minLength": 1, "maxLength": 1024},
+                    },
+                    "t_from": {"type": ["number", "null"]},
+                    "t_to": {"type": ["number", "null"]},
+                    "max_rows": {"type": "integer", "minimum": 2, "maximum": 2000},
+                    "every": {"type": "boolean"},
+                    "cursor": CURSOR,
+                },
+            ),
+            _result("trajectory_view"),
+            ("POST", "/v1/jobs/{job_id}/trajectory"),
+            decode=_members("job_id", "variables", "t_from", "t_to", "max_rows", "every", "cursor"),
         ),
         # ADR 0019 Amendment 3 (A3.3): the audit, by `seq`. Python, CLI and HTTP; no MCP tool
         # (an MCP tool needs a reviewed description). `order` is a string, not a boolean: the

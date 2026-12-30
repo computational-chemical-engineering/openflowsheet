@@ -45,9 +45,19 @@ NEEDS = {
     "supercritical": set(),
 }
 #: X10G section 5: W3's units as the registration declares them (projected until W3-WO2/WO3).
-#: Units registered after 0.7.0 (X13). They are not in the 0.7.0 set and not in the output; their
+#: Units registered after 0.7.0 (X13, TX). They are not in the 0.7.0 set or in the output; their
 #: committed rows are held to the same rule (`build`).
-LATER_UNITS = ("std.cstr", "std.equilibrium_reactor", "std.gibbs_reactor", "std.pfr")
+LATER_UNITS = (
+    "std.cstr",
+    "std.equilibrium_reactor",
+    "std.flash.dynamic",
+    "std.gibbs_reactor",
+    "std.pfr",
+)
+#: Units without a steady mode: the coverage matrix solves steady cases, so they have none.
+IN_TIME_UNITS = ("std.flash.dynamic",)
+#: The units without a material port, so without a feed state to cover.
+PORTLESS_UNITS = ("std.pid", "std.pid.dynamic")
 PROJECTED_UNITS = (
     {
         "id": "std.component_separator",
@@ -115,7 +125,9 @@ def _facts(registry: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "projected": False,
             }
         )
-    _claim(no_material == {"std.pid"}, f"units with no material port: {sorted(no_material)}")
+    _claim(
+        no_material == set(PORTLESS_UNITS), f"units with no material port: {sorted(no_material)}"
+    )
     methods = []
     for method in registry.descriptors(("property_method",)):
         delegate = _delegate(method) if method.document.get("implementation") else None
@@ -262,9 +274,9 @@ def build() -> dict[str, Any]:
     # X10G.C4 at the base: the rule agrees with the committed admission table on every row.
     table = json.loads(TABLE.read_text(encoding="utf-8"))["rows"]
     committed = {(r["unit"], r["method"], r["definition"]): r for r in table}
-    # `std.pid` has no material port (`_facts`): it is not in the projection, and its committed rows
+    # `PORTLESS_UNITS` (`_facts`) are not in the projection, and their committed rows
     # are one per method, with no case where the method is admitted.
-    portless = {("std.pid", m["id"], "mat-v1") for m in methods}
+    portless = {(unit, m["id"], "mat-v1") for unit in PORTLESS_UNITS for m in methods}
     later = [
         {"unit": u["id"], "method": m["id"], "definition": "mat-v1", **predict(u, m, counterpart)}
         for u in later_units
@@ -273,7 +285,8 @@ def build() -> dict[str, Any]:
     _claim(
         set(committed)
         == {(r["unit"], r["method"], r["definition"]) for r in [*rows, *later]} | portless,
-        "the committed triples are the 156 of the 0.7.0 set, and one per method for std.pid and "
+        "the committed triples are the 156 of the 0.7.0 set, and one per method for "
+        "each unit without a material port and "
         "each unit after 0.7.0",
     )
     for r in later:
@@ -293,7 +306,8 @@ def build() -> dict[str, Any]:
             f"capability at {r['unit']}/{r['method']}",
         )
         if r["admitted"]:
-            _claim(got["case"]["status"] == "VERIFIED", f"VERIFIED at {r['unit']}/{r['method']}")
+            status = "no_steady_case" if r["unit"] in IN_TIME_UNITS else "VERIFIED"
+            _claim(got["case"]["status"] == status, f"{status} at {r['unit']}/{r['method']}")
     # X10G section 6's move rule (W3 rulings section 21): a projected row is committed as
     # projected, or projected `built` and committed `limitation` with one limitations entry.
     entries = yaml.safe_load(LIMITATIONS.read_text(encoding="utf-8"))["limitations"]

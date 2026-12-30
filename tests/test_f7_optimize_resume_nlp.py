@@ -142,13 +142,16 @@ def test_killed_after_two_starts_it_computes_the_other_two(
 
     # another program or another Ipopt wrote the checkpoint (F7-REVIEW-C, C-1)
     solved.clear()
-    for place, name in ((revision_module, "program_sha256"), (greybox, "ipopt_version")):
+    for place, name, role in (
+        (revision_module, "program_sha256", "program"),
+        (greybox, "ipopt_version", "solver"),
+    ):
         with monkeypatch.context() as patch:
-            patch.setattr(place, name, lambda: "another")
+            patch.setattr(place, name, lambda: "0" * 64)
             other = _submit(app, revision, name, resume_from=last.as_document())
         assert (other.status, solved) == ("failed", []), name
         assert other.error is not None
-        assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
+        assert other.error.message == f"checkpoint_incompatible({role})"
 
     # another environment made its starts (X07B-MRG, R-1407): the report names one
     record = greybox.read_record(Path(sys.prefix))
@@ -158,14 +161,17 @@ def test_killed_after_two_starts_it_computes_the_other_two(
         other = _submit(app, revision, "environment", resume_from=last.as_document())
     assert (other.status, solved) == ("failed", [])
     assert other.error is not None
-    assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
+    assert other.error.message == "checkpoint_incompatible(solver)"
 
     # another request or another policy (F7-REVIEW-C, C-3)
-    for key, change in (("iterations", {"max_iter": 77}), ("policy", {"policy_id": "T08-ptc-v1"})):
+    for key, change, role in (
+        ("iterations", {"max_iter": 77}, "request_sha256"),
+        ("policy", {"policy_id": "T08-ptc-v1"}, "solve_policy_sha256"),
+    ):
         other = _submit(app, revision, key, resume_from=last.as_document(), **change)
         assert (other.status, solved) == ("failed", []), key
         assert other.error is not None
-        assert other.error.message == "checkpoint_incompatible(inputs_sha256)"
+        assert other.error.message == f"checkpoint_incompatible({role})"
 
     # a file of a completed start changed: refused by name, and nothing runs
     solved.clear()

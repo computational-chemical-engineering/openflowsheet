@@ -38,6 +38,7 @@ from f3_schema_support import records_requests, user_record_sha256
 from f7_submit_support import as_run
 from msg_support import machine_detail
 from t07_corpus import CORPUS
+from t07_transport_support import TIME_JOB, inject_time_job
 from x06_schema_support import (
     administration_requests,
     branches_requests,
@@ -349,6 +350,7 @@ def _scenario(call: Call, raw: Callable[[str, bytes], tuple[int, Any]]) -> list[
     state = f"{job_id}:bundle/solution-state.json"
     step("get_artifact", {"artifact_id": state, "pointer": "/variable_ids", "limit": 5})
     step("get_stream_table", {"job_id": job_id, "pointer": "/streams", "limit": 2})  # ADR 0068
+    step("get_trajectory", {"job_id": TIME_JOB, "variables": ["level"]})  # ADR 0066 Amendment 5
     step("artifact_bytes", {"artifact_id": state})
     # ADR 0019 Amendment 3 (A3.3): the grant's own audit rows, paged; every principal's needs
     # `policy`, which the grant does not hold (403, audited).
@@ -399,6 +401,8 @@ def test_g14_every_http_operation_equals_dispatch_as_the_same_principal(
 ) -> None:
     over_http = Served(http, tmp_path / "http")
     in_process = Served(http, tmp_path / "direct", policy_of=over_http)
+    for project in ("http", "direct"):
+        inject_time_job(tmp_path / project)
     try:
         view = in_process.view()
         assert (view.principal_id, view.capability_id) == (PRINCIPAL, CAPABILITY)
@@ -425,8 +429,8 @@ def test_g14_every_http_operation_equals_dispatch_as_the_same_principal(
         # ADR 0068's `get_stream_table`, 23 with ADR 0060 D11's two, 28 with ADR 0061 D13's five,
         # 31 with ADR 0078 D2.5's three, 33 with D4.5's two, 37 with D5.2's four,
         # 38 with X11's `fit_record`.
-        # 39 with ADR 0066 D11's `submit_run`.
-        assert len(served_names) == 39
+        # 39 with ADR 0066 D11's `submit_run`, 40 with its Amendment 5's `get_trajectory`.
+        assert len(served_names) == 40
         for index, ((status, document), (want_status, want)) in enumerate(
             zip(got, expected, strict=True)
         ):

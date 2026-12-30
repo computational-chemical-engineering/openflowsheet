@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/transient-result.schema.json",
+  "title": "TransientResult",
+  "description": "Preview. The result of a run of kind `transient` (`docs/design/TX-design.md` section 7), written by `openflowsheet.runs.transient_result`. The ids of `events` with their `from` and `to`, and `end`, are what a second run of the same request repeats on any platform (R0); times and counts are not. The document has nothing of the job that made it: files are named by their path among the job's outputs. Closed object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "result_format",
+    "program",
+    "t_reached",
+    "end",
+    "events",
+    "statistics",
+    "trajectory",
+    "ledger",
+    "certificate",
+    "checkpoints",
+    "notices"
+  ],
+  "properties": {
+    "result_format": {
+      "const": "openflowsheet-transient-result-v1"
+    },
+    "program": {
+      "description": "The program that made and certified the run: the version of the distribution, and the SHA-256 of that and its modules. A resumed run goes on under the same program only, so it is that of every part.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "t_reached": {
+      "description": "The time of the last accepted state, s.",
+      "type": "number"
+    },
+    "end": {
+      "description": "`null` at the end of the horizon; else the reason why the run ended before it. The trajectory up to `t_reached` holds either way.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/coded"
+        }
+      ]
+    },
+    "events": {
+      "description": "In the order applied. Entries with one `seq` happened at one instant. `id` is the event's, or `<coordinate>:<subject>` of a discrete state that changed by itself; `from` and `to` give the value of each thing assigned, before and after.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seq",
+          "t",
+          "id",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "t": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "rejected",
+        "solves",
+        "jacobians",
+        "location_solves",
+        "order_histogram"
+      ],
+      "properties": {
+        "steps": {
+          "description": "Accepted steps.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected": {
+          "description": "Attempts by why they were not accepted: the estimated error, or no solution at that length.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "error_test",
+            "no_solution"
+          ],
+          "properties": {
+            "error_test": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "no_solution": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "solves": {
+          "description": "Solves of a step, those of refused attempts and of start steps included.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "jacobians": {
+          "description": "Evaluations of the problem's matrix from t0 on.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "location_solves": {
+          "description": "Of `solves`, those that located an event.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "order_histogram": {
+          "description": "Recorded steps by the order of the formula.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[1-5]$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "trajectory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest",
+        "trajectory_format",
+        "variable_count",
+        "fields",
+        "complete",
+        "chunks"
+      ],
+      "properties": {
+        "manifest": {
+          "description": "The job output with the manifest (`trajectory-manifest.schema.json`).",
+          "type": "string"
+        },
+        "trajectory_format": {
+          "type": "string"
+        },
+        "variable_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "complete": {
+          "const": true
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "rows",
+              "sha256"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ledger": {
+      "$ref": "balance-ledger.schema.json"
+    },
+    "certificate": {
+      "description": "`openflowsheet.verify.trajectory`: what a second program found in the stored trajectory. `UNVERIFIED` is no success.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "certificate_format",
+        "certificate_class",
+        "status",
+        "items",
+        "limitations",
+        "statements",
+        "floored",
+        "defects",
+        "facts"
+      ],
+      "properties": {
+        "certificate_format": {
+          "type": "string"
+        },
+        "certificate_class": {
+          "const": "trajectory"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "FAILED"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coded"
+          }
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "floored": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "defects": {
+          "type": "object"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/timed"
+          }
+        }
+      }
+    },
+    "checkpoints": {
+      "description": "The checkpoints that this job wrote, oldest first. `name` is the output's path; its reference in the job's list of outputs may be the `resume_from` of another job.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "t",
+          "accepted_steps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "t": {
+            "type": "number"
+          },
+          "accepted_steps": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "notices": {
+      "description": "What the run says besides its events, with the time it is about.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/timed"
+      }
+    },
+    "cosimulation": {
+      "description": "Of a run with a co-simulated unit, else absent. The result is the solution of the co-simulated system: the unit and the flowsheet each hold the other's values from one exchange to the next.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "step",
+        "hold",
+        "exchanges",
+        "child_at",
+        "record",
+        "reproducibility_class"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step": {
+          "description": "The time between two exchanges, s.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "hold": {
+          "const": "zero_order"
+        },
+        "exchanges": {
+          "description": "How many were made.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "child_at": {
+          "description": "The time to which the unit integrated itself. After `t_reached` where the run ended between two exchanges.",
+          "type": "number"
+        },
+        "record": {
+          "description": "The job output with the values both ways (`exchange-record.schema.json`).",
+          "type": "string"
+        },
+        "reproducibility_class": {
+          "description": "R3: the numbers are repeated from the record, not by a second run.",
+          "const": "R3"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "coded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "params"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "timed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "code",
+        "params"
+      ],
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

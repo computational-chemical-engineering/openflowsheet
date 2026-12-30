@@ -162,6 +162,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/thermo/__init__.py",
     "openflowsheet/units/__init__.py",
     "openflowsheet/units_v2/compile.py",
+    "openflowsheet/units_v2/cosimulation.py",
     "openflowsheet/units_v2/energy.py",
     "openflowsheet/units_v2/forms.py",
     "openflowsheet/units_v2/holdups.py",

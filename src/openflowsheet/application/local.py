@@ -43,7 +43,7 @@ from openflowsheet.application.authz import (
     authenticate,
 )
 from openflowsheet.application.branch_service import BranchService
-from openflowsheet.application.contract import Page, Projection
+from openflowsheet.application.contract import Page, Projection, TrajectoryView
 from openflowsheet.application.errors import ApiErrorCode, api_error
 from openflowsheet.application.inspection_service import InspectionService
 from openflowsheet.application.inspection_types import (
@@ -103,6 +103,7 @@ from openflowsheet.application.store_records import (
     StoreError,
     coded_store_error,
 )
+from openflowsheet.application.trajectory_service import TrajectoryQuery, TrajectoryService
 from openflowsheet.application.transaction_types import (
     Branch,
     BranchResult,
@@ -153,6 +154,7 @@ class LocalApplication:
         self._inspection = InspectionService(core, self._policies)
         self._revisions = RevisionService(core, self._inspection)
         self._artifacts = ArtifactService(core, self._revisions)
+        self._trajectories = TrajectoryService(core, self._artifacts.job)
         self._validation = ValidationService(core, self._revisions, self._policies)
         self._records = RecordsService(core)
         self._branches = BranchService(core)
@@ -502,19 +504,21 @@ class LocalApplication:
         self,
         *,
         run_kind: Mapping[str, Any],
-        documents: Mapping[str, Mapping[str, str]],
+        documents: Mapping[str, Mapping[str, Any]],
         idempotency_key: str,
         policy_id: str = "default",
         options: Mapping[str, Any] | None = None,
         resume_from: Mapping[str, Any] | None = None,
     ) -> Job:
         """ADR 0066 D11 (ADR 0019 Amendment 11): the job of the run kind `run_kind` (`{id,
-        version?}`) on `documents` (role -> `{revision_id}`, `{artifact_id}` or `{sha256}`), as
-        `submit_job` accepts it. `simulation` and `optimization` make exactly `submit_job`'s
-        `solve` and `optimize` jobs, with `options` the other members of those bodies; any other
-        kind makes a `run` job. A kind this build does not run is `unsupported`,
-        `run_kind_unavailable`. The key is shared with `submit_job`: a repeated request returns
-        the existing job. A refusal's pointer is one into this request."""
+        version?}`) on `documents` (role -> `{revision_id}` or `{artifact_id}`), as `submit_job`
+        accepts it. The scenario of a run in time may also be `{document}`, the scenario itself
+        (Amendment 3 C-1): it is stored with the job, whose request names it `{artifact_id}`, and
+        under one key both forms are one request. `simulation` and `optimization` make exactly
+        `submit_job`'s `solve` and `optimize` jobs, with `options` the other members of those
+        bodies; any other kind makes a `run` job. A kind this build does not run is
+        `unsupported`, `run_kind_unavailable`. The key is shared with `submit_job`: a repeated
+        request returns the existing job. A refusal's pointer is one into this request."""
         return self._jobs.submit_run(
             {
                 "run_kind": run_kind,
@@ -735,6 +739,57 @@ class LocalApplication:
                 transport=transport,
             ),
         )
+
+    def get_trajectory(
+        self,
+        job_id: str,
+        *,
+        variables: Sequence[str] = (),
+        t_from: float | None = None,
+        t_to: float | None = None,
+        max_rows: int = 200,
+        every: bool = False,
+        cursor: str | None = None,
+    ) -> TrajectoryView:
+        """ADR 0066 Amendment 5 (E-2): named quantities of a run in time against time, in SI, any
+        principal's job (`read` covers them all). Every number is from a stored row; the operation
+        makes none. With `record` as an interval, the stored rows between two steps are
+        interpolated and a restart can lack its first row.
+
+        Parameters
+        ----------
+        job_id
+            A job of the run kind `transient`; one that still runs or was interrupted gives the rows
+            up to its newest checkpoint or to the interruption.
+        variables
+            At most 100 ids. Without one the answer lists the variables, `max_rows` to a page, and
+            has no rows.
+        t_from, t_to
+            The times between which rows are asked for, both included; the whole run by default.
+        max_rows
+            The most rows of the answer, 2 to 2000; the 64 KiB of an answer can allow fewer. More
+            stored rows are thinned (`dynamic.thinning`).
+        every
+            Leave no row out and give them in pages.
+        cursor
+            The `next_cursor` of the page before.
+
+        Returns
+        -------
+        TrajectoryView
+            The rows, and over all stored rows between the times each variable's first, last, least
+            and greatest value.
+
+        Raises
+        ------
+        ApplicationError
+            `not_found` for an unknown job or one without a trajectory; `not_ready` for a job
+            without rows yet; `invalid_request` for an unknown variable (`detail.nearest`), or an
+            argument outside its rule; `unsupported` for a trajectory of a development version that
+            does not name its columns; `internal_error` for a chunk that is not the stored one.
+        """
+        query = TrajectoryQuery(variables, t_from, t_to, max_rows, every, cursor)
+        return self._trajectories.get_trajectory(job_id, query)
 
     def list_audit(
         self,
