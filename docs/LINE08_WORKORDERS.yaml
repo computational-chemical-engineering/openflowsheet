@@ -2468,13 +2468,39 @@ workorders:
     source: 'docs/derivations/release-procedure.md section 13 (1)'
     closes: ['release/lines/0.8.json, design-lane fields; note docs/briefs/REL080-line-0.8.md']
     lane: specifier
-    status: running
+    status: judged-pass
     order: 292
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-L1.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:557'
     merge: null
     note: 'preparation only; the cut waits for card ofs-08-x11-rest'
+  - id: 'REL080-WA'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-1, W-2, W-3: the typed refusal, the reactor records, the item WHEEL-L08']
+    lane: Opus
+    status: briefed
+    order: 293
+    branch: null
+    brief: 'docs/briefs/REL080-WA.md'
+    judgment: null
+    merge: null
+    note: 'launch after the budget limit of 12-31'
+  - id: 'REL080-WB'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-4 to W-6 and the stale texts']
+    lane: Sonnet
+    status: briefed
+    order: 294
+    branch: null
+    brief: 'docs/briefs/REL080-WB.md'
+    judgment: null
+    merge: null
+    note: 'item 1 needs card ofs-08-rel080-v17-carry; two texts need card ofs-08-x11-rest'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
@@ -2614,6 +2640,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/REL080-CARDS.md
   - docs/briefs/LINE08-X11-REST-CARD.md
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
