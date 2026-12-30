@@ -2462,6 +2462,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:550'
     merge: '8b8d1ebde'
     note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the identity commit, the review and the close-out'
+  - id: 'REL080-L1'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md section 13 (1)'
+    closes: ['release/lines/0.8.json, design-lane fields; note docs/briefs/REL080-line-0.8.md']
+    lane: specifier
+    status: running
+    order: 292
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-L1.md'
+    judgment: null
+    merge: null
+    note: 'preparation only; the cut waits for card ofs-08-x11-rest'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
