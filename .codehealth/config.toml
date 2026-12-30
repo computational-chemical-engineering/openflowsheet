@@ -277,7 +277,7 @@ order = [
     "openflowsheet.models.syn001.cascade_solve",
     # ADR 0065 E-F6-1 (F6WO6 review S4): the v1 adapter is the one sanctioned `units_v2 -> models`
     # importer; it wraps a legacy unit, so it sits above `orchestrator` and `models`. The package
-    # placement of `units_v2` stays F8 CI1-1's question.
+    # itself stands directly above `revision_v2`.
     "openflowsheet.units_v2.adapter_v1",
     "openflowsheet.orchestrator",
     "openflowsheet.run.solution_state",
@@ -286,6 +286,10 @@ order = [
     # from records, so this one module of `records` sits above `thermo`.
     "openflowsheet.records.legacy_views",
     "openflowsheet.thermo",
+    # TX-WO16-A (closing review of TX): the built-in unit types, then the unit contract and its
+    # compiler. The lowest place that holds: it keeps `units_v2` from `thermo`, `models` and `orchestrator`.
+    "openflowsheet.std",
+    "openflowsheet.units_v2",
     # ADR 0062 D11 (F2-WO4): v2 revisions (parse, validate, canonical), above `material`.
     "openflowsheet.revision_v2",
     # ADR 0065 D13 (F6-WO8): the pure flattening of v2 revision documents, above `material`'s
