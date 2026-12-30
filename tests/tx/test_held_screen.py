@@ -134,8 +134,9 @@ def test_no_digit_of_a_run_moves(case: str) -> None:
 
 def test_the_solve_at_the_last_vapour_asks_four_times() -> None:
     """TX-9B at 2417.896 s: two line searches at the wall, each asked at its first trial and at the
-    one between -tau_tm and 0; without the rule at every trial."""
-    assert _run("TX-9B", False).held[-1].asked == 22
+    one between -tau_tm and 0; without the rule at every trial, whose number is rounding's (22 on
+    x86-64, 21 on aarch64)."""
+    assert _run("TX-9B", False).held[-1].asked > 4 * 4
     assert _run("TX-9B", True).held[-1].asked <= 4
     asked = [sum(solve.asked for solve in _run("TX-4", once).held) for once in (True, False)]
     assert asked[0] < asked[1]
