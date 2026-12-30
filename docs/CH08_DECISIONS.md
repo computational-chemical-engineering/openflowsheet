@@ -1,0 +1,77 @@
+# CH08 decisions (append-only)
+
+Package: CH08, the 0.8 code-health paydown (above 9.0, not gamed; the user, 2026-12-21). Brief and plan:
+`docs/briefs/LINE08-CH08-A.md`. Format: DECISION id: question -> choice. Alternative. Reversible by.
+
+## CH08-A: `units_v2/reactivation.py`, `units_v2/compile.py`, `revision_v2/validate.py`
+
+Base e0a4d7f7f, last code commit 3d2d4a738. Structure only.
+
+### What moved where
+
+- **`reactivate`** (cognitive 104 -> 2). The loop is the class `_Passes`, one opening's working state (`pending`, `freeing`,
+  `done`, `freed`, `refusals`), whose methods are the steps the module docstring names: `run` (the passes), `_visit` (a unit in a
+  pass), `_release` (its riders), `_reseed` (a target). `_Target` is a labelled outlet variable with its unit, port and layout.
+  `_seed` (22 -> 7) has one function per D8 kind that evaluates something: `_feed_spec_seed`, `_phase_outlet_seed`,
+  `_unit_code_seed`. `_admissible` judges the values written, so a release and a re-seed share it.
+- **`compile_units`** (70 -> 27; 177 -> 89 lines). Its stages: `_BoundUnit` / `_bound_unit` (a unit declared, contributing, its
+  points registered), `_Lowering` (what a derived specification is lowered against; it was an untyped 6-tuple), `_Stated` /
+  `_stated` (what the revision states beside its units: specifications, probes, their derived rows), `_Reading` (the ids a builder
+  reads when its raw reads are recorded; it was three parameters of four functions), `_label_rows`, `_unit_rows`, `_sources`.
+  `_derived_rows` returns its refusals; it appended them to a parameter.
+- **`validate.py`**. A rule yields its findings and the checker collects them in the former order: `reaction_rules`,
+  `solid_role_conflicts`, `substream_component_errors`, `_grid_errors`, `attribute_rules`, `attribute_placement`, `mass_notices`,
+  `definition_differences`. What must report and also answer keeps the `port` form: `port_rules`, `connection_kind`, `object_rules`,
+  `probe_rules`, `parameter_sink`, `specification_sink`. `state_refusals` (62 -> 20) reads as its three rules (`_on_zero_parent`,
+  the negative groups, `_electroneutral`). `_stoichiometries` replaces two copies of one comprehension.
+
+| File | Debt | Health | Cognitive, sum | Worst function left |
+| --- | --- | --- | --- | --- |
+| `reactivation.py` | 116.1 -> 3.0 | 5.8 -> 9.6 | 199 -> 131 | three at 1.0 (parameters, one condition) |
+| `compile.py` | 83.7 -> 23.9 | 5.4 -> 8.1 | 266 -> 243 | `compile_units` 19.9 |
+| `validate.py` | 144.0 -> 13.0 | 5.3 -> 8.8 | 376 -> 313 | `attribute_rules` 7.0, `state_refusals` 6.0 |
+
+Total 343.8 -> 39.9; repository health 8.94 -> 8.98; brain functions 3 -> 1 (the one left is in `phase/fixed_set.py`).
+
+### Decisions
+
+- **DECISION CH08-A-1**: cut `compile_units` further? -> no. Its 11 public keyword parameters are 6.0 of the 19.9; the rest is the
+  list of the stages and the assembly of the result, read once from top to bottom. Alternative: a builder class for the spec, one
+  user. `compile.py` therefore lands at 8.1 and `validate.py` at 8.8, below the 9.0 of the rules.
+- **DECISION CH08-A-2**: `attribute_rules` keeps its loop: `seen` and `partitioned` run over the attributes, and a helper would
+  have to write the caller's set. Alternative: two loops, which changes the order the findings are collected in.
+- **DECISION CH08-A-3**: private names that tests use stay, with their arguments: `_lowered_probes` (`tests/w3/test_w3_signals.py`
+  plants a fault through it), `_seed`, `_Opening`, `_reads_flowing` (`tests/f6/test_reactivation.py`), `_checked`
+  (`tests/f6/test_adapter_v1.py`). The first battery found `_lowered_probes` missing (3 reds); db7d1e626 restored it and the
+  whole battery ran again.
+- Order of evaluation in `compile_units`: the calls to the material model keep their order (recorded). What moved behind the last
+  unit's binding is pure: the column list, the kinds, the parameters.
+- Left alone at 1.0 each: `_Opening.detached`, `_t_seed`, `_spec_input`, `_bind_point`, `_routed_input`, `_routed_inputs`.
+
+### Evidence (`~/.cache/line07/ch08a/`: `plug/rec.py` records, `cmp.py` compares, `replay.py` replays)
+
+- **Calls**, base against db7d1e626, 227 test files (all of f6, f7, tx, and the files that reach a validator): `compile_units`
+  3342 of 3342 equal (50 raised), `reactivate` 887 of 887 (1 raised), `riders` 9834 of 9834, `validate` 2109 of 2109,
+  `state_refusals` 6 of 6. A record holds the inputs, every output field, the closures of the row builders, the refusals and the
+  sequence of calls to the material model with their arguments, floats by bits. `compiler_sha256` is masked in the structure
+  document, and `model_version` is checked to be that document's digest. 6 more calls each side sit under test ids that hold a
+  memory address; paired without it they are equal. 11 calls have no base record: `test_v03_semantic_roles.py` needs git, which the
+  base copy has not.
+- **After 3d2d4a738** (`reactivation.py` only) the 136 items that reach `reactivate` or `riders`, F0 with them, ran again: 0 red;
+  887 of 887, 9834 of 9834 equal to the base.
+- **Validators**: the 11,095 cases of the replay (every distinct input the tests gave the two validators, and seeded mutants of
+  each document and state) give equal findings, sorted and as collected; every code the module can give occurs, and so do 66
+  raised exceptions.
+- **Run hashes**: 919 of 919 equal to the battery in `txend/out`, 920 of 920 to the base recorded here.
+- **Planted changes**: one bit in a seed (15 of 35 `reactivate` calls in three files differ), framework rows before the unit's
+  own (35 of 53 `compile_units` calls), a binding conflict counted from three (61 of 11,457 replayed cases).
+- **F0** PASS at 3d2d4a738. The battery of 397 items at db7d1e626: two reds, below, and two files whose only tests need the nlp
+  environment (exit 5, as at the base). `generator_checks` 36 PASS, 0 FAIL, 1 UNMET (`m06_w27_facts`: archive absent).
+- **Reds, the pin only**: `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` and
+  `tests/test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`. With `compiler_sha256()` made to
+  return the base's value (7b22066b) and nothing else changed, both pass. The head's value is ff4b3530; both wait for CH08's
+  identity commit.
+- **Time**, best of 10 or more, old and new alternating in one process: `compile_units` 7.61 -> 7.51 ms (7 points, 0.99);
+  `reactivate` with a seed 5.65 -> 5.66 ms (1.00). **Miss, small**: an opening that seeds nothing takes 1 to 3 us more on 21 to 44 us
+  (1.04 to 1.07, above 1.03): the cost of the run object. It was 1.22 before 3d2d4a738.
+- Docs: `codehealth diff` lists 12 line anchors into the three files that drifted (rulings and design notes); not edited.
