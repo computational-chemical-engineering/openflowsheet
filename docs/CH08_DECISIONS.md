@@ -127,3 +127,10 @@ method, model and problem with its arguments, and for `solve` its trace events. 
   0.9997; `tangent_plane` 0.997 to 1.020,
   `scan` 1.008. One `solve` in `test_contract_v2.py` read 0.73: that test patches `adjacent` in the head's module only.
 - Docs anchors by line into `contract.py` (3) and `stability.py` (20) in `docs/derivations/` drifted; dated records, not edited.
+
+## CH08-PIN: the one identity commit (A, B and F7-WO11 joined)
+
+`compiler_sha256` 7b22066b -> ff4f09df. Of the 86 modules of the set three differ from TX's head: `units_v2/compile.py` (CH08-A,
+F7-WO11), `units_v2/holdups.py` (F7-WO11), `phase/stability.py` (CH08-B). PERF-2's certificates follow through `model_version`: F1
+c21e028c -> d4c328ca, F5D 0d3e0276 -> 11dc2c0e, F4 unmoved. With 7b22066b forced in an export of the joined tree
+`tests/test_perf2_reconstruct.py` passes with the old pins (31 passed, 9 skipped), x_sha256 equal on all four.

@@ -408,7 +408,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: TX's `units_v2/manifest.py`, and `units_v2/cosimulation.py`, which joins the set, with
 #: `compile/structure_v2.py`; no computed bit moves; old 875b9656; `docs/TX_DECISIONS.md`
 #: "TX-MRG-PIN").
-COMPILER_SHA256_PIN = "7b22066b995f6255c0add8051241f21115fe8704eb744d4b5d12c06b02c13552"
+#: -> ff4f09df (CH08 and F7-WO11: `units_v2/compile.py` in stages and with its refusal of carried
+#: names, `units_v2/holdups.py` with those names, `phase/stability.py` in steps; no computed bit
+#: moves; old 7b22066b; `docs/CH08_DECISIONS.md` "CH08-PIN").
+COMPILER_SHA256_PIN = "ff4f09df3c7ac01a3a1fad03c2f5b4bce4514166ca6181f31a07b5d0b681179c"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
