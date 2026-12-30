@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-30 20:35Z; clock `date -u`)
+## Position (2026-12-30 20:22Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 189 (merged 161, judged-pass 1, running 0, briefed 0, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
@@ -20,7 +20,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **Limit (hub, 12-29 evening): at most two agents at a time until Thu 12-31 13:00 CET, then the pace goes down** (84 % of the weekly budget used on 12-30). Prefer scripts and Sonnet. **No agent runs.**
 
-1. **CI of `main`**: the push of the CH08 merge and these records started run **52832669879** at 20:26Z (af57e4089; watcher directory `mainch`). Red: repair on main (tests, pins, set-up); a repair that changes a result goes to the user. A lost runner: `gh run rerun <id> --failed` when the run has ended. The older run 52789739492 (`maintx2`, Arm only) no longer decides anything, unless Arm loses its runner again (memory).
+1. **CI of `main`**: the push of the CH08 merge and these records started run **52832669879** at 20:21Z (af57e4089; watcher directory `mainch`). Red: repair on main (tests, pins, set-up); a repair that changes a result goes to the user. A lost runner: `gh run rerun <id> --failed` when the run has ended. The older run 52789739492 (`maintx2`, Arm only) no longer decides anything, unless Arm loses its runner again (memory).
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
 3. **Now REL080**, the last order of 0.8: `rel050` skill's order, LINE07's release entries as precedent. Before it: the user's word on FINDING LINE08-X11-REST; the message `messages/catalogue/records.yaml:412` promises other fits for 0.8, to be corrected; the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted; the points for the release notes from CH08 (log, 12-30 13:22Z). `.venv-nlp` of the root checkout is to be built again (a good one: `~/.cache/line07/x07b3a/env`, with `x07b3a/cache`); M03 N1 lapses at the next release candidate.
 4. To rule by the design lane, as the budget allows: S7 (a method that refuses gives the end `step_too_short`), FINDING TX-WO14-A, D08-X13-R10. X13-WO1; the trial figures of X13-UNITS to hub.
