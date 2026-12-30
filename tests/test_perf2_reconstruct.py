@@ -858,12 +858,12 @@ F6_SATB_MOVED: Final = {
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
 #: Re-taken for CH08 (`docs/CH08_DECISIONS.md` "CH08-PIN"): `model_version` follows
-#: `compiler_sha256` (7b22066b -> ff4f09df), nothing else: with 7b22066b forced every sample keeps
+#: `compiler_sha256` (7b22066b -> 70343f4a), nothing else: with 7b22066b forced every sample keeps
 #: the pin below, x_sha256 equal on all four. F4 unmoved.
 CH08_MOVED: Final = {
-    "F1-cold-1": "d4c328ca0cb9a1ea4bdc1d642461cc3b85c8f0dabc84f371a3fc20e87269b460",
-    "F1-replay-1": "d4c328ca0cb9a1ea4bdc1d642461cc3b85c8f0dabc84f371a3fc20e87269b460",
-    "F5D-cold-1": "11dc2c0e7432b2eb8ecac4e1122371a64ade9511047d461682ae82270362de64",
+    "F1-cold-1": "c49f33c1f7b9ed0c26b6c644ca904f0d85964a276f385ae5c0f320195822a683",
+    "F1-replay-1": "c49f33c1f7b9ed0c26b6c644ca904f0d85964a276f385ae5c0f320195822a683",
+    "F5D-cold-1": "6a35a90b2241e8c7f087ffd5146de4ba9ef788ef729c1653b4c9eb860decf119",
 }
 #: Re-taken for TX-MRG (`docs/TX_DECISIONS.md` "TX-MRG-PIN"), the merge of `main` into TX.
 #: `model_version` follows `compiler_sha256` (875b9656 -> 7b22066b), nothing else: with `main`'s

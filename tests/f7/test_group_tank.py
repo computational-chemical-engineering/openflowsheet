@@ -37,7 +37,9 @@ from tank_support import (  # type: ignore[import-not-found]  # noqa: E402
 )
 from test_probe_tank import _worst as worst_entry  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.application.validation import rendered_coded  # noqa: E402
 from openflowsheet.dynamic.stepper import StepSettings, run  # noqa: E402
+from openflowsheet.messages.legacy import parse_chain  # noqa: E402
 from openflowsheet.methods.phase_model import Field  # noqa: E402
 from openflowsheet.units_v2.compile import (  # noqa: E402
     CompiledUnitsV2,
@@ -171,9 +173,9 @@ class Reordered(GroupGas):  # type: ignore[misc]
 
 
 MISMATCH: Final = {
-    "carried": "CO2, H2O, MEA",
+    "carried": "CO2 + H2O + MEA",
     "method": "f7.mea-groups",
-    "components": "MEA, CO2, H2O",
+    "components": "MEA + CO2 + H2O",
 }
 HEATED: Final = "U1#inlet"
 
@@ -183,6 +185,9 @@ def _refused(compiled: Callable[[], Any]) -> dict[str, str]:
         compiled()
     (coded,) = raised.value.refusals
     assert coded.code == "carried_components_mismatch"
+    # A result carries the refusal as text, which is split at its commas before it is explained.
+    (segment,) = parse_chain(rendered_coded(coded)).segments
+    assert segment.args == tuple(coded.params.values())
     return dict(coded.params)
 
 

@@ -2262,11 +2262,11 @@ entries:
       method: {type: text, label: property method}
       components: {type: text, label: components of the method}
     summary: "{place!raw} carries {carried!raw}, but its property method {method!raw} is for {components!raw}, in that order."
-    why: "The amounts go to the property method by position, without their names. With other components, or the same ones in another order, the method would take one amount for another and give a wrong temperature without a warning. The amounts are not reordered."
-    action: "Choose a property method whose components are {carried!raw}, in this order, or change the material definition so that it carries {components!raw}, in this order. The groups of a conserved basis are carried in the order of their ids, whatever their order in the document."
+    why: "The amounts go to the property method by position, without their names. With other components, or the same ones in another order, the method would take one amount for another and give a wrong result. The amounts are not reordered."
+    action: "If two material definitions use the same substream id, give both the same components in the same order: one list holds for that id in the whole flowsheet. If the amounts are groups of a conserved basis, use the true basis, or a property method that is written for these groups in the order of their ids."
     see_also: [species_basis_incompatible]
     examples:
-      - params: {place: "T1#contents", carried: "CO2, H2O, MEA", method: amine-groups, components: "MEA, CO2, H2O"}
+      - params: {place: "T1#contents", carried: CO2 + H2O + MEA, method: amine-groups, components: MEA + CO2 + H2O}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal

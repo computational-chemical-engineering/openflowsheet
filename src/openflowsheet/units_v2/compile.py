@@ -408,16 +408,17 @@ def _admit_carried(
 ) -> None:
     """Refuse amounts whose ids (one tuple per inlet of `place`) are not the components of the
     method keyed `methods`, in its order: a point hands its method the amounts by position, so
-    another order would give a wrong answer (F7-WO11)."""
+    another order would give a wrong answer (F7-WO11). The ids are joined without a comma, at which
+    `messages.legacy` splits a refusal's text."""
     composition = material.composition(methods)
     components = composition.provider.describe().components
     for names in carried:
         if names != components:
             params = {
                 "place": place,
-                "carried": ", ".join(names),
+                "carried": " + ".join(names),
                 "method": composition.method,
-                "components": ", ".join(components),
+                "components": " + ".join(components),
             }
             raise CompileRefusedError([Coded("carried_components_mismatch", params)])
 

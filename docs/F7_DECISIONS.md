@@ -1058,3 +1058,15 @@ Brief `LINE08-F7-WO10.md`. Test code only: no file under `src/` changes, so no p
 - **Tests.** 447 files, one process each: every file at 0 but four. Two are the pins that carry `compiler_sha256` (`test_structure_v2.py`, `test_perf2_reconstruct.py`, one test each); two select nothing without the nlp environment (exit 5). 171 files ran a second time, because the first run had no parent
   folder for pytest's temporary files, and for the pins below. mypy 718 files clean; `codehealth diff`: debt 23.90 -> 23.90; `generator_checks --affected`: 29 of 30, and `doc_pages`, the thirtieth, clean after the page was written again.
 - **Pins.** The message page and the two `message_entry` fixtures hold the catalogue's digest: 1e0e3fa6 -> 3ada5b6b.
+
+**F7-WO11 after the review of CH08** (`docs/reviews/CH08-review.md`).
+- **R1, repaired.** The ids of the refusal are joined with " + ", no longer with ", ": `messages/legacy.py` splits a refusal's text at
+  its commas, so the public solve named the wrong things. The three tests of the refusal go through the text now.
+- **R2, repaired.** The advice names the two public causes: two material definitions that share a substream id
+  (`application/v2_compiled_run.py`, `members.setdefault` keeps the first list), and a group basis on a method of components. Both
+  documents were solved through the public command: refused, with the right names.
+- **Correction (N1).** "No released case is refused" holds for the cases of the corpus and the tests, not in general: C2H4 and Cl2 as the groups
+  `aa` = {C2H4: 1}, `zz` = {Cl2: 1} is VERIFIED on 0.7.0 with the right duty and is refused now. Accepted: the compiler cannot know from
+  the ids that the basis is the true one. For the release notes.
+- **Open (N3).** Groups with a component's id and another content pass the comparison and solve wrongly (certificate FAILED), as before.
+- **Open (N4).** `holdups.carried` takes the last index of a column, `_carried_names` the first; they differ for an amount by class only.

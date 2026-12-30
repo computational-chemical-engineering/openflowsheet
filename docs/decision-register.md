@@ -23805,7 +23805,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 ## R-1462: a state point whose carried ids are not its method's components, in order, is refused (2026-12-30)
 
-(2026-12-30; F7; build lane, LINE08-F7-WO11; FINDING F7-WO10-1; `docs/F7_DECISIONS.md`, F7-WO11.) A method gets the amounts by position. The compiler compares the ids of every requested point, and of every connection under its producer's method, with the method's components and refuses `carried_components_mismatch`. Nothing is reordered.
+(2026-12-30; F7; build lane, LINE08-F7-WO11; FINDING F7-WO10-1; `docs/F7_DECISIONS.md`, F7-WO11.) A method gets the amounts by position. The compiler compares the ids of every requested point, and of every connection under its producer's method, with the method's components and refuses `carried_components_mismatch`. Nothing is reordered. A group basis whose groups are single components under other ids, right on 0.7.0, is refused too (review of CH08, N1).
 
 **Rejected.** A check in `MaterialModel.state_point`: most of its callers give ids without a component's name. Reordering the amounts: every derivative and every output by component would need the same map.
 

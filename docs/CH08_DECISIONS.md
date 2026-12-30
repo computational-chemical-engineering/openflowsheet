@@ -134,3 +134,8 @@ method, model and problem with its arguments, and for `solve` its trace events. 
 F7-WO11), `units_v2/holdups.py` (F7-WO11), `phase/stability.py` (CH08-B). PERF-2's certificates follow through `model_version`: F1
 c21e028c -> d4c328ca, F5D 0d3e0276 -> 11dc2c0e, F4 unmoved. With 7b22066b forced in an export of the joined tree
 `tests/test_perf2_reconstruct.py` passes with the old pins (31 passed, 9 skipped), x_sha256 equal on all four.
+
+**Taken again after the review (R1).** The review's repair changes `units_v2/compile.py`: `compiler_sha256` ff4f09df -> 70343f4a, so the
+pins are 7b22066b -> 70343f4a, F1 c49f33c1, F5D 6a35a90b, F4 unmoved; the values of the paragraph above were never pushed.
+
+Correction (review, N6): the former lowering was an unnamed 6-tuple with annotated members, not an untyped one.
