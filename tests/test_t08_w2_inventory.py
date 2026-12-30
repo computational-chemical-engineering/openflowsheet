@@ -748,7 +748,7 @@ W3_VETTING_EQUALITIES = frozenset(
         "ideal_gas_cp_range",
         "cas",
         "inchi",
-        "inchikey",
+        "inchikey_of_inchi",
         "elemental_composition_formula",
         "molar_mass_iupac_interval",
         "rights_eos_source",
