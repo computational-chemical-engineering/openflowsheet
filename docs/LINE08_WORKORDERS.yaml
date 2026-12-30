@@ -562,11 +562,11 @@ workorders:
     package: 'X13'
     source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
     closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
-    lane: Sonnet
-    status: open
+    lane: Opus
+    status: running
     order: 175
-    branch: null
-    brief: null
+    branch: 'wp/CH08'
+    brief: 'docs/briefs/LINE08-F7-WO11.md'
     judgment: null
     merge: null
     note: 'on wp/CH08 with F7-WO11, before its identity commit (DECISION LINE08-VCKEY-PLACE)'
@@ -1050,10 +1050,10 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO10: FINDINGS F7-WO10-1, F7-WO10-2'
     closes: ['a point whose carried amounts are not the components of its method, in order, is refused; six files of tests/tx run alone']
     lane: Opus
-    status: open
+    status: running
     order: 289
-    branch: null
-    brief: null
+    branch: 'wp/CH08'
+    brief: 'docs/briefs/LINE08-F7-WO11.md'
     judgment: null
     merge: null
     note: 'on wp/CH08 after CH08-B, before its identity commit; wp/F7-WO10 merged in first'
@@ -2416,11 +2416,11 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['units_v2/reactivation.py, units_v2/compile.py, revision_v2/validate.py: debt 343.8 to at most 90, no result moved']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 287
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-CH08-A.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:531'
     merge: null
     note: 'base e0a4d7f7f; merges after TX'
   - id: 'CH08-B'
