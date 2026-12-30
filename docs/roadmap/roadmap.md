@@ -114,16 +114,18 @@ is unchanged.)*
 - *Line acceptance:* ADR 0066 (F7) Accepted (card `ofs-line06-adr-clause`, choice A; **Accepted 2026-12-24**, card `ofs-08-f7-adr-0066` A); a flash drum with a phase-change event and a PI level loop; a co-simulated unit; a Gibbs reactor;
   the integrator agrees with IDAS on the registered set.
 
-*(Moved here from 0.7 by ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22: three phase-equilibrium
-items of F5: Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's kinetic heater (F5-W2d2-F2); Q8.A5's salt
-disappearance (F5-W2d-F1).)*
-
-*(Moved here from 0.7 by ADR 0063 Amendment F4-REVIEW, F4R-4, card `ofs-line07-f4-adr-review` A, 2026-12-22: the check of a
-property method's own reference state against its enthalpy, each pure component at T0 and low P (`docs/reviews/F4-review.md`,
-S-1 (b)).)*
+*(Moved from 0.8 to 0.9, card `ofs-08-tx-merge` A, 2026-12-30: the compiled Peng-Robinson kernel with the reactor's faster call, the Joback estimator, three items of F5 and one of F4; listed there.)*
 
 ### 0.9: design toolkit
 
+*(Moved here from 0.8, card `ofs-08-tx-merge` A, 2026-12-30, speed first, then the estimator, then the items that had come to 0.8 from 0.7:)*
+
+- **SCALE-C and X13-WO2c**: the compiled Peng-Robinson kernel (ADR 0079; `docs/design/D08-scale.md`), and with it a call for ln phi and its derivatives alone, for the reactor · SCALE-B, X13 · none.
+- **X11-EST**: the Joback estimator, results flagged as estimated · X11 · specifier.
+- **F5-TAIL**: three phase-equilibrium items (ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22): Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's kinetic heater
+  (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1) · F5 · none.
+- **F4R-4**: the check of a property method's own reference state against its enthalpy, each pure component at T0 and low P (ADR 0063 Amendment F4-REVIEW, card `ofs-line07-f4-adr-review` A, 2026-12-22;
+  `docs/reviews/F4-review.md`, S-1 (b)) · F4 · none.
 - **X12**: sizing, costing, utilities, profitability · F6 · specifier.
 - **X14**: rigorous exchangers, pinch targets · F6, X17 · architect.
 - **X16**: PFD editor and reports · ST, F6 · architect.
