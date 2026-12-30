@@ -23802,3 +23802,19 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** Keeping the texts signed before: they do not say where a run's values and the scenario's schema are.
 
 **What would reopen it.** A change of the operations that the texts describe; each new text needs both reviews again.
+
+## R-1462: a state point whose carried ids are not its method's components, in order, is refused (2026-12-30)
+
+(2026-12-30; F7; build lane, LINE08-F7-WO11; FINDING F7-WO10-1; `docs/F7_DECISIONS.md`, F7-WO11.) A method gets the amounts by position. The compiler compares the ids of every requested point, and of every connection under its producer's method, with the method's components and refuses `carried_components_mismatch`. Nothing is reordered.
+
+**Rejected.** A check in `MaterialModel.state_point`: most of its callers give ids without a component's name. Reordering the amounts: every derivative and every output by component would need the same map.
+
+**What would reopen it.** A caller that registers a point on amounts that are not a compiled connection's or a volume's.
+
+## R-1463: the InChIKey of a W3 record is the one of its InChI (2026-12-30)
+
+(2026-12-30; X13, W3; build lane, W3-VCKEY; closes R-1179; `docs/X13_DECISIONS.md`, W3-VCKEY.) Vinyl chloride has BZHJMEDXRYGGRV-UHFFFAOYSA-N. The vetting of `benchmarks/w3/components.yaml` asks `inchikey_of_inchi` in place of equality with CoolProp's `INCHI_KEY`. The digests of the file and of its five records move; no number does.
+
+**Rejected.** An exception for one fluid in the comparison with CoolProp: the key is a function of the InChI, and the function needs no source.
+
+**What would reopen it.** An InChI with layers other than the formula, /c and /h: the function refuses it.

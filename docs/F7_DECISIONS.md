@@ -1043,3 +1043,18 @@ Brief `LINE08-F7-WO10.md`. Test code only: no file under `src/` changes, so no p
    Control: the same rows judged without the reaction fail at `V1.volume_state`.
 6. *Suites.* At 4033fc495: `tests/f7` whole, 35 files, 790 passed, 4 skipped; the 16 files of `tests/tx` that import `method_runs` or `tank_support`, directly or through another file, 271 passed; one process per file. F0 PASS on M1 to M9; mypy; ruff and ruff format on the
    whole tree; `codehealth diff --base e0a4d7f7f`: PASS, debt 0.00 -> 0.00, 0 touched files (it does not count tests). The full suite was not run.
+
+## F7-WO11 (names compared at a point), 2026-12-30, base 795b9ce90, branch wp/CH08
+
+- **What changed (R-1462).** `units_v2/compile.py`: `_admit_carried` compares the carried ids with the components of the composition that evaluates them, order included, and refuses `carried_components_mismatch` (place, carried ids, method, components).
+  `_bind_point` calls it for every requested point (contents of a volume, a port, a reacted port, every inlet of a point that sums them). `_admit_connections` calls it for every connection of one substream under its producer's method. Nothing is reordered.
+- **DECISION F7-WO11-1.** Place: `MaterialModel.state_point` or the compiler? -> the compiler. `state_point` gets variable ids, and the verifier, the stream table, the heat curve and the starts give it ids that they make up (`<point>.n0`): there is no name to compare, and a new
+  optional member of `StateInputs` would be left out silently by the next caller. Those callers take the amounts of a compiled connection under its producer's key, so one check per connection covers them and the XP point of a specification (`_derived`). Alternative: a required `carried` member. Reversible: 7c58ff6d7.
+- **DECISION F7-WO11-2.** A new code or an old one? -> a new one. `construct_unavailable` names a missing foundation, `components_unsupported` and `basis_mismatch` are stubs of other refusals. Alternative: a `ValueError`; rejected, since a document can cause it.
+- **Not covered.** A connection that no compiled unit produces has no producer's key and is not compared as a connection; the points on it are. That occurs only where a test compiles a unit without its feed. A connection's jump at a boundary is read under the consumer's method too; that is compared where the consumer has a point on it.
+- **No released case is refused.** Over 447 test files, 9633 comparisons at points and 11848 at connections are equal, name and order (compiles in the test's own process; files run twice count twice); the only differences are the three planted ones. The components of the provider and those of the lock were the same list each time. F0 PASS.
+- **Control.** With `_admit_carried` made to do nothing, the three tests of the refusal fail (3 failed, 9 passed) and the test of equal names passes.
+- **F7-WO10-2.** The six files of `tests/tx` put `tests/f7` on the path themselves. All 84 test files of `tests/tx` and `tests/f7` collect alone with `PYTHONPATH=src`; at the base the six exit with 2.
+- **Tests.** 447 files, one process each: every file at 0 but four. Two are the pins that carry `compiler_sha256` (`test_structure_v2.py`, `test_perf2_reconstruct.py`, one test each); two select nothing without the nlp environment (exit 5). 171 files ran a second time, because the first run had no parent
+  folder for pytest's temporary files, and for the pins below. mypy 718 files clean; `codehealth diff`: debt 23.90 -> 23.90; `generator_checks --affected`: 29 of 30, and `doc_pages`, the thirtieth, clean after the page was written again.
+- **Pins.** The message page and the two `message_entry` fixtures hold the catalogue's digest: 1e0e3fa6 -> 3ada5b6b.
