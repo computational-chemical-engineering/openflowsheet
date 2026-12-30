@@ -18,7 +18,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-29 evening): at most two agents at a time until Thu 12-31 13:00 CET, then the pace goes down** (84 % of the weekly budget used on 12-30). Prefer scripts and Sonnet. **One agent runs: REL080-L1** (`specifier`, worktree rel080).
+**Limit (hub, 12-30 evening): no new agent until hub's word on 12-31 (about 07:30) or Thu 12-31 13:00 CET** (budget at 92 %). REL080-L1 may finish; CI, tests and the orchestrator's own preparation go on; a reviewer before then only after asking hub. **One agent runs: REL080-L1** (`specifier`, worktree rel080).
 
 1. **CI of `main`**: the push of the CH08 merge and these records started run **52832669879** at 20:21Z (af57e4089; watcher directory `mainch`). Red: repair on main (tests, pins, set-up); a repair that changes a result goes to the user. A lost runner: `gh run rerun <id> --failed` when the run has ended. The older run 52789739492 (`maintx2`, Arm only) no longer decides anything, unless Arm loses its runner again (memory).
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
