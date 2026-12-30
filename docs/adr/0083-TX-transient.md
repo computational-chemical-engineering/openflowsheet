@@ -1,6 +1,6 @@
 # ADR 0083: TX, the transient integrator, the run kind `transient` and co-simulation
 
-**Status:** Accepted, 2026-12-25 (the user, card `ofs-08-tx-integrator` A, text of 7e3b69fe5; proposed the same day by LINE08-D08-TX, D3 rewritten by LINE08-D08-TX-R2; design lane, `architect`). Reviewed the same day (`docs/reviews/LINE08-TX-review.md`); its findings are written in (LINE08-TX-FIX). The card (`docs/briefs/LINE08-TX-CARD.md`): D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3. Amendment 1 Accepted, 2026-12-26 (below).
+**Status:** Accepted, 2026-12-25 (the user, card `ofs-08-tx-integrator` A, text of 7e3b69fe5; proposed the same day by LINE08-D08-TX, D3 rewritten by LINE08-D08-TX-R2; design lane, `architect`). Reviewed the same day (`docs/reviews/LINE08-TX-review.md`); its findings are written in (LINE08-TX-FIX). The card (`docs/briefs/LINE08-TX-CARD.md`): D3 amends a signed clause, D5 a registered criterion, D8 revises ADR 0008 D2.3. Amendment 1 Accepted, 2026-12-26; Amendment 2 Accepted, 2026-12-30 (below).
 **Design:** `docs/design/TX-design.md` ("the note"), with the measurements, the work orders and what was not verified. **Judged by:** `docs/derivations/TX-registration.md`.
 **Amends:** ADR 0066 A-8 (D3 below) and A-10 (a trajectory row gains a member, D7); ADR 0008 D2.3 and Amendment 2 X11 (D8); `TX-registration.md` TX-A3 and line 318 (D5). **Builds on:** ADR 0066 with Amendments 1 and 2, ADR 0065 D10 and D14, ADR 0067 D8 and D10, R-923.
 **Register:** R-1297 to R-1309.
@@ -119,7 +119,7 @@ The first run with a property kernel (TX-WO2b) ended where the liquid appears. R
 
 ## Amendment 2 (2026-12-29, LINE08-TX-REVIEW-C1; written by LINE08-TX-FIX-C)
 
-**Status:** Proposed. Not accepted by anyone; no accepted sentence above is changed. The texts are the closing review's (`docs/reviews/LINE08-TX-review-C1.md`).
+**Status:** Accepted, 2026-12-30 (the user, card `ofs-08-tx-amendment-2` A, signed 2026-12-30T08:04:29Z, text of 4efdcdd7f). It changes the sentences above that its items name. The texts are the closing review's (`docs/reviews/LINE08-TX-review-C1.md`).
 
 - **A2-1, E-TX-3, the last control.** In place of "without the doubling rule the closure at rtol = 1e-4 exceeds 1e-10 near t = 0.005 s": "without the doubling rule the largest closure of the first second at rtol = 1e-4 is at least 10 times that with it (measured 4.2e-11 and 2.1e-12)." The rule of D1 stays: the growth is the formula's, and other lengths and orders have less margin than this case.
 - **A2-2, added to D2.** "A step after the first of a restart that was made of a longer one which the model refused (`domain`, `below_bound`), that holds no event and leaves every column bit for bit as it was, is not accepted: the run ends `time_step_refused(step_too_short)`."
