@@ -1037,13 +1037,26 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO9: E-F7-1 partly'
     closes: ['E-F7-1: a probe tank solved on the MEA, CO2, H2O group basis, with a test-only property method']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 234
     branch: 'wp/F7-WO10'
     brief: 'docs/briefs/LINE08-F7-WO10.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:524'
     merge: null
     note: 'after TX-WO6; test code only unless it finds a fault'
+  - id: 'F7-WO11'
+    aliases: []
+    package: 'F7'
+    source: 'docs/F7_DECISIONS.md, F7-WO10: FINDINGS F7-WO10-1, F7-WO10-2'
+    closes: ['a point whose carried amounts are not the components of its method, in order, is refused; four files of tests/tx run alone']
+    lane: Opus
+    status: open
+    order: 289
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'on wp/CH08 after CH08-B, before its identity commit; wp/F7-WO10 merged in first'
   - id: 'F7-FIX-A'
     aliases: []
     package: 'F7'
@@ -2452,11 +2465,11 @@ workorders:
 
 exits:
   - id: E-F7-1
-    status: partly
-    evidence: 'docs/F7_DECISIONS.md (F7-WO2b): declarations and map; a solved tank on a group basis open'
+    status: met
+    evidence: 'docs/F7_DECISIONS.md, part F7-WO10 (wp/F7-WO10 c8707b63a); tests/f7/test_group_tank.py'
     by: ['F7-WO10']
     moved_by: null
-    note: 'a solved tank on the group basis is left'
+    note: ''
   - id: E-F7-2
     status: met
     evidence: 'tests/f7/test_probe_tank.py'
