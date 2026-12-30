@@ -199,3 +199,11 @@ own evidence package (`evidence/SCALE-B/<commit>/`). The alternative `|SCALE-B` 
 `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 11's
 `|INFRA-1`, with `SCALEB_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern
 accepts is still accepted, and no other id is admitted (`SCALE`, `SCALE-C` and `scale-b` stay refused).
+
+## Amendment 13 (2026-12-30, by D3): `CH08`
+
+The LINE08 package CH08 (repository code health above 9.0; branch `wp/CH08`; plan `docs/briefs/LINE08-CH08-A.md`) has its
+own evidence package (`evidence/CH08/<commit>/`). The alternative `|CH08` is appended to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 12's
+`|SCALE-B`, with `CH08_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern
+accepts is still accepted, and no other id is admitted (`CH0`, `CH09` and `ch08` stay refused).

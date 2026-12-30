@@ -1,0 +1,105 @@
+{
+  "work_package": "CH08",
+  "commit": "cf5efae1cff01d72b6e08265743e2e1c676b889e",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE08 CH08 on wp/CH08: repository code health above 9.0 (CH08-A, CH08-B), with F7-WO10, F7-WO11 and W3-VCKEY joined; judgments in docs/LINE08_DECISIONS.md",
+    "case_hash": "f173429aa53542b285cc94a8dc9b6b15c656e0850075e7768eecc71bfaf2a449",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "one process per file, one thread: python -m pytest -q -p no:cacheprovider over 113 test files (the test files changed against main, tests/f7, tests/test_t07_*, tests/test_t08_w2_*, test_m07a_surface_chain, test_f1_builtin_identity) (at cf5efae1c): 3618 passed, 0 failed, 40 skipped",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/generator_checks.py --affected main (main at ef4150e91; at cf5efae1c): 32 PASS, 0 FAIL, 0 UNMET of 32 due; corpus_identity, the released results, is one of them",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "scripts/m03_nlp_check.sh --no-inventory, tests/test_f7_optimize_resume_nlp.py and tests/test_opt_job_nlp.py (at cf5efae1c): 1 passed and 6 passed",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "codehealth scan (at cf5efae1c): 635 files, debt 2685.1, health 9.01",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "codehealth diff --base main --head HEAD (main at ef4150e91; at cf5efae1c): PASS, 7 touched files, debt 486.10 to 68.70",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mypy; ruff check .; ruff format --check . (at cf5efae1c): no issues in 718 source files; clean; 2183 files formatted",
+      "cwd": ".claude/worktrees/ch08",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "CH08.HEALTH",
+      "description": "the health of the repository is above 9.0",
+      "result": "pass",
+      "value": "9.01"
+    },
+    {
+      "id": "CH08.F0",
+      "description": "the corpus of released results is unchanged",
+      "result": "pass"
+    },
+    {
+      "id": "CH08.TESTS",
+      "description": "113 test files at the head: 3618 passed, 0 failed",
+      "result": "pass"
+    },
+    {
+      "id": "CH08.GENERATORS",
+      "description": "no pin is stale: all 32 checks due since main pass",
+      "result": "pass"
+    },
+    {
+      "id": "CH08.E-F7-1",
+      "description": "exit E-F7-1: a rigid tank on the groups MEA, CO2, H2O solved in time with a test-only property method (tests/f7/test_group_tank.py)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/CH08_DECISIONS.md",
+      "sha256": "4ab53f7b63d4e6a3e139ed4f5bdffa8ab12d5b84fa0048132be5436bcfb9b2a5",
+      "description": "the restructuring of six files: build decisions and numbers"
+    },
+    {
+      "path": "docs/F7_DECISIONS.md",
+      "sha256": "5e1624158739e2ec0de258cf21f5163e8a32c4d9914e711380bae60d8eb117a5",
+      "description": "parts F7-WO10 and F7-WO11: the group tank and the refusal carried_components_mismatch"
+    },
+    {
+      "path": "docs/reviews/CH08-review.md",
+      "sha256": "d2ad0e81e034b60b7960ea6a9f3a91f50080e300c99a380600dcd40fa308c404",
+      "description": "the independent reviewer's report"
+    },
+    {
+      "path": "docs/briefs/LINE08-CH08-A.md",
+      "sha256": "f173429aa53542b285cc94a8dc9b6b15c656e0850075e7768eecc71bfaf2a449",
+      "description": "the plan and the choice of the files"
+    }
+  ],
+  "limitations": [
+    "CI has not run at this head: Arm, macOS, Windows, default-install and the cross-platform identity step are untested there.",
+    "The comparison of calls and run hashes with the base (docs/CH08_DECISIONS.md) was made on the parts CH08-A and CH08-B, before they were joined and before the review's repairs; at the joined head the tests, the corpus of released results and the generator checks were run.",
+    "A group basis whose groups are single components under other ids was VERIFIED on 0.7.0 and is refused here (carried_components_mismatch); the true basis gives the same answer.",
+    "The digests of the five W3 records and the InChIKey of vinyl chloride moved: a new project whose document names the old digests validates INVALID; an existing project still solves.",
+    "Status tested, not reviewed in the sense of a human sign-off: one independent review of 772c8af80; its two repairs at 940b6a9e6 were judged by the orchestrator only.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan. Numerical verification only, no empirical validation."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

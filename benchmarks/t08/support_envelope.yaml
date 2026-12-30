@@ -12991,3 +12991,39 @@ harvest:
   class: P
   to: []
   note: 'process note: no OpenIDAES-450 archive on this host'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[0]
+  sha256: 4dbac8a232fc9a501fdd6273ca05616725e1f45bfe72a86dd1e57ffbc7931626
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[1]
+  sha256: ac4457024b73b0ea1e06b2dde3f8f0d2078ebc9f4db3db83e9edcf115c056226
+  class: P
+  to: []
+  note: 'process note: at which commit the comparison was made'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[2]
+  sha256: 5a7b0392ca559fe98b79a20bec01ee3f5d7154f47ef28371ba37c21b795b592a
+  class: P
+  to: []
+  note: 'for the release notes of 0.8.0; the refusal says it to a user'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[3]
+  sha256: ffea78fb2114ef97b73ef98da5bdd8630214629abca42016d2ff51d4be1687a0
+  class: P
+  to: []
+  note: 'for the release notes of 0.8.0'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[4]
+  sha256: 9d6e68d1b45e9ad651147f7065052b0f1989618d4e96b6e3af5c73901945ed60
+  class: P
+  to: []
+  note: 'process note: no human sign-off'
+- manifest: evidence/CH08/cf5efae1cff01d72b6e08265743e2e1c676b889e/manifest.json
+  item: limitations[5]
+  sha256: edf54a9c9247f0a2b40082ac265a4c3e04d979c20010f2b629795817b9c0da09
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
