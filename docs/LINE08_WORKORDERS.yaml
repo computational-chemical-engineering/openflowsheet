@@ -2397,6 +2397,32 @@ workorders:
     judgment: null
     merge: null
     note: 'moved by card ofs-line07-x11-adr A; place in 0.8 or later to be fixed with the 0.8 scope card'
+  - id: 'CH08-A'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/LINE08-CH08-A.md, the plan'
+    closes: ['units_v2/reactivation.py, units_v2/compile.py, revision_v2/validate.py: debt 343.8 to at most 90, no result moved']
+    lane: Opus
+    status: running
+    order: 287
+    branch: 'wp/CH08'
+    brief: 'docs/briefs/LINE08-CH08-A.md'
+    judgment: null
+    merge: null
+    note: 'base e0a4d7f7f; merges after TX'
+  - id: 'CH08-B'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/LINE08-CH08-A.md, the plan'
+    closes: ['verify/tpd_search.py, phase/stability.py, phase/contract.py; the identity commit of CH08']
+    lane: Opus
+    status: open
+    order: 288
+    branch: null
+    brief: null
+    judgment: null
+    merge: null
+    note: 'from the head of CH08-A'
   - id: 'CH08'
     aliases: []
     package: 'LINE08'
@@ -2409,7 +2435,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'the user 2026-12-21; bit-identical paydown on the CH07 procedure'
+    note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the review and the close-out of A and B'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
