@@ -819,7 +819,7 @@ Exits of ADR 0066 ("Exit tests") as amended by Amendment 1. The cited test files
 
 | Exit | What it asks, after Amendment 1 | Status | Shown by | Commit |
 | --- | --- | --- | --- | --- |
-| E-F7-1 | Q1.A10: probe tank on MEA, CO2, H2O, three group and one energy holdup, classes, moments | partly | `T7 test_held_bases.py` (declarations and map on the three bases, through the v2 compiler). Open: no registered method evaluates a group basis, so no such tank is solved (`energy_state`, `volume_state` on it) | f4cb3d7f0 |
+| E-F7-1 | Q1.A10: probe tank on MEA, CO2, H2O, three group and one energy holdup, classes, moments | met | `T7 test_held_bases.py` (declarations and map on the three bases, through the v2 compiler; f4cb3d7f0); `T7 test_group_tank.py`, `test_group_method.py`, `tests/tx/test_group_control.py` (the tank on the group basis solved in time against an answer from outside the library, on a test-only method; F7-WO10). The closures beside a partition or moments are not solved: no method evaluates a `probe.*` attribute, and Q1.A10 asks for their states only | 4033fc495 |
 | E-F7-2 | dynamic residual at `x' = +0.0` equals the steady variant's on every shared row, bitwise | met | `T7 test_probe_tank.py` (0 differing bits, C = 1, 2, 3 present, one and two phases) | c53f9cacc |
 | E-F7-3 | a PI integral is a `state_rate` column; M is 1.0 on the map and 0 elsewhere; absent from the ledger; no PTC mass entry | met | `T7 test_dynamic_compile.py::test_the_integral_is_a_state_rate_column_and_the_map_is_in_row_order`, `::test_m_is_one_on_the_map_and_zero_elsewhere`, `::test_pseudo_time_stepping_gives_the_integral_no_mass`; absent from the ledger: `T7 test_compiled_events.py::test_a_controller_reaches_its_limits_and_leaves_one` (a PI level loop whose ledger has exactly the amount and the energy balance) | 8845f6ed5, b24dccce7 |
 | E-F7-4 | index-1 accepted, Q5.A13 (a) to (f) | met | `T7 test_index.py::test_the_registered_vessels`, `::test_a_vessel_of_fixed_density_is_refused` | 5e05f2bd6 |
@@ -992,3 +992,54 @@ Brief `LINE08-F7-FIX-F`; register R-1391. The run: 1 m3 (3.17e4 mol) of liquid N
   - `test_a_component_is_washed_out`: 402 -> 400 steps. Three steps (at 0, 924 and 7025 s) were refused `below_bound` on the absent C2H4, whose discarded step is up to 5e-21; now none is.
   - 15 of `test_zero_passing.py` (feeds that stop): same steps, solves, groups and ends; values within 4.7e-14 of the column's largest. In the one looked into (`one-100.0-1`) the discarded step is that of the stopped inlet flow `Jh1~n[H2O]`, 9.7e-16.
 - **Checks:** `generator_checks.py --affected e305dbf3d` 31 PASS, 0 FAIL; F0 PASS; mypy whole tree; ruff; `codehealth diff` debt 0.00 -> 0.00. The committed test passes on the three kernels, 29 s each.
+
+## F7-WO10 (the probe tank on a group basis, E-F7-1), 2026-12-30, base e0a4d7f7f
+
+Brief `LINE08-F7-WO10.md`. Test code only: no file under `src/` changes, so no pin, digest or steady result can move. Files: `tests/f7/group_method.py` (the method), `group_reference.py` (the answer from outside),
+`group_tank.py`, `test_group_method.py`, `test_group_tank.py`, `tests/tx/test_group_control.py`.
+
+- **The premise holds, but for the order of the names.** `compile_units`, the material model and the step loop take the groups as they are when the method's components are named as the groups. On this route nothing in `src/` looked for the species.
+- **FINDING F7-WO10-1 (for the package that registers the first group method; X07b or later).** A point hands its method the amounts by position, and nothing compares the names. A connection carries its groups by id (`material/definitions.py:104`:
+  CO2, H2O, MEA); a method has the order of its lock's substream. `_point_inputs` (`units_v2/compile.py:419` for contents, `:424` for ports) and `MaterialModel.state_point` (`model.py:677`) take what they get, and a method in the order MEA, CO2, H2O
+  compiles and answers wrongly: 431.83 K for a state of 400.00 K. With the preset `true` both orders are the revision's. Proposed: `_bind_point` refuses a point whose carried ids are not the method's components in order. Not done here:
+  `units_v2/compile.py` is in the compiler's digest. Pinned as measured in `test_a_method_in_another_order_is_not_refused`; the test method has the order of the layout.
+- **DECISION F7-WO10-1.** The method is the brief's: one ideal gas (`FLUID`) of MEA, CO2, H2O and MEACOOH, MEA + CO2 = MEACOOH, dH = -50 kJ/mol, dS = -120 J/(mol K), dc_p = 5 J/(mol K) at 298.15 K, all synthetic; the extent is the smaller root of one quadratic.
+  Alternative: ions with electroneutrality, without a closed form. Reversible: `group_method.py`.
+- **DECISION F7-WO10-2.** Two tanks of 1 m3, 100 s, with one constant feed (0.8 CO2, 0.4 H2O, 0.4 MEA mol/s at 350 K; contents 0.4 : 3 : 1 at 400 K, 3 bar) and a duty that rises from 0 to 25 kW. With the outlet **closed** N is linear and U quadratic in t: closed forms.
+  With a **prescribed flow** of 1.6 mol/s, the feed's, N has a closed form and U has none (the outlet carries h of the contents), so U is integrated outside by DOP853 at rtol 1e-12. The first alone would show no error in N.
+- **DECISION F7-WO10-3.** The provider is made by hand (`NativeProvider`), in no registry, not even one of the tests: nothing of the admission, coverage or capability tables is touched. `Medium` takes a layout of its own; `MethodRun` takes an outlet flow and the feed's h and P, and starts
+  with the duty that its input has just after t0. Two of its older runs (N2 into NH3; steam over a step of the duty) have the same bits as at the base, 54 rows.
+- **Met on the way.** The certificate failed (`algebraic_rows` 2.5) while the harness opened a ramp from 0 at 0 W, where the loop has 2.5e-6 W (R-1260). The product refuses an input that has a time at t0 (`time_input_at_start`), so this was the harness's fault only.
+
+- **FINDING F7-WO10-2 (tests of TX).** `test_certificate_documents.py`, `test_cubic_drum.py`, `test_start_step.py` and `test_with_f7.py` in `tests/tx` do not run alone: they import from `tests/f7` before anything has put it on the path (`ModuleNotFoundError`), so a run of one process
+  per file needs `PYTHONPATH=src:tests/f5:tests/f6:tests/f7`. With it they pass. None of the four is changed here.
+
+**F7-WO10 acceptance.**
+
+1. *The method alone*, six states (extent 0.7 to 99 % of the MEA, a trace of CO2, no MEA). Values against the true species in `mpmath`, extent by bisection: at most 7.0e-15. T, P and n derivatives against Richardson differences of that: 1.3e-13. Gibbs-Duhem 1.3e-14, Gibbs-Helmholtz 1.3e-13.
+   The potentials, h and v as slopes of the least G: 6.3e-15. Control, the extent frozen in the derivatives: 0.17 to 74 at the four states with a reaction to freeze.
+2. *The compiled problem.* The differential states are `~N[CO2]`, `~N[H2O]`, `~N[MEA]` and `~U`; 18 columns, no species, no extent. M is 1.0 on the map and 0 elsewhere. The Jacobian against differences: 2.3e-10.
+3. *In time*, the largest error at 20, 40, 60, 80 and 100 s over the largest value:
+
+   | Outlet | Steps | N | U | T | P | extent |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | closed | `bdf.fixed1`, 4 s | 1.4e-15 | 1.0e-1 | 4.3e-3 | 7.1e-3 | 2.3e-2 |
+   | closed | 2 s | 1.5e-15 | 5.2e-2 | 2.2e-3 | 3.6e-3 | 1.2e-2 |
+   | closed | 1 s | 5.4e-15 | 2.6e-2 | 1.1e-3 | 1.8e-3 | 5.8e-3 |
+   | flow | 4 s | 1.2e-2 | 5.3e-2 | 3.8e-3 | 7.6e-3 | 2.8e-2 |
+   | flow | 2 s | 5.9e-3 | 2.7e-2 | 1.9e-3 | 3.9e-3 | 1.4e-2 |
+   | flow | 1 s | 3.0e-3 | 1.4e-2 | 9.6e-4 | 1.9e-3 | 7.2e-3 |
+   | closed | `bdf.variable`, rtol 1e-4 | 6.6e-15 | 1.7e-4 | 1.6e-5 | 1.2e-5 | 4.0e-5 |
+   | closed | 1e-6 | 6.5e-15 | 1.2e-6 | 1.0e-7 | 8.0e-8 | 2.7e-7 |
+   | closed | 1e-8 | 6.9e-15 | 1.0e-8 | 9.0e-10 | 7.1e-10 | 2.3e-9 |
+   | flow | 1e-4 | 3.1e-5 | 1.5e-4 | 1.0e-5 | 2.1e-5 | 8.1e-5 |
+   | flow | 1e-6 | 8.7e-8 | 6.9e-7 | 5.7e-8 | 1.0e-7 | 3.4e-7 |
+   | flow | 1e-8 | 1.7e-9 | 1.1e-8 | 8.9e-10 | 1.7e-9 | 5.5e-9 |
+
+   Order 1 is seen with fixed steps (the test asks 1.0 within 0.05 closed, 0.1 with a flow).
+4. *The reaction is felt and is no balance term.* With K = 0 and the same V, N, U, feed and duty: closed, N(t) and U(t) agree within 1e-12, while at 100 s T is 451.6 K and not 334.1 K, P 8.54 bar and not 7.07 bar; with the flow, N(t) agrees, T is 428.5 K and not 325.8 K.
+   Over the run T differs by at least 128 times and P by at least 54 times the error of the run with 1 s.
+5. *The certificate.* A run made by hand has one: `verify.trajectory.StoredRun` takes the rows and a function that binds the problem anew. `bdf.variable`, rtol 1e-6, with the flow: **VERIFIED**, clean, all 11 items pass (`step_errors` 0.035 of its limit).
+   Control: the same rows judged without the reaction fail at `V1.volume_state`.
+6. *Suites.* At 4033fc495: `tests/f7` whole, 35 files, 790 passed, 4 skipped; the 16 files of `tests/tx` that import `method_runs` or `tank_support`, directly or through another file, 271 passed; one process per file. F0 PASS on M1 to M9; mypy; ruff and ruff format on the
+   whole tree; `codehealth diff --base e0a4d7f7f`: PASS, debt 0.00 -> 0.00, 0 touched files (it does not count tests). The full suite was not run.
