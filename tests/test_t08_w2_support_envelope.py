@@ -234,6 +234,7 @@ def test_a21_every_item_is_classified_once_and_resolves(
                 "evidence/POL/",
                 "evidence/PrISMa/",
                 "evidence/PERF-VCM/",
+                "evidence/TX/",
             )
         )
     }
