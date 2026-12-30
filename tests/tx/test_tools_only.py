@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 import transient_support as support  # type: ignore[import-not-found]
 
-from openflowsheet.application.bindings import mcp
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import OPERATIONS, dispatch
 
@@ -122,6 +121,9 @@ def test_when_the_level_passes_a_limit(client: Client, limit: float, instant: fl
 
 
 def test_the_client_uses_served_tools_only() -> None:
+    pytest.importorskip("mcp")  # the server extra; `default-install` has none
+    from openflowsheet.application.bindings import mcp
+
     served = {tool.name for tool in mcp.tools()}
     used = {"list_revisions", "get_artifact", "submit_run", "wait_job", "get_job_result"}
     assert used | {"get_trajectory"} <= served
