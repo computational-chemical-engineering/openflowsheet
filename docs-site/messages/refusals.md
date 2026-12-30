@@ -1084,6 +1084,29 @@ The capability flash:PH is not known, so the extension that declares it is not l
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#capability_unknown
 ```
 
+<a id="carried_components_mismatch"></a>
+
+## `carried_components_mismatch`: A property method does not take the amounts that are carried
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** &lt;place&gt; carries &lt;carried&gt;, but its property method &lt;method&gt; is for &lt;components&gt;, in that order.
+- **Why:** The amounts go to the property method by position, without their names. With other components, or the same ones in another order, the method would take one amount for another and give a wrong result. The amounts are not reordered.
+- **Do:** If two material definitions use the same substream id, give both the same components in the same order: one list holds for that id in the whole flowsheet. If the amounts are groups of a conserved basis, use the true basis, or a property method that is written for these groups in the order of their ids.
+- **Parameters:** `place` (text), `carried` (text), `method` (text), `components` (text)
+- **See also:** [`species_basis_incompatible`](#species_basis_incompatible)
+
+Example:
+
+```text
+T1#contents carries CO2 + H2O + MEA, but its property method amine-groups is for MEA + CO2 + H2O, in that order.
+  Why:     The amounts go to the property method by position, without their names. With other components, or the same ones in another order, the method would take one amount for another and give a wrong result. The amounts are not reordered.
+  Do:      If two material definitions use the same substream id, give both the same components in the same order: one list holds for that id in the whole flowsheet. If the amounts are groups of a conserved basis, use the true basis, or a property method that is written for these groups in the order of their ids.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    carried_components_mismatch (openflowsheet explain carried_components_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#carried_components_mismatch
+```
+
 <a id="carried_split_inconsistent"></a>
 
 ## `carried_split_inconsistent`: Carried split inconsistent

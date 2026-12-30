@@ -188,6 +188,8 @@ both A32 tests failing today must then pass):
    240/800 K; `cas`, `inchikey`, `inchi` equal the fluid JSON's `CAS`, `INCHI_KEY`, `INCHI_STRING`; the composition
    equals the parse of `identifiers.formula`; M in the IUPAC interval of (b); `rights.source` contains the fluid JSON's
    `EOS[0].BibTeX_EOS`.
+   Amended 2026-12-30 (W3-VCKEY, R-1463; X13-spec 13.5): `inchikey_of_inchi` takes the place of `inchikey` in items 2 and 4;
+   the key must be the one of the record's InChI, because CoolProp's `INCHI_KEY` of VinylChloride is not.
 5. Each record gains `identifiers.inchi` = CoolProp 8.0.0's `INCHI_STRING` (clause (ii) requires `cas`, `inchi`,
    `inchikey`; the records have no `inchi` today).
 6. `_vetted_conventions()` reads `document.get("reference_convention")`; `benchmarks/w3/components.yaml` states none

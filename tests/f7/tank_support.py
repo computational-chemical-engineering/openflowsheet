@@ -71,12 +71,15 @@ POLICY: Final = dataclasses.replace(
 
 @dataclasses.dataclass(frozen=True)
 class Medium:
-    """What a tank holds: the components, their molar masses, a fresh model, the method's slots."""
+    """What a tank holds: the components, their molar masses, a fresh model, the method's slots.
+    `layout` gives a connection of a given name; without it the substream carries the components
+    themselves (the preset `true`)."""
 
     components: tuple[str, ...]
     masses: tuple[float, ...]
     model: Callable[[], Any]
     slots: tuple[str, ...]
+    layout: Callable[[str], ConnectionLayout] | None = None
 
 
 def cubic() -> Medium:
@@ -103,6 +106,8 @@ def composed(identifier: str) -> Medium:
 
 def connection(name: str, medium: Medium | None = None) -> ConnectionLayout:
     medium = medium or cubic()
+    if medium.layout is not None:
+        return medium.layout(name)
     components, masses = medium.components, medium.masses
     instance = {
         "template": "mat-v1",

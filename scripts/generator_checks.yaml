@@ -814,6 +814,7 @@ checks:
       - benchmarks/w3/components.yaml
       - benchmarks/w3/reference.json
       - docs/derivations/scripts/w3_vcm_reference.py
+      - docs/derivations/scripts/x13_records_vetting.py
     cost_s: 2.6
     expect: 0
   - id: w3_s1_zero_flow

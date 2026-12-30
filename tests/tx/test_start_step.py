@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import functools
 import itertools
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "f7"))
 
 import drum_runs  # type: ignore[import-not-found]
 import numpy as np

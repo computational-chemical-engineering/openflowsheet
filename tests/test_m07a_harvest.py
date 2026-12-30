@@ -202,7 +202,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: passes; LINE08 X07B-10) moves it.
 #: TX's manifest (f9c1b2a43, 6 limitations, 1 non-pass check: TX.GENERATORS; re-taken after ADR
 #: 0083 Amendment 2 was accepted) moves it.
-HARVEST_SIZE = (160, 1550, 212)
+#: CH08's manifest (cf5efae1c, 6 limitations, every check passes) moves it.
+HARVEST_SIZE = (161, 1556, 212)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
