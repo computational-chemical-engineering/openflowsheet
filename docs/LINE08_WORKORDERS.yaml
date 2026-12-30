@@ -1048,7 +1048,7 @@ workorders:
     aliases: []
     package: 'F7'
     source: 'docs/F7_DECISIONS.md, F7-WO10: FINDINGS F7-WO10-1, F7-WO10-2'
-    closes: ['a point whose carried amounts are not the components of its method, in order, is refused; four files of tests/tx run alone']
+    closes: ['a point whose carried amounts are not the components of its method, in order, is refused; six files of tests/tx run alone']
     lane: Opus
     status: open
     order: 289
