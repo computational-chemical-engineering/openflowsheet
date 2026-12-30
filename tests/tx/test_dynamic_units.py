@@ -12,6 +12,8 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any, Final
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "f7"))
+
 import numpy as np
 import pytest
 from document_support import (  # type: ignore[import-not-found]

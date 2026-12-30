@@ -8,8 +8,12 @@ size ended the run `time_step_refused(domain)`, by an event at 4.9995 s, by an e
 from __future__ import annotations
 
 import dataclasses
+import sys
 from collections.abc import Iterator, Mapping
+from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "f7"))
 
 import numpy as np
 import pytest
