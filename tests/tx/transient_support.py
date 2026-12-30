@@ -43,7 +43,8 @@ def offer_to_workers(monkeypatch: pytest.MonkeyPatch, directory: Path) -> None:
     """Every Python process started from here on has the registry of `offer`."""
     directory.mkdir()
     (directory / "sitecustomize.py").write_text(WORKER)
-    path = [str(directory), *(entry for entry in sys.path if entry)]
+    # Each entry once: a whole session repeats them, and Windows takes 32,767 characters.
+    path = dict.fromkeys([str(directory), *(entry for entry in sys.path if entry)])
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(path))
 
 

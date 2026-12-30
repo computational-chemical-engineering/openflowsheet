@@ -12948,56 +12948,43 @@ harvest:
   class: P
   to: []
   note: no requirement id is mapped
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
   item: limitations[0]
-  sha256: c1622e6a73e4b813cf622b22edf1717fc46960ae1ae0b30da9ba2e6a756822ee
-  class: P
-  to: []
-  note: 'process note: ADR 0083 Amendment 2 Proposed'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[1]
   sha256: 120308c8da5c949c80777be0433bf67a043d1cbc44f640d04868da75c4c5f5ce
   class: P
   to: []
   note: 'process note: the CI run that has not happened yet'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[2]
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
+  item: limitations[1]
   sha256: 7618f3cf3bd519632345fd4eab03452ef3f6f7138ec3c834198a2c483e005fe0
   class: P
   to: []
   note: 'open findings of a run in time; L-TX-6 says it to a user'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[3]
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
+  item: limitations[2]
   sha256: 230e15fc1b5a20055eed3acb4554f423fa55a8a42632ec4ea5726b5e630a73f7
   class: P
   to: []
   note: 'stated to a user as L-TX-2'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[4]
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
+  item: limitations[3]
   sha256: 2a9ae6dc4fc0bdfee338e5d9fbcbf680ba69c5a9d1cce695478463617cb217d8
   class: P
   to: []
   note: 'what the certificate of a run in time does not see; stated in the certificate'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[5]
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
+  item: limitations[4]
   sha256: 8d287106f3551c1b34c2cc6ea5a6d3b5af2d39da941abda6d6e7fa1cc86ff3f2
   class: P
   to: []
   note: 'process note: no human sign-off'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: limitations[6]
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
+  item: limitations[5]
   sha256: edf54a9c9247f0a2b40082ac265a4c3e04d979c20010f2b629795817b9c0da09
   class: P
   to: []
   note: 'no requirement id is mapped'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
-  item: checks[0]
-  check_id: TX.EXITS
-  sha256: a46d23b15a96cbef0194409f7f8755fc3563734edda35cf2d201f28abd9bb4fa
-  class: P
-  to: []
-  note: 'process note: three exits rest on a Proposed amendment'
-- manifest: evidence/TX/5ab1979c9d7f02f73001fa93f812f332c45860e6/manifest.json
+- manifest: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json
   item: checks[5]
   check_id: TX.GENERATORS
   sha256: 8b223b45a9410e08f177dba6dd08b9e2f73afd4728b378379cee6a35b6d5bec2

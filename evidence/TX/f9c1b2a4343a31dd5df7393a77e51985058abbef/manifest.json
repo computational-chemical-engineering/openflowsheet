@@ -1,16 +1,16 @@
 {
   "work_package": "TX",
-  "commit": "5ab1979c9d7f02f73001fa93f812f332c45860e6",
+  "commit": "f9c1b2a4343a31dd5df7393a77e51985058abbef",
   "requirements": [],
   "status": "tested",
   "inputs": {
     "case_id": "LINE08 TX on wp/TX-FIX-C: transient simulation, controllers and co-simulation (ADR 0083 with Amendments 1 and 2; orders, numbers and commits in docs/TX_DECISIONS.md)",
-    "case_hash": "eceef2d52284ecead82250d2561a53776a8d9dfe65d214a3b8c557c66221f383",
+    "case_hash": "e51458cb2c18ca6c5329406af42b1e901f41ae88da186116d9a04aca78e600f3",
     "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
   },
   "commands": [
     {
-      "cmd": "the battery at ba4822206, one process per file, one thread: python -m pytest -q -p no:cacheprovider over 316 test files (every file that TX touches or that reads what it touches): 9516 passed, 0 failed, 46 skipped, 24 xfailed, 9 deselected; 314 files exit 0; tests/test_f7_optimize_resume_nlp.py and tests/test_opt_job_nlp.py exit 5 (every test deselected, no nlp environment)",
+      "cmd": "the battery at ba4822206, one process per file, one thread: python -m pytest -q -p no:cacheprovider over 316 test files (every file that TX touches or that reads what it touches): 9516 passed, 0 failed, 46 skipped, 24 xfailed, 9 deselected; 314 files exit 0; tests/test_f7_optimize_resume_nlp.py and tests/test_opt_job_nlp.py exit 5 (every test deselected here; run in the nlp environment below)",
       "cwd": ".claude/worktrees/txend-run",
       "exit_code": 5
     },
@@ -30,12 +30,17 @@
       "exit_code": 0
     },
     {
-      "cmd": "python -m pytest -q tests/tx/test_exchange.py tests/tx/test_get_trajectory.py tests/tx/test_submit_run.py tests/tx/test_submit_run_cases.py (the files that differ between ba4822206 and this commit): 75 passed",
+      "cmd": "python -m pytest -q tests/tx/test_exchange.py tests/tx/test_get_trajectory.py tests/tx/test_submit_run.py tests/tx/test_submit_run_cases.py (at 5ab1979c9: the files that differ between ba4822206 and it; after it only records and the status of ADR 0083 changed): 75 passed",
       "cwd": ".claude/worktrees/txfixc",
       "exit_code": 0
     },
     {
-      "cmd": "ruff check . && ruff format --check . && mypy (at this commit): clean, 718 source files",
+      "cmd": "scripts/m03_nlp_check.sh --no-inventory ~/.cache/line07/x07b3a/env ~/.cache/line07/x07b3a/cache -- tests/test_opt_job_nlp.py; the same with tests/test_f7_optimize_resume_nlp.py (at e0a4d7f7f, in the audited nlp environment, verified as locked): 6 and 1 passed",
+      "cwd": ".claude/worktrees/txfixc",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . && ruff format --check . && mypy (at 5ab1979c9): clean, 718 source files",
       "cwd": ".claude/worktrees/txfixc",
       "exit_code": 0
     }
@@ -43,8 +48,8 @@
   "checks": [
     {
       "id": "TX.EXITS",
-      "description": "TX-A1 to TX-A18 and E-TX-1 to E-TX-9 met as amended; TX-A9-X26 and TX-A13 not applicable; E-TX-2, E-TX-3 and E-TX-9 rest on ADR 0083 Amendment 2, which is Proposed (tables in docs/TX_DECISIONS.md, TX-WO9b and TX-WO18)",
-      "result": "fail"
+      "description": "TX-A1 to TX-A18 and E-TX-1 to E-TX-9 met as amended; TX-A9-X26 and TX-A13 not applicable by ADR 0083 Amendments 1 and 2, both Accepted (tables in docs/TX_DECISIONS.md, TX-WO9b and TX-WO18)",
+      "result": "pass"
     },
     {
       "id": "TX.BATTERY",
@@ -80,7 +85,7 @@
     },
     {
       "path": "docs/adr/0083-TX-transient.md",
-      "sha256": "eceef2d52284ecead82250d2561a53776a8d9dfe65d214a3b8c557c66221f383",
+      "sha256": "e51458cb2c18ca6c5329406af42b1e901f41ae88da186116d9a04aca78e600f3",
       "description": "the decision and its exit tests"
     },
     {
@@ -110,7 +115,6 @@
     }
   ],
   "limitations": [
-    "ADR 0083 Amendment 2 is Proposed; without it E-TX-2, E-TX-3 and E-TX-9 are not met in full.",
     "CI has not run at this head: the other platforms, the two halves of default-install and the CI step of the TX reference checks are untested there.",
     "Open findings, each a strict xfail: TX-FIX-D-S7 (a method that refuses near its critical region ends the run step_too_short) and TX-WO14-A (a stop just before a phase disappears, at rtol 1e-8); support rows L-TX-1 to L-TX-8 state the limits of a run in time.",
     "A co-simulated unit is a Python unit inside the program, one per run, and its result is never VERIFIED; no FMU and no separate process.",
