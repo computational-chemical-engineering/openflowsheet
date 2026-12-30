@@ -157,6 +157,12 @@ def _field(layout: ConnectionLayout, field: str) -> str | None:
     return None
 
 
+def _targets(layout: ConnectionLayout) -> tuple[str, ...]:
+    """The variables of an outlet a label row can write: its `h`, its `T`, where it has them."""
+    found = (_field(layout, field) for field in ("h", "T"))
+    return tuple(vid for vid in found if vid is not None)
+
+
 def _carried(layout: ConnectionLayout) -> tuple[str, ...]:
     return tuple(
         layout.variable_id(layout.slots[i]) for sub in layout.substreams for i in sub.carried
@@ -188,8 +194,11 @@ class _Opening:
     def write(self, vid: str, value: float) -> None:
         self.x[self.index[vid]] = value
 
+    def amounts(self, layout: ConnectionLayout) -> tuple[float, ...]:
+        return tuple(self.value(v) for v in _carried(layout))
+
     def flows(self, layout: ConnectionLayout) -> bool:
-        return not zero_flow.port_dormant(self.value(v) for v in _carried(layout))
+        return not zero_flow.port_dormant(self.amounts(layout))
 
     def point(
         self, instance: str, local: str, overrides: Mapping[str, float] | None = None
@@ -253,15 +262,10 @@ def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
     released = _RELEASED.get(problem, set())
     found: dict[str, frozenset[str]] = {}
     for unit in problem.units:
-        entries = getattr(unit.model, "reactivation", None) or {}
         read = _owned_reads(problem, unit) - released
-        for connection in unit.outlets:
-            port = _port_of(unit, connection)
-            if read and (entries.get(port) or {}).get("kind") == "unit_code":
-                for field in ("h", "T"):
-                    vid = _field(problem.layouts[connection], field)
-                    if vid is not None:
-                        found[vid] = read
+        targets = _unit_code_targets(problem, unit)
+        if read:
+            found.update(dict.fromkeys(targets, read))
     return found
 
 
@@ -275,6 +279,18 @@ def _owned_reads(problem: _Problem, unit: UnitToCompile) -> frozenset[str]:
         for v in bound.spec_inputs
         if v.startswith(f"{instance}~")
     )
+
+
+def _unit_code_targets(problem: _Problem, unit: UnitToCompile) -> list[str]:
+    """The targets of the unit's outlets on its `unit_code` ports."""
+    entries = getattr(unit.model, "reactivation", None) or {}
+    ports = [(_port_of(unit, connection), connection) for connection in unit.outlets]
+    return [
+        vid
+        for port, connection in ports
+        if (entries.get(port) or {}).get("kind") == "unit_code"
+        for vid in _targets(problem.layouts[connection])
+    ]
 
 
 def _reads_flowing(opening: _Opening, unit: UnitToCompile, rider: str) -> bool:
@@ -329,52 +345,74 @@ def _seed(
     if entry is None:
         return None  # Q1.R6 (2): `_fallback`
     kind = entry["kind"]
-    instance = unit.binding.instance
-    amounts = tuple(opening.value(v) for v in _carried(layout))
     if kind == "copy_inlet":
         source = _field(unit.wiring.material[entry["inlet"]][0], "h")
         assert source is not None
         return kind, ReseedValue(opening.value(source))
     if kind == "feed_spec":
-        (pid,) = (
-            pid
-            for pid, bound in opening.problem.compiled.points.items()
-            if pid.startswith(f"{instance}#") and tuple(bound.amounts) == _carried(layout)
-        )
-        bound = opening.problem.compiled.points[pid]
-        outputs, found = opening.evaluation(instance, pid.partition("#")[2])
-        total = point_enthalpy_flow(bound.discovered, bound.slots, outputs, found)
-        return kind, ReseedValue(total / _mass(layout, amounts))
+        return kind, _feed_spec_seed(opening, unit, layout)
     if kind == "phase_outlet":
-        pid = opening.problem.compiled.routed[instance].point
-        _, found = opening.evaluation(instance, pid.partition("#")[2])
-        chosen = opening.problem.phase_routing(instance, opening.x).assignment.port(port)
-        # DECISION F6-W5b5-2: the routed phases' own amounts (D8: "its routed phase's h from
-        # the opening flash"), summed from +0.0 in assignment order, not the port's
-        signature = tuple(opening.problem.model.signature(pid) or ())
-        slots = [signature.index(phase) for phase in chosen]
-        routed = [0.0] * len(amounts)
-        for slot in slots:
-            for k, n in enumerate(found.phase_amounts[slot]):
-                routed[k] += n
-        if _mass(layout, routed) == 0.0:
-            return None  # no routed phase mass at the opening: Q1.R6 (2)
-        return kind, ReseedValue(slot_enthalpy_flow(found, slots) / _mass(layout, routed))
+        routed = _phase_outlet_seed(opening, unit, port, layout)
+        return None if routed is None else (kind, routed)
     if kind == "unit_code":
-        compiled = opening.problem.compiled
-        values = {v: float(opening.x[i]) for v, i in opening.index.items()}
-        # ADR 0065 D10: the unit's code reads and writes its connected energy ports' variables
-        reads = port_reads(compiled.energies, instance)
-        view = OpeningView(
-            instance,
-            {**values, **port_values(reads, values)},
-            lambda local, over: opening.point(instance, local, over),
-            unit.wiring.material,
-        )
-        decl = compiled.contributed[_unit_index(opening.problem, unit)]
-        seed: ReseedValue = unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
-        return kind, replace(seed, owned=connection_values(reads, seed.owned))
-    raise ValueError(f"{instance}: reactivation kind {kind!r} is not one of D8's")
+        return kind, _unit_code_seed(opening, unit, port)
+    raise ValueError(f"{unit.binding.instance}: reactivation kind {kind!r} is not one of D8's")
+
+
+def _feed_spec_seed(
+    opening: _Opening, unit: UnitToCompile, layout: ConnectionLayout
+) -> ReseedValue:
+    """`Ḣ(T_spec, P, n)/ṁ` from the unit's own point on the outlet's amounts."""
+    instance = unit.binding.instance
+    (pid,) = (
+        pid
+        for pid, bound in opening.problem.compiled.points.items()
+        if pid.startswith(f"{instance}#") and tuple(bound.amounts) == _carried(layout)
+    )
+    bound = opening.problem.compiled.points[pid]
+    outputs, found = opening.evaluation(instance, pid.partition("#")[2])
+    total = point_enthalpy_flow(bound.discovered, bound.slots, outputs, found)
+    return ReseedValue(total / _mass(layout, opening.amounts(layout)))
+
+
+def _phase_outlet_seed(
+    opening: _Opening, unit: UnitToCompile, port: str, layout: ConnectionLayout
+) -> ReseedValue | None:
+    """The `h` of the phases routed to `port` from the opening flash; `None` when they hold no
+    mass there."""
+    instance = unit.binding.instance
+    pid = opening.problem.compiled.routed[instance].point
+    _, found = opening.evaluation(instance, pid.partition("#")[2])
+    chosen = opening.problem.phase_routing(instance, opening.x).assignment.port(port)
+    # DECISION F6-W5b5-2: the routed phases' own amounts (D8: "its routed phase's h from
+    # the opening flash"), summed from +0.0 in assignment order, not the port's
+    signature = tuple(opening.problem.model.signature(pid) or ())
+    slots = [signature.index(phase) for phase in chosen]
+    routed = [0.0] * len(_carried(layout))
+    for slot in slots:
+        for k, n in enumerate(found.phase_amounts[slot]):
+            routed[k] += n
+    if _mass(layout, routed) == 0.0:
+        return None  # no routed phase mass at the opening: Q1.R6 (2)
+    return ReseedValue(slot_enthalpy_flow(found, slots) / _mass(layout, routed))
+
+
+def _unit_code_seed(opening: _Opening, unit: UnitToCompile, port: str) -> ReseedValue:
+    """The unit's own `reseed` over the opening, its `owned` values on the problem's variables."""
+    instance = unit.binding.instance
+    compiled = opening.problem.compiled
+    values = {v: float(opening.x[i]) for v, i in opening.index.items()}
+    # ADR 0065 D10: the unit's code reads and writes its connected energy ports' variables
+    reads = port_reads(compiled.energies, instance)
+    view = OpeningView(
+        instance,
+        {**values, **port_values(reads, values)},
+        lambda local, over: opening.point(instance, local, over),
+        unit.wiring.material,
+    )
+    decl = compiled.contributed[_unit_index(opening.problem, unit)]
+    seed: ReseedValue = unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+    return replace(seed, owned=connection_values(reads, seed.owned))
 
 
 def _fallback(
@@ -387,7 +425,7 @@ def _fallback(
     if t_seed is None or pressure is None or len(layout.substreams) != 1:
         return None
     carried = _carried(layout)
-    amounts = tuple(opening.value(v) for v in carried)
+    amounts = opening.amounts(layout)
     mass = _mass(layout, amounts)
     if mass == 0.0:
         return None  # Ḣ/ṁ is undefined where the outlet's amounts still lag (ṁ = 0)
@@ -431,12 +469,11 @@ def _t_seed(opening: _Opening, unit: UnitToCompile, labelled: frozenset[str]) ->
     return None
 
 
-def _admissible(problem: _Problem, vid: str, value: ReseedValue) -> bool:
+def _admissible(problem: _Problem, written: Iterable[tuple[str, float]]) -> bool:
     """Ruling R1: every value a seed writes is finite and not below its variable's bound."""
     bounds = problem.lower_bounds
     return all(
-        math.isfinite(seed) and seed >= bounds.get(written, -math.inf)
-        for written, seed in ((vid, value.h), *value.owned.items())
+        math.isfinite(value) and value >= bounds.get(vid, -math.inf) for vid, value in written
     )
 
 
@@ -466,93 +503,153 @@ def reactivate(
     opening = _Opening(problem, x, opens=released is None)
     if released is None:
         _RELEASED[problem] = set()  # a start: the record begins anew
-    freed = _RELEASED.setdefault(problem, set())
-    held = riders(problem)
-    owner: dict[str, tuple[UnitToCompile, str, ConnectionLayout]] = {}
-    for unit in problem.units:
-        for connection in unit.outlets:
-            layout = problem.layouts[connection]
-            for field in ("h", "T"):
-                vid = _field(layout, field)
-                if vid is not None and vid in labelled:
-                    owner[vid] = (unit, _port_of(unit, connection), layout)
-    pending = {
-        vid
-        for vid, (_, _, layout) in owner.items()
-        if (opening.flows(layout) if released is None else vid in released)
+    passes = _Passes(opening, labelled, released, seeded, unmark)
+    passes.run()
+    if passes.refusals:
+        raise ReactivationRefusedError(sorted(passes.refusals, key=lambda c: str(c.params)))
+    return opening.x, frozenset(labelled - passes.done)
+
+
+@dataclass(frozen=True)
+class _Target:
+    """A labelled outlet variable of the plan: its unit, the outlet's port and layout."""
+
+    variable: str
+    unit: UnitToCompile
+    port: str
+    layout: ConnectionLayout
+
+
+def _labelled_targets(problem: _Problem, labelled: frozenset[str]) -> dict[str, _Target]:
+    """The `labelled` variables that are outlet targets, in plan order."""
+    outlets = [(unit, connection) for unit in problem.units for connection in unit.outlets]
+    return {
+        vid: _Target(vid, unit, _port_of(unit, connection), problem.layouts[connection])
+        for unit, connection in outlets
+        for vid in _targets(problem.layouts[connection])
+        if vid in labelled
     }
-    # **Riders**: a held rider of a target that stays labelled, read by a point not dormant here
-    freeing = {
-        vid: frozenset(r for r in held.get(vid, ()) if _reads_flowing(opening, owner[vid][0], r))
-        for vid in owner
-        if vid not in pending
-    }
-    freeing = {vid: found for vid, found in freeing.items() if found}
-    refusals: list[Coded] = []
-    done: set[str] = set()
-    progressed = True
-    while (pending or freeing) and progressed:
-        progressed = False
-        for unit in problem.units:
-            mine = [v for v in sorted(pending) if owner[v][0] is unit]
-            ride = [v for v in sorted(freeing) if owner[v][0] is unit]
-            inlets = {_field(problem.layouts[c], "h") for c in unit.inlets}
-            if not (mine or ride) or inlets & pending:
-                continue  # a later pass: an inlet's own seed comes first
-            for vid in ride:
-                _, port, layout = owner[vid]
-                try:
-                    found = _seed(opening, unit, port, layout)
-                except (DomainError, StatePointRefusedError):
-                    found = None
-                rides = freeing.pop(vid)
-                progressed = True
-                owned = {} if found is None else found[1].owned
-                bounds = problem.lower_bounds
-                if not rides <= set(owned) or (
-                    released is not None
-                    and not all(
-                        math.isfinite(owned[r]) and owned[r] >= bounds.get(r, -math.inf)
-                        for r in rides
-                    )
-                ):
-                    refusals.append(Coded(CODE, {"connection": layout.connection}))
-                    continue
-                for rider in sorted(rides):
-                    opening.write(rider, owned[rider])
-                freed.update(rides)
-            for vid in mine:
-                _, port, layout = owner[vid]
-                try:
-                    found = _seed(opening, unit, port, layout)
-                except (DomainError, StatePointRefusedError):
-                    found = None
-                if found is None:  # Q1.R6 (2): no kind, or its seed refused
-                    try:
-                        found = _fallback(opening, unit, layout, labelled - done)
-                    except (DomainError, StatePointRefusedError):
-                        found = None
-                pending.discard(vid)
-                if found is None:
-                    refusals.append(Coded(CODE, {"connection": layout.connection}))
-                    continue
-                kind, value = found
-                if released is not None and not _admissible(problem, vid, value):
-                    refusals.append(Coded(CODE, {"connection": layout.connection}))
-                    continue
-                opening.write(vid, value.h)
-                for written, seed in value.owned.items():
-                    opening.write(written, seed)
-                done.add(vid)
-                freed.difference_update(_owned_reads(problem, unit))
-                if unmark is not None:
-                    unmark(vid)
-                if seeded is not None:
-                    seeded.append(Seeded(layout.connection, vid, kind, value.h))
-                progressed = True
-    refusals.extend(
-        Coded(CODE, {"connection": owner[v][2].connection}) for v in sorted(pending | set(freeing))
-    )
-    if refusals:
-        raise ReactivationRefusedError(sorted(refusals, key=lambda c: str(c.params)))
-    return opening.x, frozenset(labelled - done)
+
+
+class _Passes:
+    """One opening's passes (module docstring, **Passes**). The working state, written only by
+    `run`, `_release` and `_reseed`: `pending` the targets still to seed, `freeing` the riders
+    still to release by their target (one that stays labelled), `done` the targets seeded, `freed`
+    the problem's record of released riders (`_RELEASED`), `refusals`. A target leaves `pending`
+    or `freeing` when it is tried, so none is tried twice."""
+
+    def __init__(
+        self,
+        opening: _Opening,
+        labelled: frozenset[str],
+        released: frozenset[str] | None,
+        seeded: list[Seeded] | None,
+        unmark: Callable[[str], None] | None,
+    ) -> None:
+        self.opening = opening
+        self.problem = opening.problem
+        self.labelled = labelled
+        #: Whether the opening is inside the contract, where ruling R1 judges each value written.
+        self.judged = released is not None
+        self.seeded = seeded
+        self.unmark = unmark
+        self.freed = _RELEASED.setdefault(self.problem, set())
+        self.done: set[str] = set()
+        self.refusals: list[Coded] = []
+        held = riders(self.problem)
+        self.targets = _labelled_targets(self.problem, labelled)
+        self.pending = {
+            vid
+            for vid, target in self.targets.items()
+            if (opening.flows(target.layout) if released is None else vid in released)
+        }
+        # **Riders**: a held rider of a target that stays labelled, read by a point not dormant here
+        self.freeing: dict[str, frozenset[str]] = {}
+        for vid, target in self.targets.items():
+            kept = held.get(vid, frozenset()) if vid not in self.pending else frozenset()
+            read = frozenset(r for r in kept if _reads_flowing(opening, target.unit, r))
+            if read:
+                self.freeing[vid] = read
+
+    def run(self) -> None:
+        """The passes, until one makes no progress; what is left then is refused."""
+        progressed = True
+        while (self.pending or self.freeing) and progressed:
+            progressed = False
+            for unit in self.problem.units:
+                progressed |= self._visit(unit)
+        for vid in sorted(self.pending | self.freeing.keys()):
+            self._refuse(self.targets[vid])
+
+    def _visit(self, unit: UnitToCompile) -> bool:
+        """One unit in a pass: its riders, then its targets; whether a rider was tried or a target
+        seeded."""
+        inlets = {_field(self.problem.layouts[c], "h") for c in unit.inlets}
+        if inlets & self.pending:
+            return False  # a later pass: an inlet's own seed comes first
+        ride, mine = self._of(unit, self.freeing), self._of(unit, self.pending)
+        for target in ride:
+            self._release(target)
+        return any([self._reseed(target) for target in mine]) or bool(ride)
+
+    def _of(self, unit: UnitToCompile, variables: Iterable[str]) -> list[_Target]:
+        found = (self.targets[vid] for vid in sorted(variables))
+        return [target for target in found if target.unit is unit]
+
+    def _refuse(self, target: _Target) -> None:
+        self.refusals.append(Coded(CODE, {"connection": target.layout.connection}))
+
+    def _release(self, target: _Target) -> None:
+        """Write the values of the target's riders in `freeing`, and only those, from its unit's
+        seed, or refuse the target."""
+        rides = self.freeing.pop(target.variable)
+        found = self._own_seed(target)
+        owned = {} if found is None else found[1].owned
+        # fewer than `rides` where the seed was refused or does not write a rider
+        written = [(rider, owned[rider]) for rider in sorted(rides) if rider in owned]
+        if len(written) < len(rides) or (self.judged and not _admissible(self.problem, written)):
+            self._refuse(target)
+            return
+        for rider, value in written:
+            self.opening.write(rider, value)
+        self.freed.update(rides)
+
+    def _reseed(self, target: _Target) -> bool:
+        """Write the target's seed and the owned variables with it, or refuse the target; whether
+        it was seeded."""
+        vid = target.variable
+        # Q1.R6 (2): no kind, or its seed refused
+        found = self._own_seed(target) or self._t_seed_value(target)
+        self.pending.discard(vid)
+        if found is None:
+            self._refuse(target)
+            return False
+        kind, value = found
+        written = ((vid, value.h), *value.owned.items())
+        if self.judged and not _admissible(self.problem, written):
+            self._refuse(target)
+            return False
+        for name, seed in written:
+            self.opening.write(name, seed)
+        self.done.add(vid)
+        self.freed.difference_update(_owned_reads(self.problem, target.unit))
+        if self.unmark is not None:
+            self.unmark(vid)
+        if self.seeded is not None:
+            self.seeded.append(Seeded(target.layout.connection, vid, kind, value.h))
+        return True
+
+    def _own_seed(self, target: _Target) -> tuple[str, ReseedValue] | None:
+        """`_seed`; `None` also where its point evaluation is refused."""
+        try:
+            return _seed(self.opening, target.unit, target.port, target.layout)
+        except (DomainError, StatePointRefusedError):
+            return None
+
+    def _t_seed_value(self, target: _Target) -> tuple[str, ReseedValue] | None:
+        """`_fallback`; `None` also where its point evaluation is refused."""
+        labelled = self.labelled - self.done
+        try:
+            return _fallback(self.opening, target.unit, target.layout, labelled)
+        except (DomainError, StatePointRefusedError):
+            return None
