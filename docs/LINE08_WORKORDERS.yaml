@@ -2601,6 +2601,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/LINE08-X11-REST-CARD.md
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md
   - docs/briefs/LINE08-071-CARD.md
