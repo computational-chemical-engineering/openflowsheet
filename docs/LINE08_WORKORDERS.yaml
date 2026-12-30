@@ -569,7 +569,7 @@ workorders:
     brief: null
     judgment: null
     merge: null
-    note: 'after X13-WO6, on wp/X13'
+    note: 'on wp/CH08 with F7-WO11, before its identity commit (DECISION LINE08-VCKEY-PLACE)'
   - id: 'F7-WO4'
     aliases: []
     package: 'F7'
