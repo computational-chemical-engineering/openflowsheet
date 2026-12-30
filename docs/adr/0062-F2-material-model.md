@@ -314,7 +314,7 @@ vocabulary and set rendering; D7's grammar and field table; D8's layout and `sol
 codes; D10; D11's core fields and rules; D12's dispatch and lowering criterion. **Registered at 0.7.0** (L07-SPEC1 §3; card `ofs-line07-spec1` A, signed 2026-12-22):
 `property_methods.default` (a method id) and per-instance `overrides`; `template` as ADR 0065 D13 (confirmed when F6-WO8
 passes; else it joins the preview list). **Preview into 0.8:** `overrides[].side`, the MethodSet object form,
-`phase_assertion`, kinetics bodies, the derived-quantity `expression`, the content of any section namespace.
+`phase_assertion`, kinetics bodies, the derived-quantity `expression`, the content of any section namespace. *(Note, card `ofs-08-x11-rest` A, 2026-12-30: kinetics bodies came with X13; the others are not in 0.8 and have no line yet, roadmap "Later, no line yet".)*
 
 ## Alternatives rejected
 

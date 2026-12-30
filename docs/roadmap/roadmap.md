@@ -116,6 +116,8 @@ is unchanged.)*
 
 *(Moved from 0.8 to 0.9, card `ofs-08-tx-merge` A, 2026-12-30: the compiled Peng-Robinson kernel with the reactor's faster call, the Joback estimator, three items of F5 and one of F4; listed there.)*
 
+*(Taken out of 0.8, card `ofs-08-x11-rest` A, 2026-12-30: what earlier plans had left for 0.8 and this list never named. Two groups are in 0.9, three are under "Later, no line yet".)*
+
 ### 0.9: design toolkit
 
 *(Moved here from 0.8, card `ofs-08-tx-merge` A, 2026-12-30, speed first, then the estimator, then the items that had come to 0.8 from 0.7:)*
@@ -126,6 +128,10 @@ is unchanged.)*
   (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1) · F5 · none.
 - **F4R-4**: the check of a property method's own reference state against its enthalpy, each pure component at T0 and low P (ADR 0063 Amendment F4-REVIEW, card `ofs-line07-f4-adr-review` A, 2026-12-22;
   `docs/reviews/F4-review.md`, S-1 (b)) · F4 · none.
+- **X11-DATA** (card `ofs-08-x11-rest` A, 2026-12-30): fetching data from web sources (NIST WebBook, PubChem, ThermoML); core record ids for X17's quantities; fits of other forms, with weights,
+  from records, and of k_ij (X11 registration 1.1, (e) to (g)) · X11 · specifier.
+- **F5-NOTES** (the same card): details of a native failure in the replay bundle; a check beforehand that a method covers the outlet state; the iteration bound of the Rachford-Rice solve when there
+  are more phases than components (ADR 0064 Amendment 10, Notes 4 and 5) · F5 · none. *(The card's fourth item, the decanter's solve time, was done in 0.7: 398 s to 2.54 s.)*
 - **X12**: sizing, costing, utilities, profitability · F6 · specifier.
 - **X14**: rigorous exchangers, pinch targets · F6, X17 · architect.
 - **X16**: PFD editor and reports · ST, F6 · architect.
@@ -151,6 +157,16 @@ is unchanged.)*
 - **X20**: polymers · X13 · specifier.
 - **X23**: P&ID drawing and DEXPI exchange · X16 · architect.
 - *Line acceptance:* a solids train with a PSD; a polymerisation; a DEXPI round trip.
+
+## Later, no line yet
+
+*(Card `ofs-08-x11-rest` A, 2026-12-30. Placed when a line is planned; until then each is refused with a typed message where a user can ask for it.)*
+
+- **Transport properties** (X17 registration 1, "To 0.8"): dense gases and liquid mixtures, liquid diffusivity, Fick matrices, a conductivity method for polar gases, derivatives, a batched call.
+- **Adsorption** (PrISMa registration 1.1): dual-site and tabulated isotherms with a loading-dependent heat; the adsorption cycle with its two units and its key figures against the published
+  ones; uptake kinetics; a sorbent per kg; PS, TV, PBETA and TBETA flashes with an adsorbed phase.
+- **Parts of the version 2 document** (ADR 0062 D13, ADR 0065 D19): a method per side of a unit; a method set written as an object; phase assertions; declared port maps; an expression as a kinetics
+  body or a derived quantity (the events and outputs of a run in time take expressions since 0.8); equipment with sizing and costing hooks; the content of a custom section. X12, X16 and X23 may need the equipment part.
 
 ## Long-term goals (no line, no date)
 

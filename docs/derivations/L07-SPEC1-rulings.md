@@ -344,7 +344,7 @@ release notes (open question O-FR-1 asks the user to confirm it).
 | 13 | content of a section namespace | 0062 D13 | preview into 0.8 | no reader | fixture: -> `construct_unavailable(section:<ns>, F6)` |
 
 The "confirm at" rows are frozen only if their WO is judged PASS on the named criterion before the 0.7 RC cut;
-otherwise they fall to "preview into 0.8" with their existing refusal, and the release notes say so. F6-WO8 shapes only
+otherwise they fall to "preview into 0.8" with their existing refusal, and the release notes say so. *(Note, card `ofs-08-x11-rest` A, 2026-12-30: the preview rows other than kinetics bodies are not in 0.8 and have no line yet.)* F6-WO8 shapes only
 row 7; F4-WO4d only row 2. The schema's stale descriptions ("Preview (ADR-F4). In 0.5 and 0.6 ...") are corrected by
 the WO that already edits that schema, else at the 0.9 rehearsal (O-FR-3); a description edit is a registered digest
 move.

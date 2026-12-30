@@ -45,7 +45,7 @@ closed form or a 50-digit root of a monotone scalar function.
 loading-dependent heat (Clausius-Clapeyron), both of which make q_st loading-dependent and the IAST inverse nested;
 the cycle (below); the PrISMa KPI reproduction (Cement UK TSA-dry first, then TVSA, wet, compression train);
 kinetics (Q8.R7's second role: LDF rate rows on a `solid` substream); a `kg`-basis sorbent; PS, TV, PBETA, TBETA with
-an adsorbed slot. **Refused, not deferred:** PrISMa's TEA CAPEX (Aspen ACCE data commercial, correlations not printed)
+an adsorbed slot. *(Note, card `ofs-08-x11-rest` A, 2026-12-30: not in 0.8 and without a line yet, roadmap "Later, no line yet"; "0.8" for them below reads so.)* **Refused, not deferred:** PrISMa's TEA CAPEX (Aspen ACCE data commercial, correlations not printed)
 and LCA (ecoinvent 3.8 licensed): no work order will be written for them; nCAC is reported from Zenodo only.
 
 **Typed refusals in 0.7** (section 7): PS, TV, PBETA, TBETA with an active adsorbed slot keep today's

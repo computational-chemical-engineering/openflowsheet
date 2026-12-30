@@ -33,6 +33,7 @@ nothing to build and which W3 and every later fetcher or estimator need settled.
 **To 0.8:** (d) group-contribution estimation (Joback or another named method); (e) web fetchers (NIST WebBook,
 PubChem, ThermoML); (f) core record ids for X17's quantities (V_c, dipole moment, Lucas Q); (g) fits of other forms
 (`ln_psat_abcd_theta`), weighted or relative objectives, fits from record inputs, k_ij regression.
+*(Note, 2026-12-30: none of these is in 0.8. (d) is in 0.9 by card `ofs-08-tx-merge` A, (e) to (g) by card `ofs-08-x11-rest` A; "0.8" for them below reads "0.9".)*
 
 **Argument.** Judged against the 0.7 consumers:
 - **Seider VCM (W3)** needs T_c, P_c, ω and c_p^0 for five components. They exist on `wp/W3` as the legacy profile `w3`

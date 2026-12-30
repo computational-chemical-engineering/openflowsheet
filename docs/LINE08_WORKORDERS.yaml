@@ -2500,7 +2500,7 @@ workorders:
     brief: 'docs/briefs/REL080-WB.md'
     judgment: null
     merge: null
-    note: 'two texts need card ofs-08-x11-rest; launch after the budget limit of 12-31'
+    note: 'launch after the budget limit of 12-31'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'

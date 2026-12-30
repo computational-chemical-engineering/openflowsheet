@@ -12,8 +12,8 @@ One commit per item:
    Accepted (`docs/adr/0066-F7-problem-ir-run-kinds.md:521`), not Proposed. Then the generated pages by their generators.
 3. **W-6.** `tests/test_rel_evidence_manifest.py:102` and `tests/test_rel_junit_cases.py:231` name line 0.8; the latter covers `L08-LINE`, with one count changed as a control.
 4. **F-4's texts.** `docs-site/guide/interfaces.md:124` (an optimisation and a run in time resume, a simulation does not: L-F7-2), `docs-site/guide/limitations.md` (the row on dynamics), `docs/m03-ipopt-audit.md`
-   (ADR 0032 Amendment 2 is Accepted). `README.md:31` and `messages/catalogue/records.yaml:412` (in `src/openflowsheet/`) promise items for 0.8: the launch message gives the wording, which follows card
-   `ofs-08-x11-rest`. Check each new sentence against the code, not against the note.
+   (ADR 0032 Amendment 2 is Accepted). `README.md:31` and `messages/catalogue/records.yaml:412` (in `src/openflowsheet/`) promise items for 0.8. Card `ofs-08-x11-rest` A
+   (verified 2026-12-30) puts them in 0.9: README "(estimation of properties and fetching them from the web are planned for 0.9)"; message "Fits of other forms are planned for release 0.9." with its generated pages. Check each new sentence against the code, not against the note.
 
 Acceptance: `tests/test_rel_*.py`, `tests/test_t08_w2_support_envelope.py`, `tests/test_m07a_harvest.py`, the message and doc page tests of the files you moved; the `--check` of every generator over them; ruff over the
 tree. If the catalogue's digest moves, its fixtures are taken again by their generator in their own commit. Report 200 to 300 words: commits, last lines of the runs, how many statements you checked against their source and which you could not.
