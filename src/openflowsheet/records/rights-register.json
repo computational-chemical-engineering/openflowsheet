@@ -83,7 +83,7 @@
     },
     {
       "source_id": "legacy.w3",
-      "source_sha256": "2cdcf2539aa5a377ff0fea9d1f869a99d7bd15440b9c4b4ea3c51ae341652a46",
+      "source_sha256": "8a01bd5ed58bb1959d71165e7dbfe2b79a76f5ff0d3ff9d082b37eb5351f5422",
       "record_sha256": null,
       "assessment": "permitted",
       "conditions": "cite CoolProp with its MIT notice and the equation of state's source (R-715)",
