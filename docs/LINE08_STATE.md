@@ -30,7 +30,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **Cards.** `ofs-08-x11-rest` is on the desk as version 2 (hub, 12-30; `docs/briefs/LINE08-X11-REST-CARD.md`), not signed; the cut of 0.8.0 waits for it. When its answer is written into the roadmap: first check groups 4 and 5 against the code, so that nothing built is listed as missing; with A, groups 2 to 4 get no version number; C may also name items that may come after 0.8.0. REL080 also corrects `docs-site/guide/interfaces.md:126` and `README.md:31` (fetchers, and estimation too: Joback is in 0.9 by `ofs-08-tx-merge`). Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>", and one sentence why if the debt rises (hub, 12-28; `~/session_communicator/shared/procedures/decision-desk.md` v2). `ofs-08-c1-windows` is executed. To prepare: ADR 0079 for SCALE-C, now in 0.9 (no hurry; the DECISION-REQUEST: the last digits that move, compiled code on four platforms); after 0.8, re-check of old results and resume across versions (ORCH-VER-1), with the replay bundle.
 
-**Asked by session `personal`, answered 12-30:** where OpenFlowsheet stands for a shift of focus to pymrm models in flowsheets and process analysis. The roadmap does not change until the user has decided; `personal` then asks to record it.
+**After 0.8.0:** more focus on pymrm models inside flowsheets (the user, 12-30); details and what is still open in the project memory `ai-for-science-focus`. The roadmap and the release order do not change until the user decides.
 
 **Machine.** The commit hook needs `.venv/bin` of the root checkout first on PATH. Agents run through `~/.cache/line07/light.sh`, wide runs through `wide.sh`.
 
