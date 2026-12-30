@@ -1011,12 +1011,12 @@ workorders:
     source: 'docs/derivations/TX-registration.md; docs/design/F7-refresh.md 668'
     closes: ['TX design note, ADR 0083 (Proposed), the split of TX into work orders']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 215
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX.md'
     judgment: 'docs/LINE08_DECISIONS.md:169'
-    merge: null
+    merge: '7c74220e9'
     note: ''
   - id: 'X13-CLOSE2'
     aliases: []
@@ -1076,12 +1076,12 @@ workorders:
     source: 'ADR 0083 D3; docs/design/TX-design.md section 3'
     closes: ['independent check of the changed ledger rule; gates TX-WO1']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 216
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK.md'
     judgment: 'docs/LINE08_DECISIONS.md:175'
-    merge: null
+    merge: '7c74220e9'
     note: ''
   - id: 'D08-TX-R2'
     aliases: []
@@ -1089,12 +1089,12 @@ workorders:
     source: 'docs/reviews/LINE08-D08-TX-check.md'
     closes: ['the ledger rule, second version (two histories); gates TX-WO1']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 217
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-D08-TX-R2.md'
     judgment: 'docs/LINE08_DECISIONS.md:178'
-    merge: null
+    merge: '7c74220e9'
     note: ''
   - id: 'TX-REVIEW'
     aliases: []
@@ -1102,12 +1102,12 @@ workorders:
     source: 'docs/design/TX-design.md; ADR 0083'
     closes: ['review of the TX design and ADR 0083; gates TX-WO1 and the card']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 218
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-TX-REVIEW.md'
     judgment: 'docs/LINE08_DECISIONS.md:181'
-    merge: null
+    merge: '7c74220e9'
     note: ''
   - id: 'TX-FIX'
     aliases: []
@@ -1115,12 +1115,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review.md'
     closes: ['the findings of TX-REVIEW in the texts; the draft of the card']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 219
     branch: 'wp/D08-TX2'
     brief: 'docs/briefs/LINE08-TX-FIX.md'
     judgment: 'docs/LINE08_DECISIONS.md:183'
-    merge: null
+    merge: '7c74220e9'
     note: ''
   - id: 'F7-REVIEW-A'
     aliases: []
@@ -1154,12 +1154,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['one step: rows, formula, predictor, corrector, row test']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 220
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO1a.md'
     judgment: 'docs/LINE08_DECISIONS.md:207'
-    merge: null
+    merge: '7c74220e9'
     note: 'TX-A4; TX-A8 on TX-3'
   - id: 'TX-WO1b'
     aliases: []
@@ -1167,12 +1167,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['start, control, loop; deciding number TX-6']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 221
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO1b.md'
     judgment: 'docs/LINE08_DECISIONS.md:190'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO1a'
   - id: 'TX-WO2'
     aliases: []
@@ -1180,12 +1180,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['events with variable steps, all cases, IDAS']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 222
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2.md'
     judgment: 'docs/LINE08_DECISIONS.md:208'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO1b'
   - id: 'TX-WO2b'
     aliases: []
@@ -1206,12 +1206,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md TX-WO2b-2 to -5 (wp/TX)'
     closes: ['rulings: restart at a jump, scale of E, phi, closure floor, three F7 findings']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 197
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R3.md'
     judgment: 'docs/LINE08_DECISIONS.md:217'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO5 and TX-WO6; a repair order follows'
   - id: 'D08-TX-CHECK4'
     aliases: []
@@ -1219,12 +1219,12 @@ workorders:
     source: 'docs/design/TX-design.md section 13 (wp/D08-TX3)'
     closes: ['check of rulings 1 to 4 of D08-TX-R3']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 198
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK4.md'
     judgment: 'docs/LINE08_DECISIONS.md:219'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO2c'
   - id: 'D08-TX-CHECK5'
     aliases: []
@@ -1232,12 +1232,12 @@ workorders:
     source: 'docs/design/TX-design.md 2.5, 2.6 (wp/D08-TX3 04ace25d6)'
     closes: ['check of the two new rules of D08-TX-R4']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 198
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK5.md'
     judgment: 'docs/LINE08_DECISIONS.md:225'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO2c'
   - id: 'D08-TX-R4'
     aliases: []
@@ -1258,12 +1258,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX3)'
     closes: ['the start step, the entering component, the floor of gross; the cubic drum as built']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 199
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2c.md'
     judgment: 'docs/LINE08_DECISIONS.md:235'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO5'
   - id: 'D08-TX-R5'
     aliases: []
@@ -1271,12 +1271,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-SPLIT'
     closes: ['the band of an event, last round']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 203
     branch: 'wp/D08-TX3'
     brief: 'docs/briefs/LINE08-D08-TX-R5.md'
     judgment: 'docs/LINE08_DECISIONS.md:237'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card on ADR 0083 Amendment 1'
   - id: 'TX-WO2e'
     aliases: []
@@ -1284,12 +1284,12 @@ workorders:
     source: 'docs/design/TX-design.md section 11 (R5)'
     closes: ['decides whether TX-WO2d builds S_g']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 192
     branch: 'wp/TX'
     brief: 'docs/briefs/LINE08-TX-WO2e.md'
     judgment: 'docs/LINE08_DECISIONS.md:257'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card of ADR 0083 Proposed Amendment 1'
   - id: 'TX-WO2f'
     aliases: []
@@ -1310,12 +1310,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md, LINE08-TX-S_G-LAST'
     closes: ['an independent check of the scale in the band of an event (D08-TX-R5)']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 203
-    branch: null
+    branch: 'wp/TX-FIX-C'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK6.md'
     judgment: 'docs/LINE08_DECISIONS.md:296'
-    merge: null
+    merge: '7c74220e9'
     note: 'the first free slot; before TX-WO2d is judged'
   - id: 'D08-TX-R6'
     aliases: []
@@ -1323,12 +1323,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-check6.md'
     closes: ['the text of the band and of ADR 0083 Amendment 1, corrected; a card draft']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 205
     branch: 'wp/D08-TX4'
     brief: 'docs/briefs/LINE08-D08-TX-R6.md'
     judgment: 'docs/LINE08_DECISIONS.md:298'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card for Amendment 1'
   - id: 'TX-WO2d'
     aliases: []
@@ -1362,12 +1362,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['options, policy TX-dynamic-v1, codes']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 224
     branch: 'wp/TX-WO3'
     brief: 'docs/briefs/LINE08-TX-WO3.md'
     judgment: 'docs/LINE08_DECISIONS.md:227'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO1b'
   - id: 'TX-MRG'
     aliases: []
@@ -1375,12 +1375,12 @@ workorders:
     source: 'docs/briefs/LINE08-TX-MRG.md'
     closes: ['wp/F7 with X13 taken into wp/TX; the two step loops joined']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 209
     branch: 'wp/TX-F7'
     brief: 'docs/briefs/LINE08-TX-MRG.md'
     judgment: 'docs/LINE08_DECISIONS.md:333'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO4'
   - id: 'TX-WO4'
     aliases: []
@@ -1388,12 +1388,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['std.flash.dynamic and std.pid.dynamic']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 225
-    branch: null
+    branch: 'wp/TX-FIX-C'
     brief: 'docs/briefs/LINE08-TX-WO4.md'
     judgment: 'docs/LINE08_DECISIONS.md:344'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs wp/F7'
   - id: 'TX-FIX-A'
     aliases: []
@@ -1415,12 +1415,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the acceptance flowsheet, TX-4 and TX-9B as documents']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-TX-WO5.md'
     judgment: 'docs/LINE08_DECISIONS.md:356'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO2, WO2b, WO3, WO4'
   - id: 'D08-TX-R7'
     aliases: []
@@ -1428,12 +1428,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md, parts TX-WO5 and TX-FIX-A (wp/TX-WO5)'
     closes: ['two events in one gap; the jump after a declared event; the singular block; the limit of state_jump']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-D08-TX-R7.md'
     judgment: 'docs/LINE08_DECISIONS.md:369'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO6; launched on the merge of wp/TX-F7 into wp/TX-WO5'
   - id: 'TX-FIX-B'
     aliases: []
@@ -1441,12 +1441,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9, TX-FIX-B (wp/TX-WO5)'
     closes: ['which event is located; the state of a held solve; entries that are rounding']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 226
     branch: 'wp/TX-WO5'
     brief: 'docs/briefs/LINE08-TX-FIX-B.md'
     judgment: 'docs/LINE08_DECISIONS.md:381'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO6, never beside an order that touches dynamic/'
   - id: 'TX-WO6A'
     aliases: []
@@ -1454,12 +1454,12 @@ workorders:
     source: 'docs/design/TX-design.md section 7 and 9, TX-WO6 split'
     closes: ['the stored run and its certificate; numbers of the start in the policy']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 223
     branch: 'wp/TX-WO6A'
     brief: 'docs/briefs/LINE08-TX-WO6A.md'
     judgment: 'docs/LINE08_DECISIONS.md:397'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-FIX-B; beside TX-WO6'
   - id: 'TX-WO6'
     aliases: []
@@ -1467,12 +1467,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['the run kind: route dae-bdf, result, validation, surfaces']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 227
     branch: 'wp/TX-WO6'
     brief: 'docs/briefs/LINE08-TX-WO6.md'
     judgment: 'docs/LINE08_DECISIONS.md:387'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-FIX-B; beside TX-WO6A, whose certificate it takes in'
   - id: 'D08-TX-R8'
     aliases: []
@@ -1480,12 +1480,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md, part TX-WO6: findings A and B (wp/TX-WO6)'
     closes: ['how a user gives a scenario and its programs; the layers of the route and the certificate']
     lane: architect
-    status: judged-pass
+    status: merged
     order: 227
     branch: 'wp/D08-TX8'
     brief: 'docs/briefs/LINE08-D08-TX-R8.md'
     judgment: 'docs/LINE08_DECISIONS.md:393'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO9; a card follows; repair orders TX-WO6B and TX-WO6C'
   - id: 'TX-WO7'
     aliases: []
@@ -1506,12 +1506,12 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['a scenario in the request; its conditions in the scenario']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 230
     branch: 'wp/TX-WO6B'
     brief: 'docs/briefs/LINE08-TX-WO6B.md'
     judgment: 'docs/LINE08_DECISIONS.md:428'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-WO7; card ofs-08-scenario-request'
   - id: 'TX-WO6C'
     aliases: []
@@ -1519,12 +1519,12 @@ workorders:
     source: 'docs/design/TX-design.md sections 9 and 14 (wp/D08-TX8)'
     closes: ['the layers of the route and the certificate']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 237
     branch: 'wp/TX-WO6C'
     brief: 'docs/briefs/LINE08-TX-WO6C.md'
     judgment: 'docs/LINE08_DECISIONS.md:450'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-WO11; also item 6 of TX-WO7 (one object for the settings of a run) and its rise of code health'
   - id: 'D08-TX-R9'
     aliases: []
@@ -1532,12 +1532,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-PROF.md; docs/TX_DECISIONS.md, part TX-WO7'
     closes: ['the phase screen of a held solve; the certificate of a resumed run; findings A, B and C of TX-WO7']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 262
     branch: 'wp/D08-TX9'
     brief: 'docs/briefs/LINE08-D08-TX-R9.md'
     judgment: 'docs/LINE08_DECISIONS.md:408'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO9'
   - id: 'D08-TX-CHECK7'
     aliases: []
@@ -1545,12 +1545,12 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['check of 15.1: the screen moves no digit']
     lane: derivation-checker
-    status: judged-pass
+    status: merged
     order: 263
     branch: 'wp/D08-TX9'
     brief: 'docs/briefs/LINE08-D08-TX-CHECK7.md'
     judgment: 'docs/LINE08_DECISIONS.md:412'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card ofs-08-resumed-run and TX-WO10'
   - id: 'TX-WO10'
     aliases: []
@@ -1558,12 +1558,12 @@ workorders:
     source: 'docs/design/TX-design.md section 15 (wp/D08-TX9)'
     closes: ['the screen of a held solve']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 264
     branch: 'wp/TX-WO10'
     brief: 'docs/briefs/LINE08-TX-WO10.md'
     judgment: 'docs/LINE08_DECISIONS.md:440'
-    merge: null
+    merge: '7c74220e9'
     note: 'after D08-TX-CHECK7; beside anything'
   - id: 'TX-WO11'
     aliases: []
@@ -1584,12 +1584,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO11-A (wp/TX-WO11)'
     closes: ['an event of the scenario that sets a parameter sets it, in the run and in its certificate']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 268
     branch: 'wp/TX-WO13'
     brief: 'docs/briefs/LINE08-TX-WO13.md'
     judgment: 'docs/LINE08_DECISIONS.md:444'
-    merge: null
+    merge: '7c74220e9'
     note: 'first of TX; joins TX-WO11 and TX-WO12; F7 in main has the same fault at the library'
   - id: 'TX-WO8a'
     aliases: []
@@ -1597,12 +1597,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulation in the loop']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 229
     branch: 'wp/TX-WO8a'
     brief: 'docs/briefs/LINE08-TX-WO8a.md'
     judgment: 'docs/LINE08_DECISIONS.md:422'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO2'
   - id: 'TX-WO12'
     aliases: []
@@ -1610,12 +1610,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8a-D (wp/TX-WO8a)'
     closes: ['a run refused soon after a restart ends typed']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 266
     branch: 'wp/TX-WO12'
     brief: 'docs/briefs/LINE08-TX-WO12.md'
     judgment: 'docs/LINE08_DECISIONS.md:434'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO8b; beside TX-WO6B and TX-WO10'
   - id: 'TX-WO8b'
     aliases: []
@@ -1623,12 +1623,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['co-simulated unit: the unit, the scenario member, the record, the certificate']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 230
     branch: 'wp/TX-WO8b'
     brief: 'docs/briefs/LINE08-TX-WO8b.md'
     judgment: 'docs/LINE08_DECISIONS.md:463'
-    merge: null
+    merge: '7c74220e9'
     note: 'needs WO6, WO7, WO8a; split 12-28: checkpoints, resume and replay are TX-WO8c'
   - id: 'TX-WO8c'
     aliases: []
@@ -1636,12 +1636,12 @@ workorders:
     source: 'docs/design/TX-design.md section 6 (State, Exchange record) and section 9, row WO8b'
     closes: ['state of a co-simulated child in checkpoints; A12 at a TX-8 exchange; replay from the exchange record']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 231
     branch: 'wp/TX-WO8c'
     brief: 'docs/briefs/LINE08-TX-WO8c.md'
     judgment: 'docs/LINE08_DECISIONS.md:470'
-    merge: null
+    merge: '7c74220e9'
     note: 'the second half of TX-WO8b; before TX-WO9'
   - id: 'D08-TX-R10'
     aliases: []
@@ -1649,12 +1649,12 @@ workorders:
     source: 'docs/TX_DECISIONS.md, FINDING TX-WO8c-A (wp/TX-WO8c)'
     closes: ['rule for the running integrals of the ledger with many restarts; four open proposals']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 274
     branch: 'wp/TX-WO8c'
     brief: 'docs/briefs/LINE08-D08-TX-R10.md'
     judgment: 'docs/LINE08_DECISIONS.md:475'
-    merge: null
+    merge: '7c74220e9'
     note: 'before TX-WO8d'
   - id: 'TX-WO8d'
     aliases: []
@@ -1662,12 +1662,12 @@ workorders:
     source: 'docs/design/TX-design.md section 16 (wp/TX-WO8c)'
     closes: ['a sound run with many exchanges or restarts is not called FAILED']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 275
     branch: 'wp/TX-WO8d'
     brief: 'docs/briefs/LINE08-TX-WO8d.md'
     judgment: 'docs/LINE08_DECISIONS.md:489'
-    merge: null
+    merge: '7c74220e9'
     note: 'after D08-TX-R10; before TX-WO14'
   - id: 'TX-WO14'
     aliases: []
@@ -1688,12 +1688,12 @@ workorders:
     source: 'docs/LINE08_STATE.md, Next action 4'
     closes: ['main into TX, with the pins, the served-list link and the CI parts']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 231
     branch: 'wp/TX-WO15'
     brief: 'docs/briefs/LINE08-TX-WO15.md'
     judgment: 'docs/LINE08_DECISIONS.md:499'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-WO14; before TX-WO9'
   - id: 'CI-SPLIT'
     aliases: []
@@ -1727,12 +1727,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9 (wp/D08-TX2)'
     closes: ['transient and dae-bdf set implemented, with their texts and pins']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 232
     branch: 'wp/TX-WO9'
     brief: 'docs/briefs/LINE08-TX-WO9.md'
     judgment: 'docs/LINE08_DECISIONS.md:502'
-    merge: null
+    merge: '7c74220e9'
     note: 'split 12-29: the evidence is TX-WO9b'
   - id: 'TX-WO9b'
     aliases: []
@@ -1740,12 +1740,12 @@ workorders:
     source: 'docs/design/TX-design.md section 9, row WO9'
     closes: ['close-out: TX-A1 to A18 listed, support matrix; default-install in two halves']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 231
     branch: 'wp/TX-WO9b'
     brief: 'docs/briefs/LINE08-TX-WO9b.md'
     judgment: 'docs/LINE08_DECISIONS.md:506'
-    merge: null
+    merge: '7c74220e9'
     note: 'beside TX-WO16; the manifest comes after the review fixes'
   - id: 'TX-WO16'
     aliases: []
@@ -1753,12 +1753,12 @@ workorders:
     source: 'docs/LINE08_DECISIONS.md:504'
     closes: ['the code debt that TX adds; a table of layer places for units_v2 and std']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 230
     branch: 'wp/TX-WO16'
     brief: 'docs/briefs/LINE08-TX-WO16.md'
     judgment: 'docs/LINE08_DECISIONS.md:507'
-    merge: null
+    merge: '7c74220e9'
     note: 'beside TX-WO9b; before the closing review'
   - id: 'TX-REVIEW-C1'
     aliases: []
@@ -1766,12 +1766,12 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: integrator, events, ledger, certificate']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 232
     branch: 'wp/TX-REVC1'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C1.md'
     judgment: 'docs/LINE08_DECISIONS.md:509'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
   - id: 'TX-REVIEW-C2'
     aliases: []
@@ -1779,12 +1779,12 @@ workorders:
     source: 'docs/LINE08_STATE.md, point 4'
     closes: ['closing review: route, units, co-simulation, what a user reads']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 233
     branch: 'wp/TX-REVC2'
     brief: 'docs/briefs/LINE08-TX-REVIEW-C2.md'
     judgment: 'docs/LINE08_DECISIONS.md:510'
-    merge: null
+    merge: '7c74220e9'
     note: 'after TX-WO9b and TX-WO16 are joined; head and worktree are filled in at the launch'
   - id: 'TX-FIX-C'
     aliases: []
@@ -1792,12 +1792,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C1.md (wp/TX-REVC1)'
     closes: ['findings 1 to 5 of TX-REVIEW-C1; ADR 0083 Amendment 2 as Proposed']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 232
     branch: 'wp/TX-FIX-C'
     brief: 'docs/briefs/LINE08-TX-FIX-C.md'
     judgment: 'docs/LINE08_DECISIONS.md:511'
-    merge: null
+    merge: '7c74220e9'
     note: 'beside TX-REVIEW-C2, whose fixes are a later order'
   - id: 'TX-FIX-D'
     aliases: []
@@ -1805,12 +1805,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['M1, M2, S1, S2, S7 of TX-REVIEW-C2']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 233
     branch: 'wp/TX-FIX-D'
     brief: 'docs/briefs/LINE08-TX-FIX-D.md'
     judgment: 'docs/LINE08_DECISIONS.md:513'
-    merge: null
+    merge: '7c74220e9'
     note: 'beside TX-FIX-C and -E'
   - id: 'TX-FIX-E'
     aliases: []
@@ -1818,12 +1818,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['M3 to M5, S3 to S6, S8 and the notes of TX-REVIEW-C2']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 235
     branch: 'wp/TX-FIX-E'
     brief: 'docs/briefs/LINE08-TX-FIX-E.md'
     judgment: 'docs/LINE08_DECISIONS.md:512'
-    merge: null
+    merge: '7c74220e9'
     note: 'beside TX-FIX-C and -D'
   - id: 'TX-WO17'
     aliases: []
@@ -1831,12 +1831,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md (wp/TX-REVC2)'
     closes: ['C-1 to C-7: get_trajectory, the names in the manifest, the schemas served']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 236
     branch: 'wp/TX-WO17'
     brief: 'docs/briefs/LINE08-TX-WO17.md'
     judgment: 'docs/LINE08_DECISIONS.md:515'
-    merge: null
+    merge: '7c74220e9'
     note: 'blocks the release; a card for the served surface and submit_run.md'
   - id: 'TX-FIX-F'
     aliases: []
@@ -1844,12 +1844,12 @@ workorders:
     source: 'the battery of the join of TX-FIX-C, D and E at 6cd244f80'
     closes: ['the vessel at rest certified; the refusal tests of test_dynamic_document; the text of L-TX-6']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 230
     branch: 'wp/TX-FIX-F'
     brief: 'docs/briefs/LINE08-TX-FIX-F.md'
     judgment: 'docs/LINE08_DECISIONS.md:519'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the merge of TX'
   - id: 'TX-WO18'
     aliases: []
@@ -1857,12 +1857,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-C2.md, questions 6 and 7 (wp/TX-REVC2)'
     closes: ['E-TX-4 on the result of submit_run; an event at an exchange; a typed end explained; the exits at the head; the manifest']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 237
     branch: 'wp/TX-FIX-C'
     brief: null
     judgment: 'docs/LINE08_DECISIONS.md:521'
-    merge: null
+    merge: '7c74220e9'
     note: 'by the orchestrator itself, no brief; tests and records only'
   - id: 'TX-FIX-T'
     aliases: []
@@ -1870,12 +1870,12 @@ workorders:
     source: 'docs/reviews/LINE08-TX-review-T.md (wp/TX-REVT)'
     closes: ['T-1 to T-5 and the corrections of ADR 0066 Amendment 5']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 236
     branch: 'wp/TX-FIX-T'
     brief: 'docs/briefs/LINE08-TX-FIX-T.md'
     judgment: 'docs/LINE08_DECISIONS.md:517'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card ofs-08-read-a-run'
   - id: 'TX-REVIEW-T'
     aliases: []
@@ -1883,12 +1883,12 @@ workorders:
     source: 'descriptions/REVIEW.json at 41a76f556'
     closes: ['the design-lane review of get_trajectory, submit_run and get_artifact; a trial over MCP']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 236
     branch: 'wp/TX-REVT'
     brief: 'docs/briefs/LINE08-TX-REVIEW-T.md'
     judgment: 'docs/LINE08_DECISIONS.md:516'
-    merge: null
+    merge: '7c74220e9'
     note: 'before the card ofs-08-read-a-run'
   - id: 'X07B-SPEC'
     aliases: []
@@ -2312,12 +2312,12 @@ workorders:
     source: 'docs/design/TX-design.md section 10, G5; hub 2026-12-27'
     closes: ['where the time of a run in time goes; a list of possible changes']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 241
-    branch: null
+    branch: 'wp/TX-FIX-C'
     brief: 'docs/briefs/LINE08-TX-PROF.md'
     judgment: 'docs/LINE08_DECISIONS.md:404'
-    merge: null
+    merge: '7c74220e9'
     note: 'read only; the report goes to docs/reviews/'
   - id: 'SCALE-B-REVIEW'
     aliases: []
@@ -2571,14 +2571,14 @@ line_items:
     note: ''
   - id: L08-2
     text: 'a flash drum with a phase-change event and a PI level loop'
-    status: open
-    evidence: null
+    status: met
+    evidence: 'main 7c74220e9: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json, check TX.EXITS (TX-A and E-TX items); docs/TX_DECISIONS.md'
     by: ['F7-WO6b', 'TX-WO9']
     note: ''
   - id: L08-3
     text: 'a co-simulated unit'
-    status: open
-    evidence: null
+    status: met
+    evidence: 'main 7c74220e9: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json, check TX.EXITS; a Python unit inside the program, no FMU'
     by: ['TX-WO9']
     note: ''
   - id: L08-4
@@ -2589,8 +2589,8 @@ line_items:
     note: ''
   - id: L08-5
     text: 'the integrator agrees with IDAS on the registered set'
-    status: open
-    evidence: null
+    status: met
+    evidence: 'main 7c74220e9: evidence/TX/f9c1b2a4343a31dd5df7393a77e51985058abbef/manifest.json, check TX.IDAS: the eight registered cases that IDAS can state (tests/tx/test_idas.py)'
     by: ['TX-WO9']
     note: ''
   - id: L08-6
@@ -2735,3 +2735,55 @@ non_wo_merges:
     reason: 'package-branch sync merge (main into wp/X13-WO13); no work order'
   - merge: 'fa4b1bb9'
     reason: 'the records branch takes main (X13-WO13); no work order'
+  - merge: 'ba482220'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '3509411e'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '41a76f55'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '6cd244f8'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'b40e5164'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '755815c7'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '0f7d077c'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'ee138117'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '6bcac793'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'bd6557cf'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '5cf7b2c4'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '7d8f36d5'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '1eca90be'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '7752b1b8'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'a2e0b5b6'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'fced87ad'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '71cf067b'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'a36d3565'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '9048f787'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'caab9f4a'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '9e8bd35a'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '4c06cf2a'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '31f4451a'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '2774014f'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'f6c9184d'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '0d3afd51'
+    reason: 'the records branch takes main (TX); no work order'
