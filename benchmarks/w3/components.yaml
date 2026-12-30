@@ -92,7 +92,7 @@ components:
     identifiers:
       cas: "75-01-4"
       inchi: "InChI=1S/C2H3Cl/c1-2-3/h2H,1H2"
-      inchikey: "BLYOHBPLFYXHQX-UHFFFAOYSA-N"
+      inchikey: "BZHJMEDXRYGGRV-UHFFFAOYSA-N"
       formula: C2H3Cl
     molecular_weight: {value: 0.06249822, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of VC", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid VinylChloride (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}
     elemental_composition: {C: 2, H: 3, Cl: 1}

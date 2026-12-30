@@ -60,6 +60,7 @@ __all__ = [
     "DYNAMIC_FOUNDATION",
     "HOLDUP_COLUMN_KINDS",
     "NON_MATERIAL_KINDS",
+    "carried",
     "contents",
     "lowered_map",
     "mass_entries",
@@ -139,6 +140,11 @@ def _index(name: str) -> tuple[str, ...]:
     several parts a `VariableId` has `[k][c]`; a row id may have `[k,c]` too."""
     inside = name.partition("[")[2].removesuffix("]")
     return tuple(re.split(r"\]\[|,", inside)) if inside else ()
+
+
+def carried(volume: HoldupDecl) -> tuple[str, ...]:
+    """The ids that `volume`'s amounts carry, in order: the last index of each column."""
+    return tuple(_index(amount)[-1] for amount in volume.amounts)
 
 
 def _misindexed(pairs: Sequence[DifferentialPair]) -> Iterator[_Found]:

@@ -6,10 +6,13 @@ from __future__ import annotations
 import ast
 import dataclasses
 import functools
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "f7"))
 
 import drum_runs  # type: ignore[import-not-found]
 import numpy as np

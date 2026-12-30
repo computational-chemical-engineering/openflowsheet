@@ -1,11 +1,13 @@
-"""ADR 0066 E-F7-1, the part that needs no property method (Q1.A10, Q1.R7): what a volume holds on a
-group basis (MEA, CO2, H2O over nine species), beside a partition and beside moments, on
+"""ADR 0066 E-F7-1, the declarations and the map (Q1.A10, Q1.R7): what a volume holds on a group
+basis (MEA, CO2, H2O over nine species), beside a partition and beside moments, on
 `probes.ProbeCarried` through the v2 compiler.
 
-No registered method evaluates a group basis or a `probe.*` attribute, so no such tank is solved
-here: the closures (`energy_state`, `volume_state`) on these bases stay open. The compiler does not
-know the rule either: it takes a parent beside its classes (`test_a_wrong_holdup_is_seen`); what
-refuses that is this test's comparison with the inlet's layout."""
+No such tank is solved here. That on the group basis is solved in time in `test_group_tank.py`, with
+a test method over the groups (F7-WO10). No registered method evaluates a group basis, and none at
+all a `probe.*` attribute, so the closures (`energy_state`, `volume_state`) beside a partition or
+moments stay open. The compiler does not know the rule: it takes a parent beside its classes
+(`test_a_wrong_holdup_is_seen`); what refuses that is this test's comparison with the inlet's
+layout."""
 
 from __future__ import annotations
 

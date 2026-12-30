@@ -688,3 +688,20 @@ Order: `docs/briefs/LINE08-X13-WO21.md`; authority: `docs/reviews/LINE08-X13-rev
 | `codehealth diff --base main` | debt 5.00 to 5.00, 0 failures |
 
 **Not verified.** The crash on the registered method; Windows, macOS and ARM; the rehearsal of other BLAS kernels; the two test files that select nothing here.
+
+## W3-VCKEY: the InChIKey of vinyl chloride (2026-12-30; base e290d5aed, branch wp/CH08; R-1463, closes the finding of R-1179)
+
+- **The key.** RDKit 2026.09.3 in a scratch environment gives BZHJMEDXRYGGRV-UHFFFAOYSA-N for the file's InChI of VC, as `inchikey` of `x13_records_vetting.py` does. The other four keys of the file (C2H4, Cl2, EDC, HCl) follow from their InChIs by both.
+- **DECISION W3-VCKEY-1.** The vetting compared the key with CoolProp's `INCHI_KEY`, which is the wrong one. -> `inchikey_of_inchi` takes its place, as X13-spec 13.5 says; still twelve equalities. The InChI itself is still compared with CoolProp's. With the old key the vetting now fails for VC alone.
+- **DECISION W3-VCKEY-2.** The rights row `legacy.w3` is kept by hand and names the source by a digest that holds the file's. -> only `source_sha256` is moved (2cdcf253 -> 8a01bd5e); assessment, conditions, basis, who and when are as before, since the terms did not change. Alternative: a second row; `seed_problems` refuses the stale one.
+
+| What moved | From -> to | Why |
+| --- | --- | --- |
+| `benchmarks/w3/components.yaml` | 361dccee -> 2551508e | the key |
+| the five records of profile `w3` | C2H4 e0deaeb6 -> 6aed1e7c; Cl2 a1cd2c3e -> 00e831d2; EDC 55dbd8e0 -> db058f3d; VC 609b5cfe -> c919e720; HCl fb2c3a0e -> 01f24b23 | each names the file's digest in its `sources`; VC has the key too |
+| `records/legacy_index.json`, `records-vetting.json`, `rights-register.json` | those digests | they hold the file's or the records' |
+| W3's revision and change sets (case, HR, PB), `coverage-bases.yaml`, `vcm_case.py`, two test files | the five record digests | they name the records |
+
+- **Not moved.** The tables and the digest of the registry (`registry_builtin.py --write` changed nothing); F0 (PASS on M1 to M9); `release/`.
+- **No number moves.** The seven W3 cases (the VCM flowsheet, HR, PB-A to PB-E) committed and solved by the CLI before and after, 149 JSON documents each: all 7590 numbers are equal except the 7 elapsed times; 602 strings differ in a digest only; the rest are the start times and the key itself. All CONVERGED.
+- **Old projects.** A project keeps its own copies of its records, so it still solves (run: the HR project made before the change, CONVERGED). A document that names the old digests in a new project is committed but validates INVALID, and `solve` refuses it (`revision_not_ready`; run). The file is not in the wheel.

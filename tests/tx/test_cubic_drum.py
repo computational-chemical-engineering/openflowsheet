@@ -5,7 +5,11 @@ the usual size of each quantity (2.2, "The scale of a global error"), against it
 from __future__ import annotations
 
 import functools
+import sys
+from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "f7"))
 
 import numpy as np
 import pytest

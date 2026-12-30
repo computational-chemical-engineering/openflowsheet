@@ -4,8 +4,8 @@ Normative text: ``docs/derivations/W3-row5-panel.md`` section 7 (a) items 3 and 
 ``benchmarks/w3/records-vetting.json``, the file T08.A32 (iv) reads for ``benchmarks/w3/components.yaml``
 (``tests/test_t08_w2_inventory.py``, ``_w3_vetted``).
 
-For each of the five records (C2H4, Cl2, EDC, VC, HCl) it evaluates twelve equalities against CoolProp
-8.0.0 (never ``openflowsheet``):
+For each of the five records (C2H4, Cl2, EDC, VC, HCl) it evaluates twelve equalities, against CoolProp
+8.0.0 unless stated otherwise (never ``openflowsheet``):
 
 * ``molar_mass_coolprop``: M equals ``PropsSI("M", fluid)`` (float equality);
 * ``critical_temperature``, ``critical_pressure``, ``acentric_factor``: equal the rounding (0.001 K,
@@ -13,7 +13,10 @@ For each of the five records (C2H4, Cl2, EDC, VC, HCl) it evaluates twelve equal
   equation of state (its ``REG``, W3.1a section 3);
 * ``ideal_gas_cp_b0_b4``: b_0..b_4 equal ``REG_CP`` (``derive_data`` refuses unless each is the
   rounding, to 6 decimals, of its own least-squares fit); ``ideal_gas_cp_range``: 240 and 800 K;
-* ``cas``, ``inchi``, ``inchikey``: equal the fluid JSON's ``CAS``, ``INCHI_STRING``, ``INCHI_KEY``;
+* ``cas``, ``inchi``: equal the fluid JSON's ``CAS`` and ``INCHI_STRING``;
+* ``inchikey_of_inchi``: the InChIKey is the one of the record's own InChI (``inchikey`` of
+  ``x13_records_vetting``; R-1463). CoolProp's ``INCHI_KEY`` of VinylChloride is not, so it is not the
+  source; those of the other four fluids are;
 * ``elemental_composition_formula``: the composition equals the parse of ``identifiers.formula``;
 * ``molar_mass_iupac_interval``: M lies in sum_e n_e [A_e,min, A_e,max], the IUPAC standard atomic
   weights (Meija et al., Pure Appl. Chem. 88 (2016) 265), the bar of R5.A18;
@@ -54,10 +57,8 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _reference() -> Any:
-    spec = importlib.util.spec_from_file_location(
-        "w3_vcm_reference", Path(__file__).with_name("w3_vcm_reference.py")
-    )
+def _script(name: str) -> Any:
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -76,7 +77,8 @@ def parse_formula(formula: str) -> dict[str, int]:
 def build() -> dict[str, Any]:
     import CoolProp.CoolProp as cpl
 
-    ref = _reference()
+    ref = _script("w3_vcm_reference")
+    inchikey = _script("x13_records_vetting").inchikey
     derived = ref.derive_data()  # refuses (Claim) unless CoolProp is 8.0.0 and REG, REG_CP hold
     records = {
         r["id"]: r
@@ -120,7 +122,7 @@ def build() -> dict[str, Any]:
             == CP_RANGE_K,
             "cas": ident.get("cas") == info["CAS"],
             "inchi": ident.get("inchi") == info["INCHI_STRING"],
-            "inchikey": ident.get("inchikey") == info["INCHI_KEY"],
+            "inchikey_of_inchi": ident.get("inchikey") == inchikey(ident["inchi"]),
             "elemental_composition_formula": comp == parse_formula(str(ident.get("formula"))),
             "molar_mass_iupac_interval": low <= grams <= high,
             "rights_eos_source": js["EOS"][0]["BibTeX_EOS"] in record["rights"]["source"],
@@ -139,8 +141,8 @@ def build() -> dict[str, Any]:
         "schema_version": 1,
         "what": (
             "T08.A32 (iv) for benchmarks/w3/components.yaml: twelve equalities per record against "
-            "CoolProp 8.0.0 and the IUPAC standard atomic weight intervals (W3 row-5 panel section 7 "
-            "(a)). Vetting of these bytes; it decides no rights question and no shipping."
+            "CoolProp 8.0.0, the record's own InChI and the IUPAC standard atomic weight intervals (W3 "
+            "row-5 panel section 7 (a); R-1463). Vetting of these bytes; it decides no rights question and no shipping."
         ),
         "generator": "docs/derivations/scripts/w3_vcm_reference.py",
         "vetting_script": "docs/derivations/scripts/w3_records_vetting.py",

@@ -1077,7 +1077,7 @@ no rights question.
 
 **Found on the way, not changed (R-1179).** The InChIKey of `VC` in `benchmarks/w3/components.yaml`, `BLYOHBPLFYXHQX-UHFFFAOYSA-N`, is not the key of its InChI. That is `BZHJMEDXRYGGRV-UHFFFAOYSA-N`, as the function
 above and the NIST Chemistry WebBook (https://webbook.nist.gov/cgi/cbook.cgi?ID=C75014) give. CoolProp 8.0.0's fluid file carries the wrong key, and W3's vetting compares with that file. The correction moves W3's
-record digests, so it is a work order of its own; its vetting should take `inchikey_of_inchi`.
+record digests, so it is a work order of its own; its vetting should take `inchikey_of_inchi`. Done 2026-12-30 (W3-VCKEY, R-1463).
 
 ### 13.6 Rulings D08-X13-R5 (`docs/derivations/X13-rulings.md`; R-1230 to R-1236)
 

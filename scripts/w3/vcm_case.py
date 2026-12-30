@@ -28,11 +28,11 @@ PROVENANCE: Final = {"actor": "W3-WO6", "operation": "create", "timestamp": "202
 IDS: Final = ("C2H4", "Cl2", "EDC", "VC", "HCl")
 #: The five records of profile `w3` (`records/legacy_index.json`), in Table 2.7's order.
 RECORDS: Final = {
-    "C2H4": "e0deaeb69b2227639dd4718aaa46f6cd26246323d6310735680386df4c197353",
-    "Cl2": "a1cd2c3ec28e4880e7d056751a99e99f8979fe7bc6cf858b1d785588096e993e",
-    "EDC": "55dbd8e0343bbc76c255ec0181d3c59fc53e4790ce9055ae51438a0ce0464acc",
-    "VC": "609b5cfe65f773cb429ee6d81f0ac8df028e3127d1d30a6ec70e0f7b398116b0",
-    "HCl": "fb2c3a0ef7910631371aa531a1ff864fef100ee1cdcb8a0dc38c68ceac97a12a",
+    "C2H4": "6aed1e7c6f14dfb2b27d2df142d925aa32fade70f6007d3c98d26a233eaac467",
+    "Cl2": "00e831d273a818a2b0c82c5f90accd9708752ab7a408dd75630a71121f6ca260",
+    "EDC": "db058f3db31ccd50b626f2b256aaf0c1d7f7435833e4ab338299763553288aec",
+    "VC": "c919e720460387b04ce10cf2de02a65237ff4e18a30c78899a3c6c231c938906",
+    "HCl": "01f24b23fc8334f3469c33ab7aee38fc9de118edb390e6123255851284273486",
 }
 DEFINITION: Final = "vcm"
 SUBSTREAM: Final = "mixed"

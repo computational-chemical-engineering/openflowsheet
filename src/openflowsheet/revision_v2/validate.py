@@ -31,12 +31,12 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any, Final
 
-from openflowsheet.material.basis import check_basis, group_molar_masses
+from openflowsheet.material.basis import SpeciesBasis, check_basis, group_molar_masses
 from openflowsheet.material.definitions import LEGACY_TEMPLATE, normalise_instance, species_basis
 from openflowsheet.material.layout import (
     AttributeKind,
@@ -177,6 +177,14 @@ def method_overrides(document: Mapping[str, Any]) -> tuple[dict[str, str], tuple
     return admitted, tuple(refusals)
 
 
+def _stoichiometries(reaction_set: Mapping[str, Any]) -> list[dict[str, Fraction]]:
+    """Each reaction of a set as its exact coefficients by component."""
+    return [
+        {c: Fraction(p, q) for c, (p, q) in reaction["stoichiometry"].items()}
+        for reaction in reaction_set["reactions"]
+    ]
+
+
 def _port_name(endpoint: Mapping[str, Any]) -> str:
     return f"{endpoint['instance']}.{endpoint['port']}"
 
@@ -259,127 +267,140 @@ class _Checker:
         for i, reaction_set in enumerate(self.document["reaction_sets"]):
             for j, reaction in enumerate(reaction_set["reactions"]):
                 at = f"/reaction_sets/{i}/reactions/{j}"
-                scope = set()
-                for k, substream in enumerate(reaction["scope"]):
-                    found = self.substream_components(substream)
-                    if not found:
-                        self.errors.append(_schema(f"{at}/scope/{k}"))
-                    scope |= found
-                self.errors += confined_reaction_errors(
-                    reaction_set["id"], reaction, self.context.confined
-                )
-                for component, (p, q) in reaction["stoichiometry"].items():
-                    if component not in self.components:
-                        self.errors.append(_coded("component_unknown", component=component))
-                    elif math.gcd(p, q) != 1:
-                        self.errors.append(_schema(f"{at}/stoichiometry/{component}"))
-                    elif scope and component not in scope:
-                        self.errors.append(_schema(f"{at}/stoichiometry/{component}"))
+                self.errors += self.reaction_rules(at, reaction_set["id"], reaction)
+
+    def reaction_rules(self, at: str, name: str, reaction: Mapping[str, Any]) -> Iterator[Coded]:
+        """A reaction of the set `name`: each substream of its scope holds a component of some
+        definition, `confined_reaction_errors`, and each coefficient is reduced and of a component
+        of the document and of the scope."""
+        scope: set[str] = set()
+        for k, substream in enumerate(reaction["scope"]):
+            found = self.substream_components(substream)
+            if not found:
+                yield _schema(f"{at}/scope/{k}")
+            scope |= found
+        yield from confined_reaction_errors(name, reaction, self.context.confined)
+        for component, (p, q) in reaction["stoichiometry"].items():
+            if component not in self.components:
+                yield _coded("component_unknown", component=component)
+            elif math.gcd(p, q) != 1 or (scope and component not in scope):
+                yield _schema(f"{at}/stoichiometry/{component}")
 
     def fast_reactions(self, name: str | None) -> list[dict[str, Fraction]] | None:
         if name is None:
             return []
         if name not in self.reaction_sets:
             return None
-        return [
-            {c: Fraction(p, q) for c, (p, q) in r["stoichiometry"].items()}
-            for r in self.reaction_sets[name]["reactions"]
-        ]
+        return _stoichiometries(self.reaction_sets[name])
 
     # -- definitions (D3, D11) -----------------------------------------------------------------
 
     def definition_rules(self) -> None:
-        coordinate = self.document["materials"]["thermal_coordinate"]
-        placed: dict[tuple[str, str], list[str]] = {}
         for i, (name, definition) in enumerate(self.definitions.items()):
             at = f"/materials/definitions/{i}"
-            if definition["thermal_coordinate"] != coordinate:
+            if definition["thermal_coordinate"] != self.document["materials"]["thermal_coordinate"]:
                 self.errors.append(_coded("thermal_coordinate_mismatch", definition=name))
             substreams = definition["substreams"]
             self.errors += _duplicates([s["id"] for s in substreams])
             if sum(s["kind"] == "mixed" for s in substreams) > 1:
                 self.errors.append(_schema(f"{at}/substreams"))
             for k, substream in enumerate(substreams):
-                where = f"{at}/substreams/{k}"
-                self.substream_rules(name, where, substream)
+                self.substream_rules(name, f"{at}/substreams/{k}", substream)
+        self.errors += self.solid_role_conflicts()
+
+    def solid_role_conflicts(self) -> Iterator[Coded]:
+        """A component placed twice in one definition other than as `mixed` and `solid`, and a
+        confined one placed as a solid."""
+        placed: dict[tuple[str, str], list[str]] = {}
+        for name, definition in self.definitions.items():
+            for substream in definition["substreams"]:
                 for component in substream["components"]:
                     placed.setdefault((name, component), []).append(substream["kind"])
         for (_, component), kinds in placed.items():
             if len(kinds) > 1 and sorted(kinds) != ["mixed", "solid"]:
-                self.errors.append(_coded("solid_role_conflict", component=component))
+                yield _coded("solid_role_conflict", component=component)
             if any(kind in _SOLID_KINDS for kind in kinds) and component in self.context.confined:
-                self.errors.append(_coded("solid_role_conflict", component=component))
+                yield _coded("solid_role_conflict", component=component)
 
     def substream_rules(self, name: str, at: str, substream: Mapping[str, Any]) -> None:
-        components: list[str] = substream["components"]
-        known = [c for c in components if c in self.context.components]
-        positions = [self.components.index(c) for c in components if c in self.components]
-        for component in components:
-            if component not in self.components:
-                self.errors.append(_coded("component_unknown", component=component))
-        if positions != sorted(positions):
-            self.errors.append(_schema(f"{at}/components"))
-        if substream["kind"] == "nonconventional":
-            for component in known:
-                if self.context.components[component].amount_basis != "kg":
-                    self.errors.append(_coded("amount_basis_mismatch", component=component))
-        grids = {}
-        for g, grid in enumerate(substream["grids"]):
-            edges = grid["edges"]
-            if any(not left < right for left, right in zip(edges, edges[1:], strict=False)):
-                self.errors.append(_schema(f"{at}/grids/{g}/edges"))
-            grids[grid["id"]] = grid
-        self.errors += _duplicates([grid["id"] for grid in substream["grids"]])
-        group_basis = "groups" in substream["conserved_basis"]
-        self.attribute_rules(name, at, substream, grids, group_basis)
-        if group_basis and len(known) == len(components):
+        self.errors += self.substream_component_errors(at, substream)
+        self.errors += _grid_errors(at, substream["grids"])
+        self.errors += self.attribute_rules(name, at, substream)
+        known = all(c in self.context.components for c in substream["components"])
+        if "groups" in substream["conserved_basis"] and known:
             self.basis_rules(name, at, substream)
 
-    def attribute_rules(
-        self,
-        name: str,
-        at: str,
-        substream: Mapping[str, Any],
-        grids: Mapping[str, Any],
-        group_basis: bool,
-    ) -> None:
-        sid = substream["id"]
-        components = set(substream["components"])
+    def substream_component_errors(self, at: str, substream: Mapping[str, Any]) -> Iterator[Coded]:
+        """A substream's components are the document's, in its order; a nonconventional
+        substream's have a `kg` amount basis."""
+        components: list[str] = substream["components"]
+        for component in components:
+            if component not in self.components:
+                yield _coded("component_unknown", component=component)
+        positions = [self.components.index(c) for c in components if c in self.components]
+        if positions != sorted(positions):
+            yield _schema(f"{at}/components")
+        if substream["kind"] != "nonconventional":
+            return
+        for component in components:
+            facts = self.context.components.get(component)
+            if facts is not None and facts.amount_basis != "kg":
+                yield _coded("amount_basis_mismatch", component=component)
+
+    def attribute_rules(self, name: str, at: str, substream: Mapping[str, Any]) -> Iterator[Coded]:
+        """The refusals of a substream's attributes, in their order: each named once, of a known
+        kind, placed on components it may be (`attribute_placement`), on a grid of the substream
+        exactly when its kind is classed, and a partition of a component at most once and never
+        under a group basis."""
+        grids = {grid["id"] for grid in substream["grids"]}
         seen: set[tuple[str, tuple[str, ...] | None]] = set()
         partitioned: set[str] = set()
-        mixed = substream["kind"] == "mixed"
-        equilibrium = self.context.confined | self.context.solid_candidates
         for a, attribute in enumerate(substream["attributes"]):
             where = f"{at}/attributes/{a}"
             kind_id: str = attribute["kind"]
             named = attribute["components"]
-            params = {"definition": name, "substream": sid, "kind": kind_id}
+            params = {"definition": name, "substream": substream["id"], "kind": kind_id}
             key = (kind_id, None if named is None else tuple(named))
             if key in seen:
-                self.errors.append(Coded("attribute_redundant", params))
+                yield Coded("attribute_redundant", params)
             seen.add(key)
             kind = self.context.attribute_kinds.get(kind_id)
             if kind is None:
-                self.errors.append(_coded("capability_unknown", kind=kind_id))
+                yield _coded("capability_unknown", kind=kind_id)
                 continue
-            if (kind.scope == "component") != (named is not None):
-                self.errors.append(_schema(f"{where}/components"))
-            for component in named or ():
-                if component not in components:
-                    self.errors.append(_coded("component_unknown", component=component))
-                elif mixed and component in equilibrium:
-                    self.errors.append(_coded("solid_role_conflict", component=component))
+            yield from self.attribute_placement(where, substream, attribute, kind)
             if kind.classed != (attribute["grid"] is not None) or (
                 kind.classed and attribute["grid"] not in grids
             ):
-                self.errors.append(Coded("attribute_grid_mismatch", params))
-            if kind.partition:
-                if group_basis:
-                    self.errors.append(_schema(f"{where}/kind"))
-                for component in named or ():
-                    if component in partitioned:
-                        self.errors.append(Coded("attribute_redundant", params))
-                    partitioned.add(component)
+                yield Coded("attribute_grid_mismatch", params)
+            if not kind.partition:
+                continue
+            if "groups" in substream["conserved_basis"]:
+                yield _schema(f"{where}/kind")
+            for component in named or ():
+                if component in partitioned:
+                    yield Coded("attribute_redundant", params)
+                partitioned.add(component)
+
+    def attribute_placement(
+        self,
+        where: str,
+        substream: Mapping[str, Any],
+        attribute: Mapping[str, Any],
+        kind: AttributeKind,
+    ) -> Iterator[Coded]:
+        """An attribute names components exactly when its kind is component-scoped, each one of the
+        substream's and, in a `mixed` one, none that is confined or an equilibrium solid."""
+        named = attribute["components"]
+        if (kind.scope == "component") != (named is not None):
+            yield _schema(f"{where}/components")
+        mixed = substream["kind"] == "mixed"
+        equilibrium = self.context.confined | self.context.solid_candidates
+        for component in named or ():
+            if component not in substream["components"]:
+                yield _coded("component_unknown", component=component)
+            elif mixed and component in equilibrium:
+                yield _coded("solid_role_conflict", component=component)
 
     def basis_rules(self, name: str, at: str, substream: Mapping[str, Any]) -> None:
         sid = substream["id"]
@@ -411,13 +432,17 @@ class _Checker:
             return
         if not check.monotone:
             self.notices.append(Coded("species_basis_not_monotone", params))
+        self.notices += self.mass_notices(built, params)
+
+    def mass_notices(self, built: SpeciesBasis, params: Mapping[str, str]) -> Iterator[Coded]:
+        """Q3.R7: each species whose molar mass is not its groups'; none is checked where a
+        species has no molar mass."""
         masses = [self.context.components[s].molar_mass for s in built.species]
-        if all(mass is not None for mass in masses):
-            known = [m or 0.0 for m in masses]
-            for species_id in group_molar_masses(built, known).inconsistent:
-                self.notices.append(
-                    Coded("molar_mass_inconsistent", {**params, "species": species_id})
-                )
+        if any(mass is None for mass in masses):
+            return
+        known = [m or 0.0 for m in masses]
+        for species_id in group_molar_masses(built, known).inconsistent:
+            yield Coded("molar_mass_inconsistent", {**params, "species": species_id})
 
     # -- connections (D9, D11) -------------------------------------------------------------------
 
@@ -470,21 +495,25 @@ class _Checker:
                 self.errors.append(_schema(f"/connections/{c}/definition"))
                 continue
             for end in ("from", "to"):
-                if "port" not in connection[end]:
-                    continue
-                found = self.port(connection, end)
-                if found is None:
-                    continue
-                name, port = found
-                cid = connection["id"]
-                if template not in port.definitions:
-                    self.errors.append(_coded("definition_incompatible", connection=cid, port=name))
-                if connection["kind"] == "signal" and port.quantity_kind not in (
-                    connection["quantity_kind"],
-                    FROM_PORT,
-                ):
-                    self.errors.append(_coded("signal_kind_mismatch", connection=cid))
+                if "port" in connection[end]:
+                    self.port_rules(connection, end, template)
         self.one_definition_rules()
+
+    def port_rules(self, connection: Mapping[str, Any], end: str, template: str) -> None:
+        """The port at `end` of `connection` (`port`): it accepts the connection's definition
+        `template` and, a signal port, has the signal's quantity kind."""
+        found = self.port(connection, end)
+        if found is None:
+            return
+        name, port = found
+        cid = connection["id"]
+        if template not in port.definitions:
+            self.errors.append(_coded("definition_incompatible", connection=cid, port=name))
+        if connection["kind"] == "signal" and port.quantity_kind not in (
+            connection["quantity_kind"],
+            FROM_PORT,
+        ):
+            self.errors.append(_coded("signal_kind_mismatch", connection=cid))
 
     def coordinate_rules(self) -> None:
         """D11, revision-wide (F2 review ruling 2): in an `h_mass` revision every instance is a
@@ -514,33 +543,32 @@ class _Checker:
         with equal bodies are one definition (F2 review S2)."""
         for instance in self.instances.values():
             model = self.context.models.get(instance["model"]["id"])
-            if model is None or not model.one_definition:
+            if model is not None and model.one_definition:
+                self.errors += self.definition_differences(instance["id"])
+
+    def definition_differences(self, instance: str) -> Iterator[Coded]:
+        """The refusal of each of the instance's material connections whose definition differs from
+        its first's (`one_definition_rules`)."""
+        ends = [
+            (connection, end)
+            for connection in self.document["connections"]
+            if connection["kind"] == "material"
+            for end in ("from", "to")
+            if connection[end].get("instance") == instance
+        ]
+        if not ends:
+            return
+        first = ends[0][0]["definition"]
+        body = _body(self.definitions.get(first))
+        for connection, end in ends[1:]:
+            if connection["definition"] == first:
                 continue
-            ends = [
-                (connection, end)
-                for connection in self.document["connections"]
-                if connection["kind"] == "material"
-                for end in ("from", "to")
-                if connection[end].get("instance") == instance["id"]
-            ]
-            if not ends:
+            other = self.definitions.get(connection["definition"])
+            if body is not None and _body(other) == body:
                 continue
-            first = ends[0][0]["definition"]
-            body = _body(self.definitions.get(first))
-            for connection, end in ends[1:]:
-                if connection["definition"] == first:
-                    continue
-                if (
-                    body is not None
-                    and _body(self.definitions.get(connection["definition"])) == body
-                ):
-                    continue
-                params = {"connection": connection["id"], "port": _port_name(connection[end])}
-                same_but_grids = _without_edges(self.definitions.get(first)) == _without_edges(
-                    self.definitions.get(connection["definition"])
-                )
-                code = "attribute_grid_mismatch" if same_but_grids else "definition_incompatible"
-                self.errors.append(Coded(code, params))
+            same_but_grids = _without_edges(self.definitions.get(first)) == _without_edges(other)
+            code = "attribute_grid_mismatch" if same_but_grids else "definition_incompatible"
+            yield _coded(code, connection=connection["id"], port=_port_name(connection[end]))
 
     # -- targets, specifications, signal sinks (D9, D10) ------------------------------------
 
@@ -587,15 +615,26 @@ class _Checker:
                 _coded("construct_unavailable", construct=construct, foundation="F4")
             )
             return None, None
-        for form, kinds in (("energy", _ENERGY_KINDS), ("signal", None)):
+        for form in ("energy", "signal"):
             if form in target:
-                connection = self.connections.get(target[form])
-                if connection is None or connection["kind"] != form:
-                    self.errors.append(subject)
-                    return None, None
-                if kinds is None:
-                    return str(connection["quantity_kind"]), None
-                return kinds[connection["definition"]], None
+                return self.connection_kind(form, target[form], subject), None
+        self.object_rules(target, subject)
+        return None, None
+
+    def connection_kind(self, form: str, name: str, subject: Coded) -> str | None:
+        """The quantity kind of the energy or signal (`form`) connection `name`; `None`, with
+        `subject` reported, where the document holds none."""
+        connection = self.connections.get(name)
+        if connection is None or connection["kind"] != form:
+            self.errors.append(subject)
+            return None
+        if form == "signal":
+            return str(connection["quantity_kind"])
+        return _ENERGY_KINDS[connection["definition"]]
+
+    def object_rules(self, target: Mapping[str, Any], subject: Coded) -> None:
+        """A target of v1's form: an instance, or a connection of the legacy definition, that
+        exists, and a component of the document's."""
         object_id = target["object_id"]
         if target["object_type"] == "instance":
             known = object_id in self.instances
@@ -607,7 +646,6 @@ class _Checker:
         component = target.get("component")
         if component is not None and component not in self.components:
             self.errors.append(_coded("component_unknown", component=component))
-        return None, None
 
     def specification_rules(self, variables: Mapping[str, Any]) -> None:
         for spec in self.document["specifications"]:
@@ -627,55 +665,75 @@ class _Checker:
                 self.errors.append(_coded("quantity_kind_mismatch", specification=sid))
 
     def signal_rules(self, variables: Mapping[str, Any]) -> None:
-        bindings: Counter[str] = Counter()
+        bindings = Counter(self.specified_parameters())
+        for connection in self.document["connections"]:
+            if connection["kind"] != "signal":
+                continue
+            if "probe" in connection["from"]:
+                self.probe_rules(connection, variables)
+            if "parameter" in connection["to"]:
+                bindings.update(self.parameter_sink(connection))
+            if "specification" in connection["to"]:
+                bindings.update(self.specification_sink(connection))
+        for target, count in bindings.items():
+            if count > 1:
+                self.errors.append(_coded("parameter_binding_conflict", target=target))
+
+    def specified_parameters(self) -> Iterator[str]:
+        """The parameter of each specification on one, as `<instance>.<parameter>`."""
         for spec in self.document["specifications"]:
             target = spec["target"]
             path = target.get("path", "")
             if target.get("object_type") == "instance" and path.startswith("parameters."):
-                bindings[f"{target['object_id']}.{path.removeprefix('parameters.')}"] += 1
-        for connection in self.document["connections"]:
-            if connection["kind"] != "signal":
-                continue
-            cid, kind = connection["id"], connection["quantity_kind"]
-            source, sink = connection["from"], connection["to"]
-            if "probe" in source:
-                subject = _coded("specification_target_unknown", specification=cid)
-                found, _ = self.target_kind(source["probe"], subject, variables)
-                if found is not None and found != kind:
-                    self.errors.append(_coded("signal_kind_mismatch", connection=cid))
-            if "parameter" in sink:
-                instance = self.instances.get(sink["instance"])
-                if instance is None:
-                    self.errors.append(_coded("instance_missing", instance=sink["instance"]))
-                    continue
-                bindings[f"{sink['instance']}.{sink['parameter']}"] += 1
-                model = self.context.models.get(instance["model"]["id"])
-                if model is None:
-                    continue
-                manipulable = model.manipulable.get(sink["parameter"])
-                if manipulable is None:
-                    self.errors.append(
-                        _coded(
-                            "parameter_not_manipulable",
-                            instance=sink["instance"],
-                            parameter=sink["parameter"],
-                        )
-                    )
-                elif manipulable not in (kind, FROM_PORT):
-                    self.errors.append(_coded("signal_kind_mismatch", connection=cid))
-            if "specification" in sink:
-                spec = self.specifications.get(sink["specification"])
-                if spec is None:
-                    self.errors.append(
-                        _coded("specification_target_unknown", specification=sink["specification"])
-                    )
-                    continue
-                bindings[f"specification:{spec['id']}"] += 1
-                if spec["kind"] != kind:
-                    self.errors.append(_coded("signal_kind_mismatch", connection=cid))
-        for target, count in bindings.items():
-            if count > 1:
-                self.errors.append(_coded("parameter_binding_conflict", target=target))
+                yield f"{target['object_id']}.{path.removeprefix('parameters.')}"
+
+    def probe_rules(self, connection: Mapping[str, Any], variables: Mapping[str, Any]) -> None:
+        """A signal's probe: a target that resolves, of the signal's quantity kind."""
+        cid = connection["id"]
+        subject = _coded("specification_target_unknown", specification=cid)
+        found, _ = self.target_kind(connection["from"]["probe"], subject, variables)
+        if found is not None and found != connection["quantity_kind"]:
+            self.errors.append(_coded("signal_kind_mismatch", connection=cid))
+
+    def parameter_sink(self, connection: Mapping[str, Any]) -> tuple[str, ...]:
+        """The parameter a signal's sink binds, as `<instance>.<parameter>`, its refusals reported;
+        empty for an instance the document does not hold."""
+        name, parameter = connection["to"]["instance"], connection["to"]["parameter"]
+        instance = self.instances.get(name)
+        if instance is None:
+            self.errors.append(_coded("instance_missing", instance=name))
+            return ()
+        model = self.context.models.get(instance["model"]["id"])
+        if model is not None:
+            manipulable = model.manipulable.get(parameter)
+            if manipulable is None:
+                self.errors.append(
+                    _coded("parameter_not_manipulable", instance=name, parameter=parameter)
+                )
+            elif manipulable not in (connection["quantity_kind"], FROM_PORT):
+                self.errors.append(_coded("signal_kind_mismatch", connection=connection["id"]))
+        return (f"{name}.{parameter}",)
+
+    def specification_sink(self, connection: Mapping[str, Any]) -> tuple[str, ...]:
+        """The specification a signal's sink binds, as `specification:<id>`, its refusals reported;
+        empty for one the document does not hold."""
+        name = connection["to"]["specification"]
+        spec = self.specifications.get(name)
+        if spec is None:
+            self.errors.append(_coded("specification_target_unknown", specification=name))
+            return ()
+        if spec["kind"] != connection["quantity_kind"]:
+            self.errors.append(_coded("signal_kind_mismatch", connection=connection["id"]))
+        return (f"specification:{name}",)
+
+
+def _grid_errors(at: str, grids: Sequence[Mapping[str, Any]]) -> Iterator[Coded]:
+    """A grid's edges increase; its id is its own in the substream."""
+    for g, grid in enumerate(grids):
+        edges = grid["edges"]
+        if any(not left < right for left, right in zip(edges, edges[1:], strict=False)):
+            yield _schema(f"{at}/grids/{g}/edges")
+    yield from _duplicates([grid["id"] for grid in grids])
 
 
 def _body(definition: Mapping[str, Any] | None) -> dict[str, Any] | None:
@@ -737,48 +795,66 @@ def state_refusals(
     definitions = {s["id"]: s for s in instance.get("substreams", ())}
     found: list[Coded] = []
     for substream in placed.substreams:
-        sid = substream.substream
-        carried = [
-            (placed.slots[p], float(x[placed.slots[p].variable_index])) for p in substream.carried
-        ]
-        where = {"connection": connection, "substream": sid}
-        for p in substream.attributes:
-            slot = placed.slots[p]
-            if float(x[slot.variable_index]) == 0.0:
-                continue
-            kind = str(slot.index[0])
-            scoped = context.attribute_kinds[kind].scope == "component"
-            parent = [v for s, v in carried if not scoped or s.index[0] == slot.index[1]]
-            if all(v == 0.0 for v in parent):
-                found.append(Coded("attribute_on_zero_parent", {**where, "kind": kind}))
-        definition = definitions.get(sid)
+        where = {"connection": connection, "substream": substream.substream}
+        carried = _values(placed, substream.carried, x)
+        for kind in _on_zero_parent(context, _values(placed, substream.attributes, x), carried):
+            found.append(Coded("attribute_on_zero_parent", {**where, "kind": kind}))
+        definition = definitions.get(substream.substream)
         if definition is None:
             continue
-        basis = definition["conserved_basis"]
-        if "groups" in basis:
-            for slot, value in carried:
-                if value < 0.0:
-                    found.append(
-                        Coded("group_amount_negative", {**where, "group": str(slot.index[0])})
-                    )
-        if not feed:
-            continue
-        members = basis["species"] if "groups" in basis else definition["components"]
-        charges = {c: context.components[c].charge for c in members}
-        reactions = []
-        if "groups" in basis and basis["fast_reactions"] is not None:
-            sets = {r["id"]: r for r in revision.document["reaction_sets"]}
-            reactions = [
-                {c: Fraction(p, q) for c, (p, q) in r["stoichiometry"].items()}
-                for r in sets[basis["fast_reactions"]]["reactions"]
-            ]
-        built = species_basis(definition, charges, reactions)
-        row = check_basis(built).charge_row
-        if row is None:
-            continue
-        zeta = dict(zip(built.groups, (float(z) for z in row), strict=True))
-        residual = math.fsum(zeta[str(s.index[0])] * v for s, v in carried)
-        scale = math.fsum(abs(zeta[str(s.index[0])]) * v for s, v in carried)
-        if abs(residual) > ELECTRONEUTRALITY_TOLERANCE * scale:
+        if "groups" in definition["conserved_basis"]:
+            negative = [str(slot.index[0]) for slot, value in carried if value < 0.0]
+            found += [Coded("group_amount_negative", {**where, "group": g}) for g in negative]
+        if feed and not _electroneutral(revision, context, definition, carried):
             found.append(Coded("feed_not_electroneutral", where))
     return _sorted(found)
+
+
+def _values(placed: ConnectionLayout, slots: Iterable[int], x: Vector) -> list[tuple[Slot, float]]:
+    """The slots of `placed` at the indices `slots`, each with its value in `x`."""
+    return [(placed.slots[p], float(x[placed.slots[p].variable_index])) for p in slots]
+
+
+def _on_zero_parent(
+    context: ValidationContext,
+    attributes: Sequence[tuple[Slot, float]],
+    carried: Sequence[tuple[Slot, float]],
+) -> Iterator[str]:
+    """The kind of each non-zero attribute whose parent is dormant: its component's carried
+    amounts for a component-scoped one, else the substream's."""
+    for slot, value in attributes:
+        if value == 0.0:
+            continue
+        kind = str(slot.index[0])
+        scoped = context.attribute_kinds[kind].scope == "component"
+        parent = [v for s, v in carried if not scoped or s.index[0] == slot.index[1]]
+        if all(v == 0.0 for v in parent):
+            yield kind
+
+
+def _electroneutral(
+    revision: RevisionV2,
+    context: ValidationContext,
+    definition: Mapping[str, Any],
+    carried: Sequence[tuple[Slot, float]],
+) -> bool:
+    """Whether the charge residual of a feed's substream is within
+    `ELECTRONEUTRALITY_TOLERANCE` relative (Q3.A4); true where no charge row ζ exists."""
+    basis = definition["conserved_basis"]
+    grouped = "groups" in basis
+    charges = {
+        c: context.components[c].charge
+        for c in (basis["species"] if grouped else definition["components"])
+    }
+    reactions = []
+    if grouped and basis["fast_reactions"] is not None:
+        sets = {r["id"]: r for r in revision.document["reaction_sets"]}
+        reactions = _stoichiometries(sets[basis["fast_reactions"]])
+    built = species_basis(definition, charges, reactions)
+    row = check_basis(built).charge_row
+    if row is None:
+        return True
+    zeta = dict(zip(built.groups, (float(z) for z in row), strict=True))
+    residual = math.fsum(zeta[str(s.index[0])] * v for s, v in carried)
+    scale = math.fsum(abs(zeta[str(s.index[0])]) * v for s, v in carried)
+    return not abs(residual) > ELECTRONEUTRALITY_TOLERANCE * scale
