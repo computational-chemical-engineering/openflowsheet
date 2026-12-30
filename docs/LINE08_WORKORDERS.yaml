@@ -2442,11 +2442,11 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['independent review of wp/CH08']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 289
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-CH08-REVIEW.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:540'
     merge: null
     note: 'at 772c8af80, base wp/TX-FIX-C 3ea6d5d76'
   - id: 'CH08'
