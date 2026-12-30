@@ -157,10 +157,9 @@ def _field(layout: ConnectionLayout, field: str) -> str | None:
     return None
 
 
-def _targets(layout: ConnectionLayout) -> tuple[str, ...]:
+def _targets(layout: ConnectionLayout) -> list[str]:
     """The variables of an outlet a label row can write: its `h`, its `T`, where it has them."""
-    found = (_field(layout, field) for field in ("h", "T"))
-    return tuple(vid for vid in found if vid is not None)
+    return [vid for field in ("h", "T") if (vid := _field(layout, field)) is not None]
 
 
 def _carried(layout: ConnectionLayout) -> tuple[str, ...]:
@@ -262,10 +261,12 @@ def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
     released = _RELEASED.get(problem, set())
     found: dict[str, frozenset[str]] = {}
     for unit in problem.units:
+        entries = getattr(unit.model, "reactivation", None) or {}
         read = _owned_reads(problem, unit) - released
-        targets = _unit_code_targets(problem, unit)
-        if read:
-            found.update(dict.fromkeys(targets, read))
+        for connection in unit.outlets:
+            port = _port_of(unit, connection)
+            if read and (entries.get(port) or {}).get("kind") == "unit_code":
+                found.update(dict.fromkeys(_targets(problem.layouts[connection]), read))
     return found
 
 
@@ -279,18 +280,6 @@ def _owned_reads(problem: _Problem, unit: UnitToCompile) -> frozenset[str]:
         for v in bound.spec_inputs
         if v.startswith(f"{instance}~")
     )
-
-
-def _unit_code_targets(problem: _Problem, unit: UnitToCompile) -> list[str]:
-    """The targets of the unit's outlets on its `unit_code` ports."""
-    entries = getattr(unit.model, "reactivation", None) or {}
-    ports = [(_port_of(unit, connection), connection) for connection in unit.outlets]
-    return [
-        vid
-        for port, connection in ports
-        if (entries.get(port) or {}).get("kind") == "unit_code"
-        for vid in _targets(problem.layouts[connection])
-    ]
 
 
 def _reads_flowing(opening: _Opening, unit: UnitToCompile, rider: str) -> bool:
@@ -522,11 +511,12 @@ class _Target:
 
 def _labelled_targets(problem: _Problem, labelled: frozenset[str]) -> dict[str, _Target]:
     """The `labelled` variables that are outlet targets, in plan order."""
-    outlets = [(unit, connection) for unit in problem.units for connection in unit.outlets]
     return {
-        vid: _Target(vid, unit, _port_of(unit, connection), problem.layouts[connection])
-        for unit, connection in outlets
-        for vid in _targets(problem.layouts[connection])
+        vid: _Target(vid, unit, _port_of(unit, connection), layout)
+        for unit in problem.units
+        for connection in unit.outlets
+        for layout in [problem.layouts[connection]]
+        for vid in _targets(layout)
         if vid in labelled
     }
 
