@@ -20,6 +20,7 @@ from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
 from openflowsheet.dynamic.checkpoint import program_sha256
 from openflowsheet.dynamic.trajectory import TrajectoryReader
+from openflowsheet.messages.render import render_code
 from openflowsheet.runs.time_files import TimeFiles
 from openflowsheet.schema_check import validate_document
 
@@ -146,6 +147,8 @@ def test_a_typed_end_is_a_completed_job(app: LocalApplication) -> None:
         "params": {"unit": "drum", "port": "vapor"},
     }
     assert result["t_reached"] == 20.0
+    said = render_code(result["end"]["code"], result["end"]["params"])
+    assert "vapor of drum" in said["summary"] and "valve" in said["action"]
     assert sum(c["rows"] for c in result["trajectory"]["chunks"]) > result["statistics"]["steps"]
 
 

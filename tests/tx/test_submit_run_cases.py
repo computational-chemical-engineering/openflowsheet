@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 import transient_support as support  # type: ignore[import-not-found]
 from documents import CASES, Flowsheet, with_checkpoints  # type: ignore[import-not-found]
+from registered import events_of  # type: ignore[import-not-found]
 from t07_transport_support import CliClient, HttpClient, McpClient, PythonProcess, ThreadStream
 
 from openflowsheet.application.authz import grant
@@ -57,6 +58,17 @@ def _same(app: LocalApplication, job: Any, direct: Flowsheet) -> dict[str, Any]:
     return result
 
 
+def _in_the_bands(result: dict[str, Any], direct: Flowsheet, rtol: float) -> None:
+    """E-TX-4: TX-A1 and TX-A2 on the job, whose rows and events are `direct`'s (`_same`)."""
+    expected = events_of(direct.case_id)
+    assert direct.error <= 100.0 * rtol, direct.errors
+    assert [name for name, _, _ in direct.events] == [event["id"] for event in expected]
+    changed = [e["t"] for e in result["events"] if not e["id"].startswith("phase_routing:")]
+    assert len(changed) == len(expected)
+    for t, event in zip(changed, expected, strict=True):
+        assert abs(t - float(event["t"])) <= 100.0 * rtol * float(event["tau_e"])
+
+
 @pytest.mark.parametrize("case_id", CASES)
 def test_a_registered_case_in_the_worker(case_id: str, workers: None, tmp_path: Path) -> None:
     for app in support.project(tmp_path / "project", executor="process"):
@@ -67,6 +79,7 @@ def test_a_registered_case_in_the_worker(case_id: str, workers: None, tmp_path: 
         assert result["t_reached"] == 4000.0 and result["notices"] == []
         certificate = result["certificate"]
         assert (certificate["status"], certificate["limitations"]) == ("VERIFIED", [])
+        _in_the_bands(result, with_checkpoints(case_id, 1e-6, 100)[0], 1e-6)
 
 
 def test_the_jump_of_a_flooded_vessel(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

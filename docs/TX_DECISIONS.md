@@ -1703,3 +1703,19 @@ Brief `docs/briefs/LINE08-TX-FIX-F.md`; register R-1460. Scripts and logs: `~/.c
 **Closing checks.** All 77 test files of `tests/tx` and `tests/f7`: exit 0. 873 runs compared with the join's hashes, 873 equal; the only runs without a partner are those of `test_submit_run_reversal.py` (new parameters) and three pairs with a memory address in the test's name. So no run moves but the vessel at rest, which was `FAILED`. A first battery failed in nine files: the row was read before asking whether an outlet is past 0, and fixed steps ended at the reversal against R4-7; both corrected. Planted faults: 0 of 18 wrong. `generator_checks.py --affected 6cd244f80`: 32 PASS. F0 PASS, M1 to M9. ruff, format, mypy clean. `codehealth diff --base 6cd244f80`: debt 1.00 to 1.00. The base is given by its hash, since `wp/TX-FIX-C` has moved on to 41a76f556 with TX-WO17.
 
 **Not verified:** the join with TX-WO17, which changes the message catalogue as well, so `catalogue` texts, their pages and the digest in the two `message_entry` fixtures are to be made again there; more than one outlet at rest that is asked for a flow back; a vessel of several components at rest; CI; the whole battery.
+
+## TX-WO18 (the exits at the head, and the tests that TX-REVIEW-C2 asks for), 2026-12-29, branch wp/TX-FIX-C, base 4efdcdd7f
+
+Written by the orchestrator. Tests only; no file of `src/` changes. The table of TX-WO9b was measured at b6abe6deb; the rows below replace its rows that said "partly". Every other row stands.
+
+| Exit | At this head | Rests on |
+| --- | --- | --- |
+| TX-A16 | met on the eight cases that IDAS can state; TX-8 is not one of them | ADR 0083 A2-4, **Proposed** |
+| TX-A17 | met, TX-8 with it | `test_exchange::test_the_condition_after_every_exchange` (TX-FIX-C) |
+| E-TX-2 | met: steps on TX-8 at most 1.5 times the probe's | `test_exchange::test_the_registered_case` (TX-FIX-C); A2-4, **Proposed** |
+| E-TX-3 | met as amended: without the doubling rule at least 10 times the closure | A2-1, **Proposed**; `test_small_cases::test_doubling_without_a_wait_loses_the_closure` |
+| E-TX-4 | met at rtol 1e-6: the bands of TX-A1 and TX-A2 on the result of `submit_run`, whose rows and events the same test finds equal to the direct run's | `test_submit_run_cases::test_a_registered_case_in_the_worker` |
+| E-TX-7 | met: the altered step on TX-4 is accepted for TX-9B, since it shows the same code | the ruling of TX-REVIEW-C2, question 7 |
+| E-TX-9 | met as amended | A2-3, **Proposed** |
+
+**Question 6 of the review.** An event of the state exactly at an exchange: `test_exchange::test_an_event_of_the_state_at_an_exchange` (it fires 1.4e-6 s after the exchange, as FINDING TX-WO8a-A says, and the unit gets the new value one interval later, as L-TX-2 says). A job in time that is asked for a bundle: `test_get_trajectory`, `not_found` for the stream table and for `<job>:bundle`. A typed end from `submit_run` with its explanation: `test_submit_run::test_a_typed_end_is_a_completed_job`.

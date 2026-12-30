@@ -203,6 +203,8 @@ def test_the_refusals(plant: Any) -> None:
         app.get_trajectory(job.job_id, variables=LEVEL)
     table = pytest.raises(ApplicationError, app.get_stream_table, job.job_id).value.error
     assert table.code == "not_found" and "get_trajectory" in table.message
+    bundle = pytest.raises(ApplicationError, app.get_artifact, f"{job.job_id}:bundle").value.error
+    assert bundle.code == "not_found"
 
 
 def test_a_steady_job_has_no_trajectory(tmp_path: Path) -> None:

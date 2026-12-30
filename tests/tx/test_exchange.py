@@ -238,6 +238,27 @@ def test_an_event_that_follows_a_breakpoint_at_an_exchange() -> None:
     assert len(made.child.calls) == 100
 
 
+def test_an_event_of_the_state_at_an_exchange() -> None:
+    """L-TX-2: the level is the temperature that the undisturbed run has at 500 s, so that the
+    event function is 0 there. It fires once the function is past its band, just after the exchange
+    (FINDING TX-WO8a-A), which has the old value; the unit gets the new one an interval later."""
+    level = tx8().grid[500.0]["T"]
+    act = EventAction("assign", "set", 3e4)
+    case = dataclasses.replace(
+        tank(),
+        events=(Event("hot", "hot", "rising", 0, (act,)),),
+        outputs=(output("hot", lambda x, p: x["T"] - level, "temperature"),),
+        states=(DiscreteState("set", "test", None, DATA["q_h"]),),
+    )
+    made = cosimulated(H, 1e-6, case=case)
+    ((_, at),) = [entry for entry in met(made) if entry[0] == "hot"]
+    assert 500.0 <= at < 500.0 + 1e-4
+    power = got(made, "power")
+    assert (power[500.0], power[500.0 + H]) == (DATA["q_h"], 3e4)
+    assert len(made.child.calls) == 100
+    assert abs(made.interface["closure"]) <= 1e-12 * made.interface["given"]
+
+
 def test_an_exchange_before_the_other_groups(monkeypatch: pytest.MonkeyPatch) -> None:
     """The control: the child would hold the old value for the whole interval."""
     at, loops = Regroup.at, []
