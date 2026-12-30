@@ -14,7 +14,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 - 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1464.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
-- Worktrees: d08f7c (records); rel080 (wp/REL080, agents of the release); k0, k1p, codex-review-20261212.
+- Worktrees: d08f7c (records); rel080 (wp/REL080); rel080wa and rel080wb (wp/REL080-WA, wp/REL080-WB, made 12-30 at 5444aacb7 for the two briefed orders, no agent yet); k0, k1p, codex-review-20261212.
 
 ## Next action
 
