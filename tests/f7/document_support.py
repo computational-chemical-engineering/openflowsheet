@@ -11,21 +11,21 @@ from typing import Any, Final
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests" / "f4"), str(ROOT / "tests" / "f7")]
 
-import drum_units  # type: ignore[import-not-found]  # noqa: E402
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application.v2_dynamic import DynamicBinding, bind_dynamic  # noqa: E402
 from openflowsheet.revision_v2 import content_hash  # noqa: E402
 
 FIXTURES: Final = ROOT / "tests" / "f7" / "fixtures"
+EXAMPLES: Final = ROOT / "examples"
 
 
-def loaded(name: str) -> dict[str, Any]:
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+def loaded(name: str, directory: Path = FIXTURES) -> dict[str, Any]:
+    return json.loads((directory / name).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
 
 
-REVISION: Final = loaded("level-loop-revision.json")
-SCENARIO: Final = loaded("level-loop-scenario.json")
+REVISION: Final = loaded("level-loop-revision.json", EXAMPLES)
+SCENARIO: Final = loaded("level-loop-scenario.json", EXAMPLES)
 
 
 def changed(document: Any, changes: Any) -> Any:
@@ -55,5 +55,4 @@ def bound(revision: Any = REVISION, scenario: Any = SCENARIO, **given: Any) -> D
     """The documents bound; the scenario names the revision unless it was changed to another."""
     if scenario["revision"] == SCENARIO["revision"]:
         scenario = {**scenario, "revision": content_hash(revision)}
-    given.setdefault("registry", drum_units.registry())
     return bind_dynamic(revision, scenario, stack(), **given)

@@ -120,6 +120,45 @@ class Projection:
         }
 
 
+@dataclass(frozen=True)
+class TrajectoryView:
+    """ADR 0066 Amendment 5 (E-2): stored rows of a run in time, in SI.
+
+    `variables` are the columns asked for as `{id, kind, unit}`, or a page of all of them when none
+    was; `span` the first and last stored time; `complete` false while rows may still come or when
+    the run was interrupted. `rows` have the members `fields`. `summary` has per variable the first,
+    last, least and greatest value over the `stored` rows between the times asked for, `null` on a
+    later page and without a row. `thinned` is `null` when no such row is left out of the answer or
+    of its pages, else it counts the restarts and extremes that did not fit.
+    """
+
+    job_id: str
+    complete: bool
+    span: tuple[float, float]
+    variables: list[dict[str, Any]]
+    fields: list[str]
+    rows: list[list[float]]
+    summary: list[dict[str, Any]] | None
+    thinned: dict[str, int] | None
+    stored: int
+    next_cursor: str | None
+
+    def as_document(self) -> dict[str, Any]:
+        return {
+            "job_id": self.job_id,
+            "complete": self.complete,
+            "span": list(self.span),
+            "variables": self.variables,
+            "fields": self.fields,
+            "rows": self.rows,
+            "summary": self.summary,
+            "thinned": self.thinned,
+            "returned": len(self.rows),
+            "stored": self.stored,
+            "next_cursor": self.next_cursor,
+        }
+
+
 class JobControl(Protocol):
     """§4.1, new under ADR 0019: jobs — submit, read, list, wait, cancel, result. `submit_run`
     (ADR 0066 D11, Amendment 11) submits by run kind and returns the job."""
@@ -163,6 +202,8 @@ class Inspection(Protocol):
     or all principals', need `policy` as well. `explain` is ADR 0058 D7's: a message-catalogue
     entry, which reads no project state. `get_stream_table` is ADR 0068's (ADR 0019 Amendment
     13): an ended job's stream table and energy summary, computed on read from its bundle.
+    `get_trajectory` is ADR 0066 Amendment 5's: the stored rows of a run in time; the
+    operation makes none.
     `list_capabilities` and `check_admission` are ADR 0060 D11's (ADR 0019 Amendment 7): the
     extension registry's descriptors, and D5's admission verdict on a (unit, method, definition)
     pair; both read the registry, not the project."""
@@ -222,6 +263,18 @@ class Inspection(Protocol):
         display_units: str | None = None,
         transport: bool = False,
     ) -> Projection: ...
+
+    def get_trajectory(
+        self,
+        job_id: str,
+        *,
+        variables: Sequence[str] = (),
+        t_from: float | None = None,
+        t_to: float | None = None,
+        max_rows: int = 200,
+        every: bool = False,
+        cursor: str | None = None,
+    ) -> TrajectoryView: ...
 
     def list_audit(
         self,

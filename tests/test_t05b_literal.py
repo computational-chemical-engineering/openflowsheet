@@ -180,6 +180,12 @@ F5_EXEMPT_TESTS = (
         "F7-WO4: the held vessel's unregistered v3 policy `F7-WO4`, solved through "
         "`phase/contract.py` at a prescribed opening",
     ),
+    (
+        REPO_ROOT / "tests" / "tx" / "test_held_screen.py",
+        1,
+        "TX-WO10: the screen of a held solve, asked of a stand-in kernel under the unregistered v3 "
+        "policy `TX-WO10`, solved through `phase/contract.py`",
+    ),
 )
 
 

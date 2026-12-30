@@ -123,17 +123,19 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     # `tests/w3/test_component_separator.py`). F6-WO7b: `std.pid`'s §4.10 row joined; it has no
     # material port, so no feed and no generated case (DECISION F6-WO7b-5). X13-UNITS: the two
     # equilibrium reactors' rows joined; `min_components` 2, their zero flow is X13.A24
-    # (`tests/x13/test_x13_units.py`).
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 18 std units, ")
+    # (`tests/x13/test_x13_units.py`). TX-WO4: the two dynamic units' rows joined; a case is a
+    # steady solve, so they have none.
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 20 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 11 of 11 rows matched; registration rows 7 of 7 matched; "
+        "sheet §4.10 11 of 11 rows matched; registration rows 9 of 9 matched; "
     ) in line
     assert "not generated (min_components above the probe material's components): " in line
     assert line.split("components): ", 1)[1].startswith(
         "std.conversion_reactor, std.cstr, std.equilibrium_reactor, std.gibbs_reactor, std.pfr; "
         "not generated (coverage specifications on derived targets): "
-        "std.component_separator; not generated (no material port, no feed): std.pid; log "
+        "std.component_separator; not generated (no material port, no feed): std.pid; "
+        "not generated (no steady mode): std.flash.dynamic, std.pid.dynamic; log "
     )
 
 
@@ -358,12 +360,16 @@ def test_x10g_c13_class_counts_are_pinned() -> None:
         "built": 64, "not_meaningful": 13, "limitation": 25, "built_as": 68, "internal": 34,
     }  # fmt: skip
     pid = [row for row in TABLE["rows"] if row["unit"] == "std.pid"]
-    others = [row for row in TABLE["rows"] if row["unit"] != "std.pid"]
+    in_time = [row for row in TABLE["rows"] if row["unit"].endswith(".dynamic")]
+    others = [row for row in TABLE["rows"] if row not in pid and row not in in_time]
     assert cm.class_counts(pid) == PID_COUNTS
     assert cm.class_counts(others) == counts  # the rows before F6-WO7b1: unchanged
-    assert (len(others), len(pid)) == (204, 12)
+    # TX-WO4: `std.flash.dynamic`'s as `std.flash`'s, `std.pid.dynamic`'s as `std.pid`'s
+    flash = [row for row in TABLE["rows"] if row["unit"] == "std.flash"]
+    assert cm.class_counts(in_time) == cm.class_counts([*flash, *pid])
+    assert (len(others), len(pid), len(in_time)) == (204, 12, 24)
     assert cm.class_counts(TABLE["rows"]) == {
-        "built": 69, "not_meaningful": 13, "limitation": 26, "built_as": 72, "internal": 36,
+        "built": 78, "not_meaningful": 14, "limitation": 28, "built_as": 80, "internal": 40,
     }  # fmt: skip
 
 

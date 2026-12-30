@@ -240,6 +240,23 @@ export const ROUTES = freeze({
     "right": "read",
     "verb": "GET"
   },
+  "get_trajectory": {
+    "members": [
+      "cursor",
+      "every",
+      "job_id",
+      "max_rows",
+      "t_from",
+      "t_to",
+      "variables"
+    ],
+    "path": "/v1/jobs/{job_id}/trajectory",
+    "path_params": [
+      "job_id"
+    ],
+    "right": "read",
+    "verb": "POST"
+  },
   "grant_capability": {
     "members": [
       "capability_id",

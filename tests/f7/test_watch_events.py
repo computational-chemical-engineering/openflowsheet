@@ -178,8 +178,8 @@ def test_an_event_that_fired_waits_until_it_is_above_its_band() -> None:
 
 def test_a_condition_whose_set_was_refused_fires_at_every_opening() -> None:
     # W21 on the memory; the loop's part, `Regroup.reopened`, has its test with a phase
-    memory, firings = Memory("in_band", WIDE, WIDE), 0
+    memory, firings = Memory("in_band"), 0
     for _ in range(5):
-        firings += memory.past(-1.1 * WIDE - 1.0) and memory.level == WIDE
-        memory = Memory("in_band", WIDE, WIDE)
+        firings += memory.past(-1.1 * WIDE - 1.0, WIDE) and memory.level(WIDE) == WIDE
+        memory = Memory("in_band")
     assert firings == STATES["W21"]["firings_in_5_steps"]

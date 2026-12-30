@@ -164,7 +164,7 @@ def test_a_gas_enters_after_a_step(monkeypatch: pytest.MonkeyPatch) -> None:
     def with_a_row_before(loop: Any, *args: Any) -> None:
         made(loop, *args)
         first = loop.state.history[0]
-        loop.state.history = [first, HistoryRow(first.t - 1.0, 0, first.x, first.q)]
+        loop.state.history = [first, HistoryRow(first.s - 1.0, 0, first.x, first.own, first.q)]
 
     alone = _entered(1e-6)[1].rows[-1].x
     monkeypatch.setattr(stepper._Loop, "__init__", with_a_row_before)

@@ -31,7 +31,7 @@ KINDS: dict[str, tuple[str, str | None, list[str], str | None, str]] = {
         "solve",
     ),
     "optimization": ("implemented", "OPT", ["nlp-ipopt"], "optimization", "optimize"),
-    "transient": ("declared", "TX", ["dae-bdf"], "transient", "run"),
+    "transient": ("implemented", "TX", ["dae-bdf"], "transient", "run"),
     "synthesis": ("declared", "X24", ["loa"], "synthesis", "run"),
     "batch": ("declared", "X25", ["dae-bdf"], "batch", "run"),
     "analysis": ("declared", "X14", ["pinch"], "analysis", "run"),
@@ -44,7 +44,7 @@ ROUTES: dict[str, tuple[str, str | None]] = {
     "steady-coupled": ("implemented", None),
     "steady-compiled": ("implemented", None),
     "nlp-ipopt": ("implemented", "OPT"),
-    "dae-bdf": ("declared", "TX"),
+    "dae-bdf": ("implemented", "TX"),
     "loa": ("declared", "X24"),
     "pinch": ("declared", "X14"),
 }
@@ -102,7 +102,7 @@ def test_an_unlisted_id_or_version_is_not_found(lookup: Any) -> None:
         assert refused.value.error.code == "not_found"
 
 
-@pytest.mark.parametrize("task", ["transient", "synthesis", "batch", "analysis"])
+@pytest.mark.parametrize("task", ["synthesis", "batch", "analysis"])
 def test_validate_refuses_a_task_whose_kinds_are_unbuilt(task: str, tmp_path: Path) -> None:
     assert task in get_args(Task)
     package = KINDS[task][1]

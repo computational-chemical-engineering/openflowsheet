@@ -1,5 +1,6 @@
-"""The corrector of one step: Newton on the step operator at the held opening (design note
-F7-refresh 3.6; ADR 0066 Amendment 1, A-8; `docs/derivations/F7-absent.md` section 3).
+"""The corrector of one step of `bdf.fixed1`: Newton on the step operator at the held opening
+(design note F7-refresh 3.6; ADR 0066 Amendment 1, A-8; `docs/derivations/F7-absent.md` section 3).
+That of `bdf.variable`, `row_corrector.py`, shares the bounds.
 
 Every iteration has a fresh Jacobian and one factorization under ADR 0004. It ends when a full
 update is at most `tolerance (1 + max|x/s|)` in scaled columns, or no longer falls at a scaled
@@ -43,9 +44,23 @@ if TYPE_CHECKING:
     from openflowsheet.compiled import DifferentialPair
     from openflowsheet.phase.compiled_problem import CompiledProblem
 
-__all__ = ["Corrector", "CorrectorSettings", "Solved", "StepRefusedError", "newton_step"]
+__all__ = [
+    "Corrector",
+    "CorrectorSettings",
+    "Solved",
+    "StepRefusedError",
+    "newton_step",
+    "still_columns",
+]
 
-type Refusal = Literal["domain", "below_bound", "not_converged", "singular"]
+type Refusal = Literal[
+    "domain",
+    "below_bound",
+    "not_converged",
+    "singular",
+    "balance_row_not_closed",
+    "step_too_short",  # no solve was made (`Trials.shortest`)
+]
 
 SMALLEST: Final = sys.float_info.min
 #: Q-AB-3: the largest amount that may be lost to `amount_underflow`, over `SMALLEST`.
@@ -60,28 +75,45 @@ class CorrectorSettings:
     residual: float = 1e-12
     iterations: int = 10
 
+    @property
+    def event_noise(self) -> float:
+        """The number behind the band of an event that reads algebraic columns: what a state is
+        known to, in scales."""
+        return self.tolerance
+
+    @property
+    def usual_sizes(self) -> None:
+        """None are known: a closure is judged against what was held and passed alone."""
+        return None
+
 
 class StepRefusedError(Exception):
     """No accepted solution at this step length. `removed` are the labels of the slots that the
-    evaluation found gone (`SetChangedError`)."""
+    evaluation found gone (`SetChangedError`). The message of `balance_row_not_closed` is the
+    row."""
 
     def __init__(self, reason: Refusal, message: str = "", removed: Sequence[str] = ()) -> None:
         super().__init__(f"{reason}: {message}" if message else reason)
         self.reason: Refusal = reason
+        self.message = message
         self.removed = tuple(removed)
 
 
 @dataclass(frozen=True, slots=True)
 class Solved:
-    """`rates` are F_r at the solution, in the differential map's order. `held_back`: the algebraic
+    """`rates` are F_r at the solution and `own` the rows' own values of the differential columns,
+    (F_r - psi_r) / a, both in the differential map's order. `held_back`: the algebraic
     columns that stay on their bound while their row asks for less, with how much, scaled. Their
     rows do not hold: such a state shows that an event is past, and is never accepted."""
 
     x: npt.NDArray[np.float64]
     rates: npt.NDArray[np.float64]
+    own: npt.NDArray[np.float64]
     iterations: int
     underflow: tuple[str, ...]
     held_back: tuple[tuple[str, float], ...] = ()
+    #: The balance row that is open because of `held_back` (`signed_flow`).
+    unclosed: str | None = None
 
 
 class Corrector:
@@ -244,7 +276,7 @@ class Corrector:
         if np.any(self._amounts[self.columns] & (held > 0.0) & (held < SMALLEST)):
             raise StepRefusedError("not_converged", "an amount below the smallest normal double")
         names = tuple(self.pairs[k].column for k in np.flatnonzero(lost))
-        return Solved(found, rates, iterations, names)
+        return Solved(found, rates, held, iterations, names)
 
 
 def newton_step(
@@ -254,20 +286,30 @@ def newton_step(
     columns: npt.NDArray[np.float64],
     lower: npt.NDArray[np.float64],
 ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-    """The residual at `x` and Newton's step from it, both scaled. Two sets of columns have an exact
-    step of 0, and take it: those of `_fixed`, and K03 section 5.3's released set `Z*` of those on
-    their bound `lower`, as the amount and the outlet flow of a component that is absent. There the
-    factorization's rounding, 1e-24 mol, is a flow out of nothing, and the step would end
-    `below_bound` (F7-absent, rule 4)."""
+    """The residual at `x` and Newton's step from it, both scaled; `still_columns` take no step."""
     residual = np.array(operator.residual(x)) / rows
     jacobian = sp.csc_matrix(operator.jacobian(x))
     matrix = sp.csc_matrix(sp.diags(1.0 / rows) @ jacobian @ sp.diags(columns))
     step, _ = solve_linear(matrix, -residual)
     if not np.all(np.isfinite(step)):
         raise StepRefusedError("not_converged", "the update is not finite")
-    exact = _fixed(matrix, residual)
-    exact[list(_released(x, x, lower, list(residual), matrix))] = True
-    return residual, np.where(exact, 0.0, step)
+    return residual, np.where(still_columns(matrix, residual, x, lower), 0.0, step)
+
+
+def still_columns(
+    matrix: sp.csc_matrix,
+    residual: npt.NDArray[np.float64],
+    x: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+) -> npt.NDArray[np.bool_]:
+    """The columns whose exact step from `x` is 0: those of `_fixed`, and K03 section 5.3's released
+    set `Z*` of those on their bound `lower`, as the amount and the outlet flow of a component that
+    is absent. There the factorization's rounding, 1e-24 mol, is a flow out of nothing, and the step
+    would end `below_bound` (F7-absent, rule 4). Both hold for a matrix kept from another iterate:
+    the step solves the same linear system."""
+    found = _fixed(matrix, residual)
+    found[list(_released(x, x, lower, list(residual), matrix))] = True
+    return found
 
 
 def _fixed(matrix: sp.csc_matrix, residual: npt.NDArray[np.float64]) -> npt.NDArray[np.bool_]:

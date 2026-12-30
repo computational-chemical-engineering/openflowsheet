@@ -193,15 +193,15 @@ def test_a_document_whose_file_has_changed_is_refused(app: LocalApplication) -> 
     [
         ({"id": "simulation", "version": "1.0.0"}, "invalid_request", "/body/run_kind/id"),
         ({"id": probe.KIND}, "invalid_request", "/body/run_kind/version"),
-        ({"id": "transient", "version": "1.0.0"}, "unsupported", None),
+        ({"id": "synthesis", "version": "1.0.0"}, "unsupported", None),
     ],
 )
 def test_submit_job_judges_a_run_body_as_submit_run_does(
     app: LocalApplication, run_kind: dict[str, str], code: str, pointer: str | None
 ) -> None:
     body = {"run_kind": run_kind, "documents": {"revision": {"revision_id": "r"}}}
-    if run_kind["id"] == "transient":
-        body["documents"]["dynamic_scenario"] = {"revision_id": "r"}  # type: ignore[index]
+    if run_kind["id"] == "synthesis":
+        body["documents"] = {"superstructure": {"revision_id": "r"}}
     request = {"operation": "run", "idempotency_key": "b", "body": body}
     with pytest.raises(ApplicationError) as refused:
         dispatch(app, "submit_job", request)
@@ -211,7 +211,7 @@ def test_submit_job_judges_a_run_body_as_submit_run_does(
 def test_a_kind_whose_route_is_not_built_is_refused(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for routes, code in ((["dae-bdf"], "solver_route_unavailable"), ([], "run_kind_unavailable")):
+    for routes, code in ((["loa"], "solver_route_unavailable"), ([], "run_kind_unavailable")):
         registry = probe.probe_registry(solver_routes=routes)
         monkeypatch.setattr(openflowsheet.registry, "_process_registry", registry)
         with pytest.raises(ApplicationError) as refused:

@@ -1,0 +1,11 @@
+{
+  "base": "cosimulation-exchange",
+  "set": {
+    "/exchange/gives/0": "wall"
+  },
+  "rule": "a flow of an exchange is that of an energy port",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/exchange/gives/0"
+  }
+}

@@ -275,7 +275,7 @@ The revision is ready for synthesis: it passes validation for that task.
 **Kind:** Notice: not a failure.
 
 - **Summary:** The revision &lt;revision&gt; is ready for transient: it passes validation for that task.
-- **Why:** The status of a validation for the task 'transient'. This version does not offer that task, so no report carries it yet.
+- **Why:** The status of a validation for the task 'transient'. The start and the inputs are in the scenario and are judged by the run.
 - **Do:** Run the transient run kind.
 - **See also:** [`DRAFT`](#DRAFT), [`INVALID`](#INVALID)
 
@@ -283,7 +283,7 @@ Example:
 
 ```text
 The revision is ready for transient: it passes validation for that task.
-  Why:     The status of a validation for the task 'transient'. This version does not offer that task, so no report carries it yet.
+  Why:     The status of a validation for the task 'transient'. The start and the inputs are in the scenario and are judged by the run.
   Do:      Run the transient run kind.
   Kind:    Notice: not a failure.
   Code:    READY_FOR_TRANSIENT (openflowsheet explain READY_FOR_TRANSIENT)

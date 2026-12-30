@@ -120,6 +120,10 @@ X13_UNITS: Final = frozenset(
         ("kinetics_kind", "power_law", "1.0.0"),
     }
 )
+#: The dynamic units TX-WO4 registered after PERF-2 (F7-refresh 3.7), left out likewise.
+TX_UNITS: Final = frozenset(
+    {("unit_model", "std.flash.dynamic", "1.0.0"), ("unit_model", "std.pid.dynamic", "1.0.0")}
+)
 #: The `property_source`s X17-WO2 and X17-WO3 registered after PERF-2 (S-KG, S-CP; left out
 #: with STAB1's trial set and W3's units, so the pins above do not move for them).
 X17_SOURCES: Final = frozenset(
@@ -346,7 +350,7 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # F7-WO1 registered the five holdup kinds after PERF-2 (ADR 0066 D3): left out likewise.
     # X13-UNITS registered the two equilibrium reactors after PERF-2 (ADR 0082): left out too.
     # F7-WO7a registered the run kinds and solver routes (ADR 0066 D10): left out likewise.
-    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | X13_UNITS | F7_RUN_DESCRIPTORS
+    later = W3_UNITS | X17_SOURCES | F7_HOLDUP_KINDS | X13_UNITS | F7_RUN_DESCRIPTORS | TX_UNITS
     trials, wo2 = frozenset({STAB1_TRIAL_SET, *later}), "PRISMA-WO2"
     # F6-WO7d filled three P0 units' heat ports (ADR 0065 D11): P0's payloads restored, named.
     moved_by: dict[str, Any] = {"modules_moved_by": wo2, "provides_moved_by": "W3-S3-WO"}
@@ -853,6 +857,15 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for TX-MRG (`docs/TX_DECISIONS.md` "TX-MRG-PIN"), the merge of `main` into TX.
+#: `model_version` follows `compiler_sha256` (875b9656 -> 7b22066b), nothing else: with `main`'s
+#: source hashes and module set forced every sample keeps the pin below, x_sha256 equal on all four.
+#: F4 unmoved.
+TX_MRG_MOVED: Final = {
+    "F1-cold-1": "c21e028c034e3628df34c4325b7341387029b312b1df8edfb4de44ff85976154",
+    "F1-replay-1": "c21e028c034e3628df34c4325b7341387029b312b1df8edfb4de44ff85976154",
+    "F5D-cold-1": "0d3e0276f93380462dafcdefaa4cd6ce675b91c5426c587e84019c4cd8469cd7",
+}
 #: Re-taken for SCALE-B2 (`docs/PERF_DECISIONS.md` "SCALE-B2-PIN"): `model_version` follows
 #: `compiler_sha256` (ff700815 -> 875b9656) and, in F5D, `cubic.pr-v1`'s `self_sha256`, nothing
 #: else: with the old source hashes and module set forced every sample keeps the pin below, x_sha256
@@ -1081,6 +1094,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    TX_MRG_MOVED,
     SCALE_B2_MOVED,
     F7_MRG_MOVED,
     F7_FIX_B_MOVED,

@@ -204,6 +204,15 @@ def test_the_workflow_sets_the_switch_on_linux_and_keeps_the_names() -> None:
     assert uploads[0]["name"].startswith("junit-${{ runner.os == 'Linux' && ")
 
 
+def test_the_default_install_job_runs_the_two_parts_at_once() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = yaml.safe_load(text)["jobs"]["default-install"]
+    runs = [step.get("run", "") for step in job["steps"]]
+    assert runs[-1] == "python scripts/ci_parallel_tests.py -q -rs"
+    assert not [run for run in runs if "-m pytest" in run]
+    assert job["timeout-minutes"] == 300
+
+
 def test_the_files_of_one_shared_thing_are_in_one_part(monkeypatch: pytest.MonkeyPatch) -> None:
     for _, files in ci_parts.ONE_PART:
         assert all((REPO_ROOT / path).is_file() for path in files), files

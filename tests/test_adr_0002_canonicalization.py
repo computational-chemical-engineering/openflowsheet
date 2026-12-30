@@ -16,6 +16,7 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from openflowsheet.canonical import (
@@ -87,6 +88,13 @@ def test_e1_the_vector_encoding_identifier_is_unchanged() -> None:
 def test_j1_number_spellings_are_ecma_262(value: float, spelling: str) -> None:
     """D3.3. `1.0` is `1`, `-0.0` is `0`, `1e16` spells out, `1e21` does not — all five cases."""
     assert canonical_json(value).decode() == spelling
+
+
+@pytest.mark.parametrize("value", [0.5, -0.5, 1.5e-8, 1e21, 5e-324, 0.1 + 0.2, 123456789.0])
+def test_a_float_of_numpy_is_spelled_as_the_binary64_it_is(value: float) -> None:
+    """`np.float64` is a `float` whose `repr` is `np.float64(...)`, with and without an exponent
+    (FINDING TX-PROF-1)."""
+    assert canonical_json([np.float64(value)]) == canonical_json([value])
 
 
 def test_j2_json_dumps_is_not_an_implementation_of_this() -> None:

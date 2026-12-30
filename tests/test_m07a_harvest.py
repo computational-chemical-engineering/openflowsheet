@@ -200,7 +200,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: SCALE-B's manifest (15df50b47, 6 limitations, every check passes) moves it.
 #: X07b's third manifest (6034e8cb5, the reactor on four platforms, 8 limitations, every check
 #: passes; LINE08 X07B-10) moves it.
-HARVEST_SIZE = (159, 1544, 211)
+#: TX's manifest (f9c1b2a43, 6 limitations, 1 non-pass check: TX.GENERATORS; re-taken after ADR
+#: 0083 Amendment 2 was accepted) moves it.
+HARVEST_SIZE = (160, 1550, 212)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

@@ -81,7 +81,8 @@ ADR 0066 D3's five `holdup_kind` descriptors (F7-WO1), from `HOLDUP_KINDS` below
 decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
 `std.splitter` (F6-W5b1b), `std.mixer`, `std.heater` (F6-W5b2), `std.pump`, `std.compressor`
 (F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), `std.conversion_reactor` (W3-WO2b),
-`std.component_separator` (W3-WO3b),
+`std.component_separator` (W3-WO3b), the dynamic `std.flash.dynamic` and `std.pid.dynamic`
+(TX-WO4),
 each read from its module's own descriptor constant (`STD_UNITS`), which the unit's declaration
 hashes, so the registered entry and the declaration's `model` cannot differ. Status `implemented`
 until F6's close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060
@@ -862,6 +863,8 @@ STD_UNITS: Final = (
     ("openflowsheet.std.pfr", "DESCRIPTOR"),
     ("openflowsheet.std.equilibrium_units", "GIBBS_DESCRIPTOR"),
     ("openflowsheet.std.equilibrium_units", "EQUILIBRIUM_DESCRIPTOR"),
+    ("openflowsheet.std.flash_dynamic", "DESCRIPTOR"),
+    ("openflowsheet.std.pid_dynamic", "DESCRIPTOR"),
 )
 
 
@@ -1237,9 +1240,22 @@ def units_table() -> list[dict[str, Any]]:
 
 #: ADR 0066 D10's run kinds (Amendment 1, A-7): id -> (title, status, payload). A null member is a
 #: value the ADR does not state (`docs/F7_DECISIONS.md`, part F7-WO7a).
+#: Amendment 5 (E-3): the role whose document has a published schema, by its `$id`.
+_DOCUMENT_KINDS: Final = {
+    "dynamic_scenario": json.loads(
+        (ROOT / "schemas" / "dynamic-scenario.schema.json").read_text(encoding="utf-8")
+    )["$id"]
+}
+
+
 def _inputs(*roles: str, optional: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     return [
-        {"role": role, "document_kind": None, "required": role not in optional} for role in roles
+        {
+            "role": role,
+            "document_kind": _DOCUMENT_KINDS.get(role),
+            "required": role not in optional,
+        }
+        for role in roles
     ]
 
 
@@ -1310,13 +1326,14 @@ def run_kinds() -> list[dict[str, Any]]:
             ),
         ),
         "transient": (
-            "declared",
+            "implemented",
             _run_kind(
                 "dynamic",
                 _inputs("revision", "dynamic_scenario"),
                 ("dae-bdf",),
                 "transient",
                 "TX",
+                result_schema="transient-result",
                 checkpoint_schema="transient-checkpoint",
                 partial_artifacts=("trajectory_chunk", "trajectory_manifest", "run_checkpoint"),
             ),
@@ -1372,14 +1389,26 @@ SOLVER_ROUTES: Final[Mapping[str, tuple[str, str, str | None, str | None]]] = {
     "steady-coupled": ("implemented", "steady", "steady", None),
     "steady-compiled": ("implemented", "steady", "steady", None),
     "nlp-ipopt": ("implemented", "nlp", "optimization", "OPT"),
-    "dae-bdf": ("declared", "dynamic", "trajectory", "TX"),
+    "dae-bdf": ("implemented", "dynamic", "trajectory", "TX"),
     "loa": ("declared", "minlp", None, "X24"),
     "pinch": ("declared", "post_solve", None, "X14"),
 }
 
 
+#: The factory of a route that `runs.route` dispatches.
+ROUTE_FACTORIES: Final[Mapping[str, dict[str, str]]] = {
+    "dae-bdf": {
+        "module": "openflowsheet.application.v2_time_route",
+        "attribute": "ROUTES",
+        "key": "dae-bdf",
+    }
+}
+
+
 def solver_routes() -> list[dict[str, Any]]:
-    """ADR 0066 D10's `solver_route` descriptors. No factory is named yet: dispatch is WO7b's."""
+    """ADR 0066 D10's `solver_route` descriptors. The routes of the operations `solve` and
+    `optimize` are dispatched by the operation and name no factory; `dae-bdf` is `runs.route`'s
+    (TX-WO6), and its runs have decision records (ADR 0083 D7)."""
     return [
         _descriptor(
             "solver_route",
@@ -1388,11 +1417,11 @@ def solver_routes() -> list[dict[str, Any]]:
             requires=[],
             provides=[],
             modules=[],
-            factory=None,
+            factory=ROUTE_FACTORIES.get(identifier),
             payload={
                 "problem_form": form,
                 "certificate_class": certificate,
-                "decision_records": None,
+                "decision_records": True if identifier == "dae-bdf" else None,
                 "package": package,
             },
             status=status,

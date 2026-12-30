@@ -86,6 +86,7 @@ from t07_mcp_support import environment
 from t07_process_support import wait_until
 from t07_transport_support import (
     NEWER_JOB,
+    TIME_JOB,
     CliClient,
     Client,
     HttpClient,
@@ -97,6 +98,7 @@ from t07_transport_support import (
     ThreadStream,
     dispatched,
     inject_newer_producers_job,
+    inject_time_job,
 )
 from x06_schema_support import (
     ADMINISTERED_CAPABILITY,
@@ -520,6 +522,12 @@ class Scenario:
         assert waited["ended"] is True
         self.ok("completed jobs", "list_jobs", {"status": "completed", "limit": 200})
         # The local owner's job: another principal needs `policy` to cancel it (§10.1).
+        # ADR 0066 Amendment 5 (TX): a run in time, a table and the list of its variables.
+        inject_time_job(c.project)
+        time_job = {"job_id": TIME_JOB}
+        self.ok("trajectory", "get_trajectory", {**time_job, "variables": ["level", "flow"]})
+        self.ok("trajectory's variables", "get_trajectory", {**time_job, "max_rows": 2})
+        self.step("no trajectory", "get_trajectory", {"job_id": d})
         self.step("newer cancel", "cancel_job", {"job_id": NEWER_JOB})
 
         # A revoked grant is refused on its next call (§10.2).

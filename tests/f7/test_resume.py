@@ -23,7 +23,7 @@ from openflowsheet.dynamic import resume as resuming
 from openflowsheet.dynamic.checkpoint import CheckpointError, Envelope, decoded, encoded
 from openflowsheet.dynamic.record import interpolated
 from openflowsheet.dynamic.resume import Checkpoints
-from openflowsheet.dynamic.stepper import StepSettings, resume
+from openflowsheet.dynamic.stepper import Along, StepSettings, resume
 from openflowsheet.dynamic.trajectory import TrajectoryReader
 from openflowsheet.schema_check import DocumentSchemaError, validate_document
 
@@ -64,8 +64,13 @@ def test_a_resumed_run_writes_the_same_bytes(
         first = json.loads((probe.directory / "checkpoint-000000.json").read_bytes())["body"]
         born = next(group for group in result.groups if group.changes)
         rows = [row.t for row in result.rows]
-        steps = rows.index(first["history"][0]["t"]) - rows.index(born.t)
+        steps = rows.index(_time(first)) - rows.index(born.t)
         assert steps <= 3  # the event's step, the state after the group, one step
+
+
+def _time(body: Any) -> float:
+    """The time of the checkpoint's state."""
+    return float(body["t_r"] + body["history"][0]["s"])
 
 
 def _dropped_rows(body: Any) -> None:
@@ -123,7 +128,7 @@ def test_a_touch_that_a_checkpoint_divides_is_reported(
         name: json.loads((probe.directory / name).read_bytes())["body"]
         for name in probe.checkpoints
     }
-    (name,) = [n for n, body in bodies.items() if body["history"][0]["t"] == TOUCH]
+    (name,) = [n for n, body in bodies.items() if _time(body) == TOUCH]
     watches = bodies[name]["events"]["watches"]
     assert [watch[-1] for watch in watches if tuple(watch[:3]) == key] == [True]
     assert Probe("tank", order, tmp_path).resume(probe.directory / name).touched == [(after, key)]
@@ -145,7 +150,7 @@ def test_a_checkpoint_near_a_boundary_waits(
     probe = Probe("tank", 1, tmp_path)
     result = probe.run()
     first = json.loads((tmp_path / probe.checkpoints[0]).read_bytes())["body"]
-    assert first["history"][0]["t"] == asked[2]
+    assert _time(first) == asked[2]
     rows = [row.t for row in result.rows]
     at = rows.index(asked[0])
     assert rows[at : at + 3] == asked[:3]
@@ -195,7 +200,10 @@ def test_the_envelope_comes_back(whole: Any) -> None:
 @pytest.mark.parametrize(
     ("member", "value", "field"),
     [
-        ("inputs", {**OWN["inputs"], "dynamic_scenario": "c" * 64}, "inputs_sha256"),
+        ("inputs", {**OWN["inputs"], "dynamic_scenario": "c" * 64}, "dynamic_scenario"),
+        ("inputs", dict.fromkeys(OWN["inputs"], "c" * 64), "revision"),
+        ("inputs", {**OWN["inputs"], "program": "c" * 64}, "program"),
+        ("inputs", {"dynamic_scenario": "b" * 64}, "revision"),
         ("model_version", "m-2", "model_version"),
         ("extensions", [("run_kind", "transient", "1.0.1")], "extensions_used_sha256"),
         ("run_kind", ("transient", "1.1.0"), "run_kind"),
@@ -218,6 +226,7 @@ def test_another_format_and_a_broken_body_are_refused(whole: Any) -> None:
     for given, field in (
         ({**document, "checkpoint_format": "v0"}, "checkpoint_format"),
         ({**document, "body": {}}, "body"),
+        ({k: v for k, v in document.items() if k != "inputs"}, "revision"),
         ([], "checkpoint_format"),
     ):
         with pytest.raises(CheckpointError, match=rf"\({field}\)"):
@@ -237,7 +246,7 @@ def test_the_largest_flows_are_those_of_every_accepted_row_so_far(whole: Any, or
     earlier = 0
     for name in probe.checkpoints:
         body = json.loads((probe.directory / name).read_bytes())["body"]
-        rows = [row.x for row in result.rows if row.t <= body["history"][0]["t"]]
+        rows = [row.x for row in result.rows if row.t <= _time(body)]
         assert body["largest"] == {v: max(0.0, *(x[at] for x in rows)) for v, at in columns.items()}
         now = [rows[-1][at] for at in columns.values()]
         earlier += any(
@@ -261,7 +270,7 @@ def test_a_resumed_run_has_the_notices_before_its_checkpoint() -> None:
         bodies.clear()
         body = json.loads(text)
         validate_document(resuming.BODY_SCHEMA, body)
-        resumed = resume(run_problem(found), body, settings, checkpoints=cadence())
+        resumed = resume(run_problem(found), body, settings, Along(checkpoints=cadence()))
         assert resumed.limitations == result.limitations
         assert bodies == written[index + 1 :]
 
@@ -391,8 +400,9 @@ def test_the_programs_hash_is_of_its_version_and_every_module(
     assert hashed("a") != first
 
 
-def test_a_body_may_have_the_largest_closure_per_balance() -> None:
-    """F7-REVIEW-C, C-11: the member is optional and base64; `ledger` stays closed otherwise."""
+def test_a_body_has_the_largest_closure_per_balance() -> None:
+    """F7-REVIEW-C, C-11: base64, and `ledger` stays closed otherwise. A resumed run goes on from it
+    (TX-design, section 3), so a body without it is refused."""
     fixture = Path(__file__).parent / "fixtures" / "transient_checkpoint" / "with_closure.json"
     body = json.loads(fixture.read_bytes())
     assert decoded(body["ledger"]["closure"]).tolist() == [2.5e-13]
@@ -401,4 +411,5 @@ def test_a_body_may_have_the_largest_closure_per_balance() -> None:
         with pytest.raises(DocumentSchemaError):
             validate_document(resuming.BODY_SCHEMA, {**body, "ledger": body["ledger"] | ledger})
     del body["ledger"]["closure"]
-    validate_document(resuming.BODY_SCHEMA, body)
+    with pytest.raises(DocumentSchemaError):
+        validate_document(resuming.BODY_SCHEMA, body)

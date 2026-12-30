@@ -40,17 +40,17 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 
 from openflowsheet.compile.spec import DomainError
-from openflowsheet.dynamic import watch
 from openflowsheet.dynamic.corrector import StepRefusedError, newton_step
 from openflowsheet.dynamic.events import Assigned, EventConflictError, GroupResult, applied, group
-from openflowsheet.dynamic.index import IndexGuard, IndexRefusedError
-from openflowsheet.dynamic.inputs import advanced
+from openflowsheet.dynamic.found import Hit, Reopen
+from openflowsheet.dynamic.held_state import refined
+from openflowsheet.dynamic.index import BlockCondition, IndexGuard, IndexRefusedError
+from openflowsheet.dynamic.inputs import advanced, input_values
 from openflowsheet.dynamic.location import Memory
 from openflowsheet.dynamic.operators import held_operator, held_start
 from openflowsheet.dynamic.reopening import as_declared, rendered
 from openflowsheet.dynamic.run_state import RunEndError, RunState
-from openflowsheet.dynamic.search import Hit, Reopen
-from openflowsheet.dynamic.zero_crossing import with_the_inputs
+from openflowsheet.dynamic.zero_crossing import with_the_flows
 from openflowsheet.dynamic.zero_passing import settled
 from openflowsheet.material.phase_id import PhaseId, phase_set
 from openflowsheet.numerics.linear import LinearSolveFailedError
@@ -64,7 +64,9 @@ from openflowsheet.units_v2 import controller
 if TYPE_CHECKING:
     import numpy.typing as npt
 
+    from openflowsheet.dynamic.corrector import CorrectorSettings
     from openflowsheet.dynamic.reader import Key
+    from openflowsheet.dynamic.row_corrector import RowCorrectorSettings
     from openflowsheet.orchestrator.dynamic_policy import DynamicPolicy
     from openflowsheet.phase.compiled_problem import CompiledProblem
     from openflowsheet.phase.contract import ContractResult
@@ -83,11 +85,17 @@ _DISTANCES: Final = (1.0, 10.0, 100.0, 1000.0)
 
 @dataclass(frozen=True, slots=True)
 class GroupRecord:
-    """An R0 fact of the run. `events`: (event id, its writes) in the order applied. `changes`:
-    (coordinate, subject, from, to), rendered; a point without material has no phase set (R-1260).
-    `attempts`: of the held solve, 0 without one. `solves`: of each location, by the event's or the
-    coordinate's name. `recorded`: the events had no action and nothing was re-initialised.
-    `limitation`: `dae_index_near_singular` where the held solve's state has it."""
+    """An R0 fact of the run. `events`: (event id, its writes) in the order applied; that of an
+    exchange has the child's values. `changes`: (coordinate, subject, from, to), rendered; a point
+    without material has no phase set (R-1260). `attempts`: of the held solve, 0 without one.
+    `solves`: of each location, by the event's or the coordinate's name. `recorded`: the events had
+    no action and nothing was re-initialised. `limitation`: `dae_index_near_singular` where the held
+    solve's state has it.
+    `algebraic`: the condition of the algebraic block at the state after the group (Q5.R11), in the
+    set in which that was solved; `None` where the rows do not evaluate there.
+    `jump`: (point, weights) after a start step, of each point whose set changed at the instant: how
+    far h and P of the restart state are from the state before (TX-design 2.5).
+    `exchanged`: the group of an exchange with a co-simulated unit; `events` is its one event."""
 
     t: float
     events: tuple[tuple[str, tuple[tuple[str, float], ...]], ...]
@@ -98,6 +106,13 @@ class GroupRecord:
     recorded: bool = False
     attempts: int = 0
     limitation: Coded | None = None
+    algebraic: BlockCondition | None = None
+    jump: tuple[tuple[str, float], ...] = ()
+    exchanged: bool = False
+
+    @property
+    def located(self) -> bool:
+        return bool(self.solves)
 
 
 class Regroup:
@@ -107,18 +122,23 @@ class Regroup:
         policy: DynamicPolicy,
         restarted: Callable[[npt.NDArray[np.float64]], None],
         records: list[GroupRecord],
-        lengths: tuple[float, float],
+        corrector: CorrectorSettings | RowCorrectorSettings,
     ) -> None:
-        """`lengths`: the normal and the smallest length of a step."""
-        self._state, self._policy = state, policy
+        self._state, self._policy, self._corrector = state, policy, corrector
         self._restarted, self._records = restarted, records
-        self._normal, self._smallest = lengths
         #: The controllers at the last re-initialised state.
         self._readings: dict[str, controller.Reading] = {}
         self._index = IndexGuard(state.problem, state.spec.differential_map)
         #: Of the last held solve: the notice, and the end of the run if no group follows.
         self._limitation: Coded | None = None
         self._deficient: RunEndError | None = None
+
+    def judged(self) -> Coded | None:
+        """The notice of the index at the present state; raises the end of the run."""
+        try:
+            return self._index.check_restart(self._state.x)
+        except IndexRefusedError as error:
+            raise RunEndError(error.coded) from error
 
     def at_start(self) -> None:
         """The functions at t0; a condition past its band there makes a group (R2, rule 1)."""
@@ -128,18 +148,48 @@ class Regroup:
         """The group at the accepted state."""
         self._further(self._group(hits, at_break, near))
 
+    def exchanged(self, event: str, values: Mapping[str, float]) -> None:
+        """The group of the generated `event` of an exchange (`exchange`), after every other one of
+        the instant: the parameters `values` are written and the state is solved with them."""
+        state = self._state
+        state.write_inputs(state.t)
+        state.problem.set_values(values)
+        # a later event writes all that is assigned again
+        held = {name: values.get(name, v) for name, v in state.assigned.parameters.items()}
+        state.assigned = replace(state.assigned, parameters=held)
+        before = dict(state.held)
+        attempts = self._reinitialised((), values)
+        further = self._remembered(())
+        limitation = None if further else self._at_the_end()
+        found = GroupRecord(
+            state.t,
+            ((event, tuple(values.items())),),
+            self._changes(before),
+            attempts=attempts,
+            limitation=limitation,
+            algebraic=self._condition(),
+            exchanged=True,
+        )
+        self._records.append(found)
+        self._further(further)
+
     def recorded(self, hits: Sequence[Hit]) -> None:
         """Located events without an action."""
         for hit in sorted(hits, key=lambda hit: (hit.t, hit.key)):
             events, solves = ((hit.key[1], ()),), ((hit.key[1], hit.solves),)
             self._records.append(GroupRecord(hit.t, events, solves=solves, recorded=True))
 
-    def stepped(self) -> None:
-        """After an accepted step: the firings that a next one would not follow in a row are
+    def jumped(self, jump: tuple[tuple[str, float], ...]) -> None:
+        """The first step from the last group's state is accepted."""
+        self._records[-1] = replace(self._records[-1], jump=jump)
+
+    def stepped(self, normal: float, smallest: float) -> None:
+        """After an accepted step, of an attempt whose length was `normal` and which might have been
+        shortened to `smallest`: the firings that a next one would not follow in a row are
         forgotten."""
         state, numbers = self._state, self._policy.locator
-        tau_ev = numbers.group_factor * numbers.c_loc_algebraic * (abs(state.t) + self._normal)
-        soon = max(numbers.slide_steps * self._smallest, numbers.slide_factor * tau_ev)
+        tau_ev = numbers.group_factor * numbers.c_loc_algebraic * (abs(state.t) + normal)
+        soon = max(numbers.slide_steps * smallest, numbers.slide_factor * tau_ev)
         for key, (_, steps) in list(state.slides.items()):
             if state.steps - steps > numbers.slide_steps or state.t - state.slid[key] > soon:
                 del state.slides[key], state.slid[key]
@@ -154,8 +204,7 @@ class Regroup:
                 self._open(point, _without(held, name))
                 changes.append(self._change("phase_set", point, held))
                 key = ("phase_set", point, f"+{name}")
-                band = watch.band(self._policy.stability_floor)
-                state.memory[key] = Memory("in_band", band, band)
+                state.memory[key] = Memory("in_band")
                 state.unproven.discard(point)
             changes += self._rerouted(before)
             self._records.append(GroupRecord(state.t, (), tuple(changes)))
@@ -195,24 +244,31 @@ class Regroup:
             attempts, self._limitation, self._deficient = 0, None, None
             further = self._kept(hits)
         else:
-            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], at_break)
+            given = self._new_values(result, at_break)
+            attempts = self._reinitialised([hit for hit in hits if hit.key[0] != "event"], given)
             further = self._remembered(hits)
         limitation = None if further else self._at_the_end()
+        condition = self._condition()
         self._seeded(hits, before)
-        changes = self._changes(before)
-        self._records.append(
-            GroupRecord(
-                state.t,
-                result.sequence,
-                changes,
-                at_break,
-                near,
-                solves,
-                attempts=attempts,
-                limitation=limitation,
-            )
+        found = GroupRecord(
+            state.t,
+            result.sequence,
+            self._changes(before),
+            at_break,
+            near,
+            solves,
+            attempts=attempts,
+            limitation=limitation,
+            algebraic=condition,
         )
+        self._records.append(found)
         return further
+
+    def _condition(self) -> BlockCondition | None:
+        try:
+            return self._index.algebraic_condition(self._state.x)
+        except (DomainError, FlashError):
+            return None
 
     def _changes(
         self, before: Mapping[tuple[str, str], Any]
@@ -269,12 +325,19 @@ class Regroup:
         except EventConflictError as error:
             raise RunEndError(error.coded) from error
 
-    def _reinitialised(self, hits: Sequence[Hit], at_break: bool) -> int:
-        """The held solve at the present instant; the number of attempts it took."""
+    def _new_values(self, result: GroupResult, at_break: bool) -> dict[str, float]:
+        """The parameters that the group wrote, and those of the inputs at a breakpoint."""
+        state = self._state
+        inputs = input_values(state.spec.time_inputs, state.segments, state.t) if at_break else {}
+        return {name: value for _, writes in result.sequence for name, value in writes} | inputs
+
+    def _reinitialised(self, hits: Sequence[Hit], given: Mapping[str, float]) -> int:
+        """The held solve at the present instant, at which the parameters `given` have new values;
+        the number of attempts it took."""
         state = self._state
         before = dict(state.held)
         opening = self._opening(hits)
-        start = with_the_inputs(state, opening) if at_break else state.x
+        start = with_the_flows(state, opening, given)
         result = self._held_solve(opening, start)
         state.held = state.signature(result.x, result.signature)
         self._restarted(result.x)
@@ -307,8 +370,8 @@ class Regroup:
     def _held_solve(
         self, opening: Mapping[tuple[str, str], Any], x: npt.NDArray[np.float64]
     ) -> ContractResult:
-        """The state `x` solved with its differential columns held, from `opening`; raises the end
-        of the run where that has no answer."""
+        """The state `x` solved with its differential columns held, from `opening`, and `refined`;
+        raises the end of the run where that has no answer."""
         state, problem = self._state, self._state.problem
         as_declared(problem)
         pairs = state.spec.differential_map
@@ -316,11 +379,14 @@ class Regroup:
         held = {pair.column: float(x[at(pair.column)]) for pair in pairs}
         operator = held_operator(problem, pairs, held)
         start = held_start(problem, x, held)
-        result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+        result = self._solved(operator, start, opening)
+        if result.outcome == "BOUND_BLOCKED":
+            result = self._at_rest(held, start, opening) or result
         if result.outcome == "BOUND_BLOCKED":
             as_declared(problem)
             start = _off_bounds(problem, start, set(held))
-            result = solve(operator, start, self._policy.solve, trace=Trace(), opening=opening)
+            result = self._solved(operator, start, opening)
+            result = self._limited(operator, start, opening, result)
         if not result.converged:
             self._judge(result, result.x)
             self._at_the_end()
@@ -328,9 +394,81 @@ class Regroup:
                 self._outward(operator, result.x) if result.outcome == "BOUND_BLOCKED" else None
             )
             raise state.reversal(turned) if turned else _not_opened(state.t, result.outcome)
-        x = settled(problem, result.x)
+        x = refined(problem, pairs, settled(problem, result.x), self._corrector)
         self._judge(result, x)
         return replace(result, x=x)
+
+    def _at_rest(
+        self,
+        held: Mapping[str, float],
+        start: npt.NDArray[np.float64],
+        opening: Mapping[tuple[str, str], Any],
+    ) -> ContractResult | None:
+        """The solve for outlets that are at rest: the law of one may ask for a flow back into the
+        unit that is less than its row's tolerance, and a solve that starts on the bound is blocked
+        there. Here such a flow may go below 0 by about that much, and is then 0. `None` where no
+        outlet rests, or where the solve or a row does not hold: a flow may then have turned."""
+        state, problem = self._state, self._state.problem
+        place = {name: problem.variable_ids.index(name) for name in state.outlets}
+        resting = [n for n, at in place.items() if start[at] == 0.0 and state.rests(n)]
+        if not resting:
+            return None
+        lower = {name: -_OFF * problem.scaling.column[name] for name in resting}
+        operator = held_operator(problem, state.spec.differential_map, held, lower)
+        as_declared(problem)
+        result = self._solved(operator, start, opening)
+        if not result.converged:
+            return None
+        x = np.array(result.x)
+        for name in resting:
+            x[place[name]] = max(0.0, x[place[name]])
+        rows = zip(operator.row_ids, operator.residual(x), strict=True)
+        if any(abs(value) > operator.row_tolerance[row] for row, value in rows):
+            return None
+        return replace(result, x=x)
+
+    def _limited(
+        self,
+        operator: Any,
+        start: npt.NDArray[np.float64],
+        opening: Mapping[tuple[str, str], Any],
+        result: ContractResult,
+    ) -> ContractResult:
+        """`result`, or where it is blocked the solve in the regimes that admit u (F7-rulings 1.1).
+
+        r is held, so a jump of the setpoint may take u of a loop that tracks past a limit. The
+        valve would then draw a negative flow, and the solve is blocked at the bound before a
+        regime is judged. Such a loop opens at its limit. One loop may move another: again, with no
+        joint regime twice. A flow that is blocked with every loop inside its limits does turn."""
+        tried: list[dict[tuple[str, str], str]] = []
+        while result.outcome == "BOUND_BLOCKED":
+            now = {(c, s): value for c, s, value in result.signature if c == controller.COORDINATE}
+            readings = self._state.reader.readings(result.x)
+            admitting = now | {
+                key: _limit(readings[key[1]]) or value
+                for key, value in now.items()
+                if value == controller.TRACKING
+            }
+            if admitting in (now, *tried):
+                break
+            tried.append(admitting)
+            as_declared(self._state.problem)
+            result = self._solved(operator, start, {**opening, **admitting})
+        return result
+
+    def _solved(
+        self, operator: Any, start: npt.NDArray[np.float64], opening: Mapping[tuple[str, str], Any]
+    ) -> ContractResult:
+        """The contract's solve of `operator`; the kernel is asked once in a line search whose
+        restart is settled (ADR 0064 Amendment 13)."""
+        return solve(
+            operator,
+            start,
+            self._policy.solve,
+            trace=Trace(),
+            opening=opening,
+            kernel_once=True,
+        )
 
     def _judge(self, result: ContractResult, x: npt.NDArray[np.float64]) -> None:
         """The index at the end `x` of a held solve: its notice, or the end of the run where the
@@ -542,6 +680,13 @@ def _appears(hit: Hit) -> bool:
     return coordinate == "phase_set" and not name.startswith("-") and hit.solves > 0
 
 
+def _limit(reading: controller.Reading) -> str | None:
+    """The regime of the limit that the unlimited output is past, by however little."""
+    if reading.limited > reading.out_max:
+        return controller.SATURATED_HIGH
+    return controller.SATURATED_LOW if reading.limited < reading.out_min else None
+
+
 def _off_bounds(
     problem: Any, start: npt.NDArray[np.float64], held: Collection[str]
 ) -> npt.NDArray[np.float64]:
@@ -562,7 +707,7 @@ def _recalled(old: Memory | None, value: float, band: float, crossing: bool) -> 
     if old is None:
         first = Memory.first(value, band)
         return first, not crossing and first.state == "below"
-    after, fires = old.grouped(value)
+    after, fires = old.grouped(value, band)
     return (old.fired(value) if fires and crossing else after), fires
 
 

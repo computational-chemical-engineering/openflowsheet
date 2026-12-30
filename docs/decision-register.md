@@ -22764,6 +22764,111 @@ The end is typed and pinned by a test.
 
 **What would reopen it.** A design-lane ruling, or F7-WO7b, that opens the form from the input's value.
 
+## R-1297: the transient integrator is a BDF of order 1 to 5 computed from stored rows (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) `bdf.variable` 1: fixed leading coefficient, order and step rules of DASSL and IDA, at most 7 rows `(s, x, X, q)` (s: R-1300; X: R-1299); no difference table is carried, so the rows are the memory and a restart is bitwise (note 2). At order 3 and above h is doubled only after k + 1 steps since the last doubling (worst closure of TX-6 at rtol 1e-4: 3.7e-12, 1.6e-9 without). Newton is refused for a slow rate only above its tolerance 0.1. Probe: nine registered cases within E = 11.4 rtol, band 100, with 0.47 to 1.05 times IDAS's steps. The error norm is the largest of the mean-square norms per unit instance, a connection's columns with the unit it leaves (LINE08-TX-FIX, review M3; note 2.2): with one mean, 1000 quiet columns take TX-4 from 11.4 to 114 rtol.
+
+**Rejected.** A wrapped package; a variable coefficient; a one-step method; a carried table; the norm over all columns.
+
+**What would reopen it.** WO1b or WO2 missing the registered bands.
+
+## R-1298: one Jacobian per attempted step, none kept for the next (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) Evaluated and factorized at the predictor; a second one only after 4 iterations without convergence (note 2.3).
+
+**Rejected.** IDA's reuse across steps: it must be stored or dropped at checkpoints. A new Jacobian per iteration.
+
+**What would reopen it.** WO2's log: Jacobian and factorization above half of a run.
+
+## R-1299: a history row holds two values of a holdup, the solver's and the balance row's own (**amends ADR 0066 A-8**) (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX-R2, replacing the first text after `docs/reviews/LINE08-D08-TX-check.md`; design lane; `docs/design/TX-design.md` 3, ADR 0083 D3 Accepted 2026-12-25.) The state is the corrector's `x_c`; the own value `X_c = (F_r - psi_r)/a` is read only in psi_r. Row test `abs(x_c - X_c) <= 1e-11 (abs(x_c) + (abs(psi_r) + G_r)/a)`; X := x at a restart; closure judged at every accepted step, 1e-10 of gross = abs(start) + abs(end) + `throughput` (LINE08-TX-FIX, review S3). A computed flux is a column of its own; a balance row that cannot close is refused by name.
+The signed rule fails on steps, not on closure: TX-6 at rtol 1e-6 needs 1732 steps or does not end; the new rule 444, closure 3.4e-12. Needs the user's card.
+
+**Rejected.** The own value up to a stiffness of 1e6 (stops at rtol 1e-8 and below); the own value up to 0.01 rtol (two regimes, defects add up); one value per row (1.4e-9 in a starting phase); X carried through a restart (collapse at rtol 1e-10); X from the integrals (the ledger would steer the state); the defect as a source (closure 0 by construction); a declared noise.
+
+**What would reopen it.** A real balance row whose test ratio comes near 1e-11 (WO1b and WO5 log it), or a closure above 1e-11 in a registered case.
+
+## R-1300: a restart has a second row on the tangent (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) The history after a restart is the state (X = x) and a row one step earlier on its tangent, algebraic slopes by one solve with the held operator (note 2.5). Rejected steps on the drums fall from 10 to 13 down to 1 to 3 per run. A row holds the time since the restart, the global time of the restart stands beside the rows (LINE08-TX-FIX, review M1; note 2.1): with global time in the rows a first step of 1e-18 s at t = 1 s cannot be made. Below 2^-48 of that time the run ends `time_step_refused(step_too_short)`.
+
+**Rejected.** Slope 0 for algebraic columns; one row and a special first step; global time in the rows with a lower limit.
+
+**What would reopen it.** X26: the first step out of an empty volume.
+
+## R-1301: TX-A3 is judged with the locator's own tau_loc (**changes a registered criterion**) (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) 1e-14 for functions of t and differential columns, 1e-10 for others, at the end of the step solved to the located length (ADR 0083 D5): at most 10 tau_loc, 4e-6 s at 4000 s, where the first text allowed 4e-10 s; the test holds both numbers itself. `TX-registration.md:300` and `dynamic_policy.py:59` contradict each other; at 1e-14 the probe has 1 to 21 where 10 is allowed. Needs the user's card.
+
+**Rejected.** Location on an interpolant (ADR 0066 A-10 withdrew it).
+
+**What would reopen it.** A refusal on the card: then TX-A3 is recorded as not met.
+
+## R-1302: tolerances of `transient` are per kind and per column (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) `rtol` 1e-6 by default; `atol` per quantity kind, `atol_columns` per variable, else rtol times the policy nominal; new refusal `tolerance_target_unknown` (note 4). Closes TXR-F3. The band of an event that reads algebraic columns uses the policy member `event_noise`, max(1e-11, 6e-3 rtol^2) of its scale, where the corrector's 1e-13 stood (LINE08-TX-FIX, review S1; note 2.6).
+
+**Rejected.** One scalar abstol.
+
+**What would reopen it.** WO5's wall time at 1e-6.
+
+## R-1303: 0.8 has two dynamic units; no tank and no dynamic valve (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) `std.flash.dynamic` and `std.pid.dynamic` move from `tests/f7/drum_units.py` to `std/` unchanged (note 5). A closed tank is a drum; `std.valve` stays quasi-steady and is reported.
+
+**Rejected.** `std.tank`: the open tank is refused by U-H.8 and default 5 of ADR 0066.
+
+**What would reopen it.** X25's scope.
+
+## R-1304: TX-9B also runs as a document of `std.*` units (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) O-TX5 yes. The synthetic fluid is a test method `tx.synthetic-drum`; the deciding number is E <= 1e-6 at rtol 1e-8 (note 5, 9).
+
+**Rejected.** A problem-level run as the line's acceptance.
+
+**What would reopen it.** WO2's cubic drum above 100 rtol: WO5 does not start.
+
+## R-1305: co-simulation is admitted: ADR 0008 D2.3 is revised as R-923 asks (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) State outside x, values only as pinned inputs constant between exchanges; exchange at t0 + n H, n = 0 to N - 1; at one instant inputs, solve, child, mean flows, solve; zero-order hold; one advance per interval; R3; never a clean `VERIFIED` (note 6; ADR 0083 D8). H is in the scenario.
+
+**Rejected.** Extrapolated or iterated exchange; H as a unit parameter.
+
+**What would reopen it.** A second co-simulated unit, or a child that can go back.
+
+## R-1306: the co-simulated child runs in the process of the run (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) A Python object made by the unit's factory (note 6). So 0.8 cannot connect an FMU or another external program, and the card says so (LINE08-TX-FIX, review M5). Model exchange stays the preferred form (R-923).
+
+**Rejected.** A long-lived child process now: no user yet, and ADR 0033 has one child per attempt.
+
+**What would reopen it.** The first external user.
+
+## R-1307: `cosimulation_state_not_exported(<unit>)` (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) The code TXR-F5 asked for: no checkpoint is written, the run goes on with the notice, `resume_from` is refused.
+
+**Rejected.** Ending the run; a silent missing checkpoint.
+
+**What would reopen it.** A new decision in its place.
+
+## R-1308: a typed end of a transient run is a completed job, and its certificate does not bound the global error (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) The certificate re-evaluates the stored trajectory at t0, after events and at the end, the ledger's closure, and at every accepted step the balance rows in time with coefficients of its own, to 1e-9 (LINE08-TX-FIX, review M4; note 7): an integrator that runs 1 % slow passed without it. Without stored steps it says that this was not checked. No cold restart in 0.8, so TX-A13 is not applicable.
+
+**Rejected.** A failed job without a result; a certificate from the run's memory.
+
+**What would reopen it.** A new decision in its place.
+
+## R-1309: TX is twelve work orders; WO1a and WO1b are the smallest piece that can fail (2026-12-25)
+
+(2026-12-25; LINE08-D08-TX; design lane; `docs/design/TX-design.md`, ADR 0083 Accepted 2026-12-25.) TX-6 at rtol 1e-6, at the end of WO1b: closure <= 1e-10, at most 880 steps, E <= 1e-4 (note 9). Riskiest: WO5. The first order was split between one step and the choice of steps, and the cubic drum taken out of WO2 as WO2b (LINE08-TX-FIX, review M2 and S8).
+
+**Rejected.** Starting with the units or the run kind.
+
+**What would reopen it.** A miss at WO1b brings sections 2 and 3 of the note back to the design lane.
+
 ## R-1310: `submit_run` makes the job request of its kind, on plain documents in `runs/submit.py` (2026-12-25)
 
 (2026-12-25; F7-WO7b; build lane; `docs/F7_DECISIONS.md` "F7-WO7b".) `simulation` gives `submit_job`'s `solve` request, `optimization` its `optimize` request, every other
@@ -22909,6 +23014,65 @@ specification's row, the start of the held solve gets the input's value on the n
 
 **After the merge with X13 (F7-MRG):** X13's R-1166 is link c_23, so this link is c_26 (it was c_25) and its digest is the one in `scripts/m07a_rc.py`.
 
+## R-1327: the numbers of `bdf.variable` stand in the policy document `TX-dynamic-v1` only (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D4; `docs/TX_DECISIONS.md` "TX-WO3".) `TX-dynamic-v1` is `F7-dynamic-v1` plus the members `integrator`, `event_noise` and `certificate`. `ControlSettings` and
+`RowCorrectorSettings` have no defaults for them. `F7-dynamic-v1` keeps its bytes. The factors of the error estimates and of the change of a length (2.4) are the method's, named by `integrator.id` and `version`.
+
+**Rejected.** Defaults in the settings classes beside the document: two places that can differ, and a run whose identity does not say what ran.
+
+**What would reopen it.** A ruling of D08-TX-R3 that moves a number or a rule; the document's hash is registered nowhere yet.
+
+## R-1328: the defaults and ranges of a transient run's options stand in the schema, and the code reads them there (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D4; `docs/TX_DECISIONS.md` "TX-WO3".) `schemas/transient-options.schema.json` is closed and preview. `dynamic/options.py` fills in its `default` members and adds one rule that JSON Schema cannot state: every number is finite.
+
+**Rejected.** Defaults in a dataclass and again in the schema.
+
+**What would reopen it.** A default that depends on the problem.
+
+## R-1329: `atol_columns` before `atol` before rtol times the column's nominal (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; TXR-F3; `docs/TX_DECISIONS.md` "TX-WO3".) `options.norm_of`; the default is one function, `options.default_atol`. The nominal is the column's scale in the compiled problem, which is the policy's nominal of its kind.
+
+**Rejected.** One scalar for all columns: TX-4 at 1e-6 for mol, J and Pa alike (numbers in the log).
+
+**What would reopen it.** D08-TX-R3 on the scale of a kind whose nominal is far from the value.
+
+## R-1330: `tolerance_target_unknown(<name>)` is raised for every wrong name at once, against the compiled problem (2026-12-26)
+
+(2026-12-26; TX-WO3; build lane; ADR 0083 D9; `docs/TX_DECISIONS.md` "TX-WO3".) A name in `atol` that is no column's kind, or in `atol_columns` that is no column, each with its pointer and the optional parameter `member`, which chooses the text. A kind that is registered but that no column has is refused too.
+
+**Rejected.** Ignoring a kind without a column (a misspelt tolerance would pass unseen); refusing at the first one.
+
+**What would reopen it.** Options shared by several flowsheets.
+
+## R-1331: where the open set is not the one of the state's solve, the restart state comes from a short start step (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R4 and D08-TX-CHECK5; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379); `docs/design/TX-design.md` 2.5; `docs/TX_DECISIONS.md` "TX-WO2c"; `dynamic/start.py`.) Algebraic columns: the solution of a step of order 1
+and length delta, less delta times the slope there. Differential columns, X and q: unchanged. The first step is at least 2 delta. A first step that is halved gets the slope row of its own length.
+
+**Rejected.** The solution at delta itself (P 14 weights late); a start step only where a phase is new (two water cases end where one leaves).
+
+**What would reopen it.** A `jump` above 10 + 2 sqrt(n) weights that is no real one.
+
+## R-1332: an event next to steps without a solution has a bracket and no instant (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after D08-TX-CHECK5; `docs/TX_DECISIONS.md` TX-WO2c-4; `dynamic/search.py`.) Holds for declared events and a controller's limits, in every step under error control (`bdf.fixed1` keeps the registered W14). Without an action the run goes on and `RunResult.unlocated` has the two times;
+with an action it ends `event_location_failed`. A phase set is still located between a solved and a refused length.
+
+**Rejected.** The first length that is solved as the instant (1.25 s for an event due at 0.29 s); the rule for the first step only.
+
+**What would reopen it.** A sound flowsheet that ends for it.
+
+## R-1333: a closure is judged against no less than atol/rtol of its column (2026-12-26)
+
+(2026-12-26; TX-WO2c; build lane after LINE08-D08-TX-R3; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379); `docs/design/TX-design.md` section 3, "Floor of gross"; `dynamic/ledger.py`.) Only a run with error control has the floor.
+
+**Rejected.** A smaller floor; leaving small columns out (section 3).
+
+**What would reopen it.** The user's answer on the amendment's card.
+
 ## R-1339: an algebraic block with a condition estimate below 1e-15 is refused at the opening (2026-12-26)
 
 (2026-12-26; F7-FIX-B, ruling D08-TX-R3; `docs/F7_DECISIONS.md` "F7-FIX-B".) `dae_index_unsupported`, as for a block without an estimate (R-1318). The limit is `dynamic/index.py` `SINGULAR`, with its reason: singular blocks after rounding give at most 3.1e-17, sound starts at least 1.0e-10. Between it and 1e-8 the notice stays. Closes F7-FIX-A-5.
@@ -22969,6 +23133,78 @@ specification's row, the start of the held solve gets the input's value on the n
 
 **What would reopen it.** An integrator that must stop inside a slide, or notices so many that the body is large.
 
+## R-1367: the band of a linear event: the class is defined by the function, and what the band cannot decide is accepted and said (2026-12-26)
+
+(2026-12-26; LINE08-D08-TX-R6 after D08-TX-CHECK6; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379), A1-2; `docs/design/TX-design.md` 2.6; `docs/reviews/LINE08-TX-check6.md`.) A linear event is a sum of constants times algebraic columns plus a part that reads none. The structure cannot see a jump in a unit's own Python function; that is a stated limit, without code, since no unit has one and the band can only get wider by it. One event of a function that opens in its band, and the order of two events within the time their functions need to cross their bands, are accepted, with an action too. `event_in_band` is given only where the memory is `in_band` at the last state.
+
+**Rejected.** Leaving out functions by the operations in their graph, or refusing them: code for a case that does not exist, and neither band is right at a jump. The notice for every function that ends inside its band: it doubts events that are recorded. A message at the opening for an event with an action: it would come in the common, sound case.
+
+**What would reopen it.** A unit whose event function has a comparison, sign, floor or fmod; a flowsheet in which the order of two near events decides the outcome; the user's answer on the amendment's card.
+
+## R-1368: the further update of a settled state is part of Amendment 1 and no promise in rtol (2026-12-26)
+
+(2026-12-26; LINE08-D08-TX-R6; Amendment 1 of ADR 0083 (Accepted 2026-12-26, R-1379), A1-6; `docs/design/TX-design.md` 2.6; `docs/TX_DECISIONS.md`, TX-WO2e and TX-WO2f; built in 5837c5941.) Where a declared event reads an algebraic column, the state after one more update with the matrix at hand is stored, booked and read. A run with such an event so has other digits than the same run without it. At rtol = 3e-5 it leaves 9.2e-11 of the size of a pressure where `event_noise` says 1e-11.
+
+**Rejected.** A new matrix at every state, or only near zero of an event: the cost (TX-WO2e-5, TX-WO2f-1). A larger `event_noise`: the noise between the measured tolerances has no bound from which to take it.
+
+**What would reopen it.** A false linear event at a tolerance of TX-WO2d's table; a flowsheet with an event on the pressure of a full, cold vessel near 1 bar (section 11 of the note has the way).
+
+## R-1379: Amendment 1 of ADR 0083 is accepted whole, A1-1 to A1-6 (2026-12-26)
+
+(2026-12-26; the user, card `ofs-08-tx-amendment-1` A, no note; the text of a9021940c; ADR 0083, Amendment 1; reasons and numbers in `docs/design/TX-design.md` 2.5, 2.6, 3, 7 and 13.) It adds to D2, D3, D4 and D7: the start step, the band of a linear event, the floor of gross, the rows and the notice of a start step, the measure of a run without registered scales, and the further update where a declared event reads an algebraic column.
+
+**Rejected.** The card's B: without A1-2 and A1-6, with commits 5837c5941 and d392b8e1f taken back. D: wp/TX stays out of main.
+
+**What would reopen it.** What R-1331, R-1333, R-1367 and R-1368 name.
+
+## R-1383: a checkpoint of a run in time has t_r, s and X in every row, what a function counted at its last firing, and the largest closures; a run with a step control takes none yet (2026-12-26)
+
+(2026-12-26; TX-MRG; build lane; ADR 0083 D1 and D2; TX-design 2.1, 2.6, sections 3 and 7; `docs/TX_DECISIONS.md` "TX-MRG".) The rows of every integrator count from the last restart since TX-WO1a, so `transient-checkpoint.schema.json` has one form of a row, `{s, order, x, X, q}`, and `t_r`. A watch function's entry has the value at its last firing in place of band and re-arm level: the band comes with the value that is read (TX-WO2d). `ledger.closure` is required, as R-1356 says for the time when TX writes it. What `ErrorControl` remembers is in no body: `run` with a control and checkpoints raises `checkpoint_incompatible(integrator)` before the first step.
+
+**Rejected.** The time t of a row alone: a resumed run would step from a rounded s. Two forms of a row, one for `bdf.fixed1`: the loop has one. A re-arm level from which the counted value is subtracted again: it differs in the last digit. A checkpoint without the control's numbers: a run that differs silently.
+
+**What would reopen it.** TX-WO7, which writes the control's numbers and lifts the refusal.
+
+## R-1384: under error control firings are in a row by the lengths of the attempt that was accepted (2026-12-26)
+
+(2026-12-26; TX-MRG; build lane; F7-FIX-C B4; `Locator.slide_factor`; `docs/TX_DECISIONS.md` "TX-MRG".) F7 forgets a firing after `slide_steps` smallest lengths or `slide_factor` tau_ev, whichever is longer, with the normal and the smallest length of the run. A run with a control has neither. The rule now reads the length that the control proposed and the shortest one the search may halve it to (`Proposal`); for a run of one length they are the same two numbers. MEASURED: the slide of the cubic drum has its first interval at 4.2e-7 s, above the limit of 1.1e-7 s, and the next at 2.8e-10 s, so it ends `event_chattering` one firing later, as F7's two slides do.
+
+**Rejected.** `StepSettings.h`: under error control it is a number that nothing else reads.
+
+**What would reopen it.** A slide under error control that ends by `max_steps`.
+
+## R-1389: `std.flash.dynamic` and `std.pid.dynamic` are built-in units with every row in the manifest; a steady admission names each unit without a steady mode (2026-12-27)
+
+(2026-12-27; TX-WO4; build lane; ADR 0066 A-3b, A-11; F7-refresh 3.3 and 3.7; TX-design section 5; `docs/TX_DECISIONS.md` "TX-WO4".) The two units of the F7 tests are `std/flash_dynamic.py` and `std/pid_dynamic.py`. Their manifests list the differential rows with their holdups, the columns N, U and r, and the kinds of the controller's ports. The drum has the coverage feed of `std.flash`, so it is admitted on the same methods. The public `validate` and `solve` answer `mode_unsupported(steady, <unit>)` for a flowsheet with such a unit and nothing else. In a run in time a quantity outside its parameter's `domain` is `parameter_quantity_invalid`, and so is a volume or a nominal drop of 0. A unit without a steady mode has no coverage case (`no_steady_case`).
+
+**Rejected.** `specification_target_unknown` for the drum's own variables beside the mode: they exist, only a steady binding does not know them. A drum without a coverage feed: it would be admitted on `composed.pr-c1-v1`, which `std.flash` is refused on for its liquid. The integral's kind as `integral(from_port)` in the manifest: `units_v2/manifest_holdups.py` is a compiler module, so the rule would move every `model_version`.
+
+**What would reopen it.** TX-WO6, whose `validate(revision, transient)` must not take the steady answer; a method for which a drum of gas alone is wanted where a liquid is refused.
+
+## R-1390: `inlet_pressure: vessel` gives the drum the row `p_inlet`, and the drum's duty is taken up at the contents' temperature (2026-12-27)
+
+(2026-12-27; TX-WO4; build lane; F7-refresh 3.7; `docs/TX_DECISIONS.md` "TX-WO4".) The tests' drum asserted `upstream`. The note's table has `P_in - P = 0` for `vessel`, so the built-in unit has it, as its last row and only then: a document with `upstream` has the rows it had. The manifest's `heat_ports` entry of the duty runs from the contents to the contents, since they have one temperature; there is no `heat_curve`.
+
+**Rejected.** A refusal of `vessel`: an accepted choice of the parameter. The interval from the inlet to the contents, as `std.flash`: the feed is not what the duty heats.
+
+**What would reopen it.** A certificate of a run in time that judges the direction of the heat.
+
+## R-1397: a start step that ends in a phase set the stability test refuses counts as refused, and its length grows (2026-12-27)
+
+(2026-12-27; TX-WO5; build lane; ADR 0083, Amendment 1; TX-design 2.5 b; `Restart._solved`; `docs/TX_DECISIONS.md` "TX-WO5".) An event is located one-sided, about tau_loc before a leaving vapour is gone. The liquid that then fills a vessel is below its bubble point for up to that long. A method that answers stable states only refuses a start step that ends there; one that answers metastable states did not, and the run cycled between the two sets. MEASURED: TX-4 as a document at rtol 1e-6 ended `event_chattering` at 2490.8246 s; with the rule it meets the reference, E = 4.2 rtol. The 220 runs of `tests/f7` are equal bit for bit.
+
+**Rejected.** A wider band of the stability test: it would move judgements elsewhere.
+
+**What would reopen it.** A metastable start that lasts longer than the longest start step: there the behaviour is the old one.
+
+## R-1398: a flooded rigid vessel of a liquid without compressibility fails with a notice at the start and a coded end; that it is not refused there is an open finding (2026-12-27)
+
+(2026-12-27; TX-WO5; build lane; F7 rulings R4, 1.1 and 1.3; `docs/TX_DECISIONS.md` "TX-WO5", finding A.) Nothing determines its pressure. The derivative of the volume's row to P is rounding, -1.1e-23, and `own_scales` takes it for an entry: `own_rcond_1` is 0.022, so `dae_index_unsupported` is not given. `rcond_1` is 5.5e-21, so `dae_index_near_singular` is, and the run ends coded at 2490.84 s. The code depends on the BLAS kernel.
+
+**Rejected.** A rule in this order for which entries count as zero: a numerical policy, for the design lane.
+
+**What would reopen it.** A ruling on that rule.
+
 ## R-1391: the step loop gives K03's released set an exact step of 0 (2026-12-27)
 
 (2026-12-27; F7; build lane, LINE08-F7-FIX-F.) Authority: `docs/derivations/F7-absent.md` rule 4; K03 section 5.3 (R-064, R-1193); `docs/F7_DECISIONS.md` F7-FIX-F-1. The columns on their bound that are fixed by as many rows, which hold exactly and have no other entry, take step 0 in every step solve. An absent component got 3e-24 mol of the factorization's rounding, and the step was refused `below_bound`: a trace of gas that enters a full liquid opened its bubble or ended `reinitialisation_failed` by chance.
@@ -22976,6 +23212,231 @@ specification's row, the start of the held solve gets the input's value on the n
 **Rejected.** A tolerance on small flows. A second start or a limit on the halving: both hide the cause. The set without the bounds: wider than the accepted text.
 
 **What would reopen it.** A component that must leave its bound and has a step of 0 by this rule: its rows would then hold exactly without it.
+
+## R-1399: a step short of the flash's smallest bubble has no solution; the tests of `bdf.variable` take their unsolved steps from there (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-FIX-A; TX-design 2.5; `docs/TX_DECISIONS.md` "TX-FIX-A".) With R-1391 the refusals that were the rounding of absent components are gone. What is left after a component enters a full liquid is one edge: the flash drops a phase of 1e-12 of the contents or less, for N2 in the NH3 vessel 1.867e-8 mol over the feed. Start step, its doubling, the bracket of an event and `event_location_failed` keep cases by nature, and their tests use them. The bracket in later steps and the passing on of zeros have no known case; their tests plant one and say so. The ledger's closure is asked to be within 4 eps times the growth of its recurrence over the run's own steps.
+
+**Rejected.** Looser numbers in the six tests: they would hide that the cause had been the rounding. Removing the two rules without a case: that is the design lane's.
+
+**What would reopen it.** The ruling on FINDING TX-FIX-A-3 (the second of two events in the gap gets a wrong instant; a strict `xfail` holds the place); a run whose later step or whose stream behind a stopped feed is refused or left with rounding by the model.
+
+## R-1405: an event is located where its own search ended on a solved length; a held solve ends in the accuracy of the steps (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R7; TX-design 2.5; ADR 0083 A1-1, unchanged; built by TX-FIX-B.) (1) Whether an event has an instant is read from its own search alone: the lower of the last two lengths is a solved one. The answer no longer depends on which other events are declared, and A1-1's "is not located, in any step" and "is reported with the two times" hold for each event. (2) Under `bdf.variable` the state at t_0 and after a held solve gets Newton's updates until one is at most 0.1 weights; where the first is, the state stays bit for bit. K03 ends on the residual, and in a full vessel 5.6e-11 of it was 19 weights of the pressure: TX-9B ended `step_too_short` at 3 of 21 tolerances near 1e-8 and 6 of 11 near 1e-9, with the rule at none.
+
+**Built 2026-12-27 (TX-FIX-B, B1 and B2).** 492 runs of `tests/f7` and `tests/tx` keep their hashes under (1), two that it is about move. Under (2) one registered run moves, TX-9B at 1e-10, whose first update after a held solve is 0.106 weights; 32 of 32 tolerances around 1e-8 and 1e-9 reach 4000 s. `docs/TX_DECISIONS.md`, TX-FIX-B.
+
+**Rejected.** "No refused length in the event's own bracket" (TX-FIX-A's proposal): 911 wrong instants in 93919 random events with refused ranges inside the step. A start step after a declared event: the model has no jump there. A tighter residual in K03.
+
+**What would reopen it.** A located event further than tau_loc from its instant; a held solve whose updates do not come below 0.1 weights in 4.
+
+## R-1406: an entry that moves its row by less than 1e-13 of the row's terms is zero for the refusal of a singular block; `state_jump`, the start step's horizon and `zeros_passed` stay (2026-12-27)
+
+(2026-12-27; TX, F7; design lane, LINE08-D08-TX-R7; F7 rulings R4 1.4; TX-design 2.5, 11; closes R-1398's finding; built by TX-FIX-B.) abs(J_ij) max(abs(x_j), s_j) <= 1e-13 sum_k abs(J_ik x_k). Used for the refusal and its rows, not for the notice and not in a solve. The rigid full vessel of TX-4 is refused at t_0 naming `drum.volume_state`; no verdict of 1198 blocks of `tests/f7` changes. The limit 10 + 2 sqrt(n) of `state_jump` stays as signed: 453 weights at rtol 1e-8 are 0.5 Pa, true, and a fact of the record. The start step looks a quarter of the way to the next stop. `zeros_passed` stays until TX-FIX-B has run a splitter and a mixer behind a stopped feed.
+
+**Built 2026-12-27 (TX-FIX-B, B3),** as ruled; kappa = 1e-9, 1e-11 and 1e-14 /Pa open. `zeros_passed`: the splitter and the mixer behind a stopped feed were not run (`docs/TX_DECISIONS.md`, TX-FIX-B-7).
+
+**Rejected.** A limit on an entry by itself; refusing by `rcond_1`; an exact zero in the phase split (it would move steady Jacobians).
+
+**What would reopen it.** A sound block with a needed entry below 1e-13 of its row's terms; a rounding entry above it.
+
+## R-1415: a result of a run in time says nothing of its job, and options are judged in the job (2026-12-27)
+
+(2026-12-27; TX-WO6; build lane; `docs/TX_DECISIONS.md` "TX-WO6", 2 to 6.) `run/result.json` names the trajectory by path and chunk SHA-256, so one request gives one document on every surface. `events` have `from` and `to` as assignments, `seq` is the instant. Options of kind `transient` are refused by the route, in a failed job. A chunk closes every `checkpoint_every` steps and at an interruption.
+
+**Rejected.** Artifact ids in the result; a job that keeps no rows when it is cancelled.
+
+**What would reopen it.** A run kind that names its options schema; checkpoints (TX-WO7), which close the chunks themselves.
+
+## R-1416: a run in time starts from a guess made unit by unit (2026-12-27)
+
+(2026-12-27; TX-WO6; build lane; `docs/TX_DECISIONS.md` "TX-WO6", 1.) `application/v2_time_start.py`: the steady start's order; a vessel from its fill, or half full of each phase at the geometric mean of the pressures around it. What the documents fix stands over the guess. A cycle is `construct_unavailable`.
+
+**Rejected.** A guess per case; a start of zeros.
+
+**What would reopen it.** A flowsheet with a recycle; a steady start that does not converge from it.
+
+## R-1413: the certificate of a run in time reads the stored rows with a formula of its own; what it could not do makes it `UNVERIFIED` (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6A; TX-design section 7 and 3; ADR 0083 A1.) `verify/trajectory.py: certify_trajectory(StoredRun)`. The problem comes from a function that binds it anew, never the run's. a and psi of item 4 come from divided differences of the stored rows (`verify/trajectory_steps.py`); a test holds that `verify/` imports nothing from `dynamic/formula.py`. An item that could not be done (`record: {interval_s}`; the last row of a run that ended inside a group) gives `not_rechecked(<subject>, <reason>)` and the status `UNVERIFIED`, by the precedence of `verify/verdict.py`; `dae_index_near_singular` is a limitation of a `VERIFIED` one. A point whose set the flash does not name at a stored state is opened at another stored state of the same set and followed to it.
+
+**Rejected.** `VERIFIED` with the limitation for a trajectory without its steps: a balance that nobody read is no pass. Opening a set at the state itself where its slot is smaller than the seed: the kernel then keeps the claimed 1e-9 of the total, and a sound state misses its rows by 2.6e3 tolerances. One opening only: a slot of 9.3e-13 of the point is removed or kept by the way the kernel came to it (its limit is 1e-12), so a start step may hold from one opening and not from the nearest.
+
+**What would reopen it.** A sound run that fails an item; a co-simulated unit (WO8b), whose inputs are those of the exchange record.
+
+## R-1414: the numbers of the start step stand in `TX-dynamic-v1`; a refusal of the flowsheet that a run meets is its typed end (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6A; R-1327; closes F7-MRG-A and TX-MRG-A.) `StartSettings` is a member `integrator.start` of the policy, with the values it had; the policy's hash moves and is in no release. `reaction_phase_ambiguous` and a point's refusal end the run with their own code (`run_state.refusal_of`), and `kernel_set` names no set for a refused point. The step loop reads a refusal by its members `coded` or `refusals`, since `dynamic/` does not import `application/`. Any other error stays an exception.
+
+**Rejected.** A refused step for `reaction_phase_ambiguous`: the phase is there at every shorter step too, and the run would end `step_too_short`, which names nothing. A common base class for the two errors: it changes a source that is in the compiler's hash.
+
+**What would reopen it.** A unit that holds amounts and has rates (X26).
+
+## R-1417: a checkpoint of a run under error control has the control's whole memory by its own names, and the counts of the run (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO7; TX-design sections 2.5 and 7; ADR 0066 D14; closes the refusal of R-1383.) `ErrorControl.memory` and `recall`. Besides the four names of the design (`order`, `steps_at_this_order_and_h`, `starting`, `accepted`, and `h_next`) the step rules read four more: `h_last`, `steps_since_doubling`, `balance_row_not_closed:<row>`, and the refused attempts as counts. `counters` has the location solves, the matrix evaluations and the steps by order, so a resumed job's result has the counts of the whole run. `bdf.variable` keeps 7 rows. A control with imposed steps takes no checkpoint. A result names its job's checkpoints by artifact reference, which `resume_from` takes. The certificate of a resumed run covers the rows from the last restart before the checkpoint, and is `UNVERIFIED` with `not_rechecked(rows_before_checkpoint, resumed)` where that is not the start.
+
+**Rejected.** The design's names alone: a resumed run then changes the length at another step. `VERIFIED` for rows whose events this job does not know. The events of the earlier job as input of the certificate: possible from its decision record, but not ruled.
+
+**What would reopen it.** A ruling that a resumed run's certificate covers the whole run from the decision records; a co-simulated unit's state (WO8b).
+
+## R-1418: the decision record of a run in time is written with its trajectory, and a replay imposes the attempts, not the lengths they ended at (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO7; ADR 0067 D8; TX-design section 7.) `dynamic/decisions.py`, `schemas/decision-record.schema.json`. A part closes with each checkpoint's chunk. A `step` has beside t, h, order and iterations the length that was tried, the least part of it and the start step before it: a step that ends at an event is searched again from the tried length, and a start step is made at its recorded length. An attempt that gave another opening is imposed too. `dynamic/forced_replay.py` repeats a run from its start and names the first entry that differs, `forced_replay_divergence(<seq>)`.
+
+**Rejected.** Imposing the length at which a step ended: the event is then at the end of the step and not in it, and its location is not repeated.
+
+**What would reopen it.** The replay mode of the bundles, which no `run` job has yet; Q9.R8's judgement near a threshold, which is not built.
+
+## R-1419: the scenario of a run in time comes in the request of `submit_run`, and the job names it by its hash (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.1; ADR 0066 Amendment 3, C-1 and C-4; answers finding TX-WO6-A; Accepted 2026-12-27, card `ofs-08-scenario-request` A.) `documents.dynamic_scenario` is `{document}` or `{artifact_id}`. Submission stores the document as `dynamic-scenario:<document_sha256>`, without a job, and puts the id in its place before the request is hashed. `job.schema.json` does not change; one tool moves. No other role takes `{document}`. `policy_id: "default"` is `TX-dynamic-v1` for this kind.
+
+**Rejected.** The document kept in the job's request (it comes back at every look at the job, up to 1 MiB, moves the schema of every job tool, and one scenario has two hashes); an operation that stores a document; `{document}` for a revision, past `commit_change`; the scenario's schema in the tool list (13,700 characters, and a recursive grammar that cannot be inlined).
+
+**What would reopen it.** A second kind of run with a document of its own; a client that cannot write a scenario from the tool's text and the refusals.
+
+## R-1420: a scenario holds its conditions, by name, with limits that have a kind (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.2; ADR 0066 Amendment 3, C-2 and C-3; answers finding TX-WO6-B, shown by a run, and finding D08-TX-R8-1; Accepted 2026-12-27, card `ofs-08-scenario-request` A.) `programs` in the scenario; an event names a program in it; an output has its expression in place; `names.parameters` takes `{kind, value}` beside a parameter id. No role and no new kind of document.
+
+**Rejected.** References by SHA-256 with the documents beside them: a client of the tools alone cannot make a canonical form and hash it. A role for programs: one role names one document. Refusing such events in 0.8: the binder, the location and the certificate for them are built, only the door is missing. A constant with a unit in the expression grammar, which kinetics use too.
+
+**What would reopen it.** A store for expressions: the form by SHA-256 then comes back beside these.
+
+## R-1421: `verify` stands above `dynamic`; the route of a run in time stands in `application` (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R8; `docs/design/TX-design.md` 14.3; changes DECISION F7-WO3-7.) The estimate of `rcond_1` goes to `numerics/conditioning.py`, so nothing in `dynamic` needs `verify`, and the certificate stands above what it judges. It may import `dynamic.inputs` and `dynamic.reopening` at run time and nothing else of `dynamic`, by a test and a rule of the contract. `runs/transient*.py` go to `application/v2_time_{route,result}.py`. F2's findings and context leave `validation.py`, which ends its cycle with the binder.
+
+**Rejected.** `runs` above `application`, or the binder below `runs`; the certificate's modules inside `dynamic`; a changed contract without the moves.
+
+**What would reopen it.** The calculation engine as a layer of its own below `application`: route and binder then go there together.
+
+## R-1424: `submit_run` stores the scenario it was given after admission and before the job, and the served list moves in that one input schema (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6B; ADR 0066 Amendment 3, C-1 and C-4; builds R-1419.) `application/run_documents.py`: `given` judges the document and puts `dynamic-scenario:<sha256>` in its place before the job request is made, `register` writes the file and then the row, once admission passed. A refused request and a used key store nothing. The surface link c_29: `without_scenario_document` takes the new member out and leaves c_28's list exactly.
+
+**Rejected.** Storing before admission: a refused request would leave a document. A `oneOf` for the new member: its errors have the pointer and the text of the whole member.
+
+**What would reopen it.** A second role with a document of its own; a clean-up of stored documents that no job names (one is left when the limit of active jobs refuses in a race).
+
+**2026-12-29, the merge of `main` (TX-WO15).** X07b's R-1349 is link c_29 on `main`, so this link is c_30 (it was c_29) and its strip leaves X07b's list, `77c7b1ab…`; the served digest `40f0a6d2…` is now `4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91`. Nothing else of the decision changes.
+
+## R-1425: a fault in a program of the scenario is reported where it stands in the scenario, and a limit is a constant of the program's own rows (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO6B; ADR 0066 Amendment 3, C-2 and C-3; builds R-1420.) `dynamic/functional.py`, `application/v2_dynamic.py`. A value with its kind is a number in the compiled row, checked for its dimension as a parameter is; it is no parameter of the problem, so no input can set it and "P less a limit" stays linear in the state (TX-design 2.6). Every program is bound, also one that no event names. Codes stay those of before; the pointer is `/programs/<name>` and the place in the program.
+
+**Rejected.** The value as a new parameter of the problem: it would move the problem's identity (E-F7-13).
+
+**What would reopen it.** A limit that must change in time: it then has to be a parameter of the problem.
+
+## R-1428: in a held solve a witness below the closure's limit refuses a trial by itself, and the kernel is asked once in a line search (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.1; ADR 0064 Amendment 13, Proposed; closes FINDING F7-WO4-3.) An indicator is tm at a tracked stationary composition, so iota < -1e-8 is the closure's own witness: the kernel's flash can add only which set it is (but for the exceptions in 15.1, where it answers the frozen set and digits can move: `docs/reviews/LINE08-TX-CHECK7.md`), and the restart reads that of the first adjacent candidate. Between -1e-8 and 0 the kernel is asked each time, since it can name two phases where the closure accepts one (the flooding drum). TX-9B at rtol 1e-6: run 24.5 to 13.7 s, every bit equal.
+
+**Rejected.** A band of 1e-7 or 1e-5: digits move, the width follows from the stiffness of the liquid and not from the kernel, and it gains 2 s more. No question between -1e-8 and 0: the flooding drum's digits move. The closure alone: the same, and it is the rule that ADR 0005 gave up. A warm bracket for the flash: the flash is then no function of its inputs alone.
+
+**What would reopen it.** A held solve that ends in another set with the rule than without it; a wish to have it in steady solves, which needs their counts first.
+
+## R-1429: a resumed run is certified as a whole, from the files that its checkpoint pins (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.2; ADR 0066 Amendment 4, D-3 and D-4, and ADR 0067 Amendment 1, E-1, Proposed; replaces DECISION TX-WO7-2 and that part of R-1417.) The certificate is a function of stored rows, groups, ledger and documents, and judges each row anew; a false record of the earlier events can cost the status and cannot win it. The checkpoint pins the manifest and the index of the decision record; all files are read before the first step.
+
+**Rejected.** The groups in the checkpoint's body: their size grows with the square of their number. Two certificates that are joined. Going on without the earlier files: the result promises the whole trajectory.
+
+**What would reopen it.** A stored run whose rows are too many to be read at once.
+
+## R-1430: a checkpoint names its inputs by role, the program among them; a result names its checkpoints without the job (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.3; ADR 0066 Amendment 4, D-1 and D-2, Proposed.) `checkpoint_incompatible(<role>)`. `program` is new for the route `dae-bdf`, since `model_version` does not have the step control's sources. The names of the control's memory stay as built (R-1417). `checkpoints` in the result is `[{name, t, accepted_steps}]`: the same request gives the same bytes; the reference for `resume_from` is in the job's list of outputs.
+
+**Rejected.** The hash of the hashes beside the roles. The checkpoint's SHA-256 in the result: it has the job's id behind it.
+
+**What would reopen it.** Users who must resume over an update of the program.
+
+## R-1431: the replay bundle of a run in time comes after 0.8; a failed item without a finite value is `null`; the slot at 1e-12 stays (2026-12-27)
+
+(2026-12-27; TX; design lane, LINE08-D08-TX-R9; TX-design 15.3; ADR 0067 Amendment 1, E-2, Proposed.) 0.8 has the decision records and `dynamic/forced_replay.py` on a bound run. Bundle, mode, Q9.R8 and E-F8-9 stay together in one later package. A certificate item that has no finite value is `value: null`, `outcome: fail`, `reason: not_finite`, so that the job ends with a `FAILED` certificate.
+
+**Rejected.** The bundle in 0.8: the mode serves another platform, and the exit needs one. A longer start step for a slot of 9.3e-13: it changes every run with a start step.
+
+**What would reopen it.** The user's choice B on the card `ofs-08-resumed-run`; a sound run that ends `FAILED` on such a slot.
+
+## R-1426: the exchange with a co-simulated unit is the last group of its instant, and a breakpoint beside it is moved to it in the inputs themselves (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO8a; `docs/design/TX-design.md` section 6; R-923.) `dynamic/exchange.py`. `joined` gives a run problem its exchange and moves every breakpoint within 1e-9 H of an exchange to that exchange's time, in the specification's own inputs, so that the loop, the segments, the record and the certificate read one time. The loop makes the groups of the input and the events first, then the place of a checkpoint, then the child, then the group `exchange:<instance>`. The child is called there and nowhere else. Who made the child closes it.
+
+**Rejected.** A tolerance in the loop where it compares times: each reader of the inputs would need the same one. The child's values as an event of the scenario, applied with the others in (priority, id) order: the child would get values from before the group.
+
+**What would reopen it.** Two co-simulated units in one run; an event of the state that falls on an exchange to rounding (finding TX-WO8a-A), if the child must have it at once.
+
+## R-1427: what passes an interface is booked twice, by the child's word and by the owner's own quadrature beside the balances (2026-12-27)
+
+(2026-12-27; TX; build lane, LINE08-TX-WO8a; `docs/design/TX-design.md` section 6; TX-A14.) `dynamic/ledger.py`, member `interfaces` of `schemas/balance-ledger.schema.json`, absent without an exchange. `received` is integrated by the step formula in the rows' `q`, after the balances, so a history and a checkpoint carry it as they carry those. `given` is the sum of the reported means times the lengths of the intervals. The closure shows that the owner took what the child said, not that the child said what it lost.
+
+**Rejected.** The parameter's value times the time passed for `received`: it would be equal by construction and see no error of the owner's row.
+
+**What would reopen it.** A child that also reports the change of its own content: the second half of the balance could then be checked.
+
+## R-1433: a shortened step that leaves the state bit for bit as it was ends the run (2026-12-28)
+
+(2026-12-28; TX; ruled by the orchestrator on FINDING TX-WO12-A; `docs/design/TX-design.md` 2.4, "The state stands"; `StepSearch._stands`.) A state that the model refuses is approached by halving. Near it the lengths can lie above 2^-48 of the time since the restart and still move no number of x: the next longer attempt starts from the same state and is refused again, and the run went on to `max_steps`. It now ends `time_step_refused(step_too_short)`. Only after a refusal by the model (`domain`, `below_bound`), without an event at the end of the step, and not for the first step after a restart.
+
+**Rejected.** 2^-48 of t in place of s: it ends sound first steps at large t (ADR 0083 D2). A limit on shortened steps in a row: a new number, and sound approaches have some 25 of them. No doubling after a refusal: the same step is repeated at the shorter length. The rule after any refusal (as the finding proposed): the error test and the corrector can pass a shorter length at a state that does not move.
+
+**What would reopen it.** A sound run that it ends, for example one whose model refuses by the time and not by the state.
+
+## R-1438: what an event may write has one definition, `DynamicSpec.assigned`, with the values at the start (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO13, on FINDING TX-WO11-A; ADR 0066 D5.) The units' discrete states at `initial` and the targets of the scenario's `set` actions at the value the problem was compiled with. The run, its resumption, its certificate, the forced replay, the log's first `from` and `run_problem` read it, and none of them has a filter of its own. Before, the run and its certificate each dropped every `set` of a scenario, so a wrong run was `VERIFIED`. A write that is not in the definition fails the certificate. Evidence: `docs/TX_DECISIONS.md`, part TX-WO13; `tests/tx/test_set_events.py`.
+
+**Rejected.** To take out the two filters alone: a second run on the same binding would start at the last value of the first, and a checkpoint before the event would not say the value. To declare a real-valued state for each `set`: a state belongs to a unit, and a parameter of the scenario does not.
+
+**What would reopen it.** A unit whose own event sets a parameter; the exchange's values in the certificate (TX-WO8b).
+
+## R-1439: the moves of TX-design 14.3 are built, and what goes along with a run is one object (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO6C; R-1421; item 6 of TX-WO7.) `verify` stands above `dynamic`; the estimate of `rcond_1` is in `numerics/conditioning.py`; the route of a run in time and its result are in `application/`; F2's compiled findings and contexts are in `application/v2_findings.py` and `application/revision_context.py`. `stepper.run`, `resume` and `_Loop` take `on_row`, `checkpoints` and `control` in one frozen `Along`. No value, message, refusal or order of evaluation changes. The details are in `docs/TX_DECISIONS.md`, part TX-WO6C.
+
+**Rejected.** For `Along`: a member of `StepSettings`, which holds the numbers of a run and no callback.
+
+**What would reopen it.** A fourth thing that goes along with a run is a member of `Along`, not an argument.
+
+## R-1443: a co-simulated unit runs from a revision; its flows are its discrete states, and its result is never verified (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO8b; ADR 0067 D9, D10; ADR 0083 D8, D9; TX-A15.) The manifest names in `exchange` the signal inlets by which the child receives and the energy ports by which it gives; the scenario gives the step in `exchanges`. One such unit per run. What the child gives is the real-valued discrete state `<instance>~z[<port>]`, so an event, the certificate and a checkpoint have it by R-1438. The exchanges are a file of the run. The certificate reads the values from that file, always lists the unit's interior and the splitting error as not checked, and does not take closure for verification. A run with such a unit has no checkpoints until TX-WO8c. A flow that an event or an exchange takes to or from 0 gets its zero-flow form from the written value (LINE08-F7-ZERO, extended). The details are in `docs/TX_DECISIONS.md`, part TX-WO8b.
+
+**Rejected.** A wiring of names to variables in the manifest: the connections say it already. Material flows by an exchange: composition, enthalpy and the form at zero flow would need rules that no accepted text has. The child made at binding: the certificate binds again.
+
+**What would reopen it.** A child that must give material; two such units in a run; a child outside Python.
+
+
+## R-1446: a run with a co-simulated unit is resumed at an exchange, from the unit's own bytes (2026-12-28)
+
+(2026-12-28; TX; build lane, LINE08-TX-WO8c; ADR 0083 D8, D9; ADR 0067 D10; ADR 0066 D14; TX-A12.) A checkpoint of such a run is taken at an exchange, before the child advances, when `checkpoint_every` steps have passed or an event has restarted the run; the restart of an exchange makes none due. Its body has the SHA-256 of what the child exported and the ledger's `given`; the bytes are a file of the job. The exchange record goes on in parts, each with the hash of the one before, and `files.exchanges` pins the newest. A unit that gives no state has a run without checkpoints and one notice. The forced replay on the problem level takes the child's values from the record. The details are in `docs/TX_DECISIONS.md`, part TX-WO8c.
+
+**Rejected.** A checkpoint at every exchange: a child's export and the opening of the points each time. The whole record beside each checkpoint: its size grows as the square of the number of exchanges. An artifact kind for the unit's bytes: the served surface would change.
+
+**What would reopen it.** A unit whose state is dear to make even once; the ruling on FINDING TX-WO8c-A (the closure of many short exchanges).
+
+## R-1448: the integral of an interface begins at 0 after each restart; the balances run on, and their rounding is the step formula's (2026-12-28)
+
+(2026-12-28; TX; design lane, LINE08-D08-TX-R10, on FINDING TX-WO8c-A; TX-A14, TX-A7; ADR 0083 D3, D8, D9; `docs/design/TX-design.md` section 16.) A sound run with many short exchanges ended `FAILED`: the stored weights of a step miss a + sum w = 0 by up to 91 ulp, so an integral that runs over the whole run loses the same part of itself in each interval. The interface's integral now begins at 0 after every restart and the parts are added with a compensated sum, as `given` is; the limit 1e-12 stays. The balances' integrals run on: their loss cancels against the holdup's own, and what is left is the state's, which no booking can take away. A sound run above about 2000 restarts can fail `ledger_closure` (1e-10) by it. The cure is in `StepFormula.past` and moves the last digits of every row of `bdf.variable`; it is **not ruled** and waits for the orchestrator's word (default: yes, before TX is merged). Also: a replay that differs has the reason `exchange_differs_from_record`; `cosimulation_state_not_exported` gets an optional `detail`; an exchange makes no checkpoint due; a co-simulated unit gives energy only in 0.8.0. Evidence: `benchmarks/tx/restart_rounding.py --check`; `docs/TX_DECISIONS.md`, part D08-TX-R10.
+
+**2026-12-29 (LINE08-TX-WO8d): both parts are built.** The orchestrator's word is yes: the rows of `bdf.variable` may move, since the integrator is in no release and not on `main`. `StepFormula.past` sums by the differences to the newest row, in a commit of its own (844e3bfcb); `bdf.fixed1` keeps its bits. What moved, and the closures at 3000 restarts: part TX-WO8d of `docs/TX_DECISIONS.md`.
+
+**Rejected.** The same repair for the balances: on TX-8 it takes the closure from 2e-13 to 3e-11, since the holdup's loss no longer cancels. A higher limit: the state does gain that amount. The cure in place of the return to 0: the interface still reaches 1.1e-12 at 10 000 restarts. The parts in a list for `fsum`: every checkpoint would hold one number per restart.
+
+**What would reopen it.** The orchestrator's word on `StepFormula.past`; a sound run below 1000 restarts that fails a closure.
+
+## R-1449: the certificate opens a phase that has appeared as the run did, from the restart (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO14, on FINDING TX-WO8d-2; `docs/design/TX-design.md` section 7, item 2, and 15.3, TX-WO6A-3; `verify/trajectory_state.py`, `verify/trajectory_checks.py`.) A sound run ended `FAILED` where the next stop (a breakpoint, an exchange, the horizon) came within about 0.3 s after its vapour appeared, and in every run of the drum with the jacket in which the vapour appeared. The run's state is right, by the drum's own equations in 50 digits. The certificate claimed the new slot at the state it was reading, and an evaluation at a claim's own inputs gives the seed, 1e-9 of the contents, back unsolved; or it followed the slot from a later state and the kernel dropped it on the way, below 1e-12. Now a slot that the flash names at no state is claimed at another state than the one that is read, first at the restart, where the run claimed it; and where the five openings of before do not hold, that one is tried too. No tolerance, limit or item changed, and no run moves. Evidence: `tests/tx/test_certificate.py`, `test_cosimulated_unit.py`; `docs/TX_DECISIONS.md`, part TX-WO14.
+
+**Rejected.** A longer start step: it moves every run that has one (15.3). States of later segments as places for the flash: a run that ends soon after the event has none, and the second way stays. The kernel's 1e-12: it is every flash's.
+
+**What would reopen it.** A sound run that ends `FAILED` on such a slot from the restart's opening too.
 
 ## R-1422: the trial jobs of a stability test run in lockstep where the method's class declares `batch_exact` (2026-12-27)
 
@@ -23260,3 +23721,84 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **Rejected.** A comparison in the handshake: `child.py` is pinned. The review's 5.0 s form of K2: it would replace the gate. **What would reopen it.** A file that differs from its `RECORD` in a sound environment on a listed platform. Evidence: `docs/X07b_DECISIONS.md`, part X07B-20.
 
+## R-1450: runs in time are switched on, and the served list takes the signed text of `submit_run` (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO9; the user's card `ofs-08-scenario-request`, A, 2026-12-27.) `transient` and `dae-bdf` are `implemented` in `scripts/registry_builtin.py`. `submit_run.md` is `docs/design/TX-WO9-submit_run.md` byte for byte. The surface link c_31: `without_tx_text` puts F7-FIX-D's text back and leaves c_30's list `4d061fd6…` exactly; the served digest is `983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f`. The design-lane review of the new text is `pending_design_review`.
+
+**Rejected.** Any change to the signed text. A new `model_version`, metadata document or digest of a steady run: none moves.
+
+**What would reopen it.** A sentence of the text that stops being true (a changed text voids both reviews).
+
+## R-1453: an algebraic row over its tolerance counts as not settled (2026-12-29)
+
+(2026-12-29; TX; the orchestrator's decision on finding 2 of `docs/reviews/LINE08-TX-review-C1.md`, LINE08-TX-FIX-C.) The updates of a step stop below a tenth of the weights, which grow with rtol; the certificate judges an algebraic row with the absolute tolerance of a held solve. So a sound run at rtol = 1e-3 was `FAILED` where its horizon fell on such a step. A settled state with a row over its tolerance now gets a further update (`dynamic/row_corrector.py`, `_AlgebraicRows`). An update that does not halve the excess asks for the other Jacobian of the attempt; where that one does not halve it either, what is left is rounding and the state is taken. Rows of runs at rtol of about 1e-4 and looser move, and at every rtol the collapse of the last bubble in a full vessel (F7's boiling water), where the volume row was 5e4 tolerances open: the event is no longer up to 2.5 ms late. The runs that moved are in `docs/TX_DECISIONS.md`, TX-FIX-C.
+
+**Rejected.** A wider tolerance at the last row: it hides a defect of the size of an error in 1e-3. To refuse a step whose row stays over its tolerance: a shorter step has the same rounding, so the run would end typed for nothing. A bound on the rounding from the row's derivatives: it does not know what a kernel's own solve leaves.
+
+**What would reopen it.** A flowsheet whose rows round above their tolerances: its steps are taken, and its certificate fails, as its held solves would.
+
+## R-1454: the certificate of a run in time compares the record with the documents and estimates the local error again (2026-12-29)
+
+(2026-12-29; TX; the orchestrator's decision on finding 1 of `docs/reviews/LINE08-TX-review-C1.md`, LINE08-TX-FIX-C.) The certificate judged the rows against the run's own record, so a run whose record had the same fault was `VERIFIED`. New items, from the documents and the stored rows: `instants`, `breakpoints`, `event_values`, `declared_events`, `step_errors`; the algebraic rows are judged at every accepted step. A step whose estimated local error is 100 times its tolerance fails (20 sound runs: at most 2.25). `verify/trajectory_*` may read `dynamic.functional`, which evaluates the program of an event, besides `dynamic.inputs` and `dynamic.reopening`. `benchmarks/tx/certificate_faults.py --check` plants 14 faults; the certificate fails each.
+
+**Said in the certificate, not checked:** the regime of a controller (taken as recorded), the phase sets between events, events without an action, the start state against the initial condition, a local error below about 100 tolerances, and all that the check shares with the integrator.
+
+**Rejected.** To compare with the run's arming of an event: it is the run's memory, so an own re-arming from the rows stands in its place. A limit of 10 for the error estimate: 4 times the largest sound value, and one column of n may have sqrt(n) of a unit's mean.
+
+**What would reopen it.** A sound run that is `FAILED` by one of the new items. Evidence: `docs/TX_DECISIONS.md`, part TX-FIX-C.
+
+## R-1460: a step from rest whose row is open is made again at order 1, and a held solve lets a flow at rest go below 0 by its tolerance (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-F; adds to R-1455; `dynamic/search.py`, `run_state.py`, `regroup.py`, `operators.py`.) A formula of order 2 or more goes on with the fall of a vessel's contents after the flow is 0 and takes the pressure below the back pressure. Under error control a step from rest that leaves a row open is therefore made at order 1; if the row is open there too, the flow turns and the reversal is located. A held solve that is blocked at an outlet at rest is made once more with that flow free to go below 0 by 1e-9 of its scale; the flow is then 0 and the answer stands only if every row holds. No tolerance and no item of the certificate changed. Evidence: `tests/tx/test_submit_run_reversal.py`; `docs/TX_DECISIONS.md`, part TX-FIX-F.
+
+**Rejected.** A shorter step: the contents are already too low, so the row stays open. Order 1 for every step from rest: it moves runs whose rows hold.
+
+**What would reopen it.** A ruling that fixed steps end there too (F7 rulings R4-7 lets them go on to 1e-6 of the largest flow); a check valve (X26).
+
+## R-1457: a value of an input or of an event's `set` outside its parameter's domain is refused (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-E; TX-REVIEW-C2 M3.) In a run in time every value of a time input's trajectory and every number an event's `set` gives is compared with the `domain` of its parameter (limits included) at binding, and refused `parameter_quantity_invalid` at `/inputs/<i>/trajectory/values/<k>` or `/events/<i>/actions/<k>/value`. A value from a program is known only in the run and is not compared; a specification's value has no domain and nothing compares it at binding.
+
+**Rejected.** A check in the run of a program's value: it would need a new end reason (a change of numerics and of the served codes).
+
+**What would reopen it.** A program-set value outside its domain that a run takes as sound.
+
+## R-1455: a loop that a step takes past its limit is at the limit, and a step past a reversal is solved (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-D, on M1, S1 and S2 of `docs/reviews/LINE08-TX-review-C2.md`; `docs/derivations/F7-rulings.md` 1.1 and section 2; R-1264; `dynamic/regroup.py`, `signed_flow.py`, `search.py`, `run_state.py`, `trials.py`.) At an event a held solve that is blocked at an outlet's bound is made again with each tracking loop whose u is past a limit at that limit; only a flow that is blocked with every loop inside its limits has turned round. In a step the row test and the error test read an outlet's flow with its sign, so a step past a reversal, or past the limit at which a loop shuts the valve, has a solution and the instant is located in it; no state with a held-back flow is accepted beyond what R-1264 leaves. A reversal is located until its rows hold. Evidence: `tests/tx/test_regime_after_a_jump.py`, `test_submit_run_reversal.py`; `docs/TX_DECISIONS.md`, part TX-FIX-D.
+
+**Rejected.** A wider tolerance of the certificate at a reversal: the rows were wrong. The end at the first change of sign: a vessel that comes to rest at its back pressure would end. A lower number than 1e-6 of the largest flow for "turned": it is R-1264's, and the same vessel needs it.
+
+**What would reopen it.** A check valve (X26); a loop whose u stays inside its band of 1e-8 past the limit while its valve asks for a flow below 0.
+
+## R-1456: at the instant of an appearance the stability test may name the phase that the group opens, if it does not 10 tau_loc earlier (2026-12-29)
+
+(2026-12-29; TX; build lane, LINE08-TX-FIX-D, on M2 of `docs/reviews/LINE08-TX-review-C2.md`; `docs/design/TX-design.md` 2.5 and section 7, item 2; ADR 0083 D5; `verify/trajectory_appearance.py`, `trajectory_checks.py`, `trajectory_state.py`.) A method that refuses a metastable phase has its appearance located by the test's answer, so the event lies past the threshold tau_tm by the bracket of the location, and the certificate called every such run of steam `FAILED`. The set before the group is now read once more where no set holds. No tolerance, limit or item changed. Evidence: `tests/tx/test_submit_run_fill.py`; `docs/TX_DECISIONS.md`, part TX-FIX-D.
+
+**Rejected.** A depth of the distance that is let pass: the method has no value of it before the instant, so nothing gives the slope to turn a time into a depth. Leaving the instant unchecked: a phase that is not recorded would pass there.
+
+**What would reopen it.** A sound run whose distance is not monotone on the line between the last two rows.
+
+## R-1458: the values of a run in time are read by `get_trajectory`, which makes no row of its own (2026-12-29; accepted)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-1 and E-2; TX-REVIEW-C2 C-1, C-2. **Accepted 2026-12-29: the user, card `ofs-08-read-a-run`, A.**) The manifest of a trajectory names its columns, with kind and unit. One operation on the four surfaces gives named columns against time in SI, thinned (the ends, the restarts and the extremes stay) or paged, with a summary over all stored rows chosen. Served list link c_32, `8553835c…` (`dcdaaf3d…` before the text review): one tool added.
+
+**Rejected.** A projection of a chunk in `get_artifact`; the names from binding the revision again; a second file with the names; `GET`; interpolation to times that a client names. The reasons are in the amendment.
+
+**What would reopen it.** A run whose rows do not fit the tool's limits in a use that matters, or a need for values between rows (then with the integrator's own polynomial and a statement of what the certificate covers).
+
+## R-1459: published schemas are read as `schema:<name>`; a refused scenario states the rule, before there is a job (2026-12-29; accepted)
+
+(2026-12-29; TX; build lane, LINE08-TX-WO17; ADR 0066 Amendment 5, E-3; TX-REVIEW-C2 C-3 to C-7. **The ids are accepted by the same card.**) `get_artifact` serves five published schemas under reserved ids; the scenario's has an example that a test runs. `submit_run` refuses what the scenario alone shows (its schema, `t_end`, the order and count of a trajectory, times outside the horizon) with the member to correct and the rule, and makes no job. `schema_invalid` has the optional parameter `rule`.
+
+**Rejected.** The better pointer in `schema_check` itself: it is a source of `compiler_sha256`, and the pointers of steady refusals would move. The scenario's schema in the input schema of `submit_run`: it is recursive, and clients refuse that.
+
+**What would reopen it.** A client that cannot resolve a `$ref` in a schema it reads as a result.
+
+## R-1461: `submit_run` and `get_artifact` are served with the texts signed for reading a run in time (2026-12-29)
+
+(2026-12-29; the user, Decision Desk `ofs-08-read-a-run`, choice A; TX; ADR 0066 Amendment 5.) The two texts are `docs/design/TX-WO17-submit_run.md` and `docs/design/TX-WO17-get_artifact.md`, byte for byte; `REVIEW.json` has both reviews of these and of `get_trajectory`. Served list link c_33, `f4776213…`, onto c_32: two descriptions move and nothing else.
+
+**Rejected.** Keeping the texts signed before: they do not say where a run's values and the scenario's schema are.
+
+**What would reopen it.** A change of the operations that the texts describe; each new text needs both reviews again.

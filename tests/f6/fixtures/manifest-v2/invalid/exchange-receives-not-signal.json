@@ -1,0 +1,11 @@
+{
+  "base": "cosimulation-exchange",
+  "set": {
+    "/exchange/receives/0": "heat"
+  },
+  "rule": "an exchange receives by signal inlets",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/exchange/receives/0"
+  }
+}

@@ -25,6 +25,7 @@ from compose_support import lock_of, method, stack  # noqa: E402
 from material_support import TP  # noqa: E402
 from t4_methods import IG_ID, IdealGasFace  # noqa: E402
 
+from openflowsheet.application import v2_findings  # noqa: E402
 from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled  # noqa: E402
 from openflowsheet.material.model import (  # noqa: E402
     Composition,
@@ -117,7 +118,7 @@ def test_wo_a_1_validate_and_admit(registry: Registry, monkeypatch: pytest.Monke
     F6-INTEG-3)."""
     bs.serve(registry, monkeypatch)
     admitted = parse(bs.revision_p(disjoint=True))
-    context = unit_binding.validation_context(admitted, registry)
+    context = v2_findings.validation_context(admitted, registry)
     context = dataclasses.replace(context, providers=context.providers | {bs.PR, IG_ID})
     base = validate(parse(bs.revision_p()), context)[0]
     assert base == (_unavailable("derived:T", "F4"),)

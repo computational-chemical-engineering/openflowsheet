@@ -219,7 +219,7 @@ def test_a_quantity_of_each_new_kind_round_trips(kind: str) -> None:
 
 def test_the_level_loop_revision_passes_the_document_schema() -> None:
     """The complete example of `docs/design/F7-refresh.md` section 3.7, verbatim."""
-    text = (ROOT / "tests/f7/fixtures/level-loop-revision.json").read_text(encoding="utf-8")
+    text = (ROOT / "examples/level-loop-revision.json").read_text(encoding="utf-8")
     assert f"```json\n{text}```" in (ROOT / "docs/design/F7-refresh.md").read_text(encoding="utf-8")
     document = json.loads(text)
     assert schema_errors("process-revision-v2.schema.json", document) == []

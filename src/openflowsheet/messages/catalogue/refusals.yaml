@@ -1401,9 +1401,19 @@ entries:
   - code: schema_invalid
     family: refusal
     kind: input
-    complete: false
-    title: Schema invalid
-    summary: 'Refused: schema invalid.'
+    complete: true
+    title: A document does not have the required form
+    args: [pointer, rule]
+    params:
+      pointer: {type: text, optional: true, label: place in the document}
+      # TX-WO17 (review C2, C-5): the rule that is broken, where the judge states one
+      rule: {type: text, optional: true, label: rule}
+    summary: "The document is not valid[ at {pointer!raw}][ ({rule!raw})]."
+    why: "Every document that is submitted or committed has a fixed form, given by its schema and a few rules that a schema cannot state: the members it may have, their types, the values they allow, and for some the number and the order of their entries. The member at the place named does not follow it."
+    action: "Correct the member at the place named. Compare it with the schema of the document, or with the example in the guide."
+    examples:
+      - params: {pointer: /inputs/0/trajectory/values}
+      - params: {pointer: /inputs/0/trajectory/values, rule: "piecewise_constant has one value more than times: 1 time, 1 value"}
   - code: single_phase_admissible
     family: refusal
     kind: input
@@ -2224,9 +2234,21 @@ entries:
     why: "The document format has places for constructs that a later version builds: a convention other than the native one, a property method given as an object or per side, some derived quantities and state-point forms, references inside a template. A property method that no installed package registers is refused the same way. This version refuses such a construct rather than ignoring it."
     action: "Remove or replace {construct!raw} in the document (`list_capabilities` gives the methods and units this version has), or wait for the version that provides foundation {foundation!raw}."
     gap: {limitation: null, capability: "the construct named, which foundation {foundation!raw} provides"}
+    variants:
+      # ADR 0083 D8 (TX-WO8b): `application/v2_exchange.py`.
+      - when: {equals: {construct: cosimulation, foundation: one_unit_per_run}}
+        summary: "The flowsheet has a second co-simulated unit, and a run can have one."
+        why: "A co-simulated unit integrates itself and meets the flowsheet at fixed times. This version does that with one such unit."
+        action: "Keep one co-simulated unit, or use a unit whose states the flowsheet's own solver integrates."
+      - when: {equals: {construct: cosimulation, foundation: exchange_not_declared}}
+        summary: "The co-simulated unit does not say what it exchanges with the flowsheet, so it cannot run."
+        why: "The manifest of such a unit names, in 'exchange', the ports by which it receives values and gives flows. This one has no such member."
+        action: "Add 'exchange' to the unit's manifest, with 'receives' (signal inlets) and 'gives' (energy ports)."
     see_also: [revision_unsupported]
     examples:
       - params: {construct: property_methods, foundation: F4}
+      - params: {construct: cosimulation, foundation: one_unit_per_run}
+      - params: {construct: cosimulation, foundation: exchange_not_declared}
   # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
   - code: records_not_delegable
     family: refusal
@@ -2524,7 +2546,7 @@ entries:
       # F6-WO7b (ruling Q-F6-WO7b-C): why the unit cannot run in the mode, when it is the unit's
       reason: {type: text, optional: true, label: reason}
     summary: "The run's mode {mode!raw} is not supported here[ ({reason!raw})][; unit: {instance!raw}]."
-    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
+    why: "A unit declares the modes it runs in, and a solve is a steady run. The units that hold material in time, such as `std.flash.dynamic` and `std.pid.dynamic`, and a co-simulated unit run only in a run in time. To run the flowsheet in time, submit it with the run kind 'transient' and a scenario. A steady controller needs integral action: a proportional-only law leaves an offset that depends on the gain, so it has no steady state of its own."
     action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}. For a controller refused as `proportional_only`, set `law: pi`."
     variants:
       - when: {equals: {reason: proportional_only}}
@@ -3335,8 +3357,8 @@ entries:
     params:
       event: {type: text, label: event}
     summary: "The moment at which {event!raw} happens could not be found."
-    why: "A run in time solves a step again at shorter lengths until it ends where the event is. The largest number of solves was reached first. The results up to the last accepted step are kept."
-    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero."
+    why: "A run in time solves a step again at shorter lengths until it ends where the event is. Either the largest number of solves was reached first, or the steps just short of that one have no solution, so the event may have happened at any moment within them. An event that changes the plant needs its moment, so the run ended. The results up to the last accepted step are kept."
+    action: "Make the time step smaller. If the event is one of the scenario, check that its function changes smoothly near zero, and that it does not happen directly after a phase or a component appears."
     examples:
       - params: {event: "phase_set:V1#cv"}
 
@@ -3423,11 +3445,87 @@ entries:
     params:
       reason: {type: code, label: reason}
       time: {type: text, label: time}
-    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw})."
-    why: "A step whose solve does not succeed is tried again at half its length. Here even the smallest length failed. The results up to this moment are kept."
-    action: "Look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+      row: {type: text, optional: true, label: balance row that does not close}
+      unit: {type: text, optional: true, label: co-simulated unit}
+      detail: {type: text, optional: true, label: what happened}
+    summary: "The run stopped at {time!raw} s: no further time step could be solved ({reason!raw}[, row {row!raw}])."
+    why: "A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept."
+    action: "For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier."
+    variants:
+      - when: {has: [row]}
+        why: "In every solved step the balance row {row!raw} missed by more than the solver's tolerance allows, at every step length tried. The results up to this moment are kept."
+        action: "Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance."
+      # ADR 0083 D9 (TX-WO3): `dynamic/control.py`.
+      - when: {equals: {reason: step_too_short}}
+        summary: "The run stopped at {time!raw} s: the step needed for the tolerance is too short to be taken ({reason!raw})."
+        why: "The solver shortens a step until its estimated error is within the tolerances. Here no step was short enough before it became so short that rounding hides it. A value that jumps, or that grows without limit, does this; so does a tolerance far below the accuracy of the property method. The results up to this moment are kept."
+        action: "Look at the last results before {time!raw} s for a value that changes very fast. If that is right for your process, set a larger rtol, or a larger absolute tolerance for that quantity (atol for its kind, atol_columns for one variable). Otherwise correct the input or the event that causes the change."
+      - when: {equals: {reason: step_limit}}
+        summary: "The run stopped at {time!raw} s: it has made the largest number of steps it may make ({reason!raw})."
+        why: "The option max_steps limits the accepted steps of a run. It was reached before the end time. The results up to this moment are kept."
+        action: "If the results up to {time!raw} s look right, run again with a larger max_steps, or with a larger rtol, which needs fewer steps. If they show an event that repeats quickly, widen the gap between the values that switch it on and off."
+      # ADR 0083 D8 (TX-WO8b): `dynamic/exchange.py`.
+      - when: {equals: {reason: cosimulated_unit_failed}}
+        summary: "The run stopped at {time!raw} s: the co-simulated unit {unit!raw} raised an error[ ({detail!raw})]."
+        why: "This unit integrates itself with a program of its own, which failed at this exchange with the flowsheet. The results up to this moment are kept."
+        action: "Look at what the unit received at {time!raw} s in the exchange record of the run, and correct the unit's parameters or its program."
+      - when: {equals: {reason: exchange_values_invalid}}
+        summary: "The run stopped at {time!raw} s: the co-simulated unit {unit!raw} did not give its flows as numbers[ ({detail!raw})]."
+        why: "At each exchange this unit must give a finite number for every flow that its manifest names, and for every output that it reports. The results up to this moment are kept."
+        action: "Correct the unit's program, or the parameters that lead to such a value."
+      # ADR 0083 D8 (TX-WO8d): `dynamic/forced_replay.py`.
+      - when: {equals: {reason: exchange_differs_from_record}}
+        summary: "The replay stopped at {time!raw} s: its exchange with the co-simulated unit {unit!raw} is not the one in the record[ ({detail!raw})]."
+        why: "A replay does not run the unit. It takes the unit's values from the exchange record of the run, and compares the time and the values that the flowsheet gives with those in the record. Here they are not the same, so the values after this exchange would belong to another run. The results up to this moment are kept."
+        action: "Replay the run with its own documents, its own exchange record and the version of the program that made it. Nothing has to be changed in the unit."
+    see_also: [balance_row_not_closed]
     examples:
       - params: {reason: domain, time: "35.2"}
+      - params: {reason: step_too_short, time: "35.2"}
+      - params: {reason: step_limit, time: "35.2"}
+      - params: {reason: cosimulated_unit_failed, time: "30", unit: jacket, detail: "ValueError: no solution"}
+      - params: {reason: exchange_values_invalid, time: "30", unit: jacket, detail: "not finite: heat"}
+      - params: {reason: exchange_differs_from_record, time: "30", unit: jacket, detail: "exchange 3 at t = 30.0 s is not in the record"}
+      - params: {reason: balance_row_not_closed, time: "35.2", row: "drum~holdup[A]"}
+
+  # ADR 0083 D3, D9 (TX-WO1a): `dynamic/row_corrector.py`.
+  - code: balance_row_not_closed
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A balance does not close in a time step
+    args: [row]
+    params: {row: {type: text, label: balance row}}
+    summary: "The balance row {row!raw} does not close in this time step."
+    why: "What is held at the end of a step must agree with the balance over the step, to 1e-11 of what is held and what passes through. Here every other test of the solve was met and this one was not: noise in a flow or a rate that is computed inside the balance does that."
+    action: "Give each computed flow or rate of this balance (a reaction rate, a heat duty, an exchange flow) a variable and an equation of its own, instead of writing its formula inside the balance."
+    see_also: [time_step_refused]
+    examples:
+      - params: {row: "drum~holdup[A]"}
+
+  # ADR 0083 D9 (TX-WO3): `dynamic/options.py`.
+  - code: tolerance_target_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A tolerance is given for something the flowsheet does not have
+    args: [name]
+    params:
+      name: {type: text, label: quantity kind or variable id}
+      member: {type: text, optional: true, label: option that names it}
+    summary: "The run's options give an absolute tolerance for {name!raw}, which this flowsheet does not have."
+    why: "An absolute tolerance is given for a quantity kind that at least one variable has (atol) or for one variable (atol_columns). One that applies to nothing would be ignored silently, so it is refused."
+    action: "Correct the name {name!raw}, or remove it: a variable without a tolerance of its own gets one from rtol."
+    variants:
+      - when: {equals: {member: atol}}
+        summary: "The option atol gives a tolerance for the quantity kind {name!raw}, which no variable of this flowsheet has."
+        action: "Use the kind of a variable of this flowsheet, for example amount, energy, pressure or temperature; the integral of a controller has the kind integral(<kind>). For one variable, use atol_columns with its id. Or remove {name!raw}: a kind without a tolerance of its own gets one from rtol."
+      - when: {equals: {member: atol_columns}}
+        summary: "The run's options give a tolerance for the variable {name!raw}, which this flowsheet does not have."
+        action: "Use the id of a variable exactly as the results show it, with its capital and small letters. For all variables of one quantity kind, use atol with the kind. Or remove {name!raw}: a variable without a tolerance of its own gets one from rtol."
+    examples:
+      - params: {name: "pressures", member: atol}
+      - params: {name: "drum~x[P]", member: atol_columns}
 
   # ADR 0066 D5 (F7-WO5): `orchestrator/dynamic_policy.py`.
   - code: event_floor_unregistered
@@ -3500,11 +3598,11 @@ entries:
     args: [pointer]
     params: {pointer: {type: text, label: place in the document}}
     summary: "The functional program is not valid at {pointer!raw}."
-    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter or an expression document that does not exist, or a quantity kind that differs from the expression's."
-    action: "Correct the member at the place named. An expression is named by the SHA-256 of its document, which must be given with the program."
+    why: "A functional program computes quantities, such as an event's function, from a run's variables and parameters. It is data in a fixed format and never code. The place named does not follow the format, or it names a variable, a parameter, a program or an output that does not exist, or a quantity kind that is unknown or differs from the expression's, or an event names as its function an output whose role is not event."
+    action: "Correct the member at the place named. An event names a program by its name in the scenario's member programs. A limit is a value with its kind among the names of the program's parameters."
     see_also: [expression_invalid]
     examples:
-      - params: {pointer: /outputs/0/expression}
+      - params: {pointer: /programs/limits/names/variables/P}
 
   # ADR 0066 D5, A-3b, A-4 (F7-WO5): `application/{v2_scenario,v2_dynamic}.py`.
   - code: scenario_revision_mismatch
@@ -3595,7 +3693,7 @@ entries:
     gap: {limitation: null, capability: "this run kind"}
     see_also: [model_unsupported]
     examples:
-      - params: {kind: transient, package: TX}
+      - params: {kind: synthesis, package: X24}
 
   # ADR 0066 Amendment 1 A-9 (F7-WO7b): `runs/submit.py`.
   - code: checkpoint_unsupported
@@ -3622,13 +3720,48 @@ entries:
     title: The checkpoint belongs to another run
     args: [field]
     params:
-      field: {type: text, label: field of the checkpoint that differs}
+      field: {type: text, label: what differs}
     summary: "This run cannot continue from the checkpoint: \"{field!raw}\" differs."
-    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, the input documents and options (inputs_sha256), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems."
+    why: "A run continues from a checkpoint only when everything that decides its numbers is the same: for a job these are the run kind, the solver route, each input by its name (such as revision, dynamic_scenario, options or policy), the program itself (program), the compiled model (model_version), and the methods and extensions used (extensions_used_sha256). Otherwise the two parts of the result would belong to two different problems. The files that the run wrote before the checkpoint must be there unchanged too: trajectory, decisions, and with a co-simulated unit exchanges and child_state, the state that the unit exported."
     action: "Submit the run with the inputs, the options and the program version that wrote the checkpoint, or start it from the beginning, without a checkpoint."
     see_also: [checkpoint_unsupported]
     examples:
-      - params: {field: inputs_sha256}
+      - params: {field: options}
+
+  # ADR 0083 D9 (TX-WO8b): `application/v2_exchange.py`.
+  - code: exchange_step_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: The scenario does not say how often a co-simulated unit exchanges values
+    args: [instance]
+    params:
+      instance: {type: text, label: unit}
+    summary: "The scenario gives no exchange step for the co-simulated unit {instance!raw}."
+    why: "This unit integrates itself. It and the flowsheet exchange values at fixed times, and each holds the other's values in between. The time between two exchanges decides how accurate the result is, so the program does not choose one."
+    action: "Add 'exchanges' to the scenario, with {instance!raw} and its 'step' in seconds. The run must be a whole number of steps. Start with a step that is short beside the times in which the unit and the flowsheet change, then halve it: the change of the result shows the size of the error."
+    see_also: [splitting_error_uncontrolled]
+    examples:
+      - params: {instance: jacket}
+
+  # ADR 0083 D9 (TX-WO8b): `application/v2_time_result.py`; also a notice of the run.
+  - code: cosimulation_state_not_exported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A co-simulated unit does not give its state for checkpoints
+    args: [unit]
+    params:
+      unit: {type: text, label: unit}
+      detail: {type: text, optional: true, label: what the unit did}
+    summary: "The run cannot be stored and continued later: the co-simulated unit {unit!raw} does not give its state[ ({detail!raw})]."
+    why: "This unit keeps its state in a program of its own, and only that program can export it. Here it exported none, or an error came up when it was asked. A checkpoint without that state could not continue the run, so from here on none is written. The numbers of the run are not affected."
+    action: "Run it from the beginning, without a checkpoint. If the unit is yours, let its 'export_state' return, as bytes, all that it needs to go on."
+    gap: {limitation: null, capability: "checkpoints of a run whose co-simulated unit exports no state"}
+    see_also: [checkpoint_incompatible]
+    examples:
+      - params: {unit: jacket}
+      - params: {unit: jacket, detail: "OSError: no file"}
 
   # ADR 0066 D13 (F7-WO8): `dynamic/trajectory.py`.
   - code: trajectory_chunk_corrupt
@@ -3677,4 +3810,4 @@ entries:
     gap: {limitation: null, capability: "this solver route"}
     see_also: [model_unsupported]
     examples:
-      - params: {route: transient, package: TX}
+      - params: {route: loa, package: X24}

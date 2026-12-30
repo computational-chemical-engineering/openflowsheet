@@ -15,8 +15,6 @@ numerical_policy_external:
   # Exact digests (ADR 0007 D1, digest row; ADR 0025 D2). `variable_ids_sha256` is classified by v2.
   # - `bundle_sha256`: the directory hash of a completed start's files, compared with those files.
   # - `extensions_used_sha256`: the used extensions' ids and versions, declared data.
-  # - `inputs_sha256`: the input documents' digests by role, declared data.
   exact_sha256:
   - bundle_sha256
   - extensions_used_sha256
-  - inputs_sha256

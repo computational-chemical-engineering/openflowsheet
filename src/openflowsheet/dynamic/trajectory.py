@@ -20,13 +20,14 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, Literal
 
 import numpy as np
 
 from openflowsheet.canonical import ENCODING_ID, document_sha256, encode_doubles
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import validate_document
+from openflowsheet.units.columns import column_unit
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -76,14 +77,15 @@ def chunk_name(index: int) -> str:
 class TrajectoryWriter:
     """Writes the rows of one run. `emit(name, data)` gets each chunk when it closes. `optional`
     names the fields of `s` and `slope_length` that the integrator has. `earlier` are the chunk
-    entries that a resumed run follows, from the manifest beside its checkpoint."""
+    entries that a resumed run follows, from the manifest beside its checkpoint. `variable_ids` are
+    the columns in order; where they map to their kinds, the manifest names them (Amendment 5)."""
 
     def __init__(
         self,
         emit: Callable[[str, bytes], None],
         run_id: str,
         model_version: str,
-        variable_ids: Sequence[str],
+        variable_ids: Sequence[str] | Mapping[str, str],
         optional: Sequence[str] = (),
         earlier: Sequence[Mapping[str, Any]] = (),
     ) -> None:
@@ -104,11 +106,21 @@ class TrajectoryWriter:
             "encoding": ENCODING_ID,
             "rows_per_chunk": max(1, _CHUNK_BYTES // self._width),
         }
+        if isinstance(variable_ids, Mapping):
+            self._head["variables"] = [
+                {"id": name, "kind": kind, "unit": column_unit(kind)}
+                for name, kind in variable_ids.items()
+            ]
 
     @property
     def last_chunk(self) -> int | None:
         """The index of the last closed chunk."""
         return self._chunks[-1]["index"] if self._chunks else None
+
+    @property
+    def last_time(self) -> float | None:
+        """The time of the last row of the last closed chunk."""
+        return self._chunks[-1]["t_last"] if self._chunks else None
 
     def append(self, row: TrajectoryRow) -> None:
         given = {name for name in _OPTIONAL if getattr(row, name) is not None}
@@ -167,6 +179,8 @@ class TrajectoryReader:
         self._fields = {name: k for k, name in enumerate(manifest["fields"])}
         self._columns = len(self._fields) - 1 + len(self._position)
         self._complete = manifest["complete"]
+        #: The chunk decoded last, by its index: a table often starts in the one `between` read.
+        self._last: tuple[int, npt.NDArray[np.float64]] | None = None
         for index, entry in enumerate(self._chunks):
             if entry["index"] != index:
                 raise TrajectoryError("trajectory_incomplete", index)
@@ -180,20 +194,51 @@ class TrajectoryReader:
     ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
         """The times in [`start`, `end`] and the values of `variable` there. Only the chunks that
         overlap are read. An event has two rows at its time, before and after it."""
-        at = self._fields["x"] + self._position[variable]
-        times: list[float] = []
-        values: list[float] = []
+        found = self.table(self.between(start, end), [variable])
+        return found[:, 0], found[:, -1]
+
+    def between(self, start: float, end: float) -> tuple[int, int]:
+        """The numbers of the rows with a time in [`start`, `end`]: the first and one past the
+        last. Only a chunk that holds such a limit is read."""
+        first, stop = self._before(start, "left"), self._before(end, "right")
+        return first, max(first, stop)
+
+    def table(self, rows: tuple[int, int], variables: Sequence[str]) -> npt.NDArray[np.float64]:
+        """The rows with these numbers (`between`), each `t`, `order`, `s` (`nan` where the
+        integrator has none) and the values of `variables`. Only the chunks with one are read."""
+        at = [self._fields["t"], self._fields["order"], self._fields.get("s", 0)]
+        at += [self._fields["x"] + self._position[name] for name in variables]
+        found: list[npt.NDArray[np.float64]] = [np.empty((0, len(at)))]
+        offset = 0
         for entry in self._chunks:
-            if entry["t_last"] < start or entry["t_first"] > end:
+            low, high = max(rows[0] - offset, 0), min(rows[1] - offset, entry["rows"])
+            if low < high:
+                found.append(self._decoded(entry)[low:high, at])
+            offset += entry["rows"]
+        table = np.concatenate(found)
+        if "s" not in self._fields:
+            table[:, 2] = np.nan
+        return table
+
+    def _before(self, limit: float, side: Literal["left", "right"]) -> int:
+        """How many rows have a time below `limit`, or at most it on the `right`."""
+        count = 0
+        for entry in self._chunks:
+            t = np.array([entry["t_first"], entry["t_last"]])
+            within = int(np.searchsorted(t, limit, side))
+            if within == 2:
+                count += entry["rows"]
                 continue
-            found = self._decoded(entry)[:, [self._fields["t"], at]]
-            kept = found[(found[:, 0] >= start) & (found[:, 0] <= end)]
-            times.extend(float(t) for t in kept[:, 0])
-            values.extend(float(value) for value in kept[:, 1])
-        return np.array(times), np.array(values)
+            if within == 1:
+                times = self._decoded(entry)[:, self._fields["t"]]
+                count += int(np.searchsorted(times, limit, side))
+            break
+        return count
 
     def _decoded(self, entry: Mapping[str, Any]) -> npt.NDArray[np.float64]:
         index = entry["index"]
+        if self._last is not None and self._last[0] == index:
+            return self._last[1]
         data = self._read(chunk_name(index))
         if data is None:
             code = "trajectory_incomplete" if self._complete else "trajectory_chunk_corrupt"
@@ -202,7 +247,8 @@ class TrajectoryReader:
         if not whole or hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise TrajectoryError("trajectory_chunk_corrupt", index)
         found = np.frombuffer(data, dtype=">f8").astype(np.float64)
-        return found.reshape(entry["rows"], self._columns)
+        self._last = (index, found.reshape(entry["rows"], self._columns))
+        return self._last[1]
 
     def _row(self, values: npt.NDArray[np.float64]) -> TrajectoryRow:
         at = self._fields

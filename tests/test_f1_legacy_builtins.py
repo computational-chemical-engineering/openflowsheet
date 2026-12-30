@@ -516,8 +516,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # X17-A2); 106 once F7-WO1 registered the five holdup kinds in `units.json` (ADR 0066 D3);
     # 108 once X13 registered `std.gibbs_reactor` and `std.equilibrium_reactor` (ADR 0082), 109
     # with its kinetics kind `power_law`, 110 with `std.cstr`, 111 with `std.pfr`; 127 with
-    # F7-WO7a's `runs.json`: 8 run kinds and 8 solver routes (ADR 0066 D10).
-    assert line.startswith("registry_builtin --check: clean, 127 descriptors in 9 tables")
+    # F7-WO7a's `runs.json`: 8 run kinds and 8 solver routes (ADR 0066 D10); 129 with TX-WO4's
+    # `std.flash.dynamic` and `std.pid.dynamic`.
+    assert line.startswith("registry_builtin --check: clean, 129 descriptors in 9 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -607,6 +608,7 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
         "std.heater", "std.pump", "std.compressor", "std.flash", "std.decanter",
         "std.conversion_reactor", "std.component_separator", "std.pid",
         "std.gibbs_reactor", "std.equilibrium_reactor", "std.cstr", "std.pfr",
+        "std.flash.dynamic", "std.pid.dynamic",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}

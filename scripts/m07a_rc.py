@@ -203,6 +203,22 @@ function, a registered digest and Frank's carry extended to name it):
   by `tests/x07b_schema_support.py`'s `without_x07b`; `D_29` = `77c7b1ab…`
   (`tests/test_t08_w2_surface_digest.py`'s `X07B_SERVED_SHA256`), onto F7-FIX-D's c_28. It adds no
   tool and changes no description text, so item 4 is unchanged by it.
+- c_30, R-1424 (ADR 0066 Amendment 3, C-1; TX-WO6B): `submit_run` takes the scenario of a run in
+  time as the document itself, taken out by `tests/tx_scenario_schema_support.py`'s
+  `without_scenario_document`; `D_30` = `4d061fd6…` (`TX_SCENARIO_SERVED_SHA256` there), onto
+  X07b's c_29. It moves the tool's `inputSchema` only.
+- c_31, R-1450 (TX-WO9; card `ofs-08-scenario-request`, A): the signed text of `submit_run`,
+  taken out by `tests/tx_text_schema_support.py`'s `without_tx_text`; `D_31` = `983bf9dc…`
+  (`tests/test_t08_w2_surface_digest.py`'s `TX_TEXT_SERVED_SHA256`), onto c_30. It moves that
+  tool's description only.
+- c_32, R-1458 (ADR 0066 Amendment 5, E-2; TX-WO17): the tool `get_trajectory`, taken out by
+  `tests/tx_read_schema_support.py`'s `without_tx_read`; `D_32` = `8553835c…`
+  (`TX_READ_SERVED_SHA256` there), onto c_31. Its one new file is pinned at its own hash
+  (`TX_READ_FILE_SHA256`); it changes no existing text and no other tool.
+- c_33, R-1461 (card `ofs-08-read-a-run`, A): the signed texts of `submit_run` and
+  `get_artifact`, taken out by `tests/tx_signed_schema_support.py`'s `without_tx_signed`;
+  `D_33` = `f4776213…` (`TX_SIGNED_SERVED_SHA256` there), onto c_32. It moves the two
+  descriptions only.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -312,6 +328,11 @@ X11_FILE_SHA256: Final = {
 #: F7-WO7b (R-1314): the new operation's description file.
 F7_SUBMIT_FILE_SHA256: Final = {
     "submit_run": "9cc5b1627e7e3a50301dc54dd3d68f3a0bc4e011cd9c0b0484121aaabeb529ea"
+}
+#: c_32 (R-1458, ADR 0066 Amendment 5): the one tool TX added, `get_trajectory`, its file pinned as
+#: F7's is. Its reviews (design lane; the user's) are `REVIEW.json`'s.
+TX_READ_FILE_SHA256: Final = {
+    "get_trajectory": "7342fbb29dcd0e1711c8c6268188b0d327af8066490e895e2c64fd42dcc30761",
 }
 #: The two changed files as R-133 carried them: their reviewed hashes in `REVIEW.json` as v0.1.0
 #: released it (`PUBLIC_ROOT`).
@@ -645,6 +666,38 @@ def strip_x07b(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_tx_scenario(tools: Tools) -> Tools:
+    """s_30 (R-1424): `without_scenario_document` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_scenario_schema_support import without_scenario_document  # noqa: PLC0415
+
+    return without_scenario_document(copy.deepcopy(tools))
+
+
+def strip_tx_text(tools: Tools) -> Tools:
+    """s_31 (R-1450): `without_tx_text` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_text_schema_support import without_tx_text  # noqa: PLC0415
+
+    return without_tx_text(copy.deepcopy(tools))
+
+
+def strip_tx_read(tools: Tools) -> Tools:
+    """s_32 (R-1458): `without_tx_read` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_read_schema_support import without_tx_read  # noqa: PLC0415
+
+    return without_tx_read(copy.deepcopy(tools))
+
+
+def strip_tx_signed(tools: Tools) -> Tools:
+    """s_33 (R-1461): `without_tx_signed` on a copy."""
+    t08_rc._tests_on_path()
+    from tx_signed_schema_support import without_tx_signed  # noqa: PLC0415
+
+    return without_tx_signed(copy.deepcopy(tools))
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -831,6 +884,30 @@ LINKS: Final = (
         strip_x07b,
         "77c7b1ab44c3b1ca347185441c570946575c342a17bfc1cae28e077d3727b675",
     ),
+    Link(
+        "c_30",
+        "R-1424",
+        strip_tx_scenario,
+        "4d061fd60146e20cacf0b2b373ccd16a166671d0b967f379b661624c70ef8c91",
+    ),
+    Link(
+        "c_31",
+        "R-1450",
+        strip_tx_text,
+        "983bf9dce027130405b1253260e84b80400dadaafea574d3a45be52643f2438f",
+    ),
+    Link(
+        "c_32",
+        "R-1458",
+        strip_tx_read,
+        "8553835c5a79033ebaaa49a5f8af2ae1b17ad3cbf9eb66dc14d3b1377ebe7691",
+    ),
+    Link(
+        "c_33",
+        "R-1461",
+        strip_tx_signed,
+        "f47762139e9d1e06a7f0c08b432ffba9b8981575b86a84ef922bf4cb15bfd2b6",
+    ),
 )
 
 
@@ -926,17 +1003,22 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
     c_16, F8's c_17, PRISMA's c_19, X17's c_20, F6-SATB's c_21, F7's c_22, X13's c_23 and F7's
     c_24 changed no file and added none; F7's c_25 added `submit_run.md`, which c_27 changed;
-    X07b's c_29 changed no file and added none)."""
+    X07b's c_29 and TX's c_30 changed no file and added none; TX's c_31 changed `submit_run.md`,
+    which c_27's undoing restores to F7-WO7b's; TX's c_32 added `get_trajectory.md`; TX's c_33
+    changed `submit_run.md`, restored with c_27's, and `get_artifact.md`, restored here)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from f7_fixd_schema_support import FIXD_DESCRIPTIONS, pre_fixd_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
+    from tx_signed_schema_support import TX_SIGNED_DESCRIPTIONS, pre_wo17_text  # noqa: PLC0415
     from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text  # noqa: PLC0415
     from x06_schema_support import X06_DESCRIPTIONS, pre_x06_text  # noqa: PLC0415
 
     def before(name: str, text: str) -> str:
         if name in FIXD_DESCRIPTIONS:
             return pre_fixd_text(name)
+        if name in TX_SIGNED_DESCRIPTIONS:
+            return pre_wo17_text(name)
         if name in X06_DESCRIPTIONS:
             return pre_x06_text(name)
         if name in F2_DESCRIPTIONS:
@@ -953,7 +1035,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
     tools are `v17-c2`'s 17, MSG's `explain` (c_4), ST's `get_stream_table` (c_7), F1's
     `list_capabilities` and `check_admission` (c_9), F3's five `Records` tools (c_10) and X06's
     nine tools (c_12: `Branches`, `SolvePolicies`, `Administration`), X11's `fit_record`
-    (c_18) and F7's `submit_run` (c_25), each file at its pinned hash."""
+    (c_18), F7's `submit_run` (c_25) and TX's `get_trajectory` (c_32), each file at its pinned
+    hash."""
     problems: list[str] = []
     pinned = {
         **V17_C2_FILE_SHA256,
@@ -964,13 +1047,14 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
         **X06_FILE_SHA256,
         **X11_FILE_SHA256,
         **F7_SUBMIT_FILE_SHA256,
+        **TX_READ_FILE_SHA256,
     }
     if sorted(texts) != sorted(pinned):
         problems.append(
             f"tools {sorted(texts)} are not v17-c2's 17, MSG's explain, ST's get_stream_table, "
             "F1's list_capabilities and check_admission, F3's five Records tools and X06's three "
-            "Branches, two SolvePolicies and four Administration tools, X11's fit_record and "
-            "F7's submit_run"
+            "Branches, two SolvePolicies and four Administration tools, X11's fit_record, "
+            "F7's submit_run and TX's get_trajectory"
         )
     for name in sorted(set(texts) & set(pinned)):
         if name in CHANGED:
@@ -989,6 +1073,8 @@ def description_problems(texts: Mapping[str, str]) -> list[str]:
             expected, source = X11_FILE_SHA256[name], "X11's"
         elif name in F7_SUBMIT_FILE_SHA256:
             expected, source = F7_SUBMIT_FILE_SHA256[name], "F7's"
+        elif name in TX_READ_FILE_SHA256:
+            expected, source = TX_READ_FILE_SHA256[name], "TX's"
         else:
             expected, source = V17_C2_FILE_SHA256[name], "v17-c2's"
         found = hashlib.sha256(texts[name].encode("utf-8")).hexdigest()

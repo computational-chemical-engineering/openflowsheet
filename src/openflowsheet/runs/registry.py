@@ -18,7 +18,11 @@ from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 
 #: D11's tasks that no validator of this build checks, whatever kind declares them.
-UNCHECKED_TASKS: Final[frozenset[str]] = frozenset(get_args(Task)) - {"simulation", "optimization"}
+UNCHECKED_TASKS: Final[frozenset[str]] = frozenset(get_args(Task)) - {
+    "simulation",
+    "optimization",
+    "transient",
+}
 
 
 def run_kind(

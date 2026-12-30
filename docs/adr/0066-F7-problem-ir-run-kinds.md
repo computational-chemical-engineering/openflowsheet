@@ -467,9 +467,9 @@ refused, until TX's integrator of order 1 to 5 passes TX's registration.
 **A-8. Ledger (D15).** The booked integral of a row obeys the same recurrence as its column. Per holdup column the
 integrator carries two quadratures, `net_inflow` (the signed sum of the volume's connection amounts, for the energy holdup
 of `m h`) and `sources` (the rest of the row). For each, with f its part of the row, `q_new = (f(x_new) - psi^q) / a`,
-where `psi^q` combines the past values of q with the column's own weights. The accepted holdup is taken from its own row,
-`x_c := (F_r(x_new) - psi_r) / a`. The two integrals then add up to the change of the column to roundoff, at every order
-and at every corrector tolerance. At order 1 the booking is `h F_r(x_new)`; at higher order that expression is wrong.
+where `psi^q` combines the past values of q with the column's own weights. The accepted holdup `x_c` is the corrector's value. Beside it every history row keeps the own value of the balance row, `X_c := (F_r(x_new) - psi_r) / a`, where `psi_r` combines the past values of `X_c`; nothing else reads `X_c`. A step is accepted only when `|x_c - X_c| <= 1e-11 (|x_c| + (|psi_r| + G_r) / a)`, with G_r the sum of |dF_r/dx_j x_j|. A restart sets `X_c := x_c`. The change of the column then differs from the sum of the two integrals by `x_c - X_c` of the present step, by one such difference for each restart passed, and by roundoff, at every order. This closure is checked at every accepted step against 1e-10 of gross, which is abs(start) + abs(end) + `throughput` of the column's ledger entry. *(Two sentences replaced by ADR 0083 D3, accepted 2026-12-25, card `ofs-08-tx-integrator`; `bdf.fixed1` keeps the first text's rule,
+`x_c := (F_r(x_new) - psi_r) / a`.)*
+At order 1 the booking is `h F_r(x_new)`; at higher order that expression is wrong.
 
 **A-9. Checkpoints and resume (D14; ADR 0078 Q1).** Note §3.4: a checkpoint holds canonical inputs, never caches; the
 running job re-opens at each checkpoint, so a resumed run and an uninterrupted one agree bitwise. A checkpoint closes its
@@ -482,7 +482,8 @@ any public route. It is a harness, not the 0.8 integrator. Event location: an ev
 it is solved again at the trial length (note §3.2); D16's "linear interpolant" is withdrawn. A function that is zero, within
 its band, at an opening: `docs/derivations/F7-rulings.md` R2; its event is where it leaves the band. Two clauses of Q1.R10 and
 Q1.A13 (e) are amended with the texts of that document's section 4. A trajectory row has the
-fields `t, order, x` (`xdot` optional); `order` is 0 for an initial or re-initialised state.
+fields `t, s, order, x` (`xdot` optional), with s the time since the last restart (added by ADR 0083 D7, accepted 2026-12-25, card `ofs-08-tx-integrator`);
+`order` is 0 for an initial or re-initialised state.
 
 **A-11. PI controllers (D2 (b)).** `docs/derivations/F7-rulings.md` R1. §9.6 of the target architecture ("integration
 frozen while saturated") is replaced by back-calculation with tracking time tau_t, default tau_i; Q5.R9 is
@@ -534,3 +535,60 @@ stay. E-F7-11 follows: no integer state of a unit is in a signature in 0.8, and 
 
 **B-5 (D11). Documents of a run.** A member of `documents` is `{revision_id}` or `{artifact_id}`. `{sha256}` is taken out of
 `submit_run`'s request and of `run_body`: every built kind refused it, and nothing said what it names. Adding it later is additive.
+
+## Amendment 3: how a scenario and its conditions are given (2026-12-27)
+
+**Status: Accepted, 2026-12-27** (the user, Decision Desk `ofs-08-scenario-request`, choice A, signed 2026-12-27T15:56:45Z, key 50ad2f710ab1ebe8, VERIFIED), C-1 to C-4 as at de4e0ab56. Proposed 2026-12-27, design lane (`architect`, LINE08-D08-TX-R8; the card's text: `docs/briefs/TX-R8-card.md`).
+Design, refusals, rejected alternatives: `docs/design/TX-design.md`, 14.1 and 14.2. Register R-1419, R-1420. Where an item differs from D5, D9, D11 or B-5, the item governs. In the changes C-1 is an addition; C-2 and C-3 replace a form that no released operation accepts.
+
+**C-1 (D11, B-5). A scenario in the request.** In `submit_run`, `documents.dynamic_scenario` is `{artifact_id}` or `{document}`, the scenario itself. A document is judged against `dynamic-scenario.schema.json` at submission and stored in the project under
+`dynamic-scenario:<its document_sha256>`, an artifact of kind `dynamic_scenario` without a job; the job's request has that `artifact_id` in its place, and the request's hash is of that form. So the same document under the same key is the same request in either form.
+A request that is refused, or whose key was used, stores nothing. No other role takes `{document}`. `run_body`, and with it `submit_job` and `job.schema.json`, keeps the two forms of B-5. No operation, right or limit is added.
+
+**C-2 (D5). The scenario holds its conditions.** A scenario has the optional member `programs`, `{<name>: <functional program>}`. In an event's `function` and in an action's `value`, `program` is a name in `programs`, in place of a SHA-256.
+
+**C-3 (D9). A functional program is complete in itself.** `outputs[].expression` is the expression document or `{builtin: <id>}`, in place of a SHA-256. `names.parameters.<name>` is a parameter id, or a value with its kind, `{kind, value}`, in the SI unit of the kind: a limit such as 24.5 bar in a condition.
+The id of an output stays `<program SHA-256>:<output id>`.
+
+**C-4 (D10). The reserved policy.** For a run kind that has one policy, `policy_id: "default"` names it: `TX-dynamic-v1` for `transient`.
+
+*Migration.* None: `transient` is `declared` in every release, so no stored scenario or functional program exists outside the tests. *Surfaces:* the input schema and the description of the tool `submit_run`; no other tool.
+*Acceptance:* the tests of TX-WO6B (`TX-design.md`, section 9).
+
+## Amendment 4: what a checkpoint pins (2026-12-27)
+
+**Status: Accepted, 2026-12-27**, by the user (Decision Desk card `ofs-08-resumed-run`, option A, signed 2026-12-27T20:40:43Z, verified; the text as at 5fe153ae6). Design lane (`specifier`, LINE08-D08-TX-R9; the card's text: `docs/briefs/TX-R9-card.md`). Design, rejected alternatives: `docs/design/TX-design.md`, 15.2 and 15.3. Register R-1429, R-1430. Where an item differs from D14, the item governs.
+
+**D-1 (D14). The inputs by role.** The envelope has `inputs`, `{<role>: <SHA-256>}`, in place of `inputs_sha256`. A resume whose inputs differ is refused `checkpoint_incompatible(<role>)`, the first in the order of the envelope. The route `dae-bdf` has the roles `revision`, `dynamic_scenario`, `options`, `policy`, `data_lock`, `program`, `time_files`.
+**D-2 (D14). The program.** `program` is the SHA-256 of the distribution's version and its modules. A checkpoint of another version of the program is refused.
+**D-3 (D14). The files of the run so far.** The envelope has `files`, `{"trajectory": <SHA-256>, "decisions": <SHA-256>}`, of the trajectory's manifest and of the index of the decision record as they stood at the checkpoint; `null` for a kind without a trajectory. A resume reads both, and every file they name, before its first step, and is refused `checkpoint_incompatible(trajectory)` or `(decisions)` where one is not there or is another.
+**D-4 (D11). The certificate of a resumed run** covers the whole run, the earlier jobs' rows included, and names the time of the checkpoint.
+
+*Migration.* None: no release writes a checkpoint of a run (`schemas/run-checkpoint.schema.json` is not in 0.7). *Surfaces:* none. *Acceptance:* the tests of TX-WO11 (`TX-design.md`, section 9).
+
+## Amendment 5: how a client reads a run in time (2026-12-29)
+
+**Status: Accepted, 2026-12-29** (the user, Decision Desk `ofs-08-read-a-run`, choice A, no note; the text of commit b167c25e2). Written by the build lane, LINE08-TX-WO17; the card's text: `docs/design/TX-WO17-card.md`; design review `docs/reviews/LINE08-TX-review-T.md`. Specification: `docs/reviews/LINE08-TX-review-C2.md`, question 0, C-1 to C-3. Register R-1458. Where an item differs from D11 or D13, the item governs.
+
+**E-1 (D13). The manifest names its columns.** It gains `variables`, `[{id, kind, unit}]` in column order: the id of the variable, its quantity kind and the SI unit of the kind. `variable_ids_sha256` stays and is the hash of these ids. The schema does not require the member, so a manifest without it stays valid.
+
+**E-2 (D11, D13). The operation `get_trajectory`** (right `read`, all four transports, `POST /v1/jobs/{job_id}/trajectory`): `{job_id, variables, t_from, t_to, max_rows, every, cursor}` gives `{job_id, complete, span, variables, fields, rows, summary, thinned, returned, stored, next_cursor}`.
+- *Rows.* Each is a stored row: `t`, `order` and the values of the variables asked for (at most 100), in SI; `rows` holds numbers only; a quantity without a meaning at a time (the enthalpy of a stream without flow) is its stored number. The operation makes no row; a time between two rows has none. With `record` as an interval, stored rows between two steps come from the integrator's polynomial, and the row before a restart is there only where a recorded time or a checkpoint falls on it. An event without actions has no row. `t_from` and `t_to` are included. Without `variables` the answer lists the columns, in pages, and has no rows.
+- *Thinning.* An answer has at most `max_rows` rows (200, at most 2000) and at most the 64 KiB of the other operations. More stored rows are thinned, evenly by their number. Kept before the others, in this order: the first and the last row, the rows with the least and the greatest value of each variable, both rows at each restart.
+  `thinned` is null when no stored row is left out, else it counts the restarts and the extremes that did not fit. `every: true` thins nothing and pages.
+- *Summary.* For each variable the first, last, least and greatest value, each with its time (of equal values the earliest), over all stored rows between `t_from` and `t_to`; null on a later page and without a row.
+- *Jobs that did not finish.* The rows are those of the newest manifest, which stands beside a checkpoint or at an interruption, and `complete` is false. `complete` is true when the job wrote every row it made, also where the run ended before `t_end`. A resumed job has the rows of the earlier jobs too.
+- *Refusals.* `not_ready` for a job that runs and has no manifest yet; `not_found` for a job without a trajectory; `invalid_request` for an unknown variable, with the nearest ids; `internal_error` with `trajectory_chunk_corrupt` or `trajectory_incomplete` for a chunk that is not the registered one. Only the chunks that the answer needs are read, and each is checked before it is decoded.
+- *A job of 0.8's development whose manifest has no names* is refused `unsupported`: submit the run again. No release wrote such a manifest.
+
+**E-3 (D11). Reserved artifact ids `schema:<name>`.** `get_artifact` serves a published schema under them, paged as any document: `dynamic-scenario`, `functional-program`, `expression`, `transient-options`, `transient-result`. No stored artifact has one of these five ids; another `schema:` id is looked up in the store first (a revision named `schema` has `schema:model_replacement:<instance>`). In the kind's descriptor the `document_kind` of the role `dynamic_scenario` is the `$id` of its schema.
+
+**Alternatives rejected.**
+- *A projection of a chunk in `get_artifact`:* it serves stored documents and knows neither a variable nor a time.
+- *The names from binding the revision again, at each read:* it needs the program that ran, and takes the time of a start.
+- *A second file with the names:* a client would have two files to keep together; the manifest is small beside its chunks.
+- *`GET`, as `get_stream_table`:* a query member carries one value, and `variables` is a list.
+- *Interpolation to times that the client names:* an algebraic quantity jumps at a restart, and a number that no step solved is not covered by the certificate.
+- *The scenario's schema in the input schema of `submit_run`:* it is recursive, and clients refuse that.
+
+*Migration.* None: 0.7 has no trajectory. *Surfaces:* one tool more; the texts of `submit_run` and `get_artifact` change with the card's signature and not before. *Acceptance:* `tests/tx/test_tools_only.py`, `tests/tx/test_get_trajectory.py`.

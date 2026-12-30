@@ -793,14 +793,82 @@ entries:
   kind: notice
   complete: false
   title: L-F7-1
-  summary: '`submit_run` (ADR 0066 D11) runs the kinds `simulation` and `optimization`. The other listed
-    run kinds, `transient` among them, are refused `run_kind_unavailable`, whatever their documents: there
-    is no dynamic simulation yet.'
+  summary: '`submit_run` (ADR 0066 D11) runs the kinds `simulation`, `optimization` and `transient`. The
+    other listed run kinds are refused `run_kind_unavailable`, whatever their documents. A `transient`
+    run is limited as L-TX-1 to L-TX-8 say.'
 - code: L-F7-2
   family: limitation
   kind: notice
   complete: false
   title: L-F7-2
-  summary: 'Only an `optimization` job resumes (`resume_from` of `submit_run` or `submit_job`; ADR 0066
-    D14 and Amendment 1, A-9). `resume_from` on `simulation` is refused `checkpoint_unsupported(simulation)`:
-    a plain `simulation` job does not resume in the middle of a solve.'
+  summary: 'Only an `optimization` or a `transient` job resumes (`resume_from` of `submit_run`; also of
+    `submit_job` for an optimisation; ADR 0066 D14 and Amendment 1, A-9). `resume_from` on `simulation`
+    is refused `checkpoint_unsupported(simulation)`: a plain `simulation` job does not resume in the middle
+    of a solve.'
+- code: L-TX-1
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-1
+  summary: 'The certificate of a run in time does not bound the error in time, does not see an event that
+    comes and goes inside one step, and does not check the states between steps. A run that records at
+    an interval and not `every_step` is `UNVERIFIED` (`not_rechecked`, `steps_not_stored`): the balances
+    from step to step are not checked.'
+- code: L-TX-2
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-2
+  summary: 'A co-simulated unit (one per run, written in Python inside the program; no FMU or other program)
+    gives energy only, no material stream. Its result is never `VERIFIED`: its inside is not checked and
+    the error of the exchange is not controlled. An event that a quantity of the run sets off exactly
+    at an exchange reaches the unit one interval H later. Checkpoints are written at exchanges only, and
+    only if the unit exports its state.'
+- code: L-TX-3
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-3
+  summary: A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory
+    and the record of its decisions; to repeat it, submit it again with a new `idempotency_key`.
+- code: L-TX-4
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-4
+  summary: 'Only `std.flash.dynamic` and `std.pid.dynamic` hold a state in time: there is no tank or dynamic
+    valve unit, and a tank open to the air is refused. A vessel that drains empty ends the run there,
+    `holdup_dormancy_unsupported`; it is not refilled.'
+- code: L-TX-5
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-5
+  summary: 'A gas that enters a full liquid too slowly to form a bubble within a quarter of the time to
+    the next change ends the run (`reinitialisation_failed`): move the next change of an input later,
+    or lengthen the run when no input changes before its end, or start with the gas in it.'
+- code: L-TX-6
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-6
+  summary: A run can end `time_step_refused` (`step_too_short`) in two known cases. Where the property
+    method has no answer (steam from 647 to 648 K at 22.0 MPa, near its critical point) the results hold,
+    but the reason should be `domain` (FINDING TX-FIX-D-S7). At `rtol` 1e-8 with a breakpoint 0.1 s before
+    a phase disappears, every first step after that event is solved and none is accepted; without the
+    breakpoint the run goes on (FINDING TX-WO14-A). Each has a test that is expected to fail.
+- code: L-TX-7
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-7
+  summary: A run in time resumes only under the same program version, with the same revision, scenario,
+    options and policy; else it is refused `checkpoint_incompatible`.
+- code: L-TX-8
+  family: limitation
+  kind: notice
+  complete: false
+  title: L-TX-8
+  summary: An event on a quantity that the solver finds anew at every step, and that is not linear in
+    it, can be counted on rounding, without a message, at some tolerances `rtol`; write conditions linear
+    (ADR 0083, Amendment 1, A1-2). A run that ends inside the band of an event says `event_in_band`.

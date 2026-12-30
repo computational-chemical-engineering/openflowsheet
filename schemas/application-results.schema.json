@@ -570,6 +570,144 @@
         }
       }
     },
+    "trajectory_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "value"
+      ],
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "trajectory_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ADR 0066 Amendment 5 (E-2): stored rows of a run in time, in SI. `rows` have the members `fields`: the time, s; the order of the step, 0 just after a restart; a value per variable.",
+      "required": [
+        "complete",
+        "fields",
+        "job_id",
+        "next_cursor",
+        "returned",
+        "rows",
+        "span",
+        "stored",
+        "summary",
+        "thinned",
+        "variables"
+      ],
+      "properties": {
+        "job_id": {
+          "$ref": "https://github.com/frankp/process-runtime/schemas/job.schema.json#/$defs/job_id"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "span": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "variables": {
+          "$ref": "https://github.com/frankp/process-runtime/schemas/trajectory-manifest.schema.json#/$defs/variables"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "summary": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "greatest",
+              "id",
+              "last",
+              "least"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "first": {
+                "$ref": "#/$defs/trajectory_point"
+              },
+              "last": {
+                "$ref": "#/$defs/trajectory_point"
+              },
+              "least": {
+                "$ref": "#/$defs/trajectory_point"
+              },
+              "greatest": {
+                "$ref": "#/$defs/trajectory_point"
+              }
+            }
+          }
+        },
+        "thinned": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "extremes_left_out",
+            "restarts_left_out"
+          ],
+          "properties": {
+            "restarts_left_out": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extremes_left_out": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "returned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        }
+      }
+    },
     "semantic_diff": {
       "type": "object",
       "additionalProperties": false,

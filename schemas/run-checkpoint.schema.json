@@ -2,18 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/run-checkpoint.schema.json",
   "title": "RunCheckpoint",
-  "description": "ADR 0066 D14 and Amendment 1 (A-9): the envelope of a run's checkpoint (`dynamic/checkpoint.py`). A run resumes from it only when every member but `body`, `trajectory_upto_chunk` and `job_sequence` equals its own; the first that differs is refused `checkpoint_incompatible(<field>)`. `body` is of the schema `body_schema`. K03's solver `Checkpoint` is another thing. Closed object.",
+  "description": "ADR 0066 D14 and Amendments 1 (A-9) and 4 (D-1 to D-3): the envelope of a run's checkpoint (`dynamic/checkpoint.py`). A run resumes from it only when every member but `body`, `files`, `trajectory_upto_chunk` and `job_sequence` equals its own; the first that differs is refused `checkpoint_incompatible(<field>)`, of `inputs` by its role. `body` is of the schema `body_schema`. K03's solver `Checkpoint` is another thing. Closed object.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "checkpoint_format",
     "run_kind",
     "route",
-    "inputs_sha256",
+    "inputs",
     "model_version",
     "extensions_used_sha256",
     "body_schema",
     "body",
+    "files",
     "trajectory_upto_chunk",
     "job_sequence"
   ],
@@ -41,15 +42,18 @@
       "maxItems": 2,
       "description": "[id, version]"
     },
-    "inputs_sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
-      "description": "The document SHA-256 of {role: SHA-256} over everything the run reads: its documents, and its policy and options as roles of their own."
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "description": "The SHA-256 of everything the run reads, by role: its documents, its policy and options as roles of their own, and `program`, the distribution's version and its modules. A resume whose inputs differ is refused by the role."
     },
     "model_version": {
       "type": "string",
       "minLength": 1,
-      "description": "The compiled problem's; the compiler's own hash is in it."
+      "description": "The compiled problem's."
     },
     "extensions_used_sha256": {
       "type": "string",
@@ -63,6 +67,35 @@
     },
     "body": {
       "type": "object"
+    },
+    "files": {
+      "description": "The SHA-256 of the files of the run so far, of their bytes: the trajectory's manifest, which has that of every chunk, and the index of the decision record, which has that of every part (null: nothing was recorded). A resume reads them all before its first step; one that is not there, or is another, is refused `checkpoint_incompatible(trajectory)` or `(decisions)`. `exchanges`, of a run with a co-simulated unit only: the part of the exchange record that was written with the checkpoint, which has the SHA-256 of the part before it. Null for a kind without a trajectory.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "trajectory",
+        "decisions"
+      ],
+      "properties": {
+        "trajectory": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "decisions": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "exchanges": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
     },
     "trajectory_upto_chunk": {
       "type": [

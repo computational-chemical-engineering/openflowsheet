@@ -142,7 +142,7 @@ _REACTOR_ROW: Final = (
 #: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
 #: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), and W3
 #: registration §2.1's reactor row (`docs/derivations/W3-seider-vcm-registration.md`, as amended
-#: by W3-S1), and its §2.2 separator row, in the same words.
+#: by W3-S1), and its §2.2 separator row, in the same words. The dynamic units' rows have no case.
 REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
     "std.decanter": (
         (
@@ -172,6 +172,10 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
         {"top": "unit_code", "bottom": "unit_code"},
         "T_spec",
     ),
+    # F7-refresh 3.7 and 3.3: no form and no reactivation. The route writes the rows of an outlet
+    # without a phase, and a run in time re-seeds nothing.
+    "std.flash.dynamic": ((), {}, "inlet T"),
+    "std.pid.dynamic": ((), {}, "-"),
 }
 #: Every row the check holds a registered manifest to: the sheet's and the registrations'.
 ROWS: Final = {**SHEET_4_10, **REGISTRATION_ROWS}
@@ -541,6 +545,9 @@ INSTANCE: Final = "unit"
 #: A unit without a material port (std.pid; `coverage_matrix.no_material_case`): no material case
 #: is generated, its sheet row is still checked (DECISION F6-WO7b-5).
 NO_FEED: Final = "no material port, no feed"
+#: A unit without a steady mode (std.flash.dynamic): a case is one steady solve, so none is
+#: generated; its row is still checked.
+RUNS_IN_TIME: Final = "no steady mode"
 #: Units whose `coverage.min_components` exceeds the components of `METHOD`'s bases entry are not
 #: meaningful on the probe material (ADR 0065 Amendment 8, MP-2): no case is generated for them
 #: here; their E-F6-9 case is hand-built on their own registration's components (DECISION
@@ -764,7 +771,7 @@ def derived_targets(registry: Any) -> list[str]:
 
 def no_feed(registry: Any) -> list[str]:
     """The registered v2 `std.*` units `generated_cases` leaves out (`NO_FEED`)."""
-    from coverage_matrix import no_material_case
+    from coverage_matrix import no_material_case, no_steady_mode
 
     return sorted(
         unit.id
@@ -772,7 +779,16 @@ def no_feed(registry: Any) -> list[str]:
         if unit.id.startswith("std.")
         and unit.payload.get("coverage") is not None
         and no_material_case(unit)
+        and not no_steady_mode(unit)
     )
+
+
+def runs_in_time(registry: Any) -> list[str]:
+    """The registered v2 `std.*` units `generated_cases` leaves out (`RUNS_IN_TIME`)."""
+    from coverage_matrix import no_steady_mode
+
+    units = (u for u in registry.descriptors(("unit_model",)) if u.id.startswith("std."))
+    return sorted(unit.id for unit in units if no_steady_mode(unit))
 
 
 def not_generated(registry: Any, bases: Mapping[str, Any]) -> list[str]:
@@ -792,7 +808,7 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
     """Every registered v2 `std.*` unit's generated cases, and the problems found building them
     (no `coverage`, no feed named, no `METHOD` bases entry or no such state: failures, never
     skips)."""
-    from coverage_matrix import no_material_case
+    from coverage_matrix import no_material_case, no_steady_mode
 
     from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
 
@@ -804,6 +820,8 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
         coverage = unit.payload.get("coverage")
         if coverage is None:
             problems.append(f"{unit.id}: no coverage block")
+        elif no_steady_mode(unit):
+            continue  # RUNS_IN_TIME: no steady case; `check_sheet` judges its row
         elif no_material_case(unit):
             continue  # NO_FEED: no material case; `check_sheet` judges its row
         elif "feed" not in coverage:
@@ -836,6 +854,7 @@ def check(log: Path) -> int:
     skipped = not_generated(registry, bases)
     derived = derived_targets(registry)
     unfed = no_feed(registry)
+    in_time = runs_in_time(registry)
     lines, judged, unbalanced, infeasible, failed = [], 0, 0, 0, 0
     for case in cases:
         report = run([case])
@@ -867,7 +886,12 @@ def check(log: Path) -> int:
     verdict = "FAIL" if problems else "PASS"
     scope = "".join(
         f"; not generated ({why}): {', '.join(units)}"
-        for why, units in ((NOT_GENERATED, skipped), (DERIVED_TARGETS, derived), (NO_FEED, unfed))
+        for why, units in (
+            (NOT_GENERATED, skipped),
+            (DERIVED_TARGETS, derived),
+            (NO_FEED, unfed),
+            (RUNS_IN_TIME, in_time),
+        )
         if units
     )
     detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""

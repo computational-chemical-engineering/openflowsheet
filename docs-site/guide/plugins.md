@@ -323,6 +323,38 @@ the balances around it, not whether the rows are the right physics. The example 
 with no phase routing, reactions or energy ports; other features of the unit manifest are tested
 with the built-in units only.
 
+**A unit that integrates itself (co-simulation).** A unit for a
+[run in time](runs-in-time.md) gives its states to the flowsheet's solver, which integrates them
+together with all others and controls the error (model exchange). **Use this form if you can.** A unit whose program
+must keep its own time steps declares `execution.class: cosimulation`, `stateful: true`, `modes: [dynamic]` and, in
+`exchange`, the ports by which it receives values (`receives`, signal inlets) and gives flows (`gives`, energy ports).
+Its class has a method `child()` that returns the program as a Python object with `start`, `advance`, `export_state`,
+`restore` and `close`. What to know before you choose it:
+
+- This version connects a child that is **written in Python**. It connects no FMU and no other program.
+- A unit that integrates itself can give energy only, a heat duty or a power, and no material stream. A unit that must
+  give material hands its states to the flowsheet's solver instead.
+- A run has at most one such unit. The scenario gives its exchange step H in `exchanges`, and the run is a whole number
+  of steps long.
+- Between two exchanges each side holds the other's last values. The error is about proportional to H and **nothing
+  controls it**: run again with H/2 to see its size.
+- The flowsheet receives the **mean** flow over the step. Return what the child gave up during the step, divided by the
+  step, and not the flow at the start of it: the program cannot see that difference, and energy is then lost.
+- An event of the state that falls on an exchange, such as a level that reaches its limit just then, fires after it.
+  The child sees the values from after that event one H later. A step in an input at that time comes before the exchange.
+- The result is never `VERIFIED`: the program sees what is exchanged, not whether the child's own equations hold.
+- **Checkpoints need the child's state.** `export_state()` returns, as bytes, everything the child needs to go on *bit
+  for bit*: each number that a later `advance` reads and is not given, unrounded. `restore(bytes)` takes the place of
+  `start` in a new object. The program stores the bytes and compares their hash; it cannot see that something is
+  missing, and the resumed run would then differ from an uninterrupted one. Checkpoints are taken at exchanges only.
+  To go on, the run reads the job's `exchange-record.json`, `exchange-records/part-*.json` and `exchange-records/state-*.bin`: all of
+  them are needed.
+- `export_state()` may return `None`. The run then has no checkpoints, says so
+  (`cosimulation_state_not_exported`) and cannot be resumed. The same holds if it raises an error, whose words are then
+  in the notice.
+- The format of the bytes is yours. Use JSON or plain doubles and never `pickle`: a `restore` that can run code runs
+  what is in the file. **Resume only from checkpoints and job files whose source you trust.**
+
 **A revision never loads code.** It names ids in the registry, and the registry holds only what
 installed distributions declare through the entry point. There is no separate switch: installing
 a distribution that declares the entry point enables it, uninstalling it disables it. A package

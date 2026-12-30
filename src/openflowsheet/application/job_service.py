@@ -19,6 +19,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final, NoReturn
 
+from openflowsheet.application import run_documents
 from openflowsheet.application.admission import active_jobs_refusal, resolve_policies
 from openflowsheet.application.artifact_service import ArtifactService
 from openflowsheet.application.contract import Page
@@ -51,6 +52,7 @@ from openflowsheet.application.solve_policy_service import SolvePolicyService
 from openflowsheet.application.store import IMPORTS_DIR
 from openflowsheet.application.store_records import (
     ActiveJobLimitError,
+    ArtifactRow,
     AuditEntry,
     IdempotencyKeyReusedError,
     LedgerRow,
@@ -136,6 +138,7 @@ class JobService:
         if pointer is not None:
             self._refuse_not_canonical(pointer, operation)
         try:
+            request, stated = run_documents.given(request)
             document = job_request(request)
         except DocumentSchemaError as error:
             self._refuse_invalid(error, operation)
@@ -146,7 +149,7 @@ class JobService:
                 made = JobRequest.from_document(document)
             except DocumentSchemaError as error:
                 self._refuse_invalid(error, operation)
-            return self._submit(made, caller, operation).job
+            return self._submit(made, caller, operation, stated).job
         except ApplicationError as refused:
             raise ApplicationError(_run_error(refused.error, document["operation"])) from None
 
@@ -234,8 +237,14 @@ class JobService:
         return result if units is None else _displayed(result, units)
 
     def _submit(
-        self, request: JobRequest, caller: CapabilityReference, operation: str
+        self,
+        request: JobRequest,
+        caller: CapabilityReference,
+        operation: str,
+        stated: tuple[ArtifactRow, bytes] | None = None,
     ) -> SubmitResult:
+        """The job of `request`. `stated` is the document that `submit_run`'s request had in
+        itself: stored only when a new job was admitted."""
         document = request.as_document()
         # As `dispatch` orders them (§4.3): a non-canonical value is named as such, not as a
         # schema error.
@@ -254,7 +263,10 @@ class JobService:
             )
         if prior is not None:
             return self._replayed_job(prior, request_sha256, operation)
-        budgets = self._validation.admit(request, caller, operation, request_sha256)
+        held = frozenset() if stated is None else frozenset({stated[0].artifact_id})
+        budgets = self._validation.admit(request, caller, operation, request_sha256, held)
+        if stated is not None:
+            run_documents.register(store, self._core.files_root, *stated)
         try:
             job, replayed = store.accept_job(
                 request,

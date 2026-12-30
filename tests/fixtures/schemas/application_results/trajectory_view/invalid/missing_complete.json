@@ -1,0 +1,64 @@
+{
+  "expect_error": "'complete' is a required property",
+  "document": {
+    "fields": [
+      "t",
+      "order",
+      "level"
+    ],
+    "job_id": "job-000000",
+    "next_cursor": null,
+    "returned": 3,
+    "rows": [
+      [
+        0.0,
+        0,
+        0.5
+      ],
+      [
+        1.0,
+        1,
+        0.625
+      ],
+      [
+        2.0,
+        2,
+        0.75
+      ]
+    ],
+    "span": [
+      0,
+      2
+    ],
+    "stored": 3,
+    "summary": [
+      {
+        "first": {
+          "t": 0.0,
+          "value": 0.5
+        },
+        "greatest": {
+          "t": 2.0,
+          "value": 0.75
+        },
+        "id": "level",
+        "last": {
+          "t": 2.0,
+          "value": 0.75
+        },
+        "least": {
+          "t": 0.0,
+          "value": 0.5
+        }
+      }
+    ],
+    "thinned": null,
+    "variables": [
+      {
+        "id": "level",
+        "kind": "length",
+        "unit": null
+      }
+    ]
+  }
+}

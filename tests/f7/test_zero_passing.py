@@ -20,7 +20,7 @@ from openflowsheet.dynamic.formula import BDF_FIXED1
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.opening import open_run
 from openflowsheet.dynamic.record import Recorder
-from openflowsheet.dynamic.stepper import RunResult, StepSettings, run
+from openflowsheet.dynamic.stepper import Along, RunResult, StepSettings, run
 from openflowsheet.dynamic.trajectory import TrajectoryRow
 from openflowsheet.dynamic.zero_passing import Passage, zeros_passed
 
@@ -221,7 +221,7 @@ def test_a_record_between_two_steps_passes_the_zero_on() -> None:
     given = replace(given, spec=replace(given.spec, horizon=horizon))
     rows: list[TrajectoryRow] = []
     recorder = Recorder(rows.append, given.policy)
-    run(given, opened(problem, {"N": 0.5, "z": 0.0, "y": 0.0}), StepSettings(1.0), recorder)
+    run(given, opened(problem, {"N": 0.5, "z": 0.0, "y": 0.0}), StepSettings(1.0), Along(recorder))
     assert [row.t for row in rows] == [0.25 * k for k in range(9)] and not recorder.interpolated
     assert [row.x[2] for row in rows] == [0.0] * 9
 

@@ -311,7 +311,7 @@
           "role": "revision"
         },
         {
-          "document_kind": null,
+          "document_kind": "https://github.com/frankp/process-runtime/schemas/dynamic-scenario.schema.json",
           "required": true,
           "role": "dynamic_scenario"
         }
@@ -325,7 +325,7 @@
       ],
       "problem_form": "dynamic",
       "reproducibility_class": null,
-      "result_schema": null,
+      "result_schema": "https://github.com/frankp/process-runtime/schemas/transient-result.schema.json",
       "solver_routes": [
         "dae-bdf"
       ],
@@ -337,7 +337,7 @@
     ],
     "provides": [],
     "requires": [],
-    "status": "declared",
+    "status": "implemented",
     "title": "Run kind transient",
     "version": "1.0.0"
   },
@@ -346,14 +346,18 @@
     "descriptor_format": "openflowsheet-extension-v1",
     "id": "dae-bdf",
     "implementation": {
-      "factory": null,
+      "factory": {
+        "attribute": "ROUTES",
+        "key": "dae-bdf",
+        "module": "openflowsheet.application.v2_time_route"
+      },
       "modules": []
     },
     "kind": "solver_route",
     "limitations": [],
     "payload": {
       "certificate_class": "trajectory",
-      "decision_records": null,
+      "decision_records": true,
       "package": "TX",
       "problem_form": "dynamic"
     },
@@ -363,7 +367,7 @@
     ],
     "provides": [],
     "requires": [],
-    "status": "declared",
+    "status": "implemented",
     "title": "Solver route dae-bdf",
     "version": "1.0.0"
   },

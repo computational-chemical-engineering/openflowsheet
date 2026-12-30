@@ -241,9 +241,10 @@ BASE_COMPILER: Final = "973c1959902487087c8a8b7f13d0f258553c230274f21310eda09bc4
 #: With those four sources as before the merge the version is the old one. Re-pinned at F7-WO1
 #: (`docs/F7_DECISIONS.md` "F7-WO1-PIN2"; old 8923bbc0) for the same cause: that row's set holds
 #: `compiled.py` and `registry/descriptor.py`. Re-pinned at F7-WO7a (`docs/F7_DECISIONS.md`
-#: "F7-WO7a-PIN"; old b3f97698): `registry/descriptor.py` again.
+#: "F7-WO7a-PIN"; old b3f97698): `registry/descriptor.py` again. Re-pinned at TX-MRG
+#: (`docs/TX_DECISIONS.md` "TX-MRG-PIN"; old d1346d5b): `canonical.py` is in that row's set too.
 BASE_MODEL_VERSION: Final = (
-    "FSR2-4dc08514026c@d1346d5bf090aec4b77db8fd159da0c31e713ba646d2c1c6c880948375d93501"
+    "FSR2-4dc08514026c@8dca3d1afb4fef9908d471cc887ee90d00f771d83ac0bb96d9530867d6a918c2"
 )
 
 

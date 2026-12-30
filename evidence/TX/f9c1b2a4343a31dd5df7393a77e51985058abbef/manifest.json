@@ -1,0 +1,129 @@
+{
+  "work_package": "TX",
+  "commit": "f9c1b2a4343a31dd5df7393a77e51985058abbef",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE08 TX on wp/TX-FIX-C: transient simulation, controllers and co-simulation (ADR 0083 with Amendments 1 and 2; orders, numbers and commits in docs/TX_DECISIONS.md)",
+    "case_hash": "e51458cb2c18ca6c5329406af42b1e901f41ae88da186116d9a04aca78e600f3",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "the battery at ba4822206, one process per file, one thread: python -m pytest -q -p no:cacheprovider over 316 test files (every file that TX touches or that reads what it touches): 9516 passed, 0 failed, 46 skipped, 24 xfailed, 9 deselected; 314 files exit 0; tests/test_f7_optimize_resume_nlp.py and tests/test_opt_job_nlp.py exit 5 (every test deselected here; run in the nlp environment below)",
+      "cwd": ".claude/worktrees/txend-run",
+      "exit_code": 5
+    },
+    {
+      "cmd": "python scripts/corpus_identity.py --check (at ba4822206): F0 PASS, M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/txend-run",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/generator_checks.py --affected main --workers 1 (at ba4822206): 36 PASS, 0 FAIL, 1 UNMET (m06_w27_facts, no archive here) of 37 due",
+      "cwd": ".claude/worktrees/txend-run",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python benchmarks/tx/certificate_faults.py --check (at ba4822206): 0 of 18 certificates are wrong",
+      "cwd": ".claude/worktrees/txend-run",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python -m pytest -q tests/tx/test_exchange.py tests/tx/test_get_trajectory.py tests/tx/test_submit_run.py tests/tx/test_submit_run_cases.py (at 5ab1979c9: the files that differ between ba4822206 and it; after it only records and the status of ADR 0083 changed): 75 passed",
+      "cwd": ".claude/worktrees/txfixc",
+      "exit_code": 0
+    },
+    {
+      "cmd": "scripts/m03_nlp_check.sh --no-inventory ~/.cache/line07/x07b3a/env ~/.cache/line07/x07b3a/cache -- tests/test_opt_job_nlp.py; the same with tests/test_f7_optimize_resume_nlp.py (at e0a4d7f7f, in the audited nlp environment, verified as locked): 6 and 1 passed",
+      "cwd": ".claude/worktrees/txfixc",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check . && ruff format --check . && mypy (at 5ab1979c9): clean, 718 source files",
+      "cwd": ".claude/worktrees/txfixc",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "TX.EXITS",
+      "description": "TX-A1 to TX-A18 and E-TX-1 to E-TX-9 met as amended; TX-A9-X26 and TX-A13 not applicable by ADR 0083 Amendments 1 and 2, both Accepted (tables in docs/TX_DECISIONS.md, TX-WO9b and TX-WO18)",
+      "result": "pass"
+    },
+    {
+      "id": "TX.BATTERY",
+      "description": "316 test files at ba4822206: 9516 passed, 0 failed",
+      "result": "pass"
+    },
+    {
+      "id": "TX.F0",
+      "description": "the corpus of released results is unchanged: M1 to M9",
+      "result": "pass"
+    },
+    {
+      "id": "TX.IDAS",
+      "description": "the owned integrator agrees with IDAS on the eight registered cases that IDAS can state (tests/tx/test_idas.py)",
+      "result": "pass"
+    },
+    {
+      "id": "TX.CERTIFICATE",
+      "description": "planted faults are found and sound runs are not called FAILED: 18 certificates",
+      "result": "pass"
+    },
+    {
+      "id": "TX.GENERATORS",
+      "description": "no pin stale: 36 of 37 due checks pass; m06_w27_facts has no archive here",
+      "result": "fail"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/TX_DECISIONS.md",
+      "sha256": "30f6de5bc0be2695669e9b1f56df5ac2fbb19a70291a63599ba61755307b508b",
+      "description": "build decisions, numbers and the exit tables"
+    },
+    {
+      "path": "docs/adr/0083-TX-transient.md",
+      "sha256": "e51458cb2c18ca6c5329406af42b1e901f41ae88da186116d9a04aca78e600f3",
+      "description": "the decision and its exit tests"
+    },
+    {
+      "path": "docs/derivations/TX-registration.md",
+      "sha256": "40991c511f7c42b46a7c7f9c8d19ad884d160ae5a97e8170d67a6f1bfcdcc691",
+      "description": "the registered cases and tolerances"
+    },
+    {
+      "path": "docs/design/TX-design.md",
+      "sha256": "eb120fb9c4ce64fe6835394b98d660106e6f0a01b5dbc3af581730e326c3fb75",
+      "description": "the design note"
+    },
+    {
+      "path": "docs/reviews/LINE08-TX-review-C1.md",
+      "sha256": "617d1e091746050233f049496f5148b77cdbd70fcdfc326d6a66201ef1f00ced",
+      "description": "closing review, first half"
+    },
+    {
+      "path": "docs/reviews/LINE08-TX-review-C2.md",
+      "sha256": "834a2f7c7a3a1bb47dfb18fa5c1155924301b97e80ce4bbe514aab16f57fb70c",
+      "description": "closing review, second half"
+    },
+    {
+      "path": "docs/reviews/LINE08-TX-review-T.md",
+      "sha256": "9df8233721c5ebb07d62091bf4cbf0a934e6147f4537267e7d78798462049436",
+      "description": "review of the served texts"
+    }
+  ],
+  "limitations": [
+    "CI has not run at this head: the other platforms, the two halves of default-install and the CI step of the TX reference checks are untested there.",
+    "Open findings, each a strict xfail: TX-FIX-D-S7 (a method that refuses near its critical region ends the run step_too_short) and TX-WO14-A (a stop just before a phase disappears, at rtol 1e-8); support rows L-TX-1 to L-TX-8 state the limits of a run in time.",
+    "A co-simulated unit is a Python unit inside the program, one per run, and its result is never VERIFIED; no FMU and no separate process.",
+    "A shared fault of the integrator and its certificate (binding, kernels, inputs, programs) is not found by the certificate; what it does not check is listed in docs/TX_DECISIONS.md, TX-FIX-C.",
+    "Status tested, not reviewed in the sense of a human sign-off: two independent closing reviews and a text review are done and their must-fixes repaired; the repairs of TX-FIX-D and TX-FIX-F were judged by the orchestrator only.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan. Numerical verification only, no empirical validation."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

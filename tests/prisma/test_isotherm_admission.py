@@ -33,6 +33,7 @@ from test_record_admission import (  # type: ignore[import-not-found]  # noqa: E
 from openflowsheet.application.confinement import with_confined  # noqa: E402
 from openflowsheet.application.local import LocalApplication  # noqa: E402
 from openflowsheet.application.operations import dispatch  # noqa: E402
+from openflowsheet.application.v2_findings import validation_context  # noqa: E402
 from openflowsheet.application.validation import v2_admission  # noqa: E402
 from openflowsheet.methods.lock_view import DataLock  # noqa: E402
 from openflowsheet.methods.native import compose_method  # noqa: E402
@@ -42,7 +43,6 @@ from openflowsheet.records.lock import build_lock, method_entry  # noqa: E402
 from openflowsheet.registry import default_registry  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.units_v2.binding import (  # noqa: E402
-    validation_context,
     with_record_components,
 )
 

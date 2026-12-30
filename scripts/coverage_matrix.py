@@ -128,6 +128,9 @@ VERIFIED: Final = "VERIFIED"
 #: The case status of a unit without a material port (std.pid; `no_material_case`): its admitted
 #: triples carry no material case, and are no miss (DECISION F6-WO7b-6; `is_miss`).
 NO_MATERIAL_CASE: Final = "no_material_case"
+#: The case status of a unit without a steady mode (std.flash.dynamic; `no_steady_mode`): a coverage
+#: case is one steady solve.
+NO_STEADY_CASE: Final = "no_steady_case"
 #: D16's definition axis: the legacy definition and the material template.
 DEFINITIONS: Final = ("nTP-v1", "mat-v1")
 NATIVE: Final = "native"
@@ -148,6 +151,11 @@ def no_material_case(unit: Any) -> bool:
     the ports, not on `coverage.feed`: a unit with a material port that names no feed is a miss
     (DECISION F6-WO7b-10)."""
     return not any(port.get("kind") == "material" for port in unit.payload.get("ports", ()))
+
+
+def no_steady_mode(unit: Any) -> bool:
+    """Whether the unit runs in time only, so its coverage case, a steady solve, does not exist."""
+    return "steady" not in unit.payload.get("modes", ("steady",))
 
 
 def accepted_definitions(unit: Any) -> tuple[str, ...]:
@@ -202,19 +210,21 @@ def verdict_rows(registry: Any) -> list[dict[str, Any]]:
 
 def admitted_cases(registry: Any) -> Iterator[tuple[dict[str, Any], Any, Any]]:
     """The admitted verdict rows that have a coverage case, each with its unit and method: every
-    admitted row but those of a unit without a material port (`no_material_case`)."""
+    admitted row but those of a unit without a material port (`no_material_case`) or without a
+    steady mode (`no_steady_mode`)."""
     units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
     methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
     for row in verdict_rows(registry):
         unit = units[(row["unit"], row["unit_version"])]
-        if row["admitted"] and not no_material_case(unit):
+        if row["admitted"] and not no_material_case(unit) and not no_steady_mode(unit):
             yield row, unit, methods[(row["method"], row["method_version"])]
 
 
 def is_miss(row: Mapping[str, Any]) -> bool:
     """`--check`'s miss rule on a table row: admitted, and its case neither VERIFIED nor
-    `NO_MATERIAL_CASE`."""
-    return row["admitted"] and row["case"]["status"] not in (VERIFIED, NO_MATERIAL_CASE)
+    `NO_MATERIAL_CASE` nor `NO_STEADY_CASE`."""
+    without = (NO_MATERIAL_CASE, NO_STEADY_CASE)
+    return row["admitted"] and row["case"]["status"] not in (VERIFIED, *without)
 
 
 # -- the classes (X10G-registration sections 2.2, 6, 7) --
@@ -692,6 +702,8 @@ def run_case(unit: Any, method: Any, bases: Mapping[str, Any]) -> tuple[dict[str
         return {"status": "missing", "reason": "no coverage block"}, ""
     if no_material_case(unit):
         return {"status": NO_MATERIAL_CASE, "reason": "no material port, no feed"}, ""
+    if no_steady_mode(unit):
+        return {"status": NO_STEADY_CASE, "reason": "the unit has no steady mode"}, ""
     if "feed" not in coverage:
         return {"status": "missing", "reason": "coverage names no feed"}, ""
     if entry is None:

@@ -1,0 +1,18 @@
+{
+  "base": "controller-signals",
+  "set": {
+    "/exchange": {
+      "receives": [
+        "pv"
+      ],
+      "gives": [
+        "heat"
+      ]
+    }
+  },
+  "rule": "only a co-simulated unit has an exchange",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/exchange"
+  }
+}

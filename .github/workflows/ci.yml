@@ -258,6 +258,15 @@ jobs:
         if: ${{ !cancelled() && matrix.part != '2/2' }}
         run: python docs/derivations/scripts/s11_thermal_reference.py --check
 
+      # TX-A18 (docs/derivations/TX-registration.md section 8): the reference of the runs in time,
+      # byte for byte, and IDAS against it. About 75 s; one architecture, since the reference is
+      # made in 50-digit arithmetic and IDAS's numbers are one platform's.
+      - name: TX-A18 reference of the runs in time
+        if: ${{ !cancelled() && matrix.runner == 'ubuntu-latest' }}
+        run: |
+          python docs/derivations/scripts/tx_reference.py --check
+          python docs/derivations/scripts/tx_idas_probe.py --check
+
       # F1 (ADR 0060 E-F1-5, F1-WO5): the built-in registry's registry_sha256 equals the committed
       # constant (tests/fixtures/registry/builtin-sha256.txt) on each architecture, in fresh
       # processes with PYTHONHASHSEED=0 and =random, as its own step so that each leg's result is
@@ -325,6 +334,9 @@ jobs:
     # Not part of a `release_rc` dispatch (RP §6.10: the RC jobs only).
     if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.release_rc || inputs.environments || inputs.reactor != 'none')) }}
     runs-on: ubuntu-latest
+    # The suite in one piece took 244 min on main, too close to the default limit of 360; its two
+    # halves run side by side, as `check`'s do on Linux (`scripts/ci_parallel_tests.py`).
+    timeout-minutes: 300
     env:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
@@ -352,7 +364,7 @@ jobs:
           PY
 
       - name: Run the tests without the extra
-        run: python -m pytest -q -rs
+        run: python scripts/ci_parallel_tests.py -q -rs
 
   identity:
     # G05: the comparison itself, which no single runner can perform. It compares every

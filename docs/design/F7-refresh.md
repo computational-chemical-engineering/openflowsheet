@@ -396,6 +396,9 @@ Closing the chunk is what makes "chunks byte-equal" true: a resumed run starts a
 *When due:* every `checkpoint_every` accepted steps (a run input, default 100, recorded in the run documents because
 re-opening moves the last digits of what follows), and after an event group that restarts the integrator. Directly after a
 phase event the state is on the boundary, so that second checkpoint normally lands one or two steps later.
+*Of a run with a co-simulated unit (2026-12-28, R-1448):* an exchange is not an event group in this sense, and its restart
+makes no checkpoint due. Due are `checkpoint_every` accepted steps and the restart of an event or a breakpoint, and the
+checkpoint is then taken at the next exchange.
 
 **`transient` body** (preview; every float vector is `ieee754-be-v1`, base64 in the JSON):
 

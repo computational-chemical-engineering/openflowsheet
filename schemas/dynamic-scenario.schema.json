@@ -2,7 +2,97 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/frankp/process-runtime/schemas/dynamic-scenario.schema.json",
   "title": "DynamicScenario",
-  "description": "ADR 0066 D5 and Amendment 1 (A-3b, A-4): what a run in time adds to a revision, which it names by its `content_hash`: horizon, record rule, start, time inputs, events, and the dynamic variants of a steady revision. Times are seconds, other values the SI unit of their target's kind. The rules between members (breakpoints strictly inside (t0, t_end) and increasing, the count of a trajectory's values, every named instance, target and state) are the binder's (`application/v2_dynamic.py`). A function, or an action's value that is not a number, names an output of a functional program (`functional-program.schema.json`) by the program's SHA-256. Closed objects.",
+  "description": "ADR 0066 D5 and Amendment 1 (A-3b, A-4): what a run in time adds to a revision, which it names by its `content_hash`: horizon, record rule, start, time inputs, events, and the dynamic variants of a steady revision. Times are seconds, other values the SI unit of their target's kind. The rules between members (breakpoints strictly inside (t0, t_end) and increasing, the count of a trajectory's values, every named instance, target and state) are the binder's (`application/v2_dynamic.py`). A function, or an action's value that is not a number, names an output of one of the scenario's functional programs (`programs`, `functional-program.schema.json`) by the program's name there. Closed objects.",
+  "examples": [
+    {
+      "scenario_format": "openflowsheet-dynamic-scenario-v1",
+      "revision": "da551de7dbc4057f1b0cbad0846d57221ac1aab1c13b6f204b203c11086ccaf0",
+      "t0": 0.0,
+      "t_end": 600.0,
+      "record": "every_step",
+      "initial_condition": {
+        "kind": "steady_at_t0"
+      },
+      "inputs": [
+        {
+          "target": {
+            "specification": "n_feed"
+          },
+          "trajectory": {
+            "kind": "piecewise_constant",
+            "times": [
+              60.0
+            ],
+            "values": [
+              100.0,
+              120.0
+            ]
+          }
+        }
+      ],
+      "programs": {
+        "limits": {
+          "program_format": "openflowsheet-functional-v1",
+          "names": {
+            "variables": {
+              "P": "drum~x[p]"
+            },
+            "parameters": {
+              "low": {
+                "kind": "pressure",
+                "value": 985000.0
+              }
+            }
+          },
+          "outputs": [
+            {
+              "id": "above_low",
+              "role": "event",
+              "quantity_kind": "pressure",
+              "expression": {
+                "expression_format": "openflowsheet-expression-v1",
+                "quantity_kind": "pressure",
+                "body": {
+                  "op": "sub",
+                  "args": [
+                    {
+                      "v": "P"
+                    },
+                    {
+                      "p": "low"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "parameters_from": []
+        }
+      },
+      "events": [
+        {
+          "id": "more_duty",
+          "function": {
+            "program": "limits",
+            "output": "above_low"
+          },
+          "direction": "falling",
+          "priority": 1,
+          "actions": [
+            {
+              "set": {
+                "specification": "q_drum"
+              },
+              "value": 1750000.0
+            }
+          ]
+        }
+      ],
+      "quasi_steady": [],
+      "variants": {},
+      "variant_parameters": {}
+    }
+  ],
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -147,6 +237,16 @@
         "$ref": "#/$defs/event"
       }
     },
+    "programs": {
+      "type": "object",
+      "description": "The conditions and values that events name: name -> functional program. Absent: none.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "https://github.com/frankp/process-runtime/schemas/functional-program.schema.json"
+      }
+    },
     "quasi_steady": {
       "type": "array",
       "items": {
@@ -193,6 +293,26 @@
               }
             }
           ]
+        }
+      }
+    },
+    "exchanges": {
+      "type": "object",
+      "description": "ADR 0083 D8: for each co-simulated instance, by its id, the time `step`, s, between two exchanges with the flowsheet. Both sides hold what they got over the step. The horizon is a whole number of steps. Absent: no instance is co-simulated.",
+      "propertyNames": {
+        "$ref": "#/$defs/instance"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step"
+        ],
+        "properties": {
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
         }
       }
     }
@@ -255,7 +375,7 @@
       ],
       "properties": {
         "program": {
-          "$ref": "#/$defs/sha"
+          "$ref": "#/$defs/name"
         },
         "output": {
           "$ref": "#/$defs/name"

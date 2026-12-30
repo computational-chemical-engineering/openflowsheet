@@ -33,6 +33,7 @@ from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import without_opt
 from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS
+from tx_read_schema_support import TX_READ_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
@@ -288,6 +289,7 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
             | X06_OPERATIONS
             | X11_OPERATIONS
             | F7_SUBMIT_OPERATIONS  # `submit_run`, ADR 0019 Amendment 11
+            | TX_READ_OPERATIONS  # `get_trajectory`, ADR 0066 Amendment 5
         ):
             continue
         # M04's (ADR 0037 D6), MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071, ADR 0019
