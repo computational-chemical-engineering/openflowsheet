@@ -1838,6 +1838,19 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:519'
     merge: null
     note: 'before the merge of TX'
+  - id: 'TX-WO18'
+    aliases: []
+    package: 'TX'
+    source: 'docs/reviews/LINE08-TX-review-C2.md, questions 6 and 7 (wp/TX-REVC2)'
+    closes: ['E-TX-4 on the result of submit_run; an event at an exchange; a typed end explained; the exits at the head; the manifest']
+    lane: Opus
+    status: judged-pass
+    order: 237
+    branch: 'wp/TX-FIX-C'
+    brief: null
+    judgment: 'docs/LINE08_DECISIONS.md:521'
+    merge: null
+    note: 'by the orchestrator itself, no brief; tests and records only'
   - id: 'TX-FIX-T'
     aliases: []
     package: 'TX'
