@@ -1,6 +1,6 @@
 # LINE08-F7-WO11 with W3-VCKEY: names compared at a point; the InChIKey of vinyl chloride
 
-Build lane, `opus-engineer`. Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`. Worktree `.claude/worktrees/ch08`, branch `wp/CH08`, base d018d9d13 (CH08-A and F7-WO10 joined). Order CH08-B runs in worktree `ch08b` on `verify/tpd_search.py`, `phase/stability.py`, `phase/contract.py`: not yours.
+Build lane, `opus-engineer`. Rules: `docs/LINE08_RULES.md` and, through it, `docs/LINE07_RULES.md`. Worktree `.claude/worktrees/ch08`, branch `wp/CH08`, base 795b9ce90 (CH08-A and F7-WO10 joined). Order CH08-B runs in worktree `ch08b` on `verify/tpd_search.py`, `phase/stability.py`, `phase/contract.py`: not yours.
 Do not spawn sub-agents yourself. Do not push. **Budget:** 80k tokens planned, 200k hard stop.
 
 **1. F7-WO11 (FINDING F7-WO10-1, `docs/F7_DECISIONS.md`).** A state point gives its property method the carried amounts by position; nothing compares the names, so a method on the groups in the order MEA, CO2, H2O answers a connection that carries CO2, H2O, MEA with 431.83 K for 400.00 K, without a word.
@@ -13,6 +13,6 @@ Then the digests that hold this file: `benchmarks/w3/records-vetting.json`, `src
 
 **Not yours:** the pins that carry `compiler_sha256`; they are red since CH08-A (`test_structure_v2.py::test_the_compiler_digest_is_pinned`, `test_perf2_reconstruct.py::test_the_canonical_certificate_digest_is_the_bundles_bytes`) and are re-taken once, after CH08-B is joined.
 
-**Acceptance.** Points 1 to 3 as stated, each with a control that fails without the change; F0 PASS (if the W3 digest moves an identity that F0 compares, stop and report which M and which member); the test files that read a changed module or file, and the surface suites, by exit code, red only for the two pins above; `generator_checks.py --affected d018d9d13`; mypy, whole-tree ruff and format; `codehealth diff --base d018d9d13 --head HEAD`: debt does not rise.
+**Acceptance.** Points 1 to 3 as stated, each with a control that fails without the change; F0 PASS (if the W3 digest moves an identity that F0 compares, stop and report which M and which member); the test files that read a changed module or file, and the surface suites, by exit code, red only for the two pins above; `generator_checks.py --affected 795b9ce90`; mypy, whole-tree ruff and format; `codehealth diff --base 795b9ce90 --head HEAD`: debt does not rise.
 **Runs** as in `docs/briefs/LINE08-CH08-A.md` (light slots shared with CH08-B: take a slot once and run several files in it; logs in `~/.cache/line07/f7wo11/`). **Log:** `docs/F7_DECISIONS.md`, part F7-WO11, and `docs/X13_DECISIONS.md`, part W3-VCKEY. Commits prefixed `F7-WO11` and `W3-VCKEY`. Register numbers R-1462 and R-1463. No em dashes.
 **Report (at most 220 words):** the refusal and its place, points compared, what moved for VCKEY with causes, F0, tests, reds, head, what was not verified.
