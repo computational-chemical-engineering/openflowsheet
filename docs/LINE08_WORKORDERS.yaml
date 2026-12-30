@@ -563,12 +563,12 @@ workorders:
     source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
     closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 175
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-F7-WO11.md'
     judgment: 'docs/LINE08_DECISIONS.md:536'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'on wp/CH08 with F7-WO11, before its identity commit (DECISION LINE08-VCKEY-PLACE)'
   - id: 'F7-WO4'
     aliases: []
@@ -1037,12 +1037,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO9: E-F7-1 partly'
     closes: ['E-F7-1: a probe tank solved on the MEA, CO2, H2O group basis, with a test-only property method']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 234
     branch: 'wp/F7-WO10'
     brief: 'docs/briefs/LINE08-F7-WO10.md'
     judgment: 'docs/LINE08_DECISIONS.md:524'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'after TX-WO6; test code only unless it finds a fault'
   - id: 'F7-WO11'
     aliases: []
@@ -1050,12 +1050,12 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO10: FINDINGS F7-WO10-1, F7-WO10-2'
     closes: ['a point whose carried amounts are not the components of its method, in order, is refused; six files of tests/tx run alone']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 289
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-F7-WO11.md'
     judgment: 'docs/LINE08_DECISIONS.md:536'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'on wp/CH08 after CH08-B, before its identity commit; wp/F7-WO10 merged in first'
   - id: 'F7-FIX-A'
     aliases: []
@@ -2416,12 +2416,12 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['units_v2/reactivation.py, units_v2/compile.py, revision_v2/validate.py: debt 343.8 to at most 90, no result moved']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 287
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-CH08-A.md'
     judgment: 'docs/LINE08_DECISIONS.md:531'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'base e0a4d7f7f; merges after TX'
   - id: 'CH08-B'
     aliases: []
@@ -2429,12 +2429,12 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['verify/tpd_search.py, phase/stability.py, phase/contract.py']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 288
     branch: 'wp/CH08-B'
     brief: 'docs/briefs/LINE08-CH08-B.md'
     judgment: 'docs/LINE08_DECISIONS.md:538'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'base db7d1e626, the code of CH08-A'
   - id: 'CH08-REVIEW'
     aliases: []
@@ -2442,12 +2442,12 @@ workorders:
     source: 'docs/briefs/LINE08-CH08-A.md, the plan'
     closes: ['independent review of wp/CH08']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 289
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-CH08-REVIEW.md'
     judgment: 'docs/LINE08_DECISIONS.md:540'
-    merge: null
+    merge: '8b8d1ebde'
     note: 'at 772c8af80, base wp/TX-FIX-C 3ea6d5d76'
   - id: 'CH08'
     aliases: []
@@ -2455,12 +2455,12 @@ workorders:
     source: 'docs/LINE07_STATE.md (Open decisions, Code health for 0.8)'
     closes: ['repository health above 9.0, not gamed']
     lane: Opus
-    status: open
+    status: merged
     order: 290
-    branch: null
-    brief: null
-    judgment: null
-    merge: null
+    branch: 'wp/CH08'
+    brief: 'docs/briefs/LINE08-CH08-A.md'
+    judgment: 'docs/LINE08_DECISIONS.md:550'
+    merge: '8b8d1ebde'
     note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the identity commit, the review and the close-out'
   - id: 'REL080'
     aliases: []
@@ -2788,3 +2788,13 @@ non_wo_merges:
     reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
   - merge: '0d3afd51'
     reason: 'the records branch takes main (TX); no work order'
+  - merge: 'c7096646'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'be61b58e'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: '795b9ce9'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'cf5efae1'
+    reason: 'package-branch sync merge (one wp branch into another); its WOs carry their own merges'
+  - merge: 'beeaeacf'
+    reason: 'the records branch takes main (CH08); no work order'
