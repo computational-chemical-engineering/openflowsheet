@@ -563,11 +563,11 @@ workorders:
     source: 'docs/derivations/X13-spec.md 13.5 (R-1179)'
     closes: ['the InChIKey of W3 record VC; the W3 record digests re-taken']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 175
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-F7-WO11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:536'
     merge: null
     note: 'on wp/CH08 with F7-WO11, before its identity commit (DECISION LINE08-VCKEY-PLACE)'
   - id: 'F7-WO4'
@@ -1050,11 +1050,11 @@ workorders:
     source: 'docs/F7_DECISIONS.md, F7-WO10: FINDINGS F7-WO10-1, F7-WO10-2'
     closes: ['a point whose carried amounts are not the components of its method, in order, is refused; six files of tests/tx run alone']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 289
     branch: 'wp/CH08'
     brief: 'docs/briefs/LINE08-F7-WO11.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:536'
     merge: null
     note: 'on wp/CH08 after CH08-B, before its identity commit; wp/F7-WO10 merged in first'
   - id: 'F7-FIX-A'
