@@ -300,13 +300,13 @@ workorders:
     source: 'docs/X13_DECISIONS.md (FINDING X13-WO2-VALUES)'
     closes: ['cubic.pr-v1: a call for ln phi and its derivatives alone; X13 kernel time re-measured']
     lane: Opus
-    status: open
+    status: moved
     order: 249
     branch: 'wp/X13'
     brief: null
     judgment: null
     merge: null
-    note: 'after the merge of X13, with SCALE-C: both move the identity of cubic.pr-v1 (DECISION LINE08-X13-WO2c)'
+    note: 'after the merge of X13, with SCALE-C: both move the identity of cubic.pr-v1 (DECISION LINE08-X13-WO2c); to 0.9 by card ofs-08-tx-merge A (2026-12-30)'
   - id: 'F7-WO2a'
     aliases: ['F7-WO2']
     package: 'F7'
@@ -2364,52 +2364,52 @@ workorders:
     source: 'docs/design/D08-scale.md WO-C'
     closes: ['compiled PR kernel, gates C1 to C5']
     lane: Opus
-    status: open
+    status: moved
     order: 250
     branch: 'wp/K0'
     brief: null
     judgment: null
     merge: null
-    note: 'blocked on ADR 0079''s card; follows SCALE-B'
+    note: 'blocked on ADR 0079''s card; follows SCALE-B; to 0.9 by card ofs-08-tx-merge A (2026-12-30)'
   - id: 'F4R-4'
     aliases: []
     package: 'F4'
     source: 'docs/reviews/F4-review.md S-1 (b)'
     closes: ['check of a method''s reference state against its enthalpy']
     lane: Opus
-    status: open
+    status: moved
     order: 260
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: ''
+    note: 'to 0.9 by card ofs-08-tx-merge A (2026-12-30)'
   - id: 'F5-TAIL'
     aliases: ['F5-W2a4-1', 'F5-W2d2-F2', 'F5-W2d-F1']
     package: 'F5'
     source: 'docs/roadmap/roadmap.md (0.8, moved from 0.7)'
     closes: ['Q5.A10 (a) attempt-level record; Q8.A7 kinetic heater; Q8.A5 salt disappearance']
     lane: Opus
-    status: open
+    status: moved
     order: 270
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: ''
+    note: 'to 0.9 by card ofs-08-tx-merge A (2026-12-30)'
   - id: 'X11-EST'
     aliases: []
     package: 'X11'
     source: 'docs/derivations/X11-registration.md:435'
     closes: ['Joback estimator']
     lane: Sonnet
-    status: open
+    status: moved
     order: 280
     branch: null
     brief: null
     judgment: null
     merge: null
-    note: 'moved by card ofs-line07-x11-adr A; place in 0.8 or later to be fixed with the 0.8 scope card'
+    note: 'moved by card ofs-line07-x11-adr A; place in 0.8 or later to be fixed with the 0.8 scope card; to 0.9 by card ofs-08-tx-merge A (2026-12-30)'
   - id: 'CH08-A'
     aliases: []
     package: 'LINE08'
