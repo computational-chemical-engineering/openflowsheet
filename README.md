@@ -28,7 +28,7 @@ links; it changes no code).
 
 What 0.7.1 claims, and what it is not (judged on Linux only, except two items that are also judged on Windows and macOS;
 no global optimality; no rate-based columns; no `std.*` distillation column or kinetic reactor; a fit only of the
-ideal-gas heat-capacity correlation (estimation and fetchers are in 0.8); a plugin's units and methods only in version 2
+ideal-gas heat-capacity correlation (estimation of properties and fetching them from the web are planned for 0.9); a plugin's units and methods only in version 2
 documents on the `h_mass` coordinate; among others), is in the
 [changelog](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/CHANGELOG.md).
 

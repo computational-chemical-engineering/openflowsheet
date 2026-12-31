@@ -39,7 +39,7 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 | Optimisation (`validate` with `task: optimization`, the `optimize` job) without the audited `nlp` environment (built for Linux x86-64, Linux aarch64, macOS arm64 and Windows x86-64) | [`unsupported`](../messages/api-errors.md#unsupported) ([`nlp_solver_unavailable`](../messages/refusals.md#nlp_solver_unavailable)); the library returns an `UNSUPPORTED` report |
 | Optimisation of a coupled (torn) flowsheet, of `std.*` units or of a `legacy_eo` document | `UNSUPPORTED` ([`OPTIMIZATION_ROUTE_UNAVAILABLE`](../messages/refusals.md#OPTIMIZATION_ROUTE_UNAVAILABLE)) |
 | A change with `task: optimization` (`commit_change`, `preview_change`) | [`task_unsupported(optimization)`](../messages/refusals.md#task_unsupported) |
-| Dynamics or time-varying specifications | not representable; a time member is a schema refusal |
+| Time-varying specifications in a revision or a steady solve | a time member or a profile value in a revision is a schema refusal (`SCHEMA-01` INVALID); what changes in time goes in the `dynamic_scenario` of a [run in time](runs-in-time.md) |
 | Gauge pressure, unregistered unit spellings | refused at validation |
 | Second derivatives through the property callback | reported absent; never zeros |
 | A specification pairing other than one freed column per promoted target | [`UNSUPPORTED_RANK_STRUCTURE`](../messages/outcomes.md#UNSUPPORTED_RANK_STRUCTURE) at plan construction |
