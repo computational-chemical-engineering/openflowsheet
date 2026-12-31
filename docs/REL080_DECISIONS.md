@@ -89,3 +89,14 @@ Release 0.8.0. Branch `wp/REL080`. Line file `release/lines/0.8.json`, its note 
   at most 60 min for idle cores, as the brief says. Nothing was decided.
 - Not done: no RC job, push, merge, tag or dispatch; the full suite was not run at J or C; the budget test of T07 (REL080-K3's stop) was not run again.
   The run trees are removed; the outputs are kept.
+
+## REL080-C2 (2026-12-31): a test's own setup fails on Windows; proposed new C, same K3 and J
+
+- **STOP at C `a354224b3` (RP 12): push run 52979533177 (attempt 1), `check (windows-latest, 1/2)` failure**: 3 failed and 52 errors, all in `tests/test_rel_wheel_l08.py`; nothing else in that part. Nothing was run again.
+- **Cause, from the junit file of that job:** in the environment that the test builds, the probe answers "No module named 'pywintypes'" for the list of tools, so `data_files` fails and with it every test on a clean
+  pair. The environment names the dependencies' folder in a `.pth` file. Python reads no `.pth` file in a folder that a `.pth` file adds, so `pywin32.pth` is not read, and `pywin32`'s folders and its DLL step are missing. An environment made by pip
+  has `pywin32.pth` in its own folder. The product is not the cause. The test is of 12-31 (`df15628dd`) and had not run on Windows before C.
+- **Change:** `tests/test_rel_wheel_l08.py`, `_environment`: on Windows only, the two folders and the import that `pywin32.pth` names are written in the same file. No expectation, check or product file changes. On Linux: 58 passed;
+  a stand-in with a nested `.pth` file shows the same error before and none after.
+- No D2.4 path changes, so K3 and J stand if `journey_carry(J, C2)` holds.
+- **Lesson:** a test that is new after the last CI run of `main` first meets Windows and macOS at C. One CI run of the branch at K3, before J, would have found it.
