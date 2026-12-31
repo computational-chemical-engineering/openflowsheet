@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 14:14Z; clock `date -u`)
+## Position (2026-12-31 16:08Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 199 (merged 161, judged-pass 10, running 1, briefed 0, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
@@ -19,10 +19,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 ## Next action
 
 **Agents: two at a time (hub, 12-31 12:18 CET); until Mon 2027-01-04 01:00 CET usage counts half, so the large pieces of 0.8.0 come before it.** K3 = 614eecf6f PASS with one recorded miss (the budget test of `test_t07_conformance.py`; it must pass in CI's push run and in the full suite at C, else stop). J = f09ced914 PASS. **C = a354224b3a0dc8b7c708e932e176f161414eebd5**, pushed as `rc/a354224`. **REL080-RC part 1 runs** (orchestrator, `docs/briefs/REL080-RC.md`), no agent. Started 14:14Z; drivers `~/.cache/line07/rel080-rc/bin`, logs `../logs` there; trees at C `rc-c-080` and `rel080-gate`, not to be touched:
-   - `ci_wait.sh`: push run 52979533177, dispatch 52979522526; log `logs/rc-ci-wait.txt`; ends DONE or RED with the job's name. RED is a stop.
-   - `chain_a.sh`: jobs `rel080-rc-pre`, `rel080-rc-A`; log `logs/chain.txt`; must end `SUMMARY chain PASS preflight, A`.
-   - full suite `rel080-c-full` (`wide.sh`, 4 parts), then T10: `logs/t10.json`, 7 of 7. Judge against K3: 29624 passed, 123 skipped, 1 failed.
-   - **NEXT:** when A and the suite have both ended and passed: `bin/chain_bc.sh` alone (8 cores, about 85 min). With both CI runs `success`: `bin/rc_items.sh`. Then judge, then part 2 (Sonnet).
+   - Passed: preflight, part A, the full suite (29642 passed, 0 failed, the budget test with it), T10 7 of 7, dispatch 52979522526 `success`.
+   - Runs: `ci_wait.sh` for push run 52979533177 (log `logs/rc-ci-wait.txt`; ends DONE or RED; RED is a stop). The budget test must pass there by name.
+   - Runs or waits in the queue: `chain_bc.sh` (jobs `rel080-rc-B`, `rel080-rc-C`; log `logs/chain-bc.txt`; must end `SUMMARY chain PASS B, C`). Start no other wide job beside it.
+   - **NEXT:** with both ended well: `bin/rc_items.sh` (step 1, `ci`, step 17 with 21 items). Then judge, then part 2 (Sonnet).
    - A reset is allowed now (no agent runs); the jobs survive it and `jobq` shows them.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
