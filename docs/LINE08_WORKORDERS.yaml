@@ -2546,13 +2546,26 @@ workorders:
     source: 'docs/reviews/REL080-prep-review.md'
     closes: ['S-1 to S-7 of the review of the preparation']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 298
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-FIX.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:587'
     merge: null
     note: 'launched 2026-12-31, after REL080-REV'
+  - id: 'REL080-K3'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['harvest, the cut commit K3 and the checks at K3']
+    lane: Opus
+    status: briefed
+    order: 299
+    branch: null
+    brief: 'docs/briefs/REL080-K3.md'
+    judgment: null
+    merge: null
+    note: 'after the reactor job'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
