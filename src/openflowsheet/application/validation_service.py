@@ -46,11 +46,12 @@ from openflowsheet.application.revision_service import RevisionService
 from openflowsheet.application.service_core import ServiceCore
 from openflowsheet.application.solve_policy_service import SolvePolicyService
 from openflowsheet.application.structure_inspection import route_structure
+from openflowsheet.application.v2_scenario import DynamicRefusedError, parsed_revision
 from openflowsheet.application.validation_report import Task, ValidationReport
 from openflowsheet.canonical import document_sha256
 from openflowsheet.registry import default_registry
 from openflowsheet.runs.registry import check_task
-from openflowsheet.runs.submit import admit_run_body
+from openflowsheet.runs.submit import REVISION_ROLE, admit_run_body
 
 TASKS: tuple[str, ...] = get_args(Task)
 
@@ -253,18 +254,21 @@ class ValidationService:
         """ADR 0066 D11: the run kind, its inputs and its route, then the documents as the project
         holds them, then the budgets every job has; or the refusal."""
         try:
-            admit_run_body(body.as_document())
+            kind = admit_run_body(body.as_document())
             for role, reference in body.documents.items():
                 if reference.get("artifact_id") in held:
                     continue
-                self._check_document(f"/documents/{role}", reference)
+                pointer = f"/documents/{role}"
+                document = self._stored_document(pointer, reference)
+                if (kind.id, role) == (_IN_TIME, REVISION_ROLE):
+                    _check_runs_in_time(document, pointer)
             self._check_checkpoint(body.resume_from)
         except ApplicationError as refused:
             error = refused.error
-            pointer = error.detail.get("pointer")
-            if pointer is None:
+            where = error.detail.get("pointer")
+            if where is None:
                 return error
-            return replace(error, detail={**error.detail, "pointer": f"/body{pointer}"})
+            return replace(error, detail={**error.detail, "pointer": f"/body{where}"})
         wall_time_s = admit_budgets(request.budgets, caller.limits, active)
         if isinstance(wall_time_s, ApiError):
             return wall_time_s
@@ -281,8 +285,8 @@ class ValidationService:
         except CheckpointReferenceError as error:
             raise api_error(error.code, str(error), pointer=pointer) from None
 
-    def _check_document(self, pointer: str, reference: Mapping[str, str]) -> None:
-        """Raise unless the project stores the JSON document `reference` names."""
+    def _stored_document(self, pointer: str, reference: Mapping[str, str]) -> Mapping[str, Any]:
+        """The JSON document `reference` names; raises unless the project stores it."""
         try:
             found = stored_document(self._core.store, self._core.files_root, reference)
         except CheckpointReferenceError as error:
@@ -293,6 +297,7 @@ class ValidationService:
             ) from None
         if found is None:
             raise api_error("not_found", "no such document", pointer=pointer)
+        return found
 
     def _reproduce_admission(
         self, body: ReproduceBody, request: JobRequest, caller: CapabilityReference, active: int
@@ -347,3 +352,32 @@ class ValidationService:
             )
         except ApplicationError as refused:
             self._core.refuse_error(refused.error, name, None)
+
+
+#: The run kind whose route reads a version 2 revision only; another kind's route judges its own.
+_IN_TIME = "transient"
+
+#: What a user does about a version 1 revision in a run in time.
+_TAKES_VERSION_2 = (
+    "a run in time takes a version 2 revision (`schema_version` 2) whose units run in time, such "
+    "as `std.flash.dynamic`, and this one is version 1. Commit the flowsheet as a version 2 "
+    "revision and submit that one, or solve this one at steady state (run kind `simulation`)"
+)
+
+
+def _check_runs_in_time(document: Any, pointer: str) -> None:
+    """Raise unless the revision `document`, the request's member at `pointer`, is one that a run in
+    time reads: refused before there is a job, not in it (REL080 F-1)."""
+    try:
+        parsed_revision(document)
+    except DynamicRefusedError as error:
+        (refusal,) = error.refusals
+        coded = refusal.coded
+        shown: dict[str, Any] = {
+            **coded.params,
+            "code": coded.code,
+            "pointer": pointer + refusal.pointer,
+        }
+        if coded.code == "mode_unsupported":
+            raise api_error("unsupported", f"{error}: {_TAKES_VERSION_2}", **shown) from error
+        raise api_error("invalid_request", str(error), **shown) from error

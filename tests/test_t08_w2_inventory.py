@@ -14,6 +14,7 @@ cannot be obtained) and read what they contain.
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
 import json
 import math
@@ -25,6 +26,7 @@ import sys
 import tarfile
 import tomllib
 import zipfile
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,7 @@ import yaml
 from conftest import REPO_ROOT, load_json, sha256_of
 from test_schemas_p01 import validator_for
 
+from openflowsheet.canonical import document_sha256
 from openflowsheet.records import identify, rights
 from openflowsheet.records.importers import legacy
 from openflowsheet.thermo import iapws95
@@ -1099,9 +1102,10 @@ def _a32_v2_problems(
     component whose record SHA the committed legacy index lists under a file of
     `VETTED_RECORD_FILES` (the vetting vets a file's components, not its parameter set,
     F3-rulings-1 B6 build decision; decided by the index, not by the record's own `legacy`
-    member, F3 review 2 C10), or have each of its sources `permitted` in the repository
-    rights register `register` (ADR 0061 D11's precedence over the repository layer: packaging
-    reads that layer only). Returns one line per failing record."""
+    member, F3 review 2 C10), or equal such a component in all but the name of its one source,
+    `user.*`, and the member `legacy` (`_vetted_contents`, REL080), or have each of its sources
+    `permitted` in the repository rights register `register` (ADR 0061 D11's precedence over the
+    repository layer: packaging reads that layer only). Returns one line per failing record."""
     vetted = {
         item["sha256"]
         for entry in legacy.committed_index()["files"]
@@ -1126,10 +1130,43 @@ def _a32_v2_problems(
             continue
         if record["record_type"] == "component" and outcome.record_sha256 in vetted:
             continue
+        if _content_under_one_source(record, "user.") in _vetted_contents(frozenset(vetted)):
+            continue
         assessed = rights.record_rights(record, outcome.record_sha256, repository=register)
         if not rights.embeddable(assessed):
             found.append(f"{path}: {item['id']} is real, from no vetted file, not permitted")
     return found
+
+
+def _content_under_one_source(record: Mapping[str, Any], prefix: str) -> str | None:
+    """The digest of the component `record` without its member `legacy` and with its one source,
+    whose name begins with `prefix`, under a fixed name; None for any other record."""
+    names = list(record.get("sources", {}))
+    if record["record_type"] != "component" or len(names) != 1 or not names[0].startswith(prefix):
+        return None
+
+    def renamed(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {renamed(name): renamed(item) for name, item in value.items()}
+        if isinstance(value, list):
+            return [renamed(item) for item in value]
+        return "the.source" if value == names[0] else value
+
+    return document_sha256(renamed({k: v for k, v in record.items() if k != "legacy"}))
+
+
+@functools.cache
+def _vetted_contents(vetted: frozenset[str]) -> frozenset[str | None]:
+    """`_content_under_one_source` of each component of the vetted files, read from the files, whose
+    record SHA is in `vetted`."""
+    imported = legacy.import_all(lambda path: (REPO_ROOT / path).read_bytes())
+    found = [identify(item.record) for file in imported for item in file.records]
+    contents = {
+        _content_under_one_source(outcome.record, "legacy.")
+        for outcome in found
+        if outcome.record_sha256 in vetted
+    }
+    return frozenset(contents - {None})
 
 
 def _fixture_sources(sources: object) -> bool:
@@ -1209,6 +1246,35 @@ def test_a32_v2_the_vetted_branch_is_decided_by_the_committed_index() -> None:
     assert _a32_v2_problems([(at, copy_)], ()) == [
         f"{at}: H2 is real, from no vetted file, not permitted"
     ]
+
+
+def test_a32_v2_a_copy_under_a_users_source_passes_only_if_nothing_else_differs() -> None:
+    """REL080: `examples/reactor-records.json` passes with no register row; one record of it with a
+    value, a note or an origin changed, with a second source, or under a source that is not a
+    user's, does not."""
+    at = "examples/reactor-records.json"
+    given = json.loads((REPO_ROOT / at).read_text("utf-8"))
+    assert len(given) == 9
+    assert _a32_v2_problems([(at, record) for record in given], ()) == []
+
+    def changed(edit: Callable[[dict[str, Any]], object]) -> dict[str, Any]:
+        copy_ = json.loads(json.dumps(given[0]))
+        edit(copy_)
+        return dict(copy_)
+
+    def second_source(record: dict[str, Any]) -> None:
+        record["sources"]["user.other"] = record["sources"]["user.x13"]
+
+    refused = [
+        changed(lambda record: record["molar_mass"].update(value=0.002)),
+        changed(lambda record: record["entries"][0].update(note="another note")),
+        changed(lambda record: record["entries"][0]["provenance"].update(origin=["estimated"])),
+        changed(second_source),
+        json.loads(json.dumps(given[0]).replace('"user.x13"', '"other.x13"')),
+    ]
+    for record in refused:
+        (problem,) = _a32_v2_problems([(at, record)], ())
+        assert problem == f"{at}: H2 is real, from no vetted file, not permitted"
 
 
 def test_a32_one_datum_rule_within_and_across_conventions() -> None:

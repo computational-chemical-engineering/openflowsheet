@@ -459,24 +459,18 @@ def _transient_report(
     document: Mapping[str, Any], now: Callable[[], str], records: StoreStack | None
 ) -> ValidationReport:
     """TX-design section 7: a schema-valid `document` as a run in time binds it, without a scenario.
-    `v2_admission` is of the steady run and refuses such a revision for its mode. A revision of an
-    earlier schema has no unit that runs in time."""
+    `v2_admission` is of the steady run and refuses such a revision for its mode."""
     from openflowsheet.application.v2_dynamic import check_revision
-    from openflowsheet.application.v2_scenario import DynamicRefusedError
+    from openflowsheet.application.v2_scenario import DynamicRefusedError, parsed_revision
     from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
     from openflowsheet.records.store import RecordStore
-    from openflowsheet.registry.tokens import Coded
-    from openflowsheet.revision_v2 import parse
 
     refused: list[str] = []
-    if document.get("schema_version") != 2:
-        refused = [rendered_coded(Coded("mode_unsupported", {"mode": "dynamic"}))]
-    else:
-        store = records or StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
-        try:
-            check_revision(parse(document), store)
-        except DynamicRefusedError as error:
-            refused = [rendered_coded(refusal.coded) for refusal in error.refusals]
+    store = records or StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
+    try:
+        check_revision(parsed_revision(document), store)
+    except DynamicRefusedError as error:
+        refused = [rendered_coded(refusal.coded) for refusal in error.refusals]
     return ValidationReport(
         revision_id=_revision_id(document),
         task="transient",

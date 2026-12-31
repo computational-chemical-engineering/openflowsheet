@@ -22,7 +22,44 @@ notebook's closing cell states in bold with the value it computes.
 
 **The reactor documents.** `gibbs-reactor.changeset.json` and `equilibrium-reactor.changeset.json` are version 2
 change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test_x13_examples.py` solves each with the
-command line (`project init`, `api commit_change`, `api solve`).
+command line (`project init`, `api commit_change`, `api solve`). `stirred-tank-reactor.changeset.json` and
+`plug-flow-reactor.changeset.json` are the two reactors with rates.
+
+They name their component records by digest, and those are the test records of a source checkout. An installed package
+has no component record with a standard entropy, so there each of the four validates `INVALID` with `component_unknown`.
+`reactor-records.json` has the same nine records (H2, N2, NH3, CO, CO2, H2O, CH4, O2, Ar) under a source of a user's
+own, `user.x13`. Register them in the project, put the digests that `register_record` returns in the change set, and
+solve:
+
+```python
+import json
+from pathlib import Path
+
+from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.operations import dispatch
+
+records = Path("examples/reactor-records.json").read_text("utf-8")
+change = json.loads(Path("examples/gibbs-reactor.changeset.json").read_text("utf-8"))
+
+LocalApplication.create("plant").close()
+with LocalApplication.open("plant") as app:
+    file = {"format": "record-v2-json", "content": records}
+    registered = dispatch(app, "register_record", {"file": file})["results"]
+    ids = [record["id"] for record in json.loads(records)]
+    digests = {name: found["record_sha256"] for name, found in zip(ids, registered)}
+    for edit in change["edits"]:
+        if edit["path"] == ["component_set"]:
+            for component in edit["value"]["components"]:
+                component["record"] = digests[component["id"]]
+    dispatch(app, "commit_change", change)
+    asked = {"revision_id": change["new_revision_id"], "policy_id": "default"}
+    result = dispatch(app, "solve", asked)
+print(result["outcome"], result["verification_status"])
+```
+
+The records are test data for these examples: critical constants, heat capacity (200 to 1000 K), formation enthalpy and
+standard entropy, each with its citation. Check their rights and their range before another use.
+`tests/x13/test_x13_examples.py` runs this text for each of the four and holds the file to the test records.
 
 **The level loop.** `level-loop-revision.json` and `level-loop-scenario.json` are a steam drum with a level controller
 (`std.flash.dynamic`, `std.pid.dynamic`) and a step of its feed. `submit_run` with the run kind `transient` runs them:
