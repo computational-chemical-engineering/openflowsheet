@@ -19,6 +19,7 @@
 # Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1`, release 0.7.0 (release procedure §7.1).
 # Pinned at 0.7.1's cut commit K3 as `v0.7-envelope-2`, release 0.7.1, straight from 0.7.0's pin (a patch release on
 # its own branch, R-1200, R-1201; release procedure §17.9).
+# Pinned at 0.8.0's cut commit K3 as `v0.8-envelope-1`, release 0.8.0 (release procedure §7.1).
 #
 # Machine-readable source of `docs/support-matrix.md`, which `scripts/t08_support_matrix.py --emit`
 # renders and `--check` holds to this file byte for byte (T08.A23). `--check` also compares the
@@ -36,8 +37,8 @@
 #   starts across runs" is no longer true; the GUESS-role half stands.
 # - L18 onward are rows the harvest (W2.2) needed that §5.5's seed does not carry.
 
-envelope_id: v0.2-envelope-dev
-release: 0.2.0.dev0
+envelope_id: v0.8-envelope-1
+release: 0.8.0
 
 axes:
   - id: property_model
@@ -13028,3 +13029,21 @@ harvest:
   class: P
   to: []
   note: 'no requirement id is mapped'
+- manifest: evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL071''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/manifest.json
+  item: limitations[1]
+  sha256: bb8545294545f6ab24b4b7277b26cb1d26c6359a952d35148d0ac6b6187e149c
+  class: P
+  to: []
+  note: 'process note: REL071''s manifest was not harvested into v0.7-envelope-2 (RP §5.2); this harvest, at 0.8.0''s envelope, takes it'
+- manifest: evidence/REL071/2944a87e01bf57dda23bac44a46f7e89058be474/manifest.json
+  item: limitations[2]
+  sha256: fc5053d8a9bea4e14b202fb19710a95d08314905597db7faa19eb19f091eac50
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.7 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
