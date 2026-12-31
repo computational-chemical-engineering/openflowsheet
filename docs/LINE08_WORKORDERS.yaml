@@ -2494,13 +2494,13 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-4 to W-6 and the stale texts']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 294
-    branch: null
+    branch: 'wp/REL080-WB'
     brief: 'docs/briefs/REL080-WB.md'
     judgment: null
     merge: null
-    note: 'launch after the budget limit of 12-31'
+    note: 'launched 2026-12-31 02:33 CET'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
