@@ -2585,13 +2585,26 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the RC job at C, its records and the lapse report']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 300
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-RC.md'
+    judgment: 'docs/LINE08_DECISIONS.md:616'
+    merge: null
+    note: 'part 1 stopped at C a354224b3 (a test setup on Windows); passed at C3 98d311126; part 2 done'
+  - id: 'REL080-VERDICT'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['the verdicts at C']
+    lane: verdict
+    status: briefed
+    order: 301
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-VERDICT.md'
     judgment: null
     merge: null
-    note: 'part 1 stopped at C a354224b3 (a test setup on Windows); passed at C3 98d311126; part 2 by the engineer'
+    note: ''
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
@@ -2599,7 +2612,7 @@ workorders:
     closes: ['0.8.0']
     lane: Opus
     status: open
-    order: 301
+    order: 302
     branch: null
     brief: null
     judgment: null
