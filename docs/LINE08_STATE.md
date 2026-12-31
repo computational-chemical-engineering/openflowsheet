@@ -18,7 +18,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-31 02:32 CET): ONE agent at a time until Thu 12-31 13:00 CET, two after it** (budget at 93 %). REL080-WB is judged PASS and merged into the records branch. **REL080-WA runs** (Opus, worktree rel080wa, launched 12-31 about 03:05 CET). When it ends: judge it, merge it here, then brief REL080-WC (release notes and their audit; the notes also say that `docs/m03-ipopt-audit.md` section 12 has an old status line). CI and test runs go on; a reviewer before 13:00 only after asking hub.
+**Limit (hub, 12-31 02:32 CET): ONE agent at a time until Thu 12-31 13:00 CET, two after it** (budget at 93 %). REL080-WB is judged PASS and merged into the records branch. REL080-WA has reported (wp/REL080-WA, 926980b4a with the orchestrator's A32 clause, which the `reviewer` must confirm); **jobs `wa-judge` and `wa-prepush` run** (`~/.cache/line07/<name>.log`): when green, judge PASS, merge it here, then brief REL080-WC (release notes and their audit; the notes also say that `docs/m03-ipopt-audit.md` section 12 has an old status line). CI and test runs go on; a reviewer before 13:00 only after asking hub.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
