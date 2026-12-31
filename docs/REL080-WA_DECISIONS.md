@@ -27,3 +27,17 @@
   refused in a project that has a head. WL-5's digests are compared per project. Alternative: a changed `expected_revision`.
 - DECISION (item 3): the last three controls are the whole installed probe again, not an edit of its document, so "exactly" is measured over every
   finding. The first is an edit of a copy.
+- X13-Q9, measured: the wheel (852 members) and the sdist (933) that item 3 built at `33849494b` hold no member with `x13`, `examples` or
+  `reactor-records` in its name (before a fixup of `wheel_l08.py`'s `git show` arguments and of item 1's condition).
+- Item 1, corrected after the wide run: the check first held for every run kind whose problem form is `dynamic` and refused the probe kind of
+  `tests/test_f7_run_job.py` and `tests/test_f7_resume_job.py` (21 failures), whose own route reads version 1. It now holds for `transient` alone.
+- **STOP (item 2, for the design lane or the user): `tests/test_t08_w2_inventory.py::test_a32_v2_records_pass_the_v2_clause` FAILS.** T08.A32 asks
+  of every committed real v2 record that its SHA is a vetted file's in the legacy index, or that each of its sources is `permitted` in the
+  packaged rights register. The nine records of `examples/reactor-records.json` equal vetted ones but for the source, so their SHAs differ,
+  and `user.x13` has no row. NOT resolved here: each way out is a rights assessment or a wider rights check.
+  (a) A row for `user.x13` in `src/openflowsheet/records/rights-register.json`, on the basis of `legacy.x13`'s row (`permitted`, cite NASA TM-4513).
+  It is package data, and an installed package then tells a user who registers the file that its rights are permitted.
+  (b) A clause in the test: a record that equals a vetted one in all but the source's name and `legacy` passes. The altered copy that F3
+  review 2 S8 refuses stays refused. No product change.
+  Proposed: (b), because the values are the vetted ones and the shipped register then says nothing on a user's source. The branch does not go green
+  before one is chosen.
