@@ -41,3 +41,10 @@
   review 2 S8 refuses stays refused. No product change.
   Proposed: (b), because the values are the vetted ones and the shipped register then says nothing on a user's source. The branch does not go green
   before one is chosen.
+- **DECISION (the orchestrator, 2026-12-31, on the STOP above; the package's `reviewer` confirms or reverts it): way (b), exactly.** T08.A32's v2 clause
+  also passes a component that equals a component of a vetted file in every member but the name of its one source, which must be `user.*`, and `legacy`.
+  The comparison is of the SHA-256 of the two contents with the source under one fixed name; the vetted side is read from the vetted files and only for
+  record SHAs that the committed index lists, so the record itself decides nothing. Controls, each refused: a changed value, note or origin, a second
+  source, a source that is not `user.*`; F3 review 2 S8's altered copy stays refused. Rejected: (a), because the packaged register would call a
+  user's own source permitted; no file, because then an installed package has no records for the four examples (F-2). What it does not
+  settle: X13-Q9, the shipping of these data in a wheel, which stays no. Reversible by: the one commit.
