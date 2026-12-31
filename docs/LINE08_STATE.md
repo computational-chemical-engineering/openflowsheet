@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 21:28Z; clock `date -u`)
+## Position (2027-01-01 00:05Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 201 (merged 161, judged-pass 12, running 0, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
@@ -23,8 +23,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - Part 2 PASSED (records, RC record, lapse report as predicted). **The four acceptance rows are written** (520883021 on wp/REL080, not pushed), `executed` is on both cards. Their date, 12-30, lies before the lapse report's, 12-31, so the gate refuses it: the user confirms them on the next card (log, FINDING of 12-31).
    - **REL080-VERDICT judged PASS** (19205e3a2): 15 PASS, V14 (b) and X31 (c) FAIL as at 0.7.1, no new C.
    - **REL080-H part A judged PASS** (ledger 5119eee6a, notes 75fdb6463 on wp/REL080, not pushed). No agent and no job runs.
-   - **Card `ofs-08-080-release` is on the Desk** (`docs/briefs/REL080-RELEASE-CARD.md`); hub rings after the signature. Everything that remains of the release waits for it.
-   - **NEXT:** when the card is signed: fetch and verify it with the exact action text; for A or B (wp/REL080, `release/acceptances.md`) write the new row `V14 (b)` (scope as before, `Accepted at` C, fingerprint in "Read this first" of the verdicts) and the signature's date on the four rows, old rows to History; run the gate and the lapse report; then REL080-H part B with a fresh engineer. Then push wp/REL080, CI, dry run, and only on answer A the tag and dispatch. After the release: merge into main, the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
+   - **Card `ofs-08-080-release` A is VERIFIED** (signed 2026-12-31T23:53:04Z, valid to 2027-01-07 23:53Z; action text in `docs/briefs/REL080-RELEASE-CARD.md`). The five rows are written (f3c44f192), seven `stands`.
+   - **REL080-H part B runs** (`sonnet-implementer`, brief `docs/briefs/REL080-H.md`: RC record's form, notes, H1, H2, step 18, H3).
+   - **NEXT:** judge part B (step 18 YES); push wp/REL080, CI; the dry run of the release workflow from that branch; then the tag v0.8.0, the dispatch with the notes; tell hub the run's link when the PyPI approval waits; after the publication merge wp/REL080 into main and push; `executed` on the three cards (hub). Any failed check stops the release and goes to a card. Then: the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
    - Trees at the stopped C (`rc-c-080`, `rel080-gate`) and `rel080-gate2` may go now; `rc-c2-080` stays until then.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
 
