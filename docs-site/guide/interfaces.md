@@ -7,15 +7,31 @@ authorisation right, and the same refusals.
 | Transport | How | Notes |
 | --- | --- | --- |
 | Python | `LocalApplication.create(path)`, `.open(path)`, `.in_memory()` | in-process; no network round trip |
-| CLI | `openflowsheet api --project <dir> <operation> --json …`, and the commands `validate`, `replay`, `streams`, `trajectory`, `project` | prints canonical JSON; the exit status encodes the error code |
+| CLI | `openflowsheet api --project <dir> <operation> --json …`, and the commands `validate`, `optimize`, `replay`, `streams`, `trajectory`, `explain`, `capabilities`, `admission`, `records`, `project` | `api` prints canonical JSON; the exit status encodes the error code |
 | HTTP | `openflowsheet serve-http --project <dir>` | `/v1/...` routes; bearer token; loopback unless `--allow-remote`; `--ui` adds the read-only web shell |
 | MCP | `openflowsheet serve-mcp --project <dir> --token-file <file>` | stdio; one tool per operation offered on MCP, with reviewed descriptions and output schemas |
 | MCP over HTTP | `openflowsheet serve-http --project <dir>`, endpoint `/mcp` | the same tools as stdio, one JSON-RPC message per `POST`; bearer token on every request |
 
 `solve` and `reproduce` are Python and CLI only; over HTTP and MCP a solve is a job
-(`submit_job`, `wait_job`, `get_job_result`). `artifact_bytes` and `list_audit` are not MCP tools.
+(`submit_job` or `submit_run`, `wait_job`, `get_job_result`). `artifact_bytes` and `list_audit` are not MCP tools.
 The full table, with each operation's transports, is generated from the code into the
 [operations table](../api/operations.md).
+
+## Submitting a run
+
+`submit_run` starts a job by its **run kind**; the kinds and their status are in `list_capabilities` with the kind
+`run_kind`. Three can be run:
+
+| Run kind | What it is | The same as |
+| --- | --- | --- |
+| `simulation` | a steady solve | `submit_job` with the operation `solve` |
+| `optimization` | [an optimisation of a revision](optimisation.md) | `submit_job` with the operation `optimize` |
+| `transient` | [a run in time](runs-in-time.md) | |
+
+A kind with the status `declared` is refused
+[`run_kind_unavailable`](../messages/refusals.md#run_kind_unavailable). A request names a revision by its `revision_id`
+under `documents.revision`, and gives what else the job needs in `options`. `submit_run` takes no budget: for one, use
+`submit_job`.
 
 ## Authority
 
@@ -127,7 +143,9 @@ An optimisation and a run in time resume; a simulation does not
 of the stopped job: `submit_run` with the kind `optimization` or `transient`, or `submit_job` with the
 operation `optimize` (ADR 0066 D14). `resume_from` with the kind `simulation` is refused
 [`checkpoint_unsupported`](../messages/refusals.md#checkpoint_unsupported). Which checkpoints a run in time
-leaves is on [Runs in time](runs-in-time.md#stop-and-go-on). Besides this, a job resubmitted for an
+leaves is on [Runs in time](runs-in-time.md#stop-and-go-on), and those of an optimisation on
+[Optimising a revision](optimisation.md#stop-and-go-on). A job that was cancelled can be gone on from in the same way
+if it had written a checkpoint. Besides this, a job resubmitted for an
 experiment, a surrogate study or a coupled solve reuses the experiments that completed before, from the project's
 experiment store (`test_g5_a_new_key_with_the_same_body_is_a_cache_hit_with_no_new_attempt`,
 `test_a_second_solve_serves_both_experiments_from_the_cache`).

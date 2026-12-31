@@ -13,7 +13,9 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - **Property bases:** the five of [Property bases](property-bases.md), each within its domain; in a version 2
   document, the property methods of [Generic units](generic-units.md#property-methods).
 - **Units:** the models of the [unit catalogue](units.md), each on the bases listed there, and the `std.*` units,
-  each on the methods it is admitted with.
+  each on the methods it is admitted with, the four [reactors](generic-units.md#the-units) among them.
+- **Runs in time:** the run kind `transient` of `submit_run` ([Runs in time](runs-in-time.md)), for flowsheets with
+  `std.flash.dynamic` or `std.pid.dynamic`, and with at most one [co-simulated unit](plugins.md) of a plugin.
 - **Topologies:** acyclic flowsheets; recycles (single, nested, high-gain) by tearing with
   Newton on the tear variables, or merged into one equation-oriented region (the Anderson recycle
   and its restart are library-only: no policy the application offers requests them);
@@ -22,7 +24,7 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - **Solve policies:** `T06-revision-v2` (the default for revision solves), `F6-compiled-v1` (the default for
   flowsheets of generic units), `T04-W12`, and by
   explicit id `T08-warm-v1`, `RRC-revision-v1` ([Revision continuation](revision-continuation.md)) and
-  the experimental `T08-ptc-v1`.
+  the experimental `T08-ptc-v1`. A run in time has one policy, its `default`.
 - **Interfaces:** Python, CLI, HTTP and MCP, as in [Interfaces](interfaces.md).
 - **Platforms:** Linux x86-64 and aarch64, Python 3.13, with the pinned dependency set. Windows
   x86-64 and macOS arm64 run the same CI checks, with the limits under
@@ -54,6 +56,14 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - The `thermal.*` units take declared stream regimes; they do not discover them (the `std.*` units do), and a closure in another
   regime is refused [`phase_regime_mismatch`](../messages/refusals.md#phase_regime_mismatch). A dormant single-phase thermal outlet certifies
   [`UNVERIFIED`](../messages/statuses.md#UNVERIFIED) (rank-deficient).
+- Runs in time: the certificate does not bound the error in time, a run cannot be packed into a replay bundle, and a
+  vessel that drains empty ends the run ([`L-TX-1`](../messages/limitations.md#L-TX-1) to
+  [`L-TX-8`](../messages/limitations.md#L-TX-8)).
+- The `std.*` reactors: the two equilibrium reactors and `reversible` rates need component records with a standard
+  entropy, and the package has none; no solid phase; other steady states are not searched for; a cooled `std.pfr` close
+  to the point where cooling just takes away the heat of reaction can be reported with that steady profile although the
+  real one ignites or goes out ([`L-X13-1`](../messages/limitations.md#L-X13-1) to [`L-X13-4`](../messages/limitations.md#L-X13-4)).
+- A `simulation` job cannot be resumed ([`L-F7-2`](../messages/limitations.md#L-F7-2)).
 - The column: see [Distillation column](column.md#what-the-column-does-not-do).
 - Cancellation is not cooperative inside the verifier.
 - Optimisation holds phase and assessment regimes per start and verifies local stationarity only;
@@ -62,14 +72,15 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 - Transport properties (`mu`, `lambda`, gas `D_ms` in the stream table, off by default): pure fluids from CoolProp's
   reference correlations and dilute-gas kinetic theory; no dense-gas or liquid mixture, no liquid diffusivity, no
   validation against experiment (changelog, X17).
-- Agent evidence: one pinned model and configuration, over MCP only, not out of sample.
+- Agent evidence: one pinned model and configuration, over MCP only, not out of sample, and none for the operations
+  that 0.7 and 0.8 added.
 
 ## Verification, validation, optimality
 
 | | Status |
 | --- | --- |
 | Numerical verification | established against independent references (for example the SYN-001 oracle against 20-digit reference values) and by blind comparison on four shared distillation cases, to about one part in a million: BioSTEAM agrees on all four, IDAES on three and DWSIM on two (the other runs gave no result that could be compared) — these programs share the equations, so this is verification |
-| Empirical validation | the Wilson basis against measured vapour–liquid equilibrium (within its bands; methanol's liquid enthalpy and heat capacity not within band); IAPWS-95 and CoolProp carry their own published validation; the ammonia loop, its reactor and every SYN-001 result are **not** empirically validated |
+| Empirical validation | the Wilson basis against measured vapour–liquid equilibrium (within its bands; methanol's liquid enthalpy and heat capacity not within band); IAPWS-95 and CoolProp carry their own published validation; the ammonia loop, its reactor, the `std.*` reactors, the units that run in time and every SYN-001 result are **not** empirically validated |
 | Optimality | **not** established |
 
 The checks are automated, and AI agents wrote most of the code and the checks.

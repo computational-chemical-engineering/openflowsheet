@@ -141,7 +141,7 @@ R-005.
 ```bash
 git clone https://github.com/computational-chemical-engineering/openflowsheet.git
 cd openflowsheet
-make venv        # .venv with the project and its dev extra, from the pinned lock
+make venv        # .venv with the project and its dev and server extras
 make check       # ruff, ruff format, mypy --strict, pytest — the gate; a failed gate stays failed
 ```
 

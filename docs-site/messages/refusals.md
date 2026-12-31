@@ -6078,7 +6078,7 @@ The input of specification:n_feed has a breakpoint at or before the start of the
 **Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
 
 - **Summary:** The run stopped at &lt;time&gt; s: no further time step could be solved (&lt;reason&gt;, row &lt;row&gt;).
-- **Why:** A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+- **Why:** A step whose solve does not succeed is tried again at a shorter length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
 - **Do:** For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
 - **Parameters:** `reason` (code), `time` (text), `row` (text, optional), `unit` (text, optional), `detail` (text, optional)
 - **See also:** [`balance_row_not_closed`](#balance_row_not_closed)
@@ -6087,7 +6087,7 @@ Example:
 
 ```text
 The run stopped at 35.2 s: no further time step could be solved (domain).
-  Why:     A step whose solve does not succeed is tried again at half its length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
+  Why:     A step whose solve does not succeed is tried again at a shorter length. The reason says what ended the run. step_limit: the run had made the largest number of steps it may make, the option max_steps. cosimulated_unit_failed: a co-simulated unit (unit) raised an error (detail). exchange_values_invalid: a co-simulated unit (unit) did not give finite numbers (detail). Otherwise even the smallest length failed. The results up to this moment are kept.
   Do:      For step_limit, run again with a larger max_steps, or with a larger rtol. For cosimulated_unit_failed or exchange_values_invalid, correct the unit's program or its parameters; the exchange record of the run shows what it received. Otherwise look at the last state: an amount, a pressure or a temperature may be leaving the range of the property method. Change the feeds or outlets, or end the run earlier.
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    time_step_refused (openflowsheet explain time_step_refused)

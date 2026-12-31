@@ -84,8 +84,8 @@ other report). A request with problems prints an `invalid_request` error and wri
 ```python
 from pathlib import Path
 
-from openflowsheet.application.policies import DEFAULT_POLICY_ID, resolve_policy
 from openflowsheet.application.revision_routes import REVISION_ROUTES
+from openflowsheet.orchestrator.policies import DEFAULT_POLICY_ID, resolve_policy
 from openflowsheet.studies.nlp.revision import optimize_revision
 from openflowsheet.verify.certificate import CheckPolicy
 
@@ -112,6 +112,19 @@ Through the application (`LocalApplication`), as over HTTP and MCP:
 The job's stages are `resolve`, `starts`, `optimize`, `record`; it can be cancelled, and its
 `wall_time_s` budget bounds the whole search. A cancelled job keeps the start bundles already
 written and writes no report.
+
+### Stop and go on
+
+A job writes a checkpoint, an output of the kind `run_checkpoint`, when a start has ended. To go on from a job that was
+cancelled or lost, give its last checkpoint, whole, as `resume_from` of a new job with the same revision and request:
+in the body of `submit_job` with the operation `optimize`, or in `submit_run` with the run kind `optimization`, where
+the optimisation request is `options.request`. The starts that had ended are not optimised again; their candidates are
+solved and checked again for the report. Ipopt runs from the starts that are left. If no start had ended there is no
+checkpoint: submit the job again.
+
+The new job must run under the same version of OpenFlowsheet and of Ipopt, and the files of the earlier job must still
+be there unchanged. Otherwise it is refused
+[`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible).
 
 ## What "verified" means
 

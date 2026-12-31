@@ -27,6 +27,7 @@ reports `SCHEMA-01` alone.) The status is one of:
 | `DRAFT` | well-formed but not solvable as it stands — for example a model the basis cannot bind, or open degrees of freedom |
 | `READY_FOR_SIMULATION` | it can be solved |
 | `READY_FOR_OPTIMIZATION` | the `optimization` task only: nothing stops an optimisation of it |
+| `READY_FOR_TRANSIENT` | the `transient` task only: it can [run in time](runs-in-time.md) |
 
 `solve` refuses a revision that is not ready (`revision_not_ready`). Validation for the
 `optimization` task takes an optimisation request, runs static checks and never solves; it needs
@@ -89,6 +90,19 @@ A replay bundle holds the revision, the policy, the plan, the trace, the solved 
 certificate. `reproduce(bundle_path, policy)` (CLI: `openflowsheet replay`) checks its integrity
 and, with `rerun`, solves again and compares under the numerical policy the record names. Bitwise
 agreement is reported when it happens, never promised across platforms.
+
+**A bundle of another version.** The program's own identity is part of the comparison. A bundle of a run with `std.*`
+units (a version 2 flowsheet) that 0.7.1 made can therefore replay as `MISMATCH` on 0.8, although the solution is the
+same. This is intended (ADR 0067 D5): the report then has the mode `compatible_reproduction`, the reason
+`extension_changed` with the built-in unit or method that is not the one of the bundle, and a list of what differs.
+Read that list:
+
+- only `model_version` and `data_lock_sha256` differ: the new solve gave the same solution, by a changed program;
+- values of `solution-state.json` differ: judge the size of the differences for your use.
+
+For an exact replay, install the version that made the bundle (`distribution_version` in the bundle's
+`artifacts/registry-snapshot.json`). To go on with the new version, solve the revision again and keep the new bundle.
+The replay of a version 1 flowsheet makes no such comparison of units and methods.
 
 ## Units
 
