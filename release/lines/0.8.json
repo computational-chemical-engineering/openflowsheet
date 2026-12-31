@@ -17,11 +17,11 @@
   ],
   "_comment": [
     "The 0.8 line (RP section 3; R-1070, ADR 0057 Amendment 3: F7, TX, X13, X07b). REL080-L1, 2026-12-30.",
-    "The claim set, the clause and the gates are 0.7's unchanged; the V17 record stays v17-c3, which needs RP amendment",
-    "A-18 (proposed, not applied) and the user's word on the V17 carry. The eighteen rc_items of 0.7 are carried word for",
-    "word; L08-LINE, X07B-ENV and WHEEL-L08 are new, and WHEEL-L08's mode of its script is still to be written. Why each",
-    "changed field differs, the evidence and the open questions: docs/briefs/REL080-line-0.8.md. The build-lane fields",
-    "there are proposals (RP section 13). Written for answer A of card ofs-08-x11-rest (the rest of X11 is not in 0.8)."
+    "The claim set, the clause and the gates are 0.7's unchanged; the V17 record stays v17-c3, by RP amendment A-18",
+    "(accepted 2026-12-30, R-1464). The eighteen rc_items of 0.7 are carried word for word; L08-LINE, X07B-ENV and",
+    "WHEEL-L08 are new. Why each changed field differs, the evidence and the open questions:",
+    "docs/briefs/REL080-line-0.8.md. The build-lane fields there are proposals (RP section 13).",
+    "Written for answer A of card ofs-08-x11-rest (the rest of X11 is not in 0.8)."
   ],
   "gate_set": {
     "name": "v0.8-gate-v1",
@@ -711,7 +711,7 @@
     },
     {
       "id": "WHEEL-L08",
-      "assertion": "on the installed wheel, as from C: the level loop runs through the served tools to a VERIFIED result with the same outputs; two reactors on records registered by the user are VERIFIED with the same certificates; the packaged locks and the reactor overlay are C's (WL-1 to WL-7 of docs/briefs/REL080-line-0.8.md D-5)",
+      "assertion": "on the installed wheel, as from C: the level loop runs through the served tools to a VERIFIED result with the same outputs; two reactors on records registered by the user are VERIFIED with the same certificates; the packaged locks, the reactor overlay and the two schemas that no run here reads are C's, and the tool list is the checkout's (WL-1 to WL-7 of docs/briefs/REL080-line-0.8.md D-5)",
       "script": "scripts/wheel_data_check.py",
       "where": "local:project",
       "command": ["python", "scripts/wheel_data_check.py", "--commit", "$C", "--l08"]

@@ -23826,3 +23826,13 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** A billed campaign `v17-c4` on 0.8's surface. No condition (iv): step 8 replays the reference solutions and T10's calls nothing. The old scopes: they can have no fingerprint.
 
 **What would reopen it.** A further served-surface link before the 0.8.0 candidate: the card names c_14 to c_33.
+
+## R-1465: an exact copy of a vetted component under a user's source needs no row of the rights register (2026-12-31; REL080)
+
+(2026-12-31; REL080; the orchestrator's choice, 926980b4a; confirmed by the package's `reviewer`, `docs/reviews/REL080-prep-review.md`, Rulings.) The v2 clause of T08.A32 also passes a component record that equals a component of a vetted file in every member but two: the name of its one source, which must be `user.*`, and `legacy`. The citation is compared too. The vetted side is read from the vetted files, and only for the record SHAs that the committed index lists, so the copy itself decides nothing. The case is `examples/reactor-records.json`: nine records that a user registers to run the four reactor examples on an installed package. Rights attach to the content, and the content is the vetted one.
+
+**Rejected.** A row for the source in `src/openflowsheet/records/rights-register.json`: it ships with the package, would vouch for any record that names that `user.*` source, and would tell users that their own source is permitted. No file at all: an installed package then has no records for the four examples.
+
+**Known width.** The clause holds at any path and for a copy from any of the five vetted files, not only for the nine records at that one path; the member `legacy` is not compared. It does not settle whether these data ship in the wheel (X13-Q9, which stays no).
+
+**What would reopen it.** A copy that must differ from the vetted component in any value, note or citation; a vetted file whose vetting is withdrawn or holds for one path only; or a yes to X13-Q9. Evidence: `tests/test_t08_w2_inventory.py`, `test_a32_v2_a_copy_under_a_users_source_passes_only_if_nothing_else_differs`.

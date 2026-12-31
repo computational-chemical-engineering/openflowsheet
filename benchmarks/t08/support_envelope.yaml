@@ -521,14 +521,14 @@ unsupported:
 
   - id: U08
     capability: >-
-      Resume of anything but an `optimization` job, the benchmark-registered solve policies that are
-      not offered, in-band install,
-      publish, executor settings, the administration switch and project creation
+      Resume of anything but an `optimization` or a `transient` job, the benchmark-registered solve
+      policies that are not offered, in-band install, publish, executor settings, the administration
+      switch and project creation
     outcome: >-
       R-110: the job operation `solve_resume` is outside the enum and refused by the request
-      schema; the one resume is `resume_from` of an `optimization`, by `submit_run` or `submit_job`
-      (L-F7-2). A
-      registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
+      schema. Two kinds resume, with `resume_from` (L-F7-2): an `optimization`, by `submit_run` or by
+      `submit_job` with the operation `optimize`, and a `transient`, by `submit_run` or by
+      `submit_job` with the operation `run`. A registered policy that is not offered is `unsupported`, an unknown id `not_found`; no
       operation installs, publishes, creates a project or sets the executor or the administration
       switch, and no request of any operation carries such a member (ADR 0078 does not establish
       them; the switch stays the operator's).

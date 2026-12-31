@@ -111,8 +111,8 @@ The values are not a verification; see the certificate. A run in time has no
 `checkpoint_every` counts accepted steps). It writes one more at the step after an input or an event has made the
 integrator start again. A run with fewer than `checkpoint_every` steps and no such change leaves no checkpoint. Give a `run_checkpoint` output of a job as `resume_from` of a new request
 with the same revision, scenario, options and policy; the run goes on from there under the same program version. Else
-it is refused [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start
-the run again.
+the new job is accepted and then ends `failed` with
+[`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start the run again.
 
 The same request on the same machine with the same version gives the same result.
 

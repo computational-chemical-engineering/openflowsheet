@@ -1,7 +1,7 @@
 """RC item `WHEEL-L08` (line 0.8's design note `docs/briefs/REL080-line-0.8.md` D-5): the installed
 package *uses* what 0.8 adds to its data: the run kinds, the units that hold material in time and
-the reactors, the scenario's schema, the environments' locks. `scripts/wheel_data_check.py --l08`
-runs it.
+the reactors, the scenario's schema, the environments' locks, the tools' descriptions.
+`scripts/wheel_data_check.py --l08` runs it.
 
 One probe runs once on the installed wheel and once on the checkout at C, on one machine, with one
 BLAS thread, and the two are compared byte by byte, with no tolerance. Equality says that the wheel
@@ -26,12 +26,15 @@ is the checkout; that the numbers are right is judged in `tests/tx` and `tests/x
 - `l08.unregistered` (WL-6): on the installed side each of the two change sets as it is, without the
   registration, validates `INVALID` with `component_unknown(CO)` in `SCHEMA-01`. When the records
   become package data this fails, and the release notes' phrase and L-X13-1 must go.
-- `l08.data_files` (WL-7): the names and SHA-256 of `environments/locks/*` and of the reactor
-  overlay, read through the installed package, are those of C's tree, and there is a lock.
+- `l08.data_files` (WL-7): the names and SHA-256 of `environments/locks/*`, of the reactor overlay
+  and of `SCHEMAS`, which no other finding reads, read through the installed package, are those of
+  C's tree, and there is a lock. The MCP binding's `tools()`, the list that `serve-mcp` serves, is
+  not empty and is equal on both sides, each tool by the SHA-256 of its whole definition.
 - `l08.control.*`: the controls of `CONTROLS`, each of which must fail exactly the check it names:
-  one digest of one output changed; one lock deleted from the environment; the installed probe
-  without the registration; `runs.json` deleted from the installed registry. The last three are the
-  whole probe again; a deleted file is put back.
+  one digest of one output changed; the installed probe without the registration; and the files of
+  `DELETED` deleted from the environment: one lock, `runs.json` of the registry, the tools'
+  descriptions, and either of `SCHEMAS`. All but the first are the whole probe again; a deleted
+  file is put back.
 
     <venv>/bin/python -I scripts/wheel_l08.py --inputs I --out J [--in-checkout] [--unregistered]
 """
@@ -46,6 +49,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -65,15 +69,26 @@ UNKNOWN = ("SCHEMA-01", "component_unknown(CO)")
 #: WL-7: the package's files, by their path in it.
 LOCKS = "environments/locks"
 OVERLAY = "adapters/pymrm/reactor-overlay.json"
-#: The files that the second and the fourth control delete from the environment.
-DELETED_LOCK = Path(LOCKS, "nlp.pip.lock")
-DELETED_TABLE = Path("registry/builtin/runs.json")
+EXCHANGE_SCHEMA = "_data/schemas/exchange-record.schema.json"
+CHECKPOINT_SCHEMA = "_data/schemas/optimization-checkpoint.schema.json"
+SCHEMAS = (EXCHANGE_SCHEMA, CHECKPOINT_SCHEMA)
+#: The package's files that a control deletes from the environment, by the control: a pattern each.
+DELETED = {
+    "lock_deleted": f"{LOCKS}/nlp.pip.lock",
+    "runs_deleted": "registry/builtin/runs.json",
+    "descriptions_deleted": "application/bindings/descriptions/*.md",
+    "exchange_schema_deleted": EXCHANGE_SCHEMA,
+    "checkpoint_schema_deleted": CHECKPOINT_SCHEMA,
+}
 #: The controls and the findings each must fail, no other.
 CONTROLS: dict[str, tuple[str, ...]] = {
     "output_digest": ("level_loop",),
     "lock_deleted": ("data_files",),
     "unregistered": ("reactors",),
     "runs_deleted": ("level_loop",),
+    "descriptions_deleted": ("data_files",),
+    "exchange_schema_deleted": ("data_files",),
+    "checkpoint_schema_deleted": ("data_files",),
 }
 #: Bounds of the probe's own loops, so that one that never ends fails by name.
 MAX_PAGES = 200
@@ -220,10 +235,19 @@ def data_files() -> dict[str, str]:
 
     package = files("openflowsheet")
     found = {f"{LOCKS}/{f.name}": f for f in package.joinpath(LOCKS).iterdir() if f.is_file()}
-    overlay = package.joinpath(OVERLAY)
-    if overlay.is_file():
-        found[OVERLAY] = overlay
+    named = {name: package.joinpath(name) for name in (OVERLAY, *SCHEMAS)}
+    found |= {name: file for name, file in named.items() if file.is_file()}
     return {name: wheel.sha256(file.read_bytes()) for name, file in sorted(found.items())}
+
+
+def served_tools() -> dict[str, str]:
+    """WL-7's tools: the SHA-256 of each definition as `serve-mcp` lists it, by the tool's name."""
+    from openflowsheet.application.bindings import mcp  # noqa: PLC0415
+
+    return {
+        tool.name: wheel.sha256(json.dumps(tool.model_dump(mode="json"), sort_keys=True).encode())
+        for tool in mcp.tools()
+    }
 
 
 def _said(answer: Callable[[], Any]) -> Any:
@@ -255,7 +279,7 @@ def probe(inputs: Mapping[str, str], checkout: bool, register: bool = True) -> D
                 found["unregistered"][name] = _said(
                     lambda client=client, name=name: unregistered(client, inputs[name])
                 )
-    found["data_files"] = _said(data_files)
+    found["data_files"], found["tools"] = _said(data_files), _said(served_tools)
     return found
 
 
@@ -320,6 +344,21 @@ def _refused(side: Mapping[str, Any]) -> bool:
     )
 
 
+def _same_data(
+    installed: Mapping[str, Any], checkout: Mapping[str, Any], files: Mapping[str, str]
+) -> bool:
+    """WL-7."""
+    tools = installed.get("tools") or {}
+    return (
+        {OVERLAY, *SCHEMAS} <= set(files)
+        and any(name.startswith(f"{LOCKS}/") for name in files)
+        and installed.get("data_files") == dict(files)
+        and bool(tools)
+        and all(_hex(digest) for digest in tools.values())
+        and tools == checkout.get("tools")
+    )
+
+
 def findings(
     installed: Mapping[str, Any],
     checkout: Mapping[str, Any],
@@ -327,7 +366,7 @@ def findings(
     files: Mapping[str, str],
 ) -> dict[str, bool]:
     """WL-2 to WL-7 from the two probe documents, the SHA-256 of the inputs at C (`inputs`) and
-    those of C's locks and overlay (`files`)."""
+    those of C's files that WL-7 compares (`files`)."""
     sides = (installed, checkout)
     loops = [side.get("level_loop") or {} for side in sides]
     return {
@@ -341,9 +380,7 @@ def findings(
         "reactors": all(_reactors_ran(side) for side in sides)
         and installed["reactors"] == checkout["reactors"],
         "unregistered": _refused(installed),
-        "data_files": OVERLAY in files
-        and any(name.startswith(f"{LOCKS}/") for name in files)
-        and installed.get("data_files") == dict(files),
+        "data_files": _same_data(installed, checkout, files),
     }
 
 
@@ -363,7 +400,7 @@ def controls(
     files: Mapping[str, str],
 ) -> dict[str, list[str] | None]:
     """The findings that each of `CONTROLS` fails, sorted; `probed` has the installed probe's
-    document of the last three. None where there is nothing to judge."""
+    document of all but the first. None where there is nothing to judge."""
     documents = dict(probed)
     try:
         documents["output_digest"] = _other_digest(installed)
@@ -392,16 +429,32 @@ def committed_inputs(commit: str) -> dict[str, str]:
 
 
 def committed_files(commit: str) -> dict[str, str]:
-    """The SHA-256 of the locks and of the overlay in `commit`'s tree, by their path in the
-    package."""
-    package = "src/openflowsheet"
-    named = _git(
-        "ls-tree", "-r", "--name-only", commit, f"{package}/{LOCKS}/", f"{package}/{OVERLAY}"
-    )
+    """The SHA-256 of the locks, of the overlay and of `SCHEMAS` in `commit`'s tree, by their path
+    in the package (whose `_data/schemas` is a link to the repository's `schemas`)."""
+    package, linked = "src/openflowsheet/", "_data/"
+    paths = [
+        f"{package}{LOCKS}/",
+        f"{package}{OVERLAY}",
+        *(s.removeprefix(linked) for s in SCHEMAS),
+    ]
+    named = _git("ls-tree", "-r", "--name-only", commit, *paths).decode().splitlines()
     return {
-        path.removeprefix(f"{package}/"): wheel.sha256(_git("show", f"{commit}:{path}", "--"))
-        for path in named.decode().splitlines()
+        path.removeprefix(package) if path.startswith(package) else linked + path: wheel.sha256(
+            _git("show", f"{commit}:{path}", "--")
+        )
+        for path in named
     }
+
+
+def probe_without(venv: Path, pattern: str, probe: Callable[[], int]) -> int | None:
+    """`probe`'s exit code without the files of the package in `venv` that `pattern` names, each put
+    back afterwards; None where there is none."""
+    (package,) = venv.glob("lib/python*/site-packages/openflowsheet")
+    files = [path.relative_to(package) for path in sorted(package.glob(pattern))]
+    without: Callable[[], int | None] = probe
+    for file in files:
+        without = partial(wheel._probe_without_data, venv, without, file)
+    return without() if files else None
 
 
 def run_checks(commit: str, work: Path) -> tuple[list[Document], Document]:
@@ -416,7 +469,7 @@ def run_checks(commit: str, work: Path) -> tuple[list[Document], Document]:
     inputs_path.write_text(json.dumps(texts), encoding="utf-8")
     outs = {
         name: work / f"l08-{name}.json"
-        for name in ("installed", "checkout", "lock_deleted", "unregistered", "runs_deleted")
+        for name in ("installed", "checkout", "unregistered", *DELETED)
     }
     for path in outs.values():
         path.unlink(missing_ok=True)
@@ -440,10 +493,8 @@ def run_checks(commit: str, work: Path) -> tuple[list[Document], Document]:
     if exits["wheel"] == 0:
         exits["installed"] = probe_wheel("installed")
         exits["unregistered"] = probe_wheel("unregistered", "--unregistered")
-        for name, data in (("lock_deleted", DELETED_LOCK), ("runs_deleted", DELETED_TABLE)):
-            exits[name] = wheel._probe_without_data(
-                work / "wheelvenv", lambda name=name: probe_wheel(name), data
-            )
+        for name, pattern in DELETED.items():
+            exits[name] = probe_without(work / "wheelvenv", pattern, partial(probe_wheel, name))
     documents = {name: wheel._json(path) for name, path in outs.items()}
     installed, checkout = documents.pop("installed"), documents.pop("checkout")
     sides = {"installed": installed, "checkout": checkout}
@@ -473,6 +524,7 @@ def run_checks(commit: str, work: Path) -> tuple[list[Document], Document]:
         found["data_files"],
         installed=installed.get("data_files"),
         committed=files,
+        **of_sides("tools"),
     )
     failed = controls(installed, checkout, documents, shas, files)
     for name, expected in CONTROLS.items():
