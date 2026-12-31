@@ -1,0 +1,23 @@
+/home/eajfpeters/Code/OpenFlowsheet/.venv-nlp: as locked
+=== pytest -m nlp (/home/eajfpeters/Code/OpenFlowsheet/.venv-nlp) ===
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+........................................................................ [ 95%]
+..........                                                               [100%]
+- generated xml file: /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c2-080/evidence/REL080/98d31112676514219dce7cabbb192b019e14a1b2/artifacts/rc/step14/nlp.junit.xml -
+MSG WO-5a: 153 bundles scanned; no sidecar key in any written document
+MSG WO-6: 0 run results checked, 0 with a failure; failure non-null iff a failure_bundle output in every one
+226 passed, 225 deselected in 204.44s (0:03:24)
+--- pytest -m nlp: exit 0
+=== comparison of the nlp fixtures ===
+--- comparison: recorded class: linux-x86_64 {"libopenblasp-r0.3.34.so": "Zen", "libscipy_openblas-68440149.so": "Haswell", "libscipy_openblas64_-6bb31eeb.so": "Haswell"}
+=== inventory --check (NLP-1 workload) ===
+--check passed: /home/eajfpeters/.cache/line07/rel080-rc2/rc/nlp-wt/benchmarks/m03/ipopt-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check: exit 0
+=== inventory --check (ipopt executable workload) ===
+--check passed: /home/eajfpeters/.cache/line07/rel080-rc2/rc/nlp-wt/benchmarks/m05/trsp-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check (trsp-exe): exit 0
+=== environment inventory --check ===
+linux-x86_64: 179 loaded libraries, nlp-inventory-linux-x86_64.json reproduced
+--- environment inventory --check: exit 0
+=== m03_nlp_check.sh: PASSED ===

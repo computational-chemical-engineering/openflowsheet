@@ -1,0 +1,38 @@
+{
+ "assertion": "on the installed wheel, as from C: the level loop runs through the served tools to a VERIFIED result with the same outputs; two reactors on records registered by the user are VERIFIED with the same certificates; the packaged locks, the reactor overlay and the two schemas that no run here reads are C's, and the tool list is the checkout's (WL-1 to WL-7 of docs/briefs/REL080-line-0.8.md D-5)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel080-rc2/rc/rcvenv/bin/python",
+    "scripts/wheel_data_check.py",
+    "--commit",
+    "98d31112676514219dce7cabbb192b019e14a1b2",
+    "--l08"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-L08",
+   "output": "step17/WHEEL-L08.log",
+   "output_sha256": "ffd119b6f3b81c13a8692ac43edbf99b2e62c03540c8f2bb2b6ee0b0868ef236",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "98d31112676514219dce7cabbb192b019e14a1b2",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-L08"
+}
