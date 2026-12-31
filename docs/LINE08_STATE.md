@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-31 21:28Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 201 (merged 161, judged-pass 12, running 1, briefed 0, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
+`WO-LEDGER 0.8: wo 201 (merged 161, judged-pass 12, running 0, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
 - 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1466.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
@@ -22,8 +22,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - **Part 1 of `docs/briefs/REL080-RC.md` PASSED at C3** (21 of 21 items, both CI runs `success`, suite, T10, the budget test on all four legs). No job runs.
    - Part 2 PASSED (records, RC record, lapse report as predicted). **The four acceptance rows are written** (520883021 on wp/REL080, not pushed), `executed` is on both cards. Their date, 12-30, lies before the lapse report's, 12-31, so the gate refuses it: the user confirms them on the next card (log, FINDING of 12-31).
    - **REL080-VERDICT judged PASS** (19205e3a2): 15 PASS, V14 (b) and X31 (c) FAIL as at 0.7.1, no new C.
-   - **Running: REL080-H part A** (`sonnet-implementer`, worktree rel080, brief `docs/briefs/REL080-H.md`): ledger and notes. **Card `ofs-08-080-release` is on the Desk** (`docs/briefs/REL080-RELEASE-CARD.md`); hub rings after the signature. Hub asks: the `std.pfr` weakness (L-X13-4) high in the notes with what a user can do; sent to the engineer, check it in the judgment.
-   - **NEXT:** judge part A. When the card is signed: fetch and verify it with the exact action text; for A or B write the new row `V14 (b)` (scope as before, `Accepted at` C, fingerprint in "Read this first" of the verdicts) and the signature's date on the four rows, old rows to History; run the gate and the lapse report; then REL080-H part B with a fresh engineer. Then push wp/REL080, CI, dry run, and only on answer A the tag and dispatch. After the release: merge into main, the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
+   - **REL080-H part A judged PASS** (ledger 5119eee6a, notes 75fdb6463 on wp/REL080, not pushed). No agent and no job runs.
+   - **Card `ofs-08-080-release` is on the Desk** (`docs/briefs/REL080-RELEASE-CARD.md`); hub rings after the signature. Everything that remains of the release waits for it.
+   - **NEXT:** when the card is signed: fetch and verify it with the exact action text; for A or B (wp/REL080, `release/acceptances.md`) write the new row `V14 (b)` (scope as before, `Accepted at` C, fingerprint in "Read this first" of the verdicts) and the signature's date on the four rows, old rows to History; run the gate and the lapse report; then REL080-H part B with a fresh engineer. Then push wp/REL080, CI, dry run, and only on answer A the tag and dispatch. After the release: merge into main, the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
    - Trees at the stopped C (`rc-c-080`, `rel080-gate`) and `rel080-gate2` may go now; `rc-c2-080` stays until then.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
 
