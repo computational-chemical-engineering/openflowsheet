@@ -23818,3 +23818,11 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** An exception for one fluid in the comparison with CoolProp: the key is a function of the InChI, and the function needs no source.
 
 **What would reopen it.** An InChI with layers other than the formula, /c and /h: the function refuses it.
+
+## R-1464: the 0.8 line carries `v17-c3`, with a condition on tasks whose answer is that a capability is absent, and two acceptance rows get new scopes (2026-12-30; accepted)
+
+(2026-12-30; REL080; RP amendment A-18, §17.11; **accepted, 2026-12-30, cards `ofs-08-rel080-v17-carry` and `ofs-08-rel080-standing`**, both A; `docs/briefs/REL080-line-0.8.md` D-2 and section 4.) `v17-c3` is the V17 record of the lines 0.7 and 0.8; at 0.8.0 it carries across c_14 to c_33 without a new agent run. §4.4 gains condition (iv): for each task whose registered answer is that a capability is absent, the verdict document records a run at C that shows it, or counts that task's runs as failed. New `M03 N1` and `coolprop and lca licences` rows take new scopes, because the old ones name files that no longer exist. Evidence: `tests/test_rel_v17_record.py`.
+
+**Rejected.** A billed campaign `v17-c4` on 0.8's surface. No condition (iv): step 8 replays the reference solutions and T10's calls nothing. The old scopes: they can have no fingerprint.
+
+**What would reopen it.** A further served-surface link before the 0.8.0 candidate: the card names c_14 to c_33.
