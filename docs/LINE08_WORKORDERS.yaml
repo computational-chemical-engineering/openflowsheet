@@ -2481,24 +2481,24 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-1, W-2, W-3: the typed refusal, the reactor records, the item WHEEL-L08']
     lane: Opus
-    status: briefed
+    status: running
     order: 293
-    branch: null
+    branch: 'wp/REL080-WA'
     brief: 'docs/briefs/REL080-WA.md'
     judgment: null
     merge: null
-    note: 'launch after the budget limit of 12-31'
+    note: 'launched 2026-12-31, after REL080-WB'
   - id: 'REL080-WB'
     aliases: []
     package: 'LINE08'
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-4 to W-6 and the stale texts']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 294
     branch: 'wp/REL080-WB'
     brief: 'docs/briefs/REL080-WB.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:568'
     merge: null
     note: 'launched 2026-12-31 02:33 CET'
   - id: 'REL080'

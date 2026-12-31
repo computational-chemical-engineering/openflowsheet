@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2026-12-30 22:04Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 192 (merged 161, judged-pass 2, running 1, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
+`WO-LEDGER 0.8: wo 192 (merged 161, judged-pass 3, running 1, briefed 0, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
 - 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1464.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
@@ -18,7 +18,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-31 02:32 CET): ONE agent at a time until Thu 12-31 13:00 CET, two after it** (budget at 93 %). **REL080-WB runs** (Sonnet, worktree rel080wb, since 02:33 CET); REL080-WA (Opus, rel080wa) is launched when it ends, unless hub writes otherwise. CI and test runs go on; a reviewer before 13:00 only after asking hub.
+**Limit (hub, 12-31 02:32 CET): ONE agent at a time until Thu 12-31 13:00 CET, two after it** (budget at 93 %). REL080-WB is judged PASS and merged into the records branch. **REL080-WA runs** (Opus, worktree rel080wa, launched 12-31 about 03:05 CET). When it ends: judge it, merge it here, then brief REL080-WC (release notes and their audit; the notes also say that `docs/m03-ipopt-audit.md` section 12 has an old status line). CI and test runs go on; a reviewer before 13:00 only after asking hub.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
