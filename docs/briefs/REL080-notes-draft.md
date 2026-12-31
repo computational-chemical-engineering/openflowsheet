@@ -145,7 +145,7 @@ Limits of the reactors:
   <!-- src/openflowsheet/environments/__init__.py:128 (no record: refused); R-1349; scripts/build-m03-ipopt-env.sh absent -->
 - **Replay of older bundles.** A bundle of a `std.*` run made by 0.7.1 does not replay as equal on 0.8: the report says `MISMATCH` with `extension_changed`, because the program's own identity is part of the comparison. In the case
   tried, the steam turbine, a new solve on 0.8 gave the same solution state. Replay such a bundle with 0.7.1, or solve again. A version 1 bundle (`SYN-001-nominal`) still replays bitwise.
-  <!-- run here: benchmarks/f5/fb04/changeset.json solved with v0.7.1, `openflowsheet replay --rerun` with both; solution-state.json equal; cause: src/openflowsheet/units_v2/compile.py:1226 and the digest table -->
+  <!-- run here: benchmarks/f5/fb04/changeset.json solved with v0.7.1, `openflowsheet replay --rerun` with both; solution-state.json equal; cause: src/openflowsheet/units_v2/compile.py:1226 and the digest table; intended: ADR 0067 D5 step 5, a changed built-in reruns, "in general `MISMATCH`" -->
 - **Do not open a project of 0.8 with 0.7.1.** Once a project has a run in time or an optimisation that was resumed, 0.7.1 cannot list its jobs and answers `internal_error`.
   <!-- run here with v0.7.1 on a project with a `transient` job; resumed optimisation: docs/reviews/LINE08-F7-review-C.md C-8 -->
 - **A right document can now be refused.** On a group basis whose groups are single components under other names (for example `aa` for C2H4 and `zz` for Cl2), 0.7.0 gave a right, `VERIFIED` result; 0.8 refuses it with
