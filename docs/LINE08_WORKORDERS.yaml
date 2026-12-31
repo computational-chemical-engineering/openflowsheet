@@ -2598,7 +2598,7 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the verdicts at C']
     lane: verdict
-    status: briefed
+    status: running
     order: 301
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-VERDICT.md'
