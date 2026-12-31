@@ -51,7 +51,9 @@ Two more units hold something in time. A steady solve refuses them; see [Units t
 The two equilibrium reactors give an outlet at chemical and phase equilibrium. `std.gibbs_reactor` lets every
 component form that the elements of its inlets allow; `std.equilibrium_reactor` lets only the reactions you name run,
 so a component outside them passes unchanged. Both need `cubic.pr-v1` and, for each reacting component, a data record
-with a standard entropy (those of `benchmarks/x13` have one). An equilibrium amount below about 2e-308 mol/s is
+with a standard entropy. No record of an installed package has one: register your own, or the nine of the repository's
+`examples/reactor-records.json` with `register_record`, and name the digests that it returns in `component_set`
+(`examples/README.md` has the few lines that do it). An equilibrium amount below about 2e-308 mol/s is
 reported as zero with the notice `trace_underflow`. The repository's `examples/gibbs-reactor.changeset.json` and
 `examples/equilibrium-reactor.changeset.json` are complete documents for the water-gas shift.
 
