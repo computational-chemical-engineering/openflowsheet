@@ -122,9 +122,13 @@ caller holds needs a limit or expiry no larger. Every write is audited.
 
 ## Resuming a job
 
-Resuming an interrupted job is not offered. It is planned with the checkpoints of the run
-operations (ADR 0066 D14, version 0.8). What exists today: a job resubmitted for an experiment, a
-surrogate study or a coupled solve reuses the experiments that completed before, from the project's
+An optimisation and a run in time resume; a simulation does not
+([`L-F7-2`](../messages/limitations.md#L-F7-2)). A new job takes as `resume_from` a `run_checkpoint` output
+of the stopped job: `submit_run` with the kind `optimization` or `transient`, or `submit_job` with the
+operation `optimize` (ADR 0066 D14). `resume_from` with the kind `simulation` is refused
+[`checkpoint_unsupported`](../messages/refusals.md#checkpoint_unsupported). Which checkpoints a run in time
+leaves is on [Runs in time](runs-in-time.md#stop-and-go-on). Besides this, a job resubmitted for an
+experiment, a surrogate study or a coupled solve reuses the experiments that completed before, from the project's
 experiment store (`test_g5_a_new_key_with_the_same_body_is_a_cache_hit_with_no_new_attempt`,
 `test_a_second_solve_serves_both_experiments_from_the_cache`).
 

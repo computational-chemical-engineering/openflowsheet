@@ -2549,7 +2549,7 @@ The table has 4.000 distinct temperatures; the fit needs at least 5.000.
 
 - **Summary:** Fitting the correlation form &lt;form&gt; to a table is not supported.
 - **Why:** This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
-- **Do:** Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+- **Do:** Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.9.
 - **Parameters:** `form` (text)
 - **Not supported:** missing capability: fits of correlation forms other than cp_ig_poly4_theta
 
@@ -2558,7 +2558,7 @@ Example:
 ```text
 Fitting the correlation form ln_psat_abcd_theta to a table is not supported.
   Why:     This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another.
-  Do:      Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8.
+  Do:      Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.9.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    fit_form_unsupported (openflowsheet explain fit_form_unsupported)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#fit_form_unsupported

@@ -228,7 +228,7 @@ def test_main_exits_2_off_c_and_on_malformed_arguments(mocked: Path) -> None:
     assert release_rc.main(bad) == 2
 
 
-@pytest.mark.parametrize("name", ["0.6", "0.7"])
+@pytest.mark.parametrize("name", ["0.6", "0.7", "0.8"])
 def test_f3_the_line_file_item_argv_parses_with_the_count_form(
     name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -247,3 +247,41 @@ def test_f3_the_line_file_item_argv_parses_with_the_count_form(
     assert release_rc.main(argv) == 0
     assert seen == [cases]
     assert "exactly 56 run cases and 1 count case" in item["assertion"]
+
+
+def _l08_line() -> tuple[dict, list[str]]:
+    path = REPO_ROOT / "release" / "lines" / "0.8.json"
+    line = json.loads(path.read_text(encoding="utf-8"))
+    item = next(i for i in line["rc_items"] if i["id"] == "L08-LINE")
+    argv = item["command"]
+    return item, [a for prev, a in zip(argv, argv[1:], strict=False) if prev == "--case"]
+
+
+def _xml_of(cases: list[str]) -> bytes:
+    """A junit file in which each case of `cases` passed with its pinned number of parameters."""
+    body = ""
+    for case in cases:
+        classname, test = release_rc._case_selector(case)
+        for i in range(release_rc._case_count(case)[1] or 0):
+            body += f'<testcase classname="{classname}" name="{test}[{i}]"></testcase>'
+    return f"<testsuites><testsuite>{body}</testsuite></testsuites>".encode()
+
+
+def test_l08_line_names_23_tests_and_126_cases_on_the_four_legs() -> None:
+    item, cases = _l08_line()
+    assert len(cases) == 23
+    assert sum(release_rc._case_count(c)[1] or 0 for c in cases) == 126
+    argv = item["command"]
+    assert argv[argv.index("--legs") + 1].split(",") == LEGS
+    junit = {leg: {"pytest.xml": _xml_of(cases)} for leg in LEGS}
+    checks, _ = _run(junit, cases=cases)
+    assert _failed(checks) == set()
+
+
+def test_l08_line_one_changed_count_fails_cases() -> None:
+    cases = _l08_line()[1]
+    junit = {leg: {"pytest.xml": _xml_of(cases)} for leg in LEGS}
+    spec, count = release_rc._case_count(cases[0])
+    assert count is not None
+    checks, _ = _run(junit, cases=[f"{spec}={count + 1}", *cases[1:]])
+    assert _failed(checks) == {"legs.cases"}
