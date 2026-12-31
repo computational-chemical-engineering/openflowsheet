@@ -532,8 +532,9 @@ def text_sha256(item: str | Mapping[str, Any]) -> str:
 #: excludes `evidence/REL050/`; 0.5.1 (REL051, R-1069) harvests REL050's and excludes
 #: `evidence/REL051/`; 0.6.0 (REL060, R-1070) harvests REL051's and excludes `evidence/REL060/`;
 #: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`; 0.7.1 (REL071, R-1201)
-#: harvests REL070's and excludes `evidence/REL071/`.
-HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL071/",)
+#: harvests REL070's and excludes `evidence/REL071/`; 0.8.0 (REL080) harvests REL071's and excludes
+#: `evidence/REL080/`.
+HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL080/",)
 
 
 def harvest_items(
