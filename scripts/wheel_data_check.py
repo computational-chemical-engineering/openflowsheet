@@ -102,7 +102,11 @@ number is compared with a tolerance.
   back afterwards); one number of the wheel's part one unit in the last place higher; every number
   null on both sides; the wheel's answer for `b` a raised `FileNotFoundError`.
 
-    python scripts/wheel_data_check.py --commit C [--out DIR] [--f1-f3 | --f2 | --x17]
+With `--l08`, RC item `WHEEL-L08` (line 0.8's design note `docs/briefs/REL080-line-0.8.md` D-5): a
+run in time and two reactors on the installed wheel. Its checks, controls and probe are in
+`scripts/wheel_l08.py`.
+
+    python scripts/wheel_data_check.py --commit C [--out DIR] [--f1-f3 | --f2 | --x17 | --l08]
     <venv>/bin/python -I scripts/wheel_data_check.py probe --out J [--in-checkout] [--f1-f3]
     <venv>/bin/python -I scripts/wheel_data_check.py probe --f2 --inputs I --out J [--in-checkout]
     <venv>/bin/python -I scripts/wheel_data_check.py probe --x17 --inputs I --out J [--in-checkout]
@@ -110,9 +114,10 @@ number is compared with a tolerance.
 The work directory is `--out`, or a temporary directory removed afterwards. The checks are
 printed one per line, then the document of findings as one JSON line, then
 `wheel data check: PASS|FAIL` (with `--f1-f3`, `wheel data check (F1, F3): PASS|FAIL`; with
-`--f2`, `wheel data check (F2): PASS|FAIL`; with `--x17`, `wheel data check (X17): PASS|FAIL`);
+`--f2`, `wheel data check (F2): PASS|FAIL`; with `--x17`, `wheel data check (X17): PASS|FAIL`; with
+`--l08`, `wheel data check (L08): PASS|FAIL`);
 with `--out`, the document is also `<out>/wheel-data-check.json` (`<out>/wheel-f1f3-check.json`,
-`<out>/wheel-f2-check.json`, `<out>/wheel-x17-check.json`).
+`<out>/wheel-f2-check.json`, `<out>/wheel-x17-check.json`, `<out>/wheel-l08-check.json`).
 Exit 0 iff every check passes, 1 otherwise, 2 when the checkout is not at C.
 
 The probe imports only the standard library and the installed `openflowsheet`, so this module
@@ -1420,11 +1425,13 @@ def run_f2_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict[s
     return checks, findings
 
 
-def _probe_without_data(venv: Path, probe: Callable[[], int]) -> int | None:
-    """Control 1: `probe`'s exit code with `X17_DATA` deleted from the package installed in
+def _probe_without_data(
+    venv: Path, probe: Callable[[], int], data_file: Path = X17_DATA
+) -> int | None:
+    """A control: `probe`'s exit code with `data_file` deleted from the package installed in
     `venv`, None where the venv does not hold the file once. The file is put back, so that a
     second run into the same work directory finds the wheel as installed."""
-    paths = list(venv.glob(f"lib/python*/site-packages/openflowsheet/{X17_DATA.as_posix()}"))
+    paths = list(venv.glob(f"lib/python*/site-packages/openflowsheet/{data_file.as_posix()}"))
     if len(paths) != 1:
         return None
     data = paths[0].read_bytes()
@@ -1564,6 +1571,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     item.add_argument("--f2", action="store_true", help="RC item WHEEL-F2 (or its probe) instead")
     item.add_argument("--x17", action="store_true", help="RC item WHEEL-X17 (or its probe) instead")
+    item.add_argument("--l08", action="store_true", help="RC item WHEEL-L08 instead")
     parser.add_argument(
         "--inputs", type=Path, help="probe --f2 or --x17: the inputs the item wrote"
     )
@@ -1571,6 +1579,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.mode == "probe":
         if arguments.out is None:
             parser.error("probe needs --out")
+        if arguments.l08:
+            parser.error("--l08's probe is scripts/wheel_l08.py")
         if arguments.f2:
             if arguments.inputs is None:
                 parser.error("probe --f2 needs --inputs")
@@ -1612,6 +1622,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "checks": checks,
             }
             name, title = "wheel-x17-check.json", "wheel data check (X17)"
+        elif arguments.l08:
+            import wheel_l08  # noqa: PLC0415
+
+            checks, findings = wheel_l08.run_checks(head, work)
+            document = {
+                "format": "wheel-l08-check-v1",
+                "commit": head,
+                "findings": findings,
+                "checks": checks,
+            }
+            name, title = "wheel-l08-check.json", "wheel data check (L08)"
         elif arguments.f1_f3:
             checks, findings = run_f1f3_checks(head, work)
             document = {

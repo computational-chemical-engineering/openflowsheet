@@ -19,3 +19,11 @@
   `legacy` is left out, because the registration refuses it. Alternative: a version of its own. Reversible by: the file.
 - DECISION (item 2): no generator script; `tests/x13/test_x13_examples.py` holds the file to the shipped test records, and the README's lines are
   what the test runs for each of the four examples. Alternative: a script with `--check`. Reversible by: adding it.
+- DECISION (item 3): the item's checks and probe are in a file of their own, `scripts/wheel_l08.py`; `scripts/wheel_data_check.py --l08` is
+  the command (as `release/lines/0.8.json` has it). `wheel_data_check.py` has 1640 lines and four items. The probe appends `scripts/` to the END of
+  its path, for the shared helpers; `openflowsheet` still comes from the environment, which WL-2 checks. Alternative: in the old file.
+  Reversible by: moving it.
+- DECISION (item 3): one project per reactor, each with its own registration: both change sets state `expected_revision` null, so the second is
+  refused in a project that has a head. WL-5's digests are compared per project. Alternative: a changed `expected_revision`.
+- DECISION (item 3): the last three controls are the whole installed probe again, not an edit of its document, so "exactly" is measured over every
+  finding. The first is an edit of a copy.

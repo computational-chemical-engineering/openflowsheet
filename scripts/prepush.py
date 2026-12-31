@@ -65,6 +65,7 @@ SURFACE_TESTS: Final = (
     "tests/test_rel_wheel_f1_f3.py",
     "tests/test_rel_wheel_f2.py",
     "tests/test_rel_wheel_x17.py",
+    "tests/test_rel_wheel_l08.py",
     "tests/x17/test_x17_exposure.py",
 )
 #: A line that lists files of the repository (one of a test's own temporary folder aside).
