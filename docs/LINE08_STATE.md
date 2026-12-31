@@ -18,7 +18,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-31 02:32 CET): ONE agent at a time until Thu 12-31 13:00 CET, two after it.** **REL080-K3 runs** (Opus, worktree rel080, wp/REL080, `docs/briefs/REL080-K3.md`). When it reports: judge it on its brief, merge into this branch, then brief J.
+**Limit (hub, 12-31 07:33 CET, budget at 96 %): NO new agent before Thu 12-31 13:00 CET; the running one may finish and commit; two at a time from 13:00. CI and tests go on.** **REL080-K3 runs** (Opus, worktree rel080, wp/REL080, `docs/briefs/REL080-K3.md`). When it reports: judge it on its brief, merge into this branch, then brief J.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
