@@ -2520,13 +2520,26 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['the audit of the user pages against the code']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 296
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-WD.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:581'
     merge: null
     note: 'launched 2026-12-31, after REL080-WC'
+  - id: 'REL080-REV'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['the reviewer pass over the preparation of 0.8.0']
+    lane: reviewer
+    status: running
+    order: 297
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-REV.md'
+    judgment: null
+    merge: null
+    note: 'launched 2026-12-31, after REL080-WD'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
