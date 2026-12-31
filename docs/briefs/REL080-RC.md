@@ -6,10 +6,10 @@ nothing is run again to pass. **Not started before REL080-J is judged.**
 
 ## Values (filled when J is judged)
 
-- **C = `a354224b3a0dc8b7c708e932e176f161414eebd5`**, J = `f09ced914c11f995ac44e52634a6bc2205a12a36`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/a354224`, C pushed alone (RP 6.2).
-- CI at C: push run `52979533177`; dispatch `52979522526`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
-- Trees, new, detached at C, 0 lines with `--porcelain --ignored`: `.claude/worktrees/rc-c-080` (the RC job only; J removes its own of that name first) and
-  `.claude/worktrees/rel080-gate` (full suite and T10). All else under `~/.cache/line07/rel080-rc/{bin,logs,rc,tools}`.
+- **C = `98d31112676514219dce7cabbb192b019e14a1b2`**, J = `f09ced914c11f995ac44e52634a6bc2205a12a36`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/98d3111`, C pushed alone (RP 6.2).
+- CI at C: push run `53012390204`; dispatch `53012389189`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
+- Trees, new, detached at C, 0 lines with `--porcelain --ignored`: `.claude/worktrees/rc-c2-080` (the RC job only; J removes its own of that name first) and
+  `.claude/worktrees/rel080-gate2` (full suite and T10). All else under `~/.cache/line07/rel080-rc2/{bin,logs,rc,tools}`.
 - **The rows of the two signed cards must be written before 2027-01-06 22:00Z.**
 
 ## New against 0.7.1
@@ -33,8 +33,8 @@ nothing is run again to pass. **Not started before REL080-J is judged.**
 2. Background, side by side, beside CI:
    - `bin/ci_wait.sh` (one poll per 300 s);
    - `bin/chain_a.sh`: preflight, then A `2,6,7,8,9,11,13`, 3 cores, about 20 min at 0.7.1;
-   - in `rel080-gate`: `LINE07_PARTS=4 LINE07_EXPECT=9000 bash ~/.cache/line07/wide.sh rel080-c-full tests`, 5 cores. Two parts took 11948 s at K3, so four
-     should take about 1 h 40. Then there, `bash ~/.cache/line07/rel080-rc/bin/rc_t10.sh ~/.cache/line07/rel080-rc/logs/t10.json`.
+   - in `rel080-gate2`: `LINE07_PARTS=4 LINE07_EXPECT=9000 bash ~/.cache/line07/wide.sh rel080-c3-full tests`, 5 cores. Two parts took 11948 s at K3, so four
+     should take about 1 h 40. Then there, `bash ~/.cache/line07/rel080-rc2/bin/rc_t10.sh ~/.cache/line07/rel080-rc2/logs/t10.json`.
 3. `bin/chain_bc.sh`: B `12,10` then C `14,15,16`, 8 cores, about 85 min at 0.7.1. **Alone:** after A and the full suite have ended, since they carry wall
    budgets, and with 8 of the 14 cores free (`jobq`). It need not wait for CI. Ask hub only if another session holds the cores.
 4. With both CI runs `success`: `bin/rc_items.sh` (step 1, `ci`, step 17 with the 21 items), 3 cores.
