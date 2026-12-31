@@ -283,7 +283,7 @@ Dropped: nothing.
 | --- | --- |
 | "0.7.1 cannot list its jobs" only after a resumed optimisation (`CHANGELOG.md`; F7 review C-8) | also after any `transient` job: 0.7.1 answers `internal_error` to `list_jobs` and `get_job` (run here) |
 | No entry found on the replay of 0.7.1's v2 bundles (searched for `0.7` with `bundle` in the LINE08, TX, F7, CH08 and PERF logs) | `MISMATCH`, `extension_changed`, with an equal solution state (one case, run here) |
-| No entry found on environments built with 0.7 | an environment without the record is refused (`environments/__init__.py:128`) |
+| R-1349: an optimisation needs an environment that carries the record; it does not say what this means for a user of 0.7 | an environment without the record is refused (`src/openflowsheet/environments/__init__.py:128`, read, not run), so one built for 0.7 must be built again |
 | F7's manifest: E-F7-1 partly, no mutation control for E-F7-5, `constants_sha256` untested | all three closed later (F7-WO10, F7-FIX-C; `docs/F7_DECISIONS.md:822`, `:826`, `:832`) |
 | Line note, section 6: "CH08's change of the W3 records' digests ... `INVALID`" | right for a new document; an existing project still solves |
 
