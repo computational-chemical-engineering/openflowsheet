@@ -2481,11 +2481,11 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-1, W-2, W-3: the typed refusal, the reactor records, the item WHEEL-L08']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 293
     branch: 'wp/REL080-WA'
     brief: 'docs/briefs/REL080-WA.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:575'
     merge: null
     note: 'launched 2026-12-31, after REL080-WB'
   - id: 'REL080-WB'
@@ -2501,6 +2501,32 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:568'
     merge: null
     note: 'launched 2026-12-31 02:33 CET'
+  - id: 'REL080-WC'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-7: the draft of the release notes']
+    lane: Opus
+    status: running
+    order: 295
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-WC.md'
+    judgment: null
+    merge: null
+    note: 'launched 2026-12-31'
+  - id: 'REL080-WD'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['the audit of the user pages against the code']
+    lane: Opus
+    status: briefed
+    order: 296
+    branch: null
+    brief: 'docs/briefs/REL080-WD.md'
+    judgment: null
+    merge: null
+    note: 'after REL080-WC, or beside it after 13:00 CET'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
