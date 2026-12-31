@@ -2572,13 +2572,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the re-takes at K3 (J) and the journey at J (the proposed C)']
     lane: Opus
-    status: briefed
+    status: running
     order: 299
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-J.md'
     judgment: null
     merge: null
-    note: 'launch from 2026-12-31 13:00 CET'
+    note: 'launched 2026-12-31 11:20Z'
   - id: 'REL080-RC'
     aliases: ['K4']
     package: 'LINE08'

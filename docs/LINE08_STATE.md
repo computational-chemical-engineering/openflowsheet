@@ -8,9 +8,9 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 09:42Z; clock `date -u`)
+## Position (2026-12-31 11:20Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 199 (merged 161, judged-pass 9, running 0, briefed 2, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
+`WO-LEDGER 0.8: wo 199 (merged 161, judged-pass 9, running 1, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
 - 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
 - **Next free register number: R-1466.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
@@ -18,7 +18,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Next action
 
-**Limit (hub, 12-31 07:33 CET): NO new agent before Thu 12-31 13:00 CET; two at a time from 13:00, without a further word.** No agent and no job runs. K3 = 614eecf6f is judged PASS with one recorded miss (a wall-time test; it must pass in CI and the full gate at C). **NEXT, at 13:00 CET: fast-forward wp/REL080 (worktree rel080) to this branch, launch REL080-J** (Opus, `docs/briefs/REL080-J.md`; give the commit trailers in the launch message), ledger row to `running`. A background timer reports 13:00 (`sleep`, no log; if it is gone, set a new one). K4's brief is written: `docs/briefs/REL080-RC.md` (row REL080-RC); its values wait for J, its drivers are in `~/.cache/line07/rel080-rc/bin` (`retarget.sh`, `rc_t10.sh`).
+**Agents: two at a time (hub, 12-31 12:18 CET); until Mon 2027-01-04 01:00 CET usage counts half, so the large pieces of 0.8.0 come before it.** K3 = 614eecf6f is judged PASS with one recorded miss (a wall-time test; it must pass in CI and the full suite at C). **REL080-J runs** (Opus, worktree rel080, launched 11:20Z, `docs/briefs/REL080-J.md`), the only agent; no reset while it runs. **NEXT, when it reports:** judge it on its brief, merge its records here, then REL080-RC part 1. An old timer says "13:00 CET passed: launch REL080-J": ignore it. K4's brief is written: `docs/briefs/REL080-RC.md` (row REL080-RC); its values wait for J, its drivers are in `~/.cache/line07/rel080-rc/bin` (`retarget.sh`, `rc_t10.sh`).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
