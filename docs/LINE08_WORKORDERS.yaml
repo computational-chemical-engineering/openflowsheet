@@ -2598,10 +2598,23 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the verdicts at C']
     lane: verdict
-    status: running
+    status: judged-pass
     order: 301
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-VERDICT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:619'
+    merge: null
+    note: '15 PASS; V14 (b) and X31 (c) FAIL as at 0.7.1; no new C; over its hard stop (290,611 tokens)'
+  - id: 'REL080-H'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['ledger, notes, manifest and step 18']
+    lane: Sonnet
+    status: running
+    order: 302
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-H.md'
     judgment: null
     merge: null
     note: ''
@@ -2612,7 +2625,7 @@ workorders:
     closes: ['0.8.0']
     lane: Opus
     status: open
-    order: 302
+    order: 303
     branch: null
     brief: null
     judgment: null
