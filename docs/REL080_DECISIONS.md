@@ -100,3 +100,13 @@ Release 0.8.0. Branch `wp/REL080`. Line file `release/lines/0.8.json`, its note 
   a stand-in with a nested `.pth` file shows the same error before and none after.
 - No D2.4 path changes, so K3 and J stand if `journey_carry(J, C2)` holds.
 - **Lesson:** a test that is new after the last CI run of `main` first meets Windows and macOS at C. One CI run of the branch at K3, before J, would have found it.
+
+## REL080-C3 (2026-12-31): the same test without the `server` extra; proposed new C, same K3 and J
+
+- **Second fault of push run 52979533177, `default-install` failure**: 3 failed and 52 errors, all in `tests/test_rel_wheel_l08.py`; part 2/2 passed. C2 had not been pushed: it waited for this job. All other legs of that run succeeded
+  (macOS, Linux x86 and arm, Windows 2/2, codehealth, identity).
+- **Cause:** that job installs no `server` extra (T07 11.1: tests that need it skip). WL-7 reads the MCP binding's tools, so the probe answers "No module named 'anyio'" and `data_files` fails. The product is not the cause.
+- **Change:** the fixture `probes` begins with `pytest.importorskip("mcp")`, as `tests/test_f3_operations.py` and the other tests of the binding do. No expectation, check or product file changes.
+- **Measured** in a new environment with the `dev` extra only at the lock's versions: before, 3 failed, 3 passed, 52 errors (the CI job's figures); after, 3 passed, 55 skipped. With the extra: 58 passed, none skipped.
+- The Windows change of C2 passed on a Windows runner: trial run 53002088792, 58 passed.
+- No D2.4 path changes, so K3 and J stand if `journey_carry(J, C3)` holds.
