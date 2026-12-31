@@ -31,7 +31,7 @@ from openflowsheet.application.v2_instances import (
 from openflowsheet.dynamic.inputs import TimeInput
 from openflowsheet.dynamic.schema_findings import judged
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.revision_v2 import RevisionV2, content_hash
+from openflowsheet.revision_v2 import RevisionV2, RevisionV2Error, content_hash
 from openflowsheet.revision_v2.parse import parse
 from openflowsheet.schema_check import DocumentSchemaError
 from openflowsheet.units import UnitConversionError, convert_input_value
@@ -49,6 +49,7 @@ __all__ = [
     "in_program",
     "invalid",
     "located",
+    "parsed_revision",
     "parsed_scenario",
     "time_refusals",
     "trajectories",
@@ -101,6 +102,23 @@ def in_program(name: str, coded: Coded, pointer: str) -> Refusal:
     if coded.code != "construct_unavailable":
         params["pointer"] = where
     return refused(coded.code, params, "scenario", where)
+
+
+# -- the revision ----------------------------------------------------------------------------------
+
+
+def parsed_revision(document: Any) -> RevisionV2:
+    """The v2 revision `document`. One of version 1 has no unit that runs in time: it is
+    `mode_unsupported(dynamic)`; what else the schema refuses is `schema_invalid` at its member."""
+    if isinstance(document, Mapping) and document.get("schema_version") == 1:
+        raise DynamicRefusedError(
+            [refused("mode_unsupported", {"mode": "dynamic"}, "revision", "/schema_version")]
+        )
+    try:
+        return parse(document)
+    except RevisionV2Error as error:
+        pointer = error.coded.params["pointer"]
+        raise DynamicRefusedError([Refusal(error.coded, "revision", pointer)]) from error
 
 
 # -- the scenario ----------------------------------------------------------------------------------
