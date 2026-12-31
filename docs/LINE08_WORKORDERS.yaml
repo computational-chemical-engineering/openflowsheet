@@ -2520,13 +2520,13 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['the audit of the user pages against the code']
     lane: Opus
-    status: briefed
+    status: running
     order: 296
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-WD.md'
     judgment: null
     merge: null
-    note: 'after REL080-WC, or beside it after 13:00 CET'
+    note: 'launched 2026-12-31, after REL080-WC'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
