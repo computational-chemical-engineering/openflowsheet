@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 19:45Z; clock `date -u`)
+## Position (2026-12-31 21:21Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 199 (merged 161, judged-pass 10, running 1, briefed 0, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
@@ -19,10 +19,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 ## Next action
 
 **Agents: two at a time (hub, 12-31 12:18 CET); until Mon 2027-01-04 01:00 CET usage counts half, so the large pieces of 0.8.0 come before it.** K3 = 614eecf6f PASS with one recorded miss (the budget test of `test_t07_conformance.py`; it must pass in CI's push run and in the full suite at C, else stop). J = f09ced914 PASS. **C = a354224b3 STOPPED** (push run red on Windows 1/2 and `default-install`: two faults in the setup of `tests/test_rel_wheel_l08.py`, not in the product); C2 = a977d5f2b was never pushed. **The candidate is C3 = 98d31112676514219dce7cabbb192b019e14a1b2** (wp/REL080; that one test file and one log more than C; same K3 and J; carry checked), **pushed as `rc/98d3111`**.
-   - Part 1 of `docs/briefs/REL080-RC.md` at C3 (all under `~/.cache/line07/rel080-rc2/`, trees `rc-c2-080` and `rel080-gate2`). **Passed:** preflight, part A, the full suite (29642 passed, 0 failed), T10 7 of 7, dispatch 53012389189 (25 of 25). **Running:** push run 53012390204 (`bin/ci_wait.sh`, log `logs/rc-ci-wait.txt`, to about 22:45 CET); `bin/chain_bc.sh` (`logs/chain-bc.txt`, to about 22:15 CET).
-   - **NEXT:** when B and C have passed and the push run is `success`: `bin/rc_items.sh`. Judge (21 of 21 items; the budget test by name in the push run's junit), update brief and ledger, then part 2 by a fresh `sonnet-implementer`. A red leg: stop, RP 12.
+   - **Part 1 of `docs/briefs/REL080-RC.md` PASSED at C3** (21 of 21 items, both CI runs `success`, suite, T10, the budget test on all four legs). No job runs.
+   - **NEXT:** part 2, a fresh `sonnet-implementer` in worktree `rel080` (records, RC record, tree record, lapse report); then "After part 2" of the brief: verify both cards, the four acceptance rows (before 2027-01-06 22:00Z), `executed`, the verdict brief, V14 (b) and the release card. No reset while the agent runs.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
-   - A reset is allowed while no agent runs; the jobs survive it and `jobq` shows them.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.

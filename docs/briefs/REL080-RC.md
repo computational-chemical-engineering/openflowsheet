@@ -59,6 +59,14 @@ You run no step, item or test again; a record that is missing or does not agree 
 - **Lapse report, predicted** (`docs/briefs/REL080-line-0.8.md` section 5): Claim set and X31 (c) stand; V17 carry, M02 N1 and V14 (b) lapse; M03 N1 and the
   licences cannot be evaluated. Any other line: report it verbatim and first.
 - Copy `artifacts/rc` into the `rel080` worktree and compare (`diff -rq`); the orchestrator removes the trees at C.
+- **Facts of part 1** (passed 2026-12-31 21:20Z at the third candidate; C in this brief is it). The first candidate `a354224b3` was stopped by CI (two faults in the
+  setup of one test) and the second, `a977d5f2b`, was never pushed: `docs/REL080_DECISIONS.md` REL080-C2 and REL080-C3. No value may come from `rc-c-080` or
+  `~/.cache/line07/rel080-rc/`, which belong to the stopped one. Everything is in `rel080-rc2/{bin,logs,rc,tools}` and `.claude/worktrees/rc-c2-080/evidence/REL080/<C>/artifacts/rc`.
+  Push run and dispatch `success`, `codehealth` too. Every invocation of the drivers exit 0, porcelain lines at the end 0; times in `logs/rc-driver.txt`,
+  `logs/rc-items-driver.txt`, `rc/summary.txt`, load in `logs/uptime-rc-*.log`. The orchestrator read: preflight PASS; checks of steps 11 to 16, 25 of 25 `pass`;
+  surface 38 of 38; step 17, 21 of 21 items. `step14-nlp-collect-all` shows 226 collected and **15** errors (12 at 0.7.1): all 15 are "No module named 'mpmath'",
+  as designed. Full suite at C 29642 passed, 123 skipped, 0 failed; T10 7 of 7. The budget test passed by name in the junit of all four legs of the push run and in
+  the full suite (no wall time in either record; the cause of K3's 200.2 s is unknown). `ci/job-logs/identity.log` is missing from the fetched set.
 - **Planned 150k tokens, hard stop 200k:** at the stop, commit what is complete and end. Commit trailers as the launch message gives them.
 - Report, at most 20 lines: per step and item the result and count, commits, each lapsed or unsupported line verbatim, any stop.
 
