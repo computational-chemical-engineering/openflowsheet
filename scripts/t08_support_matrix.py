@@ -78,7 +78,8 @@ TOP_LEVEL: Final = ("envelope_id", "release", "axes", "unsupported", "limitation
 #: Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1` (release procedure §7.1);
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
 #: 0.7.1 pinned `v0.7-envelope-2` on its own branch (R-1201); `main` kept this one (A-16 (d)).
-ENVELOPE_ID: Final = "v0.2-envelope-dev"
+#: Pinned at 0.8.0's cut commit K3 as `v0.8-envelope-1` (release procedure §7.1).
+ENVELOPE_ID: Final = "v0.8-envelope-1"
 #: The CI runners and the architecture each is (`.github/workflows/ci.yml`'s matrix).
 RUNNER_ARCHITECTURE: Final[Mapping[str, str]] = {
     "ubuntu-latest": "x86-64",
