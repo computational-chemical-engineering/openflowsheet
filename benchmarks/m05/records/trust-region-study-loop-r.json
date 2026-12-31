@@ -92,7 +92,7 @@
    "purge": "none",
    "splitter": "none"
   },
-  "coupling_record_sha256": "f0b8f48ece013f4475000ee630f566f5c7c34fc5dba9395530096dc1ea2e3051",
+  "coupling_record_sha256": "ea121500d8ef887bcc7e28fed3d88050cd201edf2ae7ad5b0d354a15f1cfe694",
   "experiments": {
    "executions": 9,
    "store_hits": 0
@@ -100,7 +100,7 @@
   "limitations": [
    "synthetic"
   ],
-  "wall_s": 0.8925595842301846
+  "wall_s": 0.8381110318005085
  },
  "stage_a": {
   "executed": false,
@@ -496,7 +496,7 @@
       "purge": "none",
       "splitter": "none"
      },
-     "coupling_record_sha256": "f06bee84073608ae512d9499206e64a9cc15542c21f79b58e640905e9643190d",
+     "coupling_record_sha256": "25411821e8420828a65e017158b2180cab5f8f6e3644c6d71d73d5a1204843a5",
      "experiments": {
       "executions": 7,
       "store_hits": 0
@@ -504,7 +504,7 @@
      "limitations": [
       "synthetic"
      ],
-     "wall_s": 0.7440060526132584
+     "wall_s": 0.7006492242217064
     },
     {
      "check_id": "cand-C1-poll-preheater.T_spec-plus",
@@ -533,7 +533,7 @@
       "purge": "none",
       "splitter": "none"
      },
-     "coupling_record_sha256": "ba45ae990ab4c57b078550bb2ba8e1a606eac65b36d395f46226fad01fcaab02",
+     "coupling_record_sha256": "8908e4691ea4a561d2c4e9e35ea82d60891b7c00a3026ebb9e4ff70fd63a4856",
      "experiments": {
       "executions": 7,
       "store_hits": 0
@@ -541,7 +541,7 @@
      "limitations": [
       "synthetic"
      ],
-     "wall_s": 0.7212228551506996
+     "wall_s": 0.7002031393349171
     }
    ]
   }
@@ -666,25 +666,25 @@
   }
  },
  "artifacts": {
-  "ledger": "56616ae331003032e6ab0706884149fceac23c9519404e8331469cdc11562141",
+  "ledger": "bd4047a18a481790014a4ecfbc4f8bc30c20f7208cd28645309f5e7ff8cd7ff8",
   "coupled_runs": [
    {
     "check_id": "S0",
-    "sha256": "f0b8f48ece013f4475000ee630f566f5c7c34fc5dba9395530096dc1ea2e3051"
+    "sha256": "ea121500d8ef887bcc7e28fed3d88050cd201edf2ae7ad5b0d354a15f1cfe694"
    },
    {
     "check_id": "cand-C1-P1",
-    "sha256": "f06bee84073608ae512d9499206e64a9cc15542c21f79b58e640905e9643190d"
+    "sha256": "25411821e8420828a65e017158b2180cab5f8f6e3644c6d71d73d5a1204843a5"
    },
    {
     "check_id": "cand-C1-poll-preheater.T_spec-plus",
-    "sha256": "ba45ae990ab4c57b078550bb2ba8e1a606eac65b36d395f46226fad01fcaab02"
+    "sha256": "8908e4691ea4a561d2c4e9e35ea82d60891b7c00a3026ebb9e4ff70fd63a4856"
    }
   ]
  },
  "provenance": {
-  "run_commit": "5d7b07345eaf6545399aaceaab4c3d3c1fa1aa1c",
+  "run_commit": "614eecf6fb3da96cb621540f7c6e3b764af61797",
   "tree_clean": true,
-  "wall_s": 3.742157459259033
+  "wall_s": 3.4773574844002724
  }
 }
