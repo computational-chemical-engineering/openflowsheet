@@ -2533,13 +2533,26 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['the reviewer pass over the preparation of 0.8.0']
     lane: reviewer
-    status: running
+    status: judged-pass
     order: 297
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-REV.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:584'
     merge: null
     note: 'launched 2026-12-31, after REL080-WD'
+  - id: 'REL080-FIX'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/REL080-prep-review.md'
+    closes: ['S-1 to S-7 of the review of the preparation']
+    lane: Opus
+    status: running
+    order: 298
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-FIX.md'
+    judgment: null
+    merge: null
+    note: 'launched 2026-12-31, after REL080-REV'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
