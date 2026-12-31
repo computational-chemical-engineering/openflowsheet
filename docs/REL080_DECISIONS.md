@@ -149,9 +149,9 @@ Release 0.8.0. Branch `wp/REL080`. Line file `release/lines/0.8.json`, its note 
     libraries). Step 14 says `recorded class`; `E01-G6-nlp` says `none`, because `test_m03_nlp_greybox.py` is not among its modules. Its `pytest -m nlp` 27 -> 28.
   - Dispatch: 14 artifact directories and 13 job logs -> 17 and 16 (the three `environments` legs). `codehealth` is green (red at 0.7.1).
 - `records` exit 0: 179 cited (0.7.1's 148 unchanged, 31 added: `L08-LINE` 3, `WHEEL-L08` 2, `X07B-ENV` 25, `t10.json` 1), 6 gzip.
-  `docs/REL080-rc-record.md` 82 rows: 68 PASS, 2 success, 11 without a result, 1 supplement. SHA-256: `rc/records.json` bf482970..., RC record 0bdb6f6e...,
+  `docs/REL080-rc-record.md` 82 rows: 68 PASS, 2 success, 11 without a result (a hyphen, not the dash of 0.7.1's form; the second commit of the record), 1 supplement. SHA-256: `rc/records.json` bf482970..., RC record 10d25bf9...,
   `release/rc-trees/<C>.json` e1f050ee... (exit 0), `acceptance-lapses.txt` bc6ed3a3... (exit 0, stderr empty), `tools/cited.txt` da33d49a...,
-  `tools/make_record.py.txt` cdafc075....
+  `tools/make_record.py.txt` b9aca9be....
 - **Lapse report, taken after the records' commit (`dca11879b`): 2 stand** (X31 (c), Claim set), **3 lapsed** (`V14 (b)` on `src/`; `V17 carry` on
   `extract:links; extract:served_digest`; `M02 N1` on `adapters/external/child_process.py`, `launcher.py`, `windows_child.py`), **2 unsupported** (`M03 N1`:
   `scripts/build-m03-ipopt-env.sh` matches no tracked file; coolprop and lca licences: `benchmarks/e01/brightway/lca-pip.lock` matches no tracked file). This is
