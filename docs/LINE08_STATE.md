@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 03:25Z; clock `date -u`)
+## Position (2026-12-31 03:18Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 194 (merged 161, judged-pass 5, running 0, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
