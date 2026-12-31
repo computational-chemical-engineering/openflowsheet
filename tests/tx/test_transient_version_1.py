@@ -16,6 +16,7 @@ from benchmarks.t07.v17 import fixtures
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
+from openflowsheet.canonical import document_sha256
 from openflowsheet.revision_v2 import content_hash
 
 WHERE = "/documents/revision/schema_version"
@@ -132,6 +133,24 @@ def test_a_document_that_is_no_revision_is_refused_at_its_member(app: LocalAppli
     assert refusal["code"] == "invalid_request"
     assert refusal["detail"]["code"] == "schema_invalid"
     assert refusal["detail"]["pointer"] == WHERE
+
+
+def test_the_requests_own_scenario_as_its_revision_ends_with_a_typed_error(
+    app: LocalApplication,
+) -> None:
+    """Admission passes the id of a document that the request itself has, so the job's binder is the
+    one that finds that it is no revision."""
+    commit(app, dict(CORPUS[CASE]()), "steady")
+    asked = _step(app, "steady")
+    scenario = asked["documents"]["dynamic_scenario"]["document"]
+    asked["documents"]["revision"] = {
+        "artifact_id": f"dynamic-scenario:{document_sha256(scenario)}"
+    }
+    job = support.submitted(app, asked)
+    assert (job.status, job.outputs) == ("failed", ())
+    assert job.error.code == "invalid_request"
+    assert job.error.detail["code"] == "schema_invalid"
+    assert job.error.detail["pointer"] == WHERE
 
 
 # -- V17-T10, items 3 and 4 --------------------------------------------------------------------
