@@ -110,3 +110,51 @@ Release 0.8.0. Branch `wp/REL080`. Line file `release/lines/0.8.json`, its note 
 - **Measured** in a new environment with the `dev` extra only at the lock's versions: before, 3 failed, 3 passed, 52 errors (the CI job's figures); after, 3 passed, 55 skipped. With the extra: 58 passed, none skipped.
 - The Windows change of C2 passed on a Windows runner: trial run 53002088792, 58 passed.
 - No D2.4 path changes, so K3 and J stand if `journey_carry(J, C3)` holds.
+
+## REL080-RC (2026-12-31): the RC job at C `98d31112676514219dce7cabbb192b019e14a1b2`: every step and item passes; `V14 (b)`, `V17 carry`, `M02 N1` lapse, `M03 N1` and the licences are `unsupported`
+
+- Part 1 (runs) by the orchestrator, part 2 (records) by a fresh engineer (`docs/briefs/REL080-RC.md`, on `wp/D08-F7-CHECK`). No stop. Nothing was re-run;
+  no value comes from the stopped candidate `a354224b3` or from 0.7.1's records.
+- CI at C: push run 53012390204 `success`, attempt 1, `codehealth` too; dispatch 53012389189 `success`, attempt 1. `ci/job-logs/identity.log` was missing from
+  the fetched set and was downloaded by hand (`gh api --allow-escape-sequences .../actions/jobs/164218239986/logs`, 35807 bytes; "G05: R0 structural identity
+  equal across 4 platforms"). It is a download, not a run.
+- Local on SMM-TR09, kernel 6.12.86+deb13-amd64: preflight PASS 17:57Z (2 certificates, 20 audit rows, fail 0); A `2,6,7,8,9,11,13` 17:57-18:17Z, B `12,10`
+  19:45-20:51Z, C `14,15,16` 20:52-21:06Z, step 1 and `ci` 21:08Z, D `17` 21:08-21:20Z; every invocation exit 0; 0 porcelain lines at the end. Non-zero command
+  exits only by design: `step14-nlp-collect-all` (2; 226 collected, 15 errors, all "No module named 'mpmath'"), `step16-dryrun` (1; `iapws95-v1`, W27-R63).
+  Peak 1-min load 18.66 (invocation A).
+- **Outside the job, at C** (read by this engineer in the orchestrator's logs, not run): full suite in four parts 29642 passed, 123 skipped, 0 failed (6335 +
+  6344 + 9569 + 7394); V17-T10 7 of 7 (`rc/step8/t10.json`, a supplement of RP A-18 (iv), not a check of step 8).
+  `test_the_budget_of_the_scenario_runs`, K3's recorded miss, passes by name in the push-run junit on the four check legs (step 1 and `step17/L08-LINE/`); the
+  full suite writes no junit: its module is in part `s1`, which has no failure and no skip in that module.
+- **Steps (pass/total), compared with REL071-RC (0.7.1's `2944a87e0`) by check id and result:** all 70 records of 0.7.1's committed set that carry a check list
+  are present; 67 have the same ids and results. 1 4/4; 2 3/3; 3 8/8; 4 10/10 (x86-64) and 9/9 (aarch64), lock and X05 records as there; 5 8/8 on each leg
+  (`N_b` 52); 6 7/7; 7 12/12; **8 38/38** (`LINKS` 33, G16-b 55 of 55 clean); 9 "A30 PASS" (381 objects, 8 distributions, closure 150); 10 2/2 (100
+  certificates, 0 violations); 11 3/3; 12 6/6 and `r375.audit` 1/1; 13 3/3 (11943 claims); 14 5/5 (226 passed, 721 tests of which 2 skipped, REAL
+  differences=0); 15 3/3 (J `f09ced91` carried, ACCEPT, bitwise); 16 4/4. Steps 14, 15: `host_platform` = `record_platform`.
+- **Items, 21 of 21 pass, 1/1 each.** The 18 of 0.7.1 as there; new: `L08-LINE` (126 cases, 23 names, on each of four legs, none skipped), `X07B-ENV`
+  (`environments` `success` on three legs, the eight reports of each leg PASS), `WHEEL-L08` ("wheel data check (L08): PASS").
+- **Differences from 0.7.1, each with its cause.**
+  - The three surface records of step 8: 26 -> 38 checks. `a37.item1.c_21_f5a11` gone; `a37.item1.c_33_r1461` and `a37.item2.c_22_f7a1` ... `c_33_r1461`
+    (12 ids) new. Cause: the chain grew from 21 to 33 links with 0.8.
+  - Four new records with a check list: the three new items and `step17/L08-LINE/junit-cases.json` (5/5). Cause: the line file `release/lines/0.8.json`.
+  - Step 3: sdist members 700 -> 858, wheel 694 -> 852 (package files 573 -> 719: 0.8's new modules and data); `requires_dist` 20 -> 18: `packaging` and
+    `pyomo` left the `nlp` extra (X07B-3a, `1be128aed`). Version 0.8.0.
+  - Step 1's push run: each `check` leg's suite now runs in two parts. x86-64 26201 passed, 136 skipped -> 29617, 149; aarch64 26167, 138 -> 29587, 148.
+    Cause: 0.8's tests; **not attributed per file** (0.7.1's junit is not on this disk).
+  - Step 12's M02 junit 575 -> 634 tests: the `tests/test_m02_*.py` changed since 0.7.1 (mostly `kill_chain` and `reactor_platform`, X07b); not counted per file.
+  - Step 13's M04 junit 1225 -> 1285: 10 new evidence manifests, 6 tests each in `tests/test_evidence_manifests.py`.
+  - Step 14: nlp 215 -> 226 (20 -> 21 modules: `tests/test_f7_optimize_resume_nlp.py`, 1 test; the other 10 **not attributed per file**), M03/M05 all tiers
+    713 -> 721 (changed `tests/test_m03_nlp_*.py`, `test_m05_*.py`). Collect errors 12 -> 15, as designed; which 3 modules are new was not determined.
+  - Step 14 and `E01-G6-nlp`: `m03_nlp_check.sh` now verifies the environment, names its fixture comparison and runs `environment_inventory.py --check` (179
+    libraries). Step 14 says `recorded class`; `E01-G6-nlp` says `none`, because `test_m03_nlp_greybox.py` is not among its modules. Its `pytest -m nlp` 27 -> 28.
+  - Dispatch: 14 artifact directories and 13 job logs -> 17 and 16 (the three `environments` legs). `codehealth` is green (red at 0.7.1).
+- `records` exit 0: 179 cited (0.7.1's 148 unchanged, 31 added: `L08-LINE` 3, `WHEEL-L08` 2, `X07B-ENV` 25, `t10.json` 1), 6 gzip.
+  `docs/REL080-rc-record.md` 82 rows: 68 PASS, 2 success, 11 without a result, 1 supplement. SHA-256: `rc/records.json` bf482970..., RC record 0bdb6f6e...,
+  `release/rc-trees/<C>.json` e1f050ee... (exit 0), `acceptance-lapses.txt` bc6ed3a3... (exit 0, stderr empty), `tools/cited.txt` da33d49a...,
+  `tools/make_record.py.txt` cdafc075....
+- **Lapse report, taken after the records' commit (`dca11879b`): 2 stand** (X31 (c), Claim set), **3 lapsed** (`V14 (b)` on `src/`; `V17 carry` on
+  `extract:links; extract:served_digest`; `M02 N1` on `adapters/external/child_process.py`, `launcher.py`, `windows_child.py`), **2 unsupported** (`M03 N1`:
+  `scripts/build-m03-ipopt-env.sh` matches no tracked file; coolprop and lca licences: `benchmarks/e01/brightway/lca-pip.lock` matches no tracked file). This is
+  the prediction of `docs/briefs/REL080-line-0.8.md` section 5 ("cannot be evaluated" is the tool's `unsupported`). `release/acceptances.md` was not edited.
+- Artifacts copied to `artifacts/rc/` in `rel080` (git-ignored; `diff -rq` against `rc-c2-080` equal at the copy; `identity.log` and `step8/t10.json` added
+  here). `rc-c2-080` is left standing for the orchestrator to remove; `~/.cache/line07/rel080-rc2/` is kept.
