@@ -122,9 +122,10 @@ the optimisation request is `options.request`. The starts that had ended are not
 solved and checked again for the report. Ipopt runs from the starts that are left. If no start had ended there is no
 checkpoint: submit the job again.
 
-The new job must run under the same version of OpenFlowsheet and of Ipopt, and the files of the earlier job must still
-be there unchanged. Otherwise it is refused
-[`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible).
+The new job must run under the same version of OpenFlowsheet and of Ipopt, in an `nlp` environment built from the same
+locks on the same platform. The files of the starts that had ended must still be there unchanged. Otherwise the job is
+accepted and then ends `failed` with [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible),
+before Ipopt runs. If the file of the checkpoint itself has changed, the request is refused with `invalid_request`.
 
 ## What "verified" means
 
