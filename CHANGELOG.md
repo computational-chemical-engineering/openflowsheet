@@ -4,7 +4,10 @@
 
 ## v0.8.0 — unreleased
 
-PENDING(REL080): the release candidate, the verdicts and the date.
+*Notes at the release candidate C = `98d31112676514219dce7cabbb192b019e14a1b2` (RP §9.2 step 3; line `0.8`, gate set
+`v0.8-gate-v1`, envelope `v0.8-envelope-1`, evidence package REL080). Nothing below is released until the tag; the tag
+and every publication are the user's. 0.8.0 claims V11 to V20, W21 to W26 and X31; W27 is not claimed. The verdicts are
+`docs/reviews/REL080-verdicts.md` (judged 2026-12-31); at C two gates FAIL, as stated below.*
 
 *0.8 adds time. A flowsheet with a drum and a level controller can now be run from a start state through disturbances and events, there are four reactor
 units, and optimisation works on Linux, macOS and Windows. Steady flowsheets of 0.7.1 give the same numbers.*
@@ -16,6 +19,9 @@ units, and optimisation works on Linux, macOS and Windows. Steady flowsheets of 
 - **Good for:** the response of a flash drum and its level loop to a change of feed; the outlet of a shift, reforming or ammonia reactor at equilibrium; a tank or
   tubular reactor with power-law kinetics.
 - **Not for:** relief and blowdown, vessels that run empty, batch recipes, catalyst models, or any result you need validated against plant data.
+- **Check a cooled tubular reactor:** a cooled `std.pfr`, or one with an endothermic reaction beside an exothermic one, that stands close to the point where cooling
+  just takes away the heat of reaction can be reported as verified with a steady profile while the real one ignites or goes out. No message warns of it. Solve again with the
+  duty changed a little; if the check `discretisation.<unit>` then fails, do not trust the first result. More under "Reactors".
 - **What you must do:** build the optimisation environment again if you use it. Replay a bundle of a `std.*` run with the version that made it.
   Everything else is under "What changes for an existing user".
 
@@ -75,8 +81,11 @@ Limits of the reactors:
 - `std.equilibrium_reactor` takes independent reactions with reactants and products on both sides that conserve an amount; others are refused (`reactions_dependent`, `reactions_not_conservative`).
 - `std.cstr` and `std.pfr`: one phase; reaction orders 0 or at least 1; no Langmuir-Hinshelwood law and no rate per catalyst mass. A reactor can have several steady states; the run does not look for
   others and says so (`steady_state_not_unique_checked`). An irreversible reaction at almost full conversion can be `UNVERIFIED` although the state is right.
-- `std.pfr`: check a cooled reactor near the point where cooling just takes away the heat of reaction. It can be reported with that steady profile, without a warning, while the real one ignites
-  or goes out. This is an open finding with a test that is expected to fail. A small change of the duty makes the check fail.
+- `std.pfr`: **a cooled reactor, or one with an endothermic reaction beside an exothermic one, that stands close to the point where cooling just takes away the heat of
+  reaction can be reported as verified with a steady profile while the real one ignites or goes out. No message warns of it.** What you can do: solve again with the duty
+  changed a little. With a small change of the duty the check `discretisation.<unit>` fails; if it does, do not trust the first result. On the one case where this was
+  repeated, the duty moved by -1, 0.2 and 5 % made the check fail each time, while the extent of reaction moved by at most 5.1 %, so do not wait for a large change of the
+  result. This is not shown to find every such case. This is an open finding with a test that is expected to fail.
 - Two more tests of the reactors are expected to fail. Each plants a fault in a rule at a phase boundary, and the state of the test does not use that rule. They show no wrong result.
 
 ### Optional parts on four platforms (X07b)
@@ -93,7 +102,7 @@ Limits of the reactors:
 - **CoolProp** and the Brightway part of **LCA** are tested on the same four platforms.
 - **The C1 reactor** (`c1.reactor`) and external models run on the four platforms; 0.7 refused Windows. On the three other than Linux x86-64 the reactor agrees with the Linux x86-64
   record within 1e-6 at ten points, on GitHub runners; equal bits are not claimed. Windows on ARM and Intel Macs are not supported. You build its environment yourself
-  (`python -m openflowsheet.adapters.pymrm.env build`). These results were measured at `0ae5aefe8`; the adapter code has not changed since, and the same job passed on macOS arm64, Linux aarch64 and Windows x86-64 at `af57e4089`, before the candidate.
+  (`python -m openflowsheet.adapters.pymrm.env build`). These results were measured at `0ae5aefe8`; the adapter code has not changed since, and the same job passed on macOS arm64, Linux aarch64 and Windows x86-64 at `af57e4089`, before the candidate. It was not run at the candidate.
 
 ### Jobs, optimisation and speed
 
@@ -114,6 +123,9 @@ Limits of the reactors:
 ### What changes for an existing user
 
 - **Numbers:** the corpus of released steady results is unchanged.
+- **One replay rule changed** (ADR 0025, Amendment 1). Where a matrix is nearly singular (`rcond_1` under 1e-5 in both records), a replay no longer compares the two estimates of the norm of its
+  inverse with each other; the error bound, the rank and the regularity status are still compared. Between two records that the program wrote, this can turn a `MISMATCH`
+  into a `MATCH`, never the reverse. The id of the comparison policy is the same, `T08-numerical-policy-v2`.
 - **Optimisation: build the environment again.** 0.8 runs only in an environment made by `python -m openflowsheet.environments build nlp`; one made by the script of 0.7, which is gone, is refused (`nlp_solver_unavailable`).
 - **Replay of older bundles.** A bundle of a `std.*` run made by 0.7.1 does not replay as equal on 0.8: the report says `MISMATCH` with `extension_changed`, because the program's own identity is part of the comparison. In the case
   tried, the steam turbine, a new solve on 0.8 gave the same solution state. Replay such a bundle with 0.7.1, or solve again. A version 1 bundle (`SYN-001-nominal`) still replays bitwise.
@@ -144,9 +156,10 @@ Limits of the reactors:
 ### What agents have been tested on
 
 In the campaign `v17-c3` an agent completed 27 of 30 registered tasks over MCP (24 were needed). It ran on the product of 0.6.0, with one pinned model. The result is carried to 0.8.0 without new runs, across twenty changes of the tools. **No agent has used the operations that
-0.7 and 0.8 add:** none has started a run in time, read a trajectory, resumed an optimisation or used a reactor through the tools. One old task expects the answer "not supported" to a run in time; for the
-version 1 document that it uses, that is still the answer.
-PENDING(V17): the verdict and the row `V17 carry` at the candidate.
+0.7 and 0.8 add:** none has started a run in time, read a trajectory, resumed an optimisation or used a reactor through the tools. One old task, T10, expects the answer "not supported" to a run in time; that answer holds for
+its version 1 document only.
+**V17 is PASS** at the candidate, on the row `V17 carry` (`release/acceptances.md`): `v17-c3`'s files are unchanged since 0.7.1, and no agent has seen the twenty links
+c_14 to c_33. Task T09 was completed in 1 of 3 runs and T10 in 2 of 3. Record: `docs/reviews/V17C3-G17-verdict.md`.
 
 ### Registered exits that are not plainly met
 
@@ -154,7 +167,7 @@ PENDING(V17): the verdict and the row `V17 carry` at the candidate.
 - **E-F7-6, not built:** refilling an emptied vessel; moved to 0.10 (X26).
 - **E-F7-11, partly met:** a unit cannot have an integer state in time (`construct_unavailable`); moved to 0.10 (X26).
 - **E-F7-1, met with a test-only property method:** no property method of the package evaluates a group basis, so you cannot run such a tank.
-- **The co-simulated unit (L08-3)** is met by a Python unit inside the program; no other program was connected. **The agreement with IDAS (L08-5)** is met on the eight registered cases that IDAS can state. **The environments (L08-6)** are met; the reactor environment as said above.
+- **The co-simulated unit (L08-3)** is met by a Python unit inside the program; no other program was connected. **The agreement with IDAS (L08-5)** is met on the eight registered cases that IDAS can state. **The environments (L08-6)** are met for optimisation, judged at the candidate. For the reactor environment the evidence at the candidate is insufficient; it was measured before, as said above.
 - **Checks that say `fail` in the manifests:** in F7 its exits (as above), its closing run (one test, the review of a tool text that was not yet signed) and its generator checks (37 of 39: one known failure, repaired since, and one that needs an archive that was not there); in TX its generator checks (36 of 37, the same archive); in INFRA-1 its full check list (one of 115 rows, the same known failure). The first X07b manifest has two for macOS and Windows; the next one, at `0f817d499`, has both as passed.
 
 ### Work behind these features, with its manifests
@@ -171,6 +184,50 @@ PENDING(V17): the verdict and the row `V17 carry` at the candidate.
   items open since 0.7; and the design toolkit: sizing and costing, rigorous exchangers, a flowsheet editor, CAPE-OPEN, rate-based columns, petroleum assays.
 - **0.10:** batch recipes, relief and blowdown, emptied vessels, synthesis, electrolytes.
 - **No release planned yet:** transport properties of dense gases and liquid mixtures, adsorption cycles, and the parts of the version 2 document that are still refused.
+
+### Gates (V11–V20, W21–W26, X31), as `scripts/release_gate.py --line 0.8 --rc C --markdown` prints them
+
+A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
+
+| Gate | Verdict at C | Required evidence | Clauses and travelling limitations |
+| --- | --- | --- | --- |
+| V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
+| V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
+| V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
+| V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
+| V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
+| V18 | PASS | Distribution/data gates, local rank evidence, qualified energy checks, all recovery edges tested | limitations: L03, L05, L06, L15, L19, L25, L34, L37, L39, L40, L41 |
+| V19 | PASS | Real-chemistry dossier with usable data/kinetics/property/reference route | — |
+| V20 | PASS | >=95% nominal robustness, correct invalid-structure handling, no adversarial false verification | limitations: L04, L07, L09, L31, L32, L38 |
+| W21 | PASS | PyMRM boundary/accuracy/execution and provenance | limitations: L05, L06, L07, L15, L19, L20, L44, L45, L46, L48 |
+| W22 | PASS | One validated needed nonideal property route | limitations: L42, L47 |
+| W23 | PASS | Surrogate conservation/domain/derivative/default UQ and promotion | limitations: L49 |
+| W24 | PASS | Fixed-topology optimization, eligible trust-region example and parent-model checks | limitations: L19, L44, L46, L48, L49 |
+| W25 | PASS | End-to-end real reactor refinement with honest evidence limits | limitations: L44, L45, L46, L48, L49 |
+| W26 | PASS | Diagnostic web shell through shared contract | limitations: L-WEB-1, L-WEB-2, L-WEB-3, L-WEB-4 |
+| X31 | FAIL | Four matched column cases, invalid specs/phases, two independent references where available | failing: X31 (c); X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md D3); limitations: L-COL-1, L-COL-2, L-COL-3, L-COL-4, L-COL-5, L-COL-6, L-COL-7, L-COL-8, L-COL-9, L-COL-10 |
+| W27 | not claimed | External agent benchmark adaptation attempted; inaccessible assets disclosed | — |
+
+- **V14 FAIL** on V14 (b): PTC ends at the saddle from 149 of 441 starts on both CI architectures, the same 149 starts
+  as at 0.7.1. Its acceptance of 2026-12-25 lapsed at C.
+- **X31 FAIL** on X31 (c): S09's three-tool outcome, "met where available, 3 of 4"; its acceptance stands at C.
+- **W26 PASS**: G14 not judged at 0.8.0: W27 registration v1 refuses this build (ADR 0050 D9, W27-R63). 0.8.0 does not
+  claim W27 either.
+
+The accepted failure clauses in force at C (RP.S10):
+
+- V14 (b) FAIL, accepted by Frank PENDING(F1) (release/acceptances.md)
+- X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
+
+**Travelling limitations.** The ids in the table are rows of the envelope `v0.8-envelope-1`
+(`benchmarks/t08/support_envelope.yaml`). The limits of runs in time and of the reactors (L-F7-1, L-F7-2, L-TX-1 to L-TX-8,
+L-X13-1 to L-X13-4) are stated in the sections above.
+
+W21's PASS rests on envelope row L46, which travels with W21, W24 and W25:
+
+- L46: No reactor result has been compared with experimental data by this project. The group's published comparison (Gargiulo et al. 2025 §3.1, of Rossetti et al. 2006's rate law) is the group's evidence. Every real-reactor number is the group's model at the pin, a regression, and its discretization bias is 1.0–1.4 % in NH₃ (M02 design note §13).
 
 ### What it is not
 
@@ -208,7 +265,6 @@ PENDING(V17): the verdict and the row `V17 carry` at the candidate.
 - a co-simulated unit is Python code inside the program, not an FMU, and its run is never VERIFIED
 - no record in the package states an absolute entropy, so equilibrium reactors and reversible kinetics need records of your own
 - no reactor model is validated against plant or laboratory data
-- PENDING(REL080): the gate table, travelling limitations and acceptances, as `scripts/release_gate.py --line 0.8` prints them
 - human numerical and process-modelling review is pending in the manifests of the packages of 0.8
 
 ## v0.7.1 — released 2026-12-26
