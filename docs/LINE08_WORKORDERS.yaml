@@ -2591,7 +2591,7 @@ workorders:
     brief: 'docs/briefs/REL080-RC.md'
     judgment: null
     merge: null
-    note: 'part 1 (orchestrator) started 2026-12-31 14:14Z at C a354224b3; part 2 by the engineer'
+    note: 'part 1 stopped at C a354224b3 (a test setup on Windows); again at C2 a977d5f2b; part 2 by the engineer'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
