@@ -2559,13 +2559,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['harvest, the cut commit K3 and the checks at K3']
     lane: Opus
-    status: briefed
+    status: running
     order: 299
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-K3.md'
     judgment: null
     merge: null
-    note: 'after the reactor job'
+    note: 'launched 2026-12-31, reactor run 52908924634 green'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
