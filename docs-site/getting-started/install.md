@@ -56,6 +56,9 @@ python -m openflowsheet.environments verify ./ofs-nlp
   source checkout), give `--project` a wheel file, or `none` to leave OpenFlowsheet out.
 - Then run OpenFlowsheet with the environment's Python: `./ofs-nlp/bin/python`, on Windows
   `.\ofs-nlp\python.exe`.
+- If you have packages in your user folder (`pip install --user`), set `PYTHONNOUSERSITE=1` when you run that Python.
+  Otherwise it takes those in place of the audited ones, and an optimisation can end `NLP_SOLVER_UNAVAILABLE` although
+  `verify` says that the environment is as locked.
 - With the python.org Python on macOS, run its `Install Certificates` command first; without it the
   download fails (`environment_download_failed`).
 - On any other platform, Intel Macs included, no environment is built.
@@ -91,7 +94,7 @@ python -m openflowsheet.adapters.pymrm.env verify --variant pymrm-6089593-g2-nz8
 ```bash
 git clone https://github.com/computational-chemical-engineering/openflowsheet.git
 cd openflowsheet
-make venv        # .venv with the project and its dev extra, from the pinned lock
+make venv        # .venv with the project and its dev and server extras
 make check       # ruff, mypy --strict and the test suite
 ```
 
