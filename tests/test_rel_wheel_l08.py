@@ -33,7 +33,10 @@ TEXTS = {name: (REPO_ROOT / name).read_text("utf-8") for name in wheel_l08.INPUT
 SHAS = {name: wheel_data_check.sha256(text.encode()) for name, text in TEXTS.items()}
 FILES = {
     path.relative_to(PACKAGE).as_posix(): wheel_data_check.sha256(path.read_bytes())
-    for path in [*(PACKAGE / wheel_l08.LOCKS).iterdir(), PACKAGE / wheel_l08.OVERLAY]
+    for path in [
+        *(PACKAGE / wheel_l08.LOCKS).iterdir(),
+        *(PACKAGE / name for name in (wheel_l08.OVERLAY, *wheel_l08.SCHEMAS)),
+    ]
 }
 GIBBS, TANK = wheel_l08.REACTORS
 Edit = Callable[[dict[str, Any]], Any]
@@ -60,7 +63,7 @@ def _environment(root: Path) -> tuple[Path, Path]:
 
 @pytest.fixture(scope="module")
 def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
-    """The checkout's document, the copy's, and the copy's of the last three controls."""
+    """The checkout's document, the copy's, and the copy's of every control but the first."""
     tmp = tmp_path_factory.mktemp("l08")
     given, empty = tmp / "inputs.json", tmp / "cwd"
     given.write_text(json.dumps(TEXTS), encoding="utf-8")
@@ -89,14 +92,13 @@ def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         "installed": probe("installed", installed),
         "unregistered": probe("unregistered", installed, "--unregistered"),
     }
-    for name, data in (
-        ("lock_deleted", wheel_l08.DELETED_LOCK),
-        ("runs_deleted", wheel_l08.DELETED_TABLE),
-    ):
-        held = (copied / data).read_bytes()
-        (copied / data).unlink()
+    for name, pattern in wheel_l08.DELETED.items():
+        held = {path: path.read_bytes() for path in copied.glob(pattern)}
+        for path in held:
+            path.unlink()
         found[name] = probe(name, installed)
-        (copied / data).write_bytes(held)
+        for path, data in held.items():
+            path.write_bytes(data)
     return found
 
 
@@ -123,7 +125,7 @@ def _controls(probes: dict[str, Any]) -> dict[str, list[str] | None]:
 
 def test_the_controls_fail_exactly_the_findings_named(probes: dict[str, Any]) -> None:
     before = copy.deepcopy(probes)
-    assert len(wheel_l08.CONTROLS) == 4
+    assert len(wheel_l08.CONTROLS) == 7
     assert _controls(probes) == {k: sorted(v) for k, v in wheel_l08.CONTROLS.items()}
     assert probes == before
 
@@ -131,9 +133,11 @@ def test_the_controls_fail_exactly_the_findings_named(probes: dict[str, Any]) ->
 def test_the_controls_fail_for_their_own_reason(probes: dict[str, Any]) -> None:
     loop = probes["runs_deleted"]["level_loop"]["error"]
     assert loop["type"] == "ApplicationError" and "transient" in loop["message"]
-    assert set(FILES) - set(probes["lock_deleted"]["data_files"]) == {
-        wheel_l08.DELETED_LOCK.as_posix()
-    }
+    for name in ("lock_deleted", "exchange_schema_deleted", "checkpoint_schema_deleted"):
+        assert set(FILES) - set(probes[name]["data_files"]) == {wheel_l08.DELETED[name]}
+        assert probes[name]["tools"] == probes["checkout"]["tools"]
+    assert probes["descriptions_deleted"]["data_files"] == FILES
+    assert probes["descriptions_deleted"]["tools"]["error"]["type"] == "FileNotFoundError"
     for said in probes["unregistered"]["reactors"].values():
         assert "revision_not_ready" in said["error"]["message"]
 
@@ -149,7 +153,8 @@ def test_what_was_compared(probes: dict[str, Any]) -> None:
     loop = probes["installed"]["level_loop"]
     assert (len(loop["outputs"]), loop["rows"], loop["variables"]) == (15, 89, 21)
     assert len(probes["installed"]["reactors"][GIBBS]["digests"]) == 9
-    assert len(FILES) == 9
+    assert len(FILES) == 11
+    assert {"submit_run", "get_trajectory"} <= probes["installed"]["tools"].keys()
 
 
 @pytest.mark.parametrize("side", [0, 1])
@@ -180,6 +185,9 @@ def test_what_was_compared(probes: dict[str, Any]) -> None:
         # WL-2 and WL-3
         (lambda d: d["threads"].update(OMP_NUM_THREADS="2"), "threads"),
         (lambda d: d["inputs"].update({wheel_l08.RECORDS: "0" * 64}), "inputs"),
+        # WL-7
+        (lambda d: d["tools"].pop("get_trajectory"), "data_files"),
+        (lambda d: d["tools"].update(submit_run="0" * 64), "data_files"),
     ],
 )
 def test_a_changed_answer_fails_its_finding(pair: Pair, side: int, edit: Edit, fails: str) -> None:
@@ -198,6 +206,7 @@ def test_a_changed_answer_fails_its_finding(pair: Pair, side: int, edit: Edit, f
         (lambda d: d["unregistered"].pop(GIBBS), "unregistered"),
         (lambda d: d["data_files"].update({wheel_l08.OVERLAY: "0" * 64}), "data_files"),
         (lambda d: d["data_files"].update({"environments/locks/x": "0" * 64}), "data_files"),
+        (lambda d: d["data_files"].pop(wheel_l08.EXCHANGE_SCHEMA), "data_files"),
     ],
 )
 def test_a_changed_answer_of_the_wheel_fails_its_finding(
@@ -208,17 +217,19 @@ def test_a_changed_answer_of_the_wheel_fails_its_finding(
 
 
 @pytest.mark.parametrize(
-    "edit",
+    ("edit", "fails"),
     [
-        lambda d: d["level_loop"].update(outputs=[]),
-        lambda d: d["level_loop"].update(rows=0),
-        lambda d: d.update(level_loop={"error": {"type": "X", "message": ""}}),
+        (lambda d: d["level_loop"].update(outputs=[]), "level_loop"),
+        (lambda d: d["level_loop"].update(rows=0), "level_loop"),
+        (lambda d: d.update(level_loop={"error": {"type": "X", "message": ""}}), "level_loop"),
+        (lambda d: d.update(tools={}), "data_files"),
+        (lambda d: d.update(tools={"error": {"type": "X", "message": ""}}), "data_files"),
     ],
 )
-def test_both_sides_wrong_alike_fail(pair: Pair, edit: Edit) -> None:
+def test_both_sides_wrong_alike_fail(pair: Pair, edit: Edit, fails: str) -> None:
     for document in pair:
         edit(document)
-    assert _failing(pair) == {"level_loop"}
+    assert _failing(pair) == {fails}
 
 
 def test_the_checkout_given_as_the_wheel_is_caught(pair: Pair) -> None:

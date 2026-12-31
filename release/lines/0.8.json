@@ -711,7 +711,7 @@
     },
     {
       "id": "WHEEL-L08",
-      "assertion": "on the installed wheel, as from C: the level loop runs through the served tools to a VERIFIED result with the same outputs; two reactors on records registered by the user are VERIFIED with the same certificates; the packaged locks and the reactor overlay are C's (WL-1 to WL-7 of docs/briefs/REL080-line-0.8.md D-5)",
+      "assertion": "on the installed wheel, as from C: the level loop runs through the served tools to a VERIFIED result with the same outputs; two reactors on records registered by the user are VERIFIED with the same certificates; the packaged locks, the reactor overlay and the two schemas that no run here reads are C's, and the tool list is the checkout's (WL-1 to WL-7 of docs/briefs/REL080-line-0.8.md D-5)",
       "script": "scripts/wheel_data_check.py",
       "where": "local:project",
       "command": ["python", "scripts/wheel_data_check.py", "--commit", "$C", "--l08"]

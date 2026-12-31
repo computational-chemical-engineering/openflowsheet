@@ -94,9 +94,13 @@ only on its own dispatch. The reactor half of L08-6 stands on `evidence/X07b/603
 
 | New package data | Covered by |
 | --- | --- |
-| twelve schemas, `registry/builtin/runs.json`, `submit_run.md`, `get_trajectory.md` | step 3 (declared files) and `WHEEL-F1-F3` (registry digest); **used** only by `WHEEL-L08` |
+| twelve schemas, `registry/builtin/runs.json` | step 3 (declared files) and `WHEEL-F1-F3` (registry digest); ten of the schemas and `runs.json` are **used** only by `WHEEL-L08`, and `exchange-record.schema.json` and `optimization-checkpoint.schema.json` are used by no item: `WHEEL-L08` compares them with C |
+| `submit_run.md`, `get_trajectory.md` | step 3, which judges only what the package-data patterns name; `WHEEL-L08` compares the installed tool list, which reads every description, with the checkout's |
 | four reactor units, two dynamic units | registry digest as above; used only by `WHEEL-L08` |
 | `environments/locks/*` (8 files), `adapters/pymrm/reactor-overlay.json` | step 3; compared with C by `WHEEL-L08` |
+
+(Corrected 2026-12-31, REL080-FIX, S-1 of `docs/reviews/REL080-prep-review.md`: the two schemas and the two descriptions stood
+as "used", which they were not. WL-7 and the last three controls below were extended for them.)
 
 One new item, `WHEEL-L08`: `scripts/wheel_data_check.py --commit $C --l08`. **The mode does not exist yet** (W-1). The probe
 runs once on the installed wheel and once on the checkout, on the same machine, with one BLAS thread. Assertions:
@@ -117,12 +121,15 @@ runs once on the installed wheel and once on the checkout, on the same machine, 
 - **WL-6** On the installed side, without the registration, each of the two change sets validates `INVALID` with
   `component_unknown(CO)` in `SCHEMA-01`. This holds phrase 33 and L-X13-1 to the truth: when the records become package
   data, this fails and the phrase must go.
-- **WL-7** The names and SHA-256 of `environments/locks/*` and of the overlay, read through the installed package, are
-  exactly those of C's tree; the set of names is not empty.
+- **WL-7** The names and SHA-256 of `environments/locks/*`, of the overlay and of the two schemas that nothing else here
+  reads (`exchange-record`, `optimization-checkpoint`), read through the installed package, are exactly those of C's tree;
+  the set of names is not empty. The MCP binding's `tools()` is not empty and is equal on both sides, each tool by the
+  SHA-256 of its definition.
 
 **Controls**, each failing exactly what it names: one digest of one output changed (WL-4); one lock deleted from the
 environment (WL-7); the installed side runs without the registration (WL-5); `runs.json` deleted from the installed
-registry (WL-4).
+registry (WL-4); the tools' descriptions deleted from the environment (WL-7); either of WL-7's two schemas deleted from
+it (WL-7, a control each).
 
 **Tolerance: none, equality of bytes.** Measured with a scratch driver at `c70c17b38`: the level loop's 15 outputs and 89
 rows are byte-equal between the wheel and the checkout and between two checkout runs; so are both certificates. The floor
