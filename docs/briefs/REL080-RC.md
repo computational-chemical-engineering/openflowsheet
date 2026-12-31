@@ -6,8 +6,8 @@ nothing is run again to pass. **Not started before REL080-J is judged.**
 
 ## Values (filled when J is judged)
 
-- **C = `PENDING(J)`**, J = `PENDING(J)`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/<C, 7 digits>`, C pushed alone (RP 6.2).
-- CI at C: push run `PENDING`; dispatch `PENDING`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
+- **C = `a354224b3a0dc8b7c708e932e176f161414eebd5`**, J = `f09ced914c11f995ac44e52634a6bc2205a12a36`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/a354224`, C pushed alone (RP 6.2).
+- CI at C: push run `52979533177`; dispatch `52979522526`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
 - Trees, new, detached at C, 0 lines with `--porcelain --ignored`: `.claude/worktrees/rc-c-080` (the RC job only; J removes its own of that name first) and
   `.claude/worktrees/rel080-gate` (full suite and T10). All else under `~/.cache/line07/rel080-rc/{bin,logs,rc,tools}`.
 - **The rows of the two signed cards must be written before 2027-01-06 22:00Z.**

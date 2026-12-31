@@ -2572,11 +2572,11 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the re-takes at K3 (J) and the journey at J (the proposed C)']
     lane: Opus
-    status: running
+    status: judged-pass
     order: 299
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-J.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:603'
     merge: null
     note: 'launched 2026-12-31 12:01Z'
   - id: 'REL080-RC'
@@ -2585,13 +2585,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the RC job at C, its records and the lapse report']
     lane: Sonnet
-    status: briefed
+    status: running
     order: 300
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-RC.md'
     judgment: null
     merge: null
-    note: 'after REL080-J; part 1 by the orchestrator, part 2 by the engineer'
+    note: 'part 1 (orchestrator) started 2026-12-31 14:14Z at C a354224b3; part 2 by the engineer'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
