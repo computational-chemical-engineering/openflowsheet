@@ -2,17 +2,21 @@
 
     PYTHONPATH=src:.:scripts python docs/design/prototypes/x28f/built.py loops
     ... built.py <x27 prototypes directory>
+    PYTHONPATH=src:.:scripts:tests:tests/x13 python docs/design/prototypes/x28f/built.py route
 
 `built(tolerance)` gives every problem solved inside it `hold_blocked`, `tolerance(name)` for each
 variable. `loops`: the purge cases, 3000 draws of each of three loops, and the forms of
 `check/last_loops.py` (2000 draws, seed 5). With X27's directory (read only): the three steep cases,
-the 400 random steps, and the 400 rough starts against the seeds of `rough_seeds.json`.
+the 400 random steps, and the 400 rough starts against the seeds of `rough_seeds.json`. `route`: the
+v2 route as built, the nine duties with the last start as the only later one, and the 64 reactor
+runs of `second.py`, what leaves the loop against the same reactor without it.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -97,12 +101,53 @@ def rough(steep):
           f"{'the seeds and outcomes of' if same else 'NOT'} rough_seeds.json")  # fmt: skip
 
 
+def route():
+    import reactors
+    from route import probe
+    from route import route as v2
+
+    given = v2.repropagated
+
+    def last_only(first, composed, start, solved, refilled, last):
+        return given((*first[:2], {}), composed, start, solved, None, last)
+
+    v2.repropagated = last_only
+    for duty in (320, 340, 360, 375, 400, 450, 500, 520, 700):
+        run = v2.run_v2_compiled(probe.document(duty * 1e3), probe.doc.stack({}),
+                                 probe.F6_COMPILED_V1)  # fmt: skip
+        vapour = sum(run.state()[f"v@mixed~n[{c}]"] for c in probe.FEED)
+        print(f"{duty} kW, last start only: {run.result.outcome}/"
+              f"{run.certificate.verification_status} {vapour!r} {[n.code for n in run.notices]}",
+              flush=True)  # fmt: skip
+    v2.repropagated = given
+    ended, by_last, off = Counter(), 0, 0.0
+    for back in (0.5, 0.9, 0.99, 0.999):
+        for short in (0.0, 1e-12, 1e-10, 5e-10, 2e-9, 1e-7, -1e-10, -1e-8):
+            for make in (reactors.converted, reactors.drowned):
+                try:
+                    run = reactors.run(make(1.0 - short, 1.0, back))
+                except v2.V2RunRefusedError as refused:
+                    ended[f"refused {refused}"[:60]] += 1
+                    continue
+                end = f"{run.result.outcome}/{run.certificate.verification_status}"
+                ended[end] += 1
+                by_last += "last_start_used" in {n.code for n in run.notices}
+                if run.result.converged:
+                    state, alone = run.state(), {"CO": 0.0, "H2O": 0.0, "CO2": 1.05, "H2": 1.05}
+                    far = max(abs(state[f"S5@fluid~n[{c}]"] - n) for c, n in alone.items())
+                    off = max(off, far - abs(short))
+    print(f"64 reactor runs: {dict(ended)}, {by_last} by the last start; what leaves is off by at "
+          f"most {off:.1e} mol/s more than the water is short or over")  # fmt: skip
+
+
 if __name__ == "__main__":
     last_cases.full_last = built
     last_cases.RULES = ("after",)
     if sys.argv[1] == "loops":
         last_cases.traces()
         forms()
+    elif sys.argv[1] == "route":
+        route()
     else:
         sys.path.insert(0, sys.argv[1])
         import steep
