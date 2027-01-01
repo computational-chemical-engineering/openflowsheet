@@ -557,6 +557,35 @@ def test_a_difference_without_room() -> None:
         block.jacobian(U)
 
 
+@pytest.mark.parametrize(
+    ("label", "limits", "expected"),
+    [(0.0, None, 300.0), (350.0, None, 350.0), (0.0, (400.0, 500.0), 400.0)]
+    + [(0.0, (200.0, 250.0), 250.0)],
+)
+def test_a_difference_that_starts_a_stream(label: float, limits: Any, expected: float) -> None:
+    """X27-WO3-2: the stream that the step makes gets a temperature that the model takes."""
+    model = Linear()
+    block = linear(model, call=() if limits is None else (Range("b.T", *limits),))
+    u = [*U[:4], 0.0, 0.0, label, *U[7:]]
+    got = filled(block, u)
+    step = 2e-4 * 0.01 * 5.0  # of the port's nominal flow
+    assert [q[6] for q, _ in model.asked if q[4] or q[5]] == [expected, expected]
+    assert model.asked[5][0][4] == pytest.approx(step, rel=1e-12)
+    assert got[[0, 3], 4] == pytest.approx([0.75, 0.25], rel=1e-6)
+
+
+def test_a_stream_that_no_small_step_can_start() -> None:
+    """X27-WO3-2: below 0.1 mol/s of `b` the model is not called, so there is no derivative. The
+    projection closes the balance: O2 leaves as the O2 of `a` does, and N2, absent, passes on."""
+    block = linear(call=(Range("b.n_total", 0.1, 5.0),))
+    u = [1.0, 0.0, *U[2:4], 0.0, 0.0, 0.0, *U[7:]]
+    got = filled(block, u)
+    expected = np.array([[0.75, 0], [0, 1], [0.25, 0], [0, 0]])
+    assert got[[0, 1, 3, 4]][:, [4, 5]] == pytest.approx(expected, rel=1e-12)
+    assert block.replaced_columns(u) == ("b.n.N2",)
+    assert not got[[2, 5, 6, 7]][:, [4, 5]].any()
+
+
 def test_null_columns_are_filled_by_differences() -> None:
     """Section 7: the model offers the duty and the parameter only."""
 

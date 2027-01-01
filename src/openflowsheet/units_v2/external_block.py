@@ -854,13 +854,14 @@ class ExternalBlock:
         return slope
 
     def _difference(self, u: Array, y: Array, i: int, typical: float) -> Array:
-        """Column i by a forward difference, by a backward one where the step leaves the range."""
+        """Column i by a forward difference, by a backward one where the step leaves the range. A
+        flow that no step can start, because the model takes no feed as small, has the column 0:
+        the projection then lets it out as the rest of its component, or step 3 passes it on."""
         eps = max(self.interface.repeatability, LEAST_REPEATABILITY)
         step = 2.0 * np.sqrt(eps) * max(abs(float(u[i])), typical)
         refusals: list[ExternalRefusal] = []
         for signed in (step, -step):
-            moved = u.copy()
-            moved[i] += signed
+            moved = self._moved(u, i, signed)
             try:
                 answer = self._asked(self._question(self._state(moved)), "difference")
             except ExternalRefusal as refusal:
@@ -868,4 +869,28 @@ class ExternalBlock:
                 continue
             change = (self._numbers(answer) - y) / (moved[i] - u[i])
             return np.where(np.isnan(change), 0.0, change)  # a temperature that is not defined
+        if self._starts(u, i) is not None:
+            return np.zeros_like(y)
         raise refusals[0]
+
+    def _starts(self, u: Array, i: int) -> int | None:
+        """The place in u of the temperature of the inlet of which input i is a flow, when that
+        inlet has no flow at u."""
+        for flows, t in zip(self._at.feed, self._at.feed_t, strict=True):
+            if i in flows and not u[flows].any():
+                return t
+        return None
+
+    def _moved(self, u: Array, i: int, step: float) -> Array:
+        """u with input i moved. A stream that starts to flow needs a temperature: when u has only
+        its label 0, the typical one, within the `call` range."""
+        moved = u.copy()
+        moved[i] += step
+        t = self._starts(u, i)
+        if t is not None and moved[t] <= 0:
+            name = self.input_ids[t]
+            moved[t] = self.interface.fixed_typical[name]
+            for limits in self.interface.call:
+                if limits.quantity == name:
+                    moved[t] = min(max(moved[t], limits.low), limits.high)
+        return moved
