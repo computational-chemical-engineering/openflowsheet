@@ -1,15 +1,13 @@
 # X27: detailed external models as units of a steady version 2 flowsheet
 
 Design note, 2027-01-01, branch `wp/X27`, design lane (`architect`). Status: proposed; ADR 0084 (draft) holds the decisions. Brief: `docs/briefs/X27-DESIGN.md`, with eight additions from the
-coordinator of the same day. **Revision 1, 2027-01-01,** after the check DC1 (`docs/reviews/X27-DC1.md`): the list is section 15. Grades: **run** (measured here, `docs/design/prototypes/x27/`), **read** (this repository, or the FMI text), **inferred**.
+coordinator of the same day. **Revisions 1 and 2, 2027-01-01,** after the checks DC1 and DC2 (`docs/reviews/X27-DC1.md`, `X27-DC2.md`): the lists are section 15. Grades: **run** (measured here, `docs/design/prototypes/x27/`), **read** (this repository, or the FMI text), **inferred**.
 
 ## 1. Problem and scope
 A detailed model written in any tool becomes a unit of a version 2 steady flowsheet on `h_mass`. It is solved inside recycles by the flowsheet's Newton, verified, recorded, and replayed without the model.
 
-**In scope:** a neutral contract and its specification for authors; the path into the compiler; one or more material inlets and outlets, at most one duty; parameters; derivatives; a child process that stays
-alive; record and replay; a test kit and a template; a separate pymrm adapter; FMI import.
-**Out of scope:** dynamic runs (ADR 0083 D8 stays as it is); solids and charged species; an outlet in the two-phase region of one pure component (T and P do not fix its enthalpy); version 1 revisions and the
-coordinate `T`; CAPE-OPEN (X15). The route of ADR 0034 (`revision_coupled`) is not changed: its results and replays keep their identity.
+**In scope:** a neutral contract and its specification for authors; the path into the compiler; one or more material inlets and outlets, at most one duty; parameters; derivatives; a child process that stays alive; record and replay; a test kit and a template; a separate pymrm adapter; FMI import. **Out of scope:** dynamic runs (ADR 0083 D8 stays as it is); solids and charged
+species; an outlet in the two-phase region of one pure component (T and P do not fix its enthalpy); version 1 revisions and the coordinate `T`; CAPE-OPEN (X15). The route of ADR 0034 (`revision_coupled`) is not changed: its results and replays keep their identity.
 
 ## 2. Invariants
 - I1. A flowsheet without an external unit gives the same `model_version`, `state_sha256`, certificate and bundle, bit for bit (F0).
@@ -46,10 +44,10 @@ coordinate `T`; CAPE-OPEN (X15). The route of ADR 0034 (`revision_coupled`) is n
 | `ports` | `{name, kind: material or energy, direction, presence: required or optional, zero_flow: accepted or refused, pressure: given or returned}` |
 | `thermal` | `temperature` or `duty`; in mode `duty`, `duty_input: true` when the model takes Q as an input |
 | `conserves` | `elements`, `components`, `{reactions: [...]}` or `mass` (only for components without a formula; it carries a limitation) |
-| `parameters` | `{name, quantity_kind, default or null, movable: bool, integer: bool, data_range, call_range}`. A movable one is a real number |
+| `parameters` | `{name, quantity_kind, default or null, movable: bool, integer: bool, data_range, call_range}`. A movable one is a real number with a finite `call_range` |
 | `constant_sets` | `[{id, note, misfit: {measure, value, unit, data}, file}]`, or absent |
 | `ranges` | two lists, `data` and `call`, of `{quantity, min, max}`. `quantity` is `<port>.T`, `.P`, `.n_total`, `.x.<c>`, a ratio `<port>.n.<a>/<port>.n.<b>`, or a parameter |
-| `nominal` | per port a total flow; per input an optional `typical` value for differences |
+| `nominal` | per port a total flow; per input an optional `typical` value above 0 (section 7) |
 | `repeatability` | ε: the largest relative change of an outlet when the same question is asked again in any order, or an input moves by less than 1e-9 relative. At most 1e-4 |
 | `element_defect` | the bound δ, default 1e-5, at most 1e-4 |
 | `derivatives` | `{method: exact, approximate or none, inputs: all or a list}` |
@@ -118,8 +116,8 @@ Owned variables: `x[T_in[k]]`; `x[T_out[j]]`; `x[par[<name>]]` per movable param
 | `ext_h[j]` | ṁ_j ĥ_j - Ḣ(n_j, T_out,j, P_j) = 0, a point at (T, P) as `std.pfr`'s `iso` | kind |
 | `ext_energy` | Q + Σ_k ṁ_k ĥ_k - Σ_j ṁ_j ĥ_j = 0 | kind |
 
-**Count:** mode `temperature`: outlet slots m(C + 2), owned K + m + N_par + 1 (Q); rows K + N_par + mC + m + m + m + 1. They are equal when Q is free. In mode `duty` θ adds one unknown, and the specification of Q (0 if adiabatic), or
-the unit at the other end of a connected duty, closes it. **Rank:** the flow rows are [-dp | I] in (u, n), so they are independent at every state, whatever flows are zero.
+**Count:** mode `temperature`: outlet slots m(C + 2), owned K + m + N_par + 1 (Q); rows K + N_par + mC + m + m + m + 1. They are equal when Q is free. In mode `duty` θ adds one unknown, and the specification of Q (0 if adiabatic), or the unit at the other end of a connected duty, closes it. **Rank:** the flow rows are [-dp | I] in (u, n), so they are independent at every state,
+whatever flows are zero.
 
 **Why no balance row.** Newton keeps a flow on its bound 0 only when a row of its own says so bit for bit (`_released`, `numerics/newton.py`); n_jc - 0 = 0 is such a row, a balance over flowing components is not. So each flow needs its own row. Rejected:
 - *r balance rows in place of the rows of r pivots* (Revision 0): `BOUND_BLOCKED`, or a residue of 1e-16 mol/s where the model says 0, in five of DC1's seven cases.
@@ -130,64 +128,76 @@ the unit at the other end of a connected duty, closes it. **Rank:** the flow row
 **What is lost:** the solver no longer tests the balances itself. Claim 4 and the opening rule (5.3) replace that test, and the certificate checks the result (section 9). In 400 rough starts the two row sets converged equally often (199 and 198; 273 and 273 with the opening rule).
 
 ### 5.2 The projection
-Reference code for WO3: `project`, `d_project` and `least` in `docs/design/prototypes/x27/fix1.py`. b = A Σ_k n_k, and dn_i is the change of Σ_k n_k with input i (0 for T, P and parameters).
-0. **Clean.** A flow |f_jc| ≤ 1e-13 Σ f is the roundoff of the model and becomes exactly 0. A flow below -1e-13 Σ f is refused: `external_negative_flow(<unit>, <outlet>, <component>, <value>)` (R2). F_c = Σ_j f_jc after that.
+Reference code for WO3: `project`, `d_project` and `limits` in `docs/design/prototypes/x27/fix2.py` (`least` in `fix1.py`). n = Σ_k n_k are the inlet flows by component, b = A n, and dn_i is the change of n with input i (0 for T, P, the duty and parameters). Σf is the sum of all outlet flows of the answer, and d = 1e-13 is the roundoff that a model may have, as a share of Σf.
+typical_i is section 7's, always above 0.
+0. **Clean.** (a) A flow |f_jc| ≤ d Σf becomes exactly 0. A flow below -d Σf is refused: `external_negative_flow(<unit>, <outlet>, <component>, <value>)` (R2).
+   (b) The derivative of a cleaned flow, or of a flow that is 0, becomes 0 too: df_jci = 0 for every input i, **except** where i is a component flow that is itself exactly 0 and df_jci typical_i > d Σf (it enters).
+   (c) A component of which nothing is left (F_c = Σ_j f_jc = 0) but that has 0 < n_c ≤ m d Σf κ_c **passes** to the outlet J: f_Jc = n_c, and df_Jci = dn_ci, 0 in the other outlets. J is the outlet with the largest flow, the first on a tie; κ_c is the largest Σ_c' |A_ec'| / |A_ec| over the rows e that hold c, fixed per unit. From here on f and F are the flows after step 0.
 1. **Values.** s_c = √F_c. v is the smallest solution of A diag(s) v = b - A F, and q_c = s_c v_c. Then p_jc = f_jc w_c with w_c = 1 + q_c/F_c; w_c = 1 and p_jc = 0 where F_c = 0. This is f_jc (1 + a_c·λ) with M λ = b - A F, M = A diag(F) Aᵀ.
-2. **Derivative,** per input i, with dF_ci = Σ_j df_jci and D_ci = Σ_j |df_jci|: ρ_i = A dn_i - Σ_c a_c w_c dF_ci. The weights are s_ci² = F_c where F_c > 0, and **1e-13 · typical_i · D_ci where F_c = 0** (typical_i of section 7): the flow that an absent component
-   has an instant after the change. q_i from A diag(s_i) v = ρ_i as in 1, and dp_jci = w_c df_jci + h_jci q_ci, with h = f_jc/F_c where F_c > 0, else |df_jci|/D_ci (0 where D_ci = 0). All inputs by which nothing absent enters share one factorisation.
-3. **Pass-through.** When a column i still leaves |A Σ_j dp_ji - A dn_i| > 1e-9 (1 + max_e Σ_c |A_ec| · max_c D_ci), the model's derivative lets nothing out of a component that enters. The column is then replaced: that component passes to outlet 1 (dp = 1 there, 0 elsewhere).
-   This can only happen for a component flow; the record notes it. A wrong derivative costs iterations, never the balance; if the model really loses the component, the next call is refused.
+2. **Derivative,** per input i, with dF_ci = Σ_j df_jci and D_ci = Σ_j |df_jci|: ρ_i = A dn_i - Σ_c a_c w_c dF_ci. The weights are s_ci² = F_c where F_c > 0, and **d · typical_i · D_ci where F_c = 0**: the flow that an absent component has an instant after the change. q_i from A diag(s_i) v = ρ_i as in 1, and dp_jci = w_c df_jci + h_jci q_ci, with h = f_jc/F_c where F_c > 0,
+   else |df_jci|/D_ci (0 where D_ci = 0). All inputs by which nothing absent enters share one factorisation.
+3. **Pass-through.** When a column i still leaves |A Σ_j dp_ji - A dn_i| > 1e-12 (1 + max_e Σ_c |A_ec| · max_c D_ci), the model's derivative lets nothing out of a component that enters. The column is then replaced: that component passes to the outlet J (dp = 1 there, 0 elsewhere; for T, P, the duty and a parameter the whole column is 0). The record notes it. A wrong derivative
+   costs iterations, never the balance; if the model really loses the component, the next call is refused. A column below this threshold stays as it is: of 161528 random flow columns 38 were open by more than 1e-12 mol/s per mol/s, the worst by 9.1e-12 (run). A last step would have to move such a flow by 3000 mol/s to leave 3.1e-8 mol/s, and the closing rule of 5.3 stands
+   behind it.
 
-Each small system: rows of A diag(s) scaled to norm 1 (1 where it is 0), pseudo-inverse with relative cut-off 1e-12, and one more pass on what is left. This works on √F, not on M, so a trace of 1e-13 of the flow stands at 3e-7, far above the cut-off: the rank is never in doubt.
-Cost in numpy: 0.13 ms for the values; 0.2 ms for the derivative with 24 inputs, 2.3 ms when three components are absent (run).
+**Why (b) and (c), and why (b) has no number.** While |f_jc| stays below d Σf, p_jc is 0, so 0 *is* its derivative. The core holds a flow on its bound 0 only when its row has no entry of a variable above 0 (`_released` and `_exact_targets`, `numerics/newton.py`). With any other entry, a falling input or the factorisation's roundoff points the flow outward: `BOUND_BLOCKED`. Only
+an input at exactly 0 cannot fall; there the one-sided derivative is the useful one. A limit on |df| typical_i, as DC2 proposed (1e-10 Σf), cannot draw this line. For a converted reactant |df| typical_i is f times |∂ln f/∂ln u|, so it is small; but for a share σ of a trace, f = σ n_i is below the dust while |df| typical_i = σ typical_i has no bound. With an inert of 0 to 1e-8 mol/s in the recycle, that form blocked 551 of 960 solves, as many as Revision 1's; (b) and (c) none (run). Without (c), step 3 would put an entry of n_c > 0 in the row of a flow 0, the same fault. The price: a trace that grows out of the dust costs one more iteration. The jump of p at a threshold is at most d Σf, or m d Σf κ_c for a component that passes: 1e-12 Σf for
+the shift reactor, far below τ.
 
-Claims. 1 was confirmed by DC1; **2 to 4 need the check DC2**:
+Each small system: rows of A diag(s) scaled to norm 1 (1 where it is 0), pseudo-inverse with relative cut-off 1e-12, and one more pass on what is left. This works on √F, not on M, so a trace of 1e-13 of the flow stands at 3e-7, far above the cut-off: the rank is never in doubt. Cost in numpy: 0.17 ms for the values; 0.24 ms for the derivative with 24 inputs, 0.5 ms when three
+components are absent; 0.05 ms for the limits (run).
+
+Claims. 1 was confirmed by DC1, 2 to 4 by DC2 for the algebra of steps 1 to 3. Step 0 only hands another f and another df to that algebra, so they hold with it:
 1. Where b - A F lies in span{a_c : F_c > 0}: A Σ_j p_j = b, p is unique, p_jc = 0 where f_jc = 0, and p_jc > 0 where f_jc > 0 while |q_c|/F_c < 1.
-2. A Σ_j dp_ji = A dn_i for **any** df, also where components are absent and M is singular. (Every a_c with w_c dF_ci ≠ 0 has a weight above 0, so ρ_i is out of reach only when A dn_i itself is; step 3 takes those columns.)
-3. dp is the derivative of p where every component with D_ci > 0 flows. Where an absent component enters, it is the one-sided derivative, to the relative size of the correction.
-4. Let B = A (Σ_j n_j - Σ_k n_k) at a state. By 1 and 2 the flow rows, summed with A, read dB = -B. So a step α leaves (1 - α) B, and after any number of steps B = B_0 Π(1 - α). Landings on a bound differ from x + α d by roundoff only, and `trial_map` and `settle` move
-   no flow. **B is 0 at the end if it was 0 at the start, also after a shortened last step, and else after the first full step.** τ, the errors of f and the errors of df do not enter.
+2. A Σ_j dp_ji = A dn_i for **any** df, also where components are absent and M is singular. (Every a_c with w_c dF_ci ≠ 0 has a weight above 0, so ρ_i is out of reach only when A dn_i itself is; step 3 takes those columns. With step 0 an input i with n_i > 0 is out of reach only if the model loses it, which the limits refuse, or at the kink where two reactants in exact
+   proportion are both used up; the run may then end `BOUND_BLOCKED` (not run).)
+3. dp is the derivative of p where every component with D_ci > 0 flows, cleaned flows included (both are 0). Where an absent component enters, it is the one-sided derivative, to the relative size of the correction.
+4. Let B = A (Σ_j n_j - Σ_k n_k) at a state. By 1 and 2 the flow rows, summed with A, read dB = -B. So a step α leaves (1 - α) B, and after any number of steps B = B_0 Π(1 - α). Landings on a bound differ from x + α d by roundoff only, and `trial_map` and `settle` move no flow. **B is 0 at the end if it was 0 at the start, also after a shortened last step, and else after the
+   first full step.** τ, the errors of f and the errors of df do not enter.
 
-**Refusals of a call.** At a trial state a refused trial; at the attempt's first state it ends the attempt. Each call's three numbers are in the record.
+**Refusals of a call.** At a trial state a refused trial; at the attempt's first state it ends the attempt. Each call's three numbers are in the record. F⁰_c is Σ_j f_jc **before** step 0.
 | Test | Limit | Code |
 | --- | --- | --- |
-| Defect of row e: \|b - A F\|_e / max(Σ_c \|A_ec\| Σ_k n_kc, Σ_c \|A_ec\| F_c) | δ | `external_balance_defect(<unit>, <row>, <value>)` |
-| Correction of c with F_c > 0: \|q_c\| / F_c | 0.1 | `external_correction_limit(<unit>, <component>, <value>)` |
-| Left open: \|A Σ_j p_j - b\|_e | 3.1e-10 mol/s (1 % of the flow tolerance), or 1e-14 of the denominator above when that is larger | `external_balance_defect(<unit>, <row>, <value> mol/s)` |
+| Defect of row e: \|b - A F⁰\|_e | δ · max(Σ_c \|A_ec\| n_c, Σ_c \|A_ec\| Σ_j \|f_jc\|) + E_e | `external_balance_defect(<unit>, <row>, <value>)` |
+| Correction of c with F_c > 0: \|q_c\| | 0.1 F_c + \|q⁰_c\| + m d Σf | `external_correction_limit(<unit>, <component>, <value>)` |
+| Left open: \|A Σ_j p_j - b\|_e | max(3.1e-10 mol/s (1 % of the flow tolerance), 1e-14 of the max above) + E_e | `external_balance_defect(<unit>, <row>, <value> mol/s)` |
 
-The denominator takes the larger of the two sides: for the row CO2 - H2 of a shift reactor the inlets alone carry 0.1 mol/s and the outlets 1.9, and a model right to 1e-6 would get 1.9e-5 against the inlets. With both sides a model with relative errors ε never exceeds ε.
+**The allowances are what step 0 can remove.** It takes at most d Σf from each of the m C flows, so at most **E_e = m d Σf Σ_c |A_ec|** from row e. q⁰ is the correction that step 0 itself causes: the solution of step 1 for the right-hand side A (F⁰ - F), a second column of the same solve. An exact model has A F⁰ = b, so its whole correction is q⁰, and it passes whatever its
+traces are. Of 10000 exact splitters and 10000 exact reactors with traces down to 1e-18, Revision 1 refused 2572 and 2242; now none, and none gets a notice (run).
 
-**How large is the correction?** If every flow is right to a relative ε, it is at most C(A) ε whatever the traces are, with C = 9 for H2, CO, CO2, H2O, CH4 (DC1). If only the defect is known to be below δ, **a trace can take it all:** with 1e-6 of the hydrogen missing among olefins,
-an H2 flow of 1e-3 mol/s changes by 0.35 %, 1e-4 by 3.6 %, and 1e-5 by 54 %, which is refused. What the user sees at the solution: below 1e-3 the number in the record; from 1e-3 to 0.1 the notice and limitation
-`external_trace_corrected(<unit>, <component>, <relative>, <mol/s>)`, in words: "The model's balance of H is open by 7.0e-6 mol/s. To close it, the flow of H2 was changed by 3.6 %. Do not trust this flow to better than that."; above 0.1 no solution, with the component named and the advice to repair the model's balance.
+**What no test on sums can see:** an error in the null space of A (a wrong conversion or selectivity: a CO slip 4.5 times too high passes); a wrong split over the outlets; a wrong T, P or θ. Only the model's own validation can show them, and the certificate's limitation says that it was not checked. Seen only in part: a trace that shares its elements may be up to 10 % off (notice from 0.1
+%); the sole carrier of an element may be 2 % off at 1e-11 of the flow, and off by anything at 2e-13. The defect's limit takes the larger of the two sides: for the row CO2 - H2 of a shift reactor the inlets alone carry 0.1 mol/s and the outlets 1.9, and a model right to 1e-6 would get 1.9e-5 against the inlets. With both sides a model with relative errors ε never exceeds ε.
+
+**How large is the correction?** If every flow is right to a relative ε, it is at most C(A) ε whatever the traces are, with C = 9 for H2, CO, CO2, H2O, CH4 (DC1). If only the defect is known to be below δ, **a trace can take it all:** with 1e-6 of the hydrogen missing among olefins, an H2 flow of 1e-3 mol/s changes by 0.35 %, 1e-4 by 3.6 %, and 1e-5 by 54 %, which is refused.
+What the user sees at the solution: below 1e-3 the number in the record; from 1e-3 to 0.1 (both with the allowance above) the notice and limitation `external_trace_corrected(<unit>, <component>, <relative>, <mol/s>)`, in words: "The model's balance of H is open by 7.0e-6 mol/s. To close it, the flow of H2 was changed by 3.6 %. Do not trust this flow to better than that."; above
+0.1 no solution, with the component named and the advice to repair the model's balance.
 
 **Recycles.** The correction is a function of u, so it is no source of drift. An inert that is lost only by a small purge feels the loop gain 1/purge: an unprojected defect is multiplied by it, a projected one is 0.
 
 ### 5.3 Tolerance, scale, and the start
-- ε' = max(ε, 1e-8). τ_n = max(3.1e-8, 10 ε' · the nominal total flow); τ_T = max(1e-6, 10 ε' · 1000 K); τ_P = max(1e-2, 10 ε' · the nominal pressure). They are static, in the run document, and the same for solver and verifier. When τ_n
-  exceeds 1e-3 of the unit's flow at the solution, the limitation `external_tolerance_coarse(<unit>)` is given: the nominal flow is wrong for this plant.
-- Row scale = (nominal of the kind) · τ / (tolerance of the kind), in the solver's `Scaling.row` only. The verifier's rank screen keeps the kind nominals (`V2Problem.declared_nominal`).
-- `RowSpecV2` gains `tolerance: float | None = None`; `None` is today's path.
-- **A trace and τ.** Every flow row is tested, so no row is hidden. But τ_n is one number per unit, and a flow near it is not known well by the test alone. Where the verifier's own call finds a flow row off by more than 1e-2 of that flow, the limitation
-  `external_flow_coarse(<unit>, <outlet>, <component>, <relative>)` names it.
+- ε' = max(ε, 1e-8). τ_n = max(3.1e-8, 10 ε' · the nominal total flow); τ_T = max(1e-6, 10 ε' · 1000 K); τ_P = max(1e-2, 10 ε' · the nominal pressure). They are static, in the run document, and the same for solver and verifier. When τ_n exceeds 1e-3 of the unit's flow at the solution, the limitation `external_tolerance_coarse(<unit>)` is given: the nominal flow is wrong for
+  this plant.
+- Row scale = (nominal of the kind) · τ / (tolerance of the kind), in the solver's `Scaling.row` only. The verifier's rank screen keeps the kind nominals (`V2Problem.declared_nominal`). `RowSpecV2` gains `tolerance: float | None = None`; `None` is today's path.
+- **A trace and τ.** Every flow row is tested, so no row is hidden. But τ_n is one number per unit, and a flow near it is not known well by the test alone. Where the verifier's own call finds a flow row off by more than 1e-2 of that flow, the limitation `external_flow_coarse(<unit>, <outlet>, <component>, <relative>)` names it.
 - **Start:** `initialize` calls the model once at the unit's inlets in the start march; its answer, projected, is the outlets' start. Every new pass of the march calls once. Three passes saved 1 Newton iteration of 4 to 6 (run).
-- **Opening rule.** The last act of every start, cold or from a stored state: for each external unit, in plan order, n, T, P and ĥ of its outlets are set to the projected answer at the inlets of the start vector. This holds for a connection that is a tear too: its seed has then set the
-  unit's inputs (an exception to W3-cycle-start W4-D1, for these units only). So B_0 = 0. It costs no call, since the first residual needs the same answer. It stands in the route, where the start vector goes to `phase.contract.solve`; the contract and its restarts are not changed (a restart that
-  moves an inlet flow leaves that flow's own row open, at 3.1e-8).
-  *Why it is needed* (run): a stored state with a feed changed by 1e-7 to 1e-5 passes every row at iteration 0 with a balance open by 6e-7 to 6e-5 mol/s; with the rule 1e-15. With every step cut to 0.5 the end is open by 1.7e-7 mol/s without it, 2e-15 with it.
-  *What it does not reach:* two external units that feed each other directly (risk F7).
+- **Opening rule.** The last act of every start, cold or from a stored state: for each external unit, **in flow order**, n, T, P and ĥ of its outlets are set to the projected answer at the inlets of the start vector. Flow order: a unit comes after every unit of which an outlet connection is its own inlet connection; the plan's order decides between the rest (`flow_order` in
+  `fix2.py`; the plan's order alone is the order of the instances in the revision, and opened E2 before E1 it left up to 2.4e-5 mol/s, DC2). Only a direct connection counts: a mixer, a splitter or any other unit has outlets of its own, which the rule does not move. So nothing moves the inlets of a unit after its turn, and B_0 = 0 for all. This holds for a connection that is a
+  tear too: its seed has then set the unit's inputs (an exception to W3-cycle-start W4-D1, for these units only). It costs no call, since the first residual needs the same answer. It stands in the route, where the start vector goes to `phase.contract.solve`; the contract is not changed. *Why it is needed* (run): a stored state with a feed changed by 1e-7 to 1e-5 passes every
+  row at iteration 0 with a balance open by 6e-7 to 6e-5 mol/s; with the rule 1e-15. With every step cut to 0.5 the end is open by 1.7e-7 mol/s without it, 2e-15 with it.
+- **A closed ring of direct connections,** a unit that feeds itself included, has no flow order. The check of the revision refuses it: `external_ring(<unit>, ...)`, with the connections and the sentence "Put a mixer on one of these connections." No flowsheet is lost: `std.mixer` takes one inlet and leaves flows, pressure and enthalpy as they are, so the same flowsheet without a
+  ring costs C + 2 variables. Rejected: several rounds of opening (each only shrinks B by the ring's gain), and a full step forced in the core.
+- **Closing rule.** After the solve the route forms B of each external unit. If one |B|_e > 3.1e-8 mol/s, the opening rule is applied once to the end state and the solve runs once more; a second miss stays a miss, without a certificate (section 9). One way to need it is known: a restart of the phase contract that sets a vanishing flash outlet to 0 (`_restart_point`) when that
+  stream feeds the unit. The flash's rows accept that at 3.1e-8 per component, so B reaches up to 3.1e-8 Σ_c |A_ec|. In 40 cases: 1.6e-7 mol/s, and 3e-15 after the rule, with at most 1 iteration more (run).
 
 ### 5.4 Zero-flow forms
 - `<inlet>_at_rest`, trigger that port: `ext_Tin[k]` is swapped for T_in,k = 0, as `std.pfr`'s `t_label`; the host sends `null`.
 - `<outlet>_dormant`, trigger that port: `ext_h[j]` is swapped for the label ĥ_j = ĥ of the first inlet, as `std.component_separator`.
-- **All inlets at zero:** the block answers without a call: n_j = 0, T_j = T of the first inlet port, P_j = P of the first inlet; derivative n_1 = n_in, 0 elsewhere (this is step 3 of 5.2, so claim 2 holds). In mode `duty`, form `unit_dormant` with trigger
-  "every outlet port dormant" (new: a trigger that is a list) swaps `ext_energy` for θ = 0; Q ≠ 0 is then `zero_flow_conflict(ext_energy)`.
-- Reactivation is `unit_code`, as `std.component_separator`.
+- **All inlets at zero:** the block answers without a call: n_j = 0, T_j = T of the first inlet port, P_j = P of the first inlet; derivative n_1 = n_in, 0 elsewhere (this is step 3 of 5.2, so claim 2 holds). In mode `duty`, form `unit_dormant` with trigger "every outlet port dormant" (new: a trigger that is a list) swaps `ext_energy` for θ = 0; Q ≠ 0 is then
+  `zero_flow_conflict(ext_energy)`. Reactivation is `unit_code`, as `std.component_separator`.
 
 ### 5.5 The path into `ProblemSpec`
-`ContributionV2` gains `block_inputs: Mapping[str, tuple[str, ...]] = {}` beside the existing `blocks`, as the version 1 `Contribution` has. `compile_units` passes `blocks=(*material.blocks(), *unit blocks)` and the merged inputs, units in their order.
-The block's id is `<instance>#ext`; the unit's rows read its outputs as `o["ext.<output>"]`. Block inputs are variable ids only: that is why T_in and the parameters are owned variables, and no block feeds a block. The `h_mass` coordinate never meets the
-model: the two (h, P) and (T, P) points stand between. Without an external unit the merged tuples are equal to today's, so I1 holds by construction and F0 proves it.
+`ContributionV2` gains `block_inputs: Mapping[str, tuple[str, ...]] = {}` beside the existing `blocks`, as the version 1 `Contribution` has. `compile_units` passes `blocks=(*material.blocks(), *unit blocks)` and the merged inputs, units in their order. The block's id is `<instance>#ext`; the unit's rows read its outputs as `o["ext.<output>"]`. Block inputs are variable ids
+only: that is why T_in and the parameters are owned variables, and no block feeds a block. The `h_mass` coordinate never meets the model: the two (h, P) and (T, P) points stand between. Without an external unit the merged tuples are equal to today's, so I1 holds by construction and F0 proves it.
 
 `units_v2` starts no process. `ExternalUnit.calls` is set by the route before the compile: live (a child), recorded (a replay), or a second live one (the verifier). `contribute` without it raises. Reading and checking a revision starts nothing.
 
@@ -198,22 +208,21 @@ The model's T_out rests on its own heats of reaction and heat capacities. The fl
 - Every component that the conserved rows allow to change needs a formation enthalpy: else `component_not_reaction_consistent(<c>)`, as `units_v2/reacting.py`.
 - Wording in the specification: "Give T as your model has it. Do not correct it. State which heats of reaction you use."
 
-The prototype's model has one heat capacity for all components, and θ was -25, -11 and -3 K at conversions that fall with the recycle (run). A careful model should give a few kelvin; that is a fact to measure (section 13, F2).
+The prototype's model has one heat capacity for all components, and θ was -25, -11 and -3 K at conversions that fall with the recycle (run). A careful model should give a few kelvin; that is a fact to measure (section 14, F2).
 
 ## 7. Derivatives
 - **Model's own:** `linearize` once per Newton iteration, at a state whose `calculate` is in the cache. `null` columns are filled by differences.
-- **Differences by the host:** forward, step h_i = 2 √ε' · max(|u_i|, typical_i); typical is 0.1 of the port's total flow for a component flow, 300 K, the value of P, and the parameter's default. The step turns round when it would leave the
-  `call` range. Cost: K(C + 2) + N_par calls, fewer with an input known to be without effect. The option `workers` (default 1) spreads them over children; the result is the same for any number (R1).
-- **How accurate must it be for Newton?** An error E in J gives a linear rate of about ‖J⁻¹E‖. At ε = 1e-6 a largest scaled error of 0.07 (largest entry 3.2) cost no iteration; 1.8 cost none here; 130 cost three (run).
-  A trace component with a strong effect needs its own `typical`: a step of 2e-4 of the total flow is then too long.
-- **Secant matrix (Broyden) instead of differences.** From a zero matrix, with D6's scales, it converged 180 of 180 times with 8 to 13 calls (medians; 19 at most), against 33 to 54 for differences (run). That is a real saving for a slow model without derivatives.
-  Projected as any other derivative, it keeps the balances too (claim 2). It is **not** in the first version: the matrix depends on the path, so it is no property of a state (I2), the rank screen needs a true Jacobian anyway, and with the kind scales the variant that starts from differences failed once. It is WO12, and the
-  trigger has a number: a median above 60 s per flowsheet solve on an acceptance model with `derivatives: none` and 4 workers.
+- **Differences by the host:** forward, step h_i = 2 √ε' · max(|u_i|, typical_i). The step turns round when it would leave the `call` range. Cost: K(C + 2) + N_par calls, fewer with an input known to be without effect. The option `workers` (default 1) spreads them over children; the result is the same for any number (R1).
+- **typical_i is above 0 for every input,** since 5.2 weighs an entering component with it and the step must not be 0. The description's own value, else: component flow max(0.1 · the port's total flow, 0.01 · the port's nominal total flow); T 300 K; P max(its value, 1e3 Pa); duty max(|Q|, 1e3 J/mol · the nominal total flow of the inlets); parameter max(|its default|, 0.01 · the
+  width of its `call_range`), the latter alone for a `null` default. At a port without flow the error of a difference is then 50 √ε' of Σf over the nominal flow, 0.05 at ε = 1e-6.
+- **A parameter at which a product is absent** has derivative 0 for that product (5.2, step 0). A specification on it then needs a start at which the product flows.
+- **How accurate must it be for Newton?** An error E in J gives a linear rate of about ‖J⁻¹E‖. At ε = 1e-6 a largest scaled error of 0.07 (largest entry 3.2) cost no iteration; 1.8 cost none here; 130 cost three (run). A trace component with a strong effect needs its own `typical`: a step of 2e-4 of the total flow is then too long.
+- **Secant matrix (Broyden) instead of differences.** From a zero matrix, with D6's scales, it converged 180 of 180 times with 8 to 13 calls (medians; 19 at most), against 33 to 54 for differences (run). That is a real saving for a slow model without derivatives. Projected as any other derivative, it keeps the balances too (claim 2). It is **not** in the first version: the
+  matrix depends on the path, so it is no property of a state (I2), the rank screen needs a true Jacobian anyway, and with the kind scales the variant that starts from differences failed once. It is WO12, and the trigger has a number: a median above 60 s per flowsheet solve on an acceptance model with `derivatives: none` and 4 workers.
 - **Optimisation (WO11)** accepts level `optimisation` only (K10, K11), for every input and every decision. Else `OPTIMIZATION_ROUTE_UNAVAILABLE(external_unit)`, as today's refusals.
 
 ## 8. Prototype: what was measured
-`recycle.py`: a shift membrane reactor with a closed form (6 components, one a 0.25 ppm trace that alone carries its element; outlets retentate and permeate), a mixer, a recycle with purge 0.5, 0.05 and 0.005, the package's own `solve_newton`. The repeatability error
-is random in the bits of the input: the worst case. 20 draws per line; `measured.txt` has all lines.
+`recycle.py`: a shift membrane reactor with a closed form (6 components, one a 0.25 ppm trace that alone carries its element; outlets retentate and permeate), a mixer, a recycle with purge 0.5, 0.05 and 0.005, the package's own `solve_newton`. The repeatability error is random in the bits of the input: the worst case. 20 draws per line; `measured.txt` has all lines.
 
 | Purge | Derivative, ε = 1e-6 | Converged | Iterations | Calls | Flow error, relative | T error |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -221,34 +230,31 @@ is random in the bits of the input: the worst case. 20 draws per line; `measured
 | 0.05 | exact / differences | 20 / 20 | 4 / 4 | 7 / 43 | 4.9e-7 / 4.7e-7 | 0.9e-4 / 2.0e-4 K |
 | 0.005 | exact / differences | 20 / 20 | 5 / 5 | 9 / 54 | 8.4e-7 / 5.6e-7 | 1.4e-4 / 1.2e-4 K |
 
-- At ε = 1e-4 both still converge 60 of 60; flow errors are then up to 9e-5 and T errors up to 0.015 K.
+- At ε = 1e-4 both still converge 60 of 60; flow errors are then up to 9e-5 and T errors up to 0.015 K. A volume moved by a specification on a permeate flow: 3 to 4 iterations, with both derivatives.
 - **Failures, kept:** kind tolerances at ε = 1e-6: 0 of 60. Kind scales: 17, 18 and 20 of 20. The secant form that starts from differences, kind scales, purge 0.005: `LINE_SEARCH_FAILED` at iteration 1.
-- **A solution outside the `call` range** ends as `STAGNATION` at the limit (H2O/CO 2.500 where 2.5 is the limit). The word does not help the user. So: when an attempt fails and a trial was refused for a range, the result names it:
-  `external_range_limits(<unit>, <quantity>, <limit>, <refused trials>)`.
-- A volume moved by a specification on a permeate flow: 3 to 4 iterations, with both derivatives.
-- **Revision 1's rows and projection** (`fix1.py`, the lines F1 to F9; the table above has Revision 0's balance rows). The recycle with either outlet first, ε = 1e-8, 1e-6 and 1e-4, exact and differences, three purges: 720 of 720 converged, with the same medians of iterations and calls
-  as the table; element balance at most 7e-15 mol/s and 3e-15 of the element's own flow. DC1's seven cases and three more: 400 of 400 converged, every absent flow exactly 0, except where CO is converted to about the limit 1e-13: there 27 of 40 end with a flow of at most 2e-18 mol/s where the cleaned answer is 0. Components that are absent from the start and enter in the first step, df wrong by 10 %: 40 of 40, and the balance
-  after that step open by 2e-15 mol/s; the old derivative gave 40 `BOUND_BLOCKED` there, and 4e-4 mol/s at an error of 0.1 %. 19841 random cases with traces and absences: A dp - A dn at most 1.2e-14.
-- **A failure, kept:** from 400 starts that were 1 to 3 times off in every flow, with CO inhibiting its own conversion, 127 do not converge with the opening rule and 201 without it; the old rows fail as often (127 and 202).
-- **Not shown:** a strongly nonlinear reactor (ignition, several steady states), flowsheet property methods, more than one external unit.
+- **A solution outside the `call` range** ends as `STAGNATION` at the limit (H2O/CO 2.500 where 2.5 is the limit). The word does not help the user. So: when an attempt fails and a trial was refused for a range, the result names it: `external_range_limits(<unit>, <quantity>, <limit>, <refused trials>)`.
+- **All model rows and the repaired projection** (`fix1.py`, lines F1 to F9; again with Revision 2 in `fix2.py`, lines R1 to R8; the table above has Revision 0's balance rows). The recycle with either outlet first, ε = 1e-8, 1e-6 and 1e-4, exact and differences, three purges: 720 of 720 converged, with the medians of the table; element balance at most 7e-15 mol/s. DC1's seven
+  cases and three more: 400 of 400, every absent flow exactly 0. Components absent from the start that enter in the first step, df wrong by 10 %: 40 of 40, the balance after that step open by 2e-15 mol/s; Revision 0 gave 40 `BOUND_BLOCKED`.
+- **A failure, kept:** from 400 starts that were 1 to 3 times off in every flow, with CO inhibiting its own conversion, 127 do not converge with the opening rule (101 `BOUND_BLOCKED`, see F9) and 201 without it; the old rows fail as often (127 and 202).
+- **Revision 2** (`fix2.py`, the lines C2 to R8): DC2's failed cases 3b, 3c, 4a, 5a and 5b all pass. CO slips of exp(-30) to exp(-1e5), starts up to 50 % above the feed, ε = 0 and 1e-6: 400 of 400 converged (Revision 1: 369). An inert of 0 to 1e-8 mol/s, 24 settings of share and start: 960 of 960 (Revision 1: 409). 600 random recycles with traces from 1e-18 mol/s: 598 (Revision
+  1: 307; DC2's limit 1e-10: 395). Flowsheets of two and three units in series, every plan order tried, and both rings with a mixer: |B| ≤ 2.2e-15 mol/s.
+- **Not shown:** a strongly nonlinear reactor (ignition, several steady states), flowsheet property methods, external units in a flowsheet with a flash, a reactant that vanishes steeply (F9).
 
 ## 9. Process, record, replay, certificate
-**Process.** One child per unit and run, in the isolation profile `external-subprocess-v1` with its environment allowlist, one thread, private directory, lifeline and kill chain (`adapters/external/launcher.py`), on all four platforms. A call that passes
-`limit_s`, or a crash, ends the run: `EVALUATION_ERROR`, `external_timeout(<unit>)` or `external_crashed(<unit>)`. Neither is ever a refused trial, since a clock must not steer the path. `not_converged` and `failed` at a trial state are refused trials; the first
-state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
+**Process.** One child per unit and run, in the isolation profile `external-subprocess-v1` with its environment allowlist, one thread, private directory, lifeline and kill chain (`adapters/external/launcher.py`), on all four platforms. A call that passes `limit_s`, or a crash, ends the run: `EVALUATION_ERROR`, `external_timeout(<unit>)` or `external_crashed(<unit>)`. Neither is
+ever a refused trial, since a clock must not steer the path. `not_converged` and `failed` at a trial state are refused trials; the first state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
 
 **Cache.** Key: the exact bits of u, the unit, values or Jacobian. First answer counts, for the whole run.
+**Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, the three numbers of 5.2, reports, seconds (never compared). y is the model's own answer,
+never p. The manifest holds the SHA-256. Class R3.
 
-**Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, the three numbers of 5.2, reports,
-seconds (never compared). The manifest holds the SHA-256. Class R3.
+**Replay without the model.** The unit is rebuilt from the recorded description, with no plugin: `extension_unavailable` is not raised for this class. Call n gets record n when its u agrees: bit for bit on the same platform identity, else within ADR 0007 D2. The replay then projects the recorded y again with its own u, as it does J; a recorded p would leave B open by the
+difference of the two u. Otherwise `external_record_diverged(<n>)`, verdict `MISMATCH`. The report says `external_results_replayed_from_record(<n>)`: it shows that the flowsheet follows from the recorded answers, not that the model gives them.
 
-**Replay without the model.** The unit is rebuilt from the recorded description, with no plugin: `extension_unavailable` is not raised for this class. Call n gets record n when its u agrees: bit for bit on the same platform identity, else within ADR 0007 D2. Otherwise
-`external_record_diverged(<n>)`, verdict `MISMATCH`. The report says `external_results_replayed_from_record(<n>)`: it shows that the flowsheet follows from the recorded answers, not that the model gives them.
-
-**Certificate.** The verifier starts a fresh child, calls once at the solution, and checks: every model row within τ; the three limits of 5.2; the projection with its own code; the ranges; the shift.
-**Its balance check carries I3, since no row does:** |A (Σ_j n_j - Σ_k n_k)|_e ≤ 3.1e-8 mol/s, summed exactly as check V1 of `verify/reaction_check.py`, with the value relative to the row's own flow beside it; else `external_balance_open(<unit>, <row>, <mol/s>)` and no certificate. The energy check is the existing one. The rank screen uses `linearize` or differences from that child. Always: limitation `external_model(<unit>, <description sha>, <constant set>)`, in words: "The flowsheet's equations hold with the answer that this model gave at this state. The equations inside the model, its grid error
-(as stated: ...) and its fit to data were not checked." With differences also `jacobian_approximate(<unit>)`. The status may be `VERIFIED`, with that limitation: the coupling is solved and re-evaluated, as in ADR 0034 D3. This differs from co-simulation, whose splitting error is unknown. In a replay the
-fresh call is answered from the record, and the certificate says so (question U1).
+**Certificate.** The verifier starts a fresh child, calls once at the solution, and checks: every model row within τ; the three limits of 5.2; the projection with its own code; the ranges; the shift. **Its balance check carries I3, since no row does:** |A (Σ_j n_j - Σ_k n_k)|_e ≤ 3.1e-8 mol/s, summed exactly as check V1 of `verify/reaction_check.py`, with the value relative to
+the row's own flow beside it; else `external_balance_open(<unit>, <row>, <mol/s>)` and no certificate. The energy check is the existing one. The rank screen uses `linearize` or differences from that child. Always: limitation `external_model(<unit>, <description sha>, <constant set>)`, in words: "The flowsheet's equations hold with the answer that this model gave at this state.
+The equations inside the model, its grid error (as stated: ...) and its fit to data were not checked." With differences also `jacobian_approximate(<unit>)`. The status may be `VERIFIED`, with that limitation: the coupling is solved and re-evaluated, as in ADR 0034 D3. This differs from co-simulation, whose splitting error is unknown. In a replay the fresh call is answered from
+the record, and the certificate says so (question U1).
 
 ## 10. FMI
 **Read** in FMI 3.0.2 and 2.0.5 (fmi-standard.org):
@@ -279,7 +285,7 @@ December 2026: derivative 0 with status OK in Initialization Mode; closed). So t
 | G1 | F0 (`scripts/corpus_identity.py --check`): 0 rows move. Every steady `model_version` and digest unchanged, apart from pins with `compiler_sha256`, re-taken in their own commit |
 | G2 | The prototype's flowsheet through the product, closed-form model, exact derivatives, purges 0.5, 0.05 and 0.005: flows within 1e-7 relative of a successive substitution in a separate script with the same property method, converged to 1e-12; at most 8 Newton iterations |
 | G3 | The same with ε = 1e-6, 20 draws, exact derivatives and differences: and with either outlet declared first: 240 of 240 `CONVERGED` and certified; element balance ≤ 3.1e-8 mol/s and ≤ 1e-10 of the row's own flow in each |
-| G4 | The block's Jacobian with the model's derivative against a complex or 60-digit reference: ≤ 1e-9 scaled; claim 2 for random df, with traces and absent components, 1000 cases: ≤ 1e-12; DC1's case of an absent inert: 1 to 1e-12 |
+| G4 | The block's Jacobian with the model's derivative against a complex or 60-digit reference: ≤ 1e-9 scaled; claim 2 for random df, the cases of `closure` in `fix2.py`: ≤ 1e-11 mol/s per mol/s, at most 0.1 % of the columns above 1e-12; no entry of an input above 0 in the row of a flow 0; DC1's case of an absent inert: 1 to 1e-12 |
 | G5 | Zero flow of the sweep, no sweep, all feeds zero, feed back to 1: each converges; "no sweep" and "zero sweep" have different `model_version` |
 | G6 | An adiabatic model with heats of reaction 5 % off: Q = 0 within its kind tolerance, θ equal to a hand calculation to 1e-6 K; in mode `temperature` Q equal to one to 1e-6 relative |
 | G7 | Record and replay in an environment without the model: `MATCH` on the same platform with equal `state_sha256`; the registered Linux pair within ADR 0007 D2. A record with one digit changed: `MISMATCH` |
@@ -292,18 +298,21 @@ December 2026: derivative 0 with status OK in Initialization Mode; closed). So t
 | G14 | The trial (WO9): both models reach level `connects` with no help; every guess is listed and the document repaired |
 | G15 | FMI: an FMU of the closed-form model, exported in the test by CasADi (version 3.0), gives the same solution as the direct model to 1e-9 relative |
 | G16 | **A product absent from an outlet:** the shift reactor whose permeate has no CO, H2O or H2S, permeate declared first and second, and one with an empty permeate; 40 feeds each, at ε = 1e-6 and 0: 240 of 240 `CONVERGED` and certified, each absent flow exactly 0.0, the empty outlet in its form `_dormant` |
-| G17 | **A fully converted reactant:** CO converted to exactly 0, to about 1e-13 of the flow, and no CO in the feed; 40 feeds each: 120 of 120 `CONVERGED` and certified; CO exactly 0.0 in the first and the third, at most 1e-12 of the flow in the second |
-| G18 | **Openings:** components absent from the start that enter in the first step, df wrong by 10 %: 40 of 40, element balance after the first full step ≤ 1e-12 mol/s. A stored state with the feed changed by 1e-7, 1e-6 and 1e-5: element balance ≤ 1e-12 mol/s. Two units that feed each other: certified, or `external_balance_open`; never certified above 3.1e-8 mol/s |
+| G17 | **A fully converted reactant:** CO slips exp(-30), exp(-48), exp(-100), exp(-600) and exp(-1e5), and no CO in the feed; 40 starts each between 0 and 50 % above the feed: 240 of 240 `CONVERGED` and certified; CO exactly 0.0 from exp(-48) on and without CO in the feed |
+| G18 | **Openings:** components absent from the start that enter in the first step, df wrong by 10 %: 40 of 40, element balance after the first full step ≤ 1e-12 mol/s. A stored state with the feed changed by 1e-7, 1e-6, 5e-6 and 0.3, for one unit, two and three in series in every plan order, and two in a ring with a mixer: element balance ≤ 1e-12 mol/s. A ring without one: `external_ring` |
+| G19 | **Traces:** the 24 settings of the inert in `dust` of `fix2.py`: 960 of 960 `CONVERGED`. Its 600 random recycles: none blocked by a flow of which the model's answer is 0, and at most 2 blocked in all (F9) |
+| G20 | **Limits:** 10000 exact splitters and 10000 exact reactors with traces to 1e-18: 0 refused, 0 notices. The wrong models of `refusals`: each refused, accepted or noticed as in `measured.txt`, lines H2 |
+| G21 | **Steep reactant, open (F9); not a gate of WO1 to WO7:** slip 5 % with +30 K, 5e-5 with +10 K, 2e-9 with +10 K (`steep`): 3 of 3 `CONVERGED`. Today 0 of 3 |
 
 ## 13. Work orders, in order
-Each ends with its tests, codehealth 9.0 or higher for new files, and a line in `docs/X27_DECISIONS.md`. DC1 is done. **DC2** (claims 2 to 4 of section 5.2 and the opening rule) is checked by `derivation-checker` before WO3.
+Each ends with its tests, codehealth 9.0 or higher for new files, and a line in `docs/X27_DECISIONS.md`. WO1 to WO7 are a complete, useful release; WO8 and WO9 give the acceptance; WO10 to WO12 can follow. DC1 and DC2 are done; no third check is planned. **The tests of WO3 repeat `fix2.py`'s runs** and are the evidence, with the list below the table.
 | WO | Lane | Content and files | Accepted when |
 | --- | --- | --- | --- |
 | WO1 | build, Sonnet | `schemas/external-unit.schema.json`, `schemas/external-calls.schema.json`; `registry/external.py` (`external_descriptor`); manifest: `multiplicity: "optional"`, trigger as a list; codes in the message catalogue | schema fixtures, 10 valid and 20 refused; G1 |
 | WO2 | build, Opus; design review | `units_v2/types.py`, `units_v2/compile.py` (5.5), `RowSpecV2.tolerance`; scales in `application/v2_compiled_run.py` (5.3) | a toy block unit compiles and solves; G1 |
-| WO3 | build, Opus; design review | `units_v2/external_block.py`: cache, the projection of 5.2 (steps 0 to 3, the three limits), differences, ranges, zero feed; numpy only | G4; claims 1 to 3 as property tests with 1000 random cases, traces and absences included; the refusals of `fix1.py`'s lines F7 |
+| WO3 | build, Opus; design review | `units_v2/external_block.py`: cache, the projection of 5.2 (steps 0 to 3, the three limits), differences, ranges, zero feed; numpy only | G4, G19, G20; the list below |
 | WO4 | build, Opus | `adapters/external/session.py` on `launcher.py`'s environment and kill chain; `examples/external/template/`; `examples/external/shift_reactor/` (the prototype's closed form, standard library only) | G8, G9 |
-| WO5 | build, Opus; design review | `units_v2/external_unit.py`: declaration, rows, forms, start, the opening rule in the route, reactivation | G2, G3, G5, G6, G16, G17, G18 |
+| WO5 | build, Opus; design review | `units_v2/external_unit.py`: declaration, rows, forms, start, flow order and `external_ring`, the opening and the closing rule in the route, reactivation | G2, G3, G5, G6, G16, G17, G18; G21 as a known failure, marked as such |
 | WO6 | build, Opus; design review | the record, `run/replay_v2.py`, `verify/external_check.py` (own projection code, the balance check), the limitations, `external_range_limits` | G7, G10 |
 | WO7 | build, Opus; text by design | the kit and its command; the specification and the pymrm annex | each of K1 to K11 has a model that passes and one that fails |
 | WO8 | build, Opus | `packages/openflowsheet-pymrm/`; one existing pymrm model made cold and given derivatives (4.5) | G11, G13 |
@@ -312,7 +321,9 @@ Each ends with its tests, codehealth 9.0 or higher for new files, and a line in 
 | WO11 | design (ADR 0071 amendment), then build | level `optimisation` in the optimiser | the registered KKT tests with the closed-form model as a unit |
 | WO12 | design, only on section 7's trigger | the secant matrix in the solver's wrapper | calls ≤ 15 where differences need ≥ 50 |
 
-WO1 to WO7 are a complete, useful release. WO8 and WO9 give the acceptance. WO10 to WO12 can follow.
+**The tests of WO3** (names are the functions of `fix2.py`, whose seeds and numbers they keep; the flowsheets of the prototype become test support, `solve_newton` is called directly):
+1. `closure`: claim 2 with two inlets, df of order 1 and down to 1e-20, cancelling entries, four flow scales; no foreign entry in the row of a flow 0. 2. `one_sided`: claim 3, largest gap ≤ 2e-5 at a model derivative wrong by 1e-3. 3. Claim 1 against rationals (`dc1_check.claim_1`) and DC2's 3a at traces of 1e-4 to 1e-12.
+4. `dust`: the ten lines of CO slips (DC2's 3b), the 24 of the inert, the four of `heated` (3c). 5. `traces`: 600 recycles. 6. `refusals`: 5a (5 models), 5b (20000), the 7 wrong models, the 7 lines of F7. 7. `floors`: CO that enters outlet 2 stays there at typical 0.1, 0.01 and 1e-6. 8. `cases`: DC1's ten. 9. In `dust`, two outlets of equal flow and either one empty, with an inert of 1e-15 mol/s: 120 of 120 converged. WO5 repeats `opening`, `restart`, `small`, `recycles` and `steep` in the product.
 
 ## 14. Risks and open points
 **Facts to measure** (each with what to do meanwhile):
@@ -322,9 +333,11 @@ WO1 to WO7 are a complete, useful release. WO8 and WO9 give the acceptance. WO10
 - F4. Whether the rank screen with difference Jacobians gives false alarms at small purges. *Meanwhile:* screen as today, with the limitation `jacobian_approximate`.
 - F5. Replay across platforms when a line search is decided by the last digits. *Meanwhile:* `MISMATCH` is reported as such; exact replay is promised on one platform identity only.
 - F6. `RowSpecV2`, the `ProblemSpec` and the manifest are read by the optimiser, the dynamic route and the template code: WO2 searches every reader of `blocks` before it writes.
-- F7. Two external units that feed each other directly: the opening rule closes the second and opens the first again, so B_0 ≠ 0 there; a solve without one full step would then end open. It did not happen in 800 rough starts. *Measure:* G18. *Meanwhile:* no certificate (`external_balance_open`); the user can put a
-  mixer between the two. If a real case meets it, the route opens once more from the converged state.
-- F8. The limits 1e-13 (roundoff), 1e-3 (notice) and 0.1 (refusal) are chosen, not measured on real models. *Measure:* K2's largest correction for G12's models. *Meanwhile:* as written; they are three constants in one place.
+- F8. The limits 1e-13 (roundoff), 1e-3 (notice) and 0.1 (refusal) are chosen, not measured on real models. A model that solves with an absolute tolerance above 1e-13 of its flow is refused at its traces. *Measure:* K2's largest defect and correction for G12's models. *Meanwhile:* as written; they are three constants in one place.
+- F9. **A reactant that vanishes steeply stops Newton** (DC2, H4; in the Newton core, not in the unit). When one step changes ln f of a small flow by more than about 1, it lowers the flow below 0 to first order. The step is cut, the flow lands on 0, and the next direction points outward, although the model's answer there is above 0: `BOUND_BLOCKED`. *Measured* (`steep`,
+  exponent growing 2 % per K): blocked at a slip of 5 % and +30 K, 5e-5 and +10 K, 2e-9 and +10 K; converged at 5 % and +10 K, 5e-5 and +3 or -10 K, 2e-9 and +3 K. 101 of 400 rough starts (DC2 counted 97 of its 99 at CO in the retentate); 2 of 600 random recycles, at slips of 4e-13 and 9e-13 of the flow. An isothermal recycle, slips exp(-3) to exp(-28): none of 640. It is never a wrong
+  result, only a missing one. *Fact needed:* the cause that X28F-COLD finds for a similar ending; whether the package's own reactors have it too. Then a decision of the design lane on the core. *Goes on without it:* WO1 to WO8 and WO10, gates G1 to G11, G13 to G20. *Needs it:* G12, since a reactant that is almost used up while the temperature rises is ordinary for a reactor;
+  with it WO9's close, and G21. *Meanwhile:* `BOUND_BLOCKED` with the flow's name (`blocked_by`); if G12 meets it, G12 has failed, and no start made by hand repairs it.
 
 **Questions that only the user can answer:**
 - U1. May a flowsheet with an external unit be called `VERIFIED`, with the limitation in words? *Default:* yes, as ADR 0034 does now. Alternative: a word of its own, such as `VERIFIED_WITH_EXTERNAL`.
@@ -333,12 +346,12 @@ WO1 to WO7 are a complete, useful release. WO8 and WO9 give the acceptance. WO10
 - U4. Where do the adapters live? *Default:* as packages in this repository, released apart, until a second maintainer exists.
 - U5. Which two acceptance models? *Default:* an existing pymrm reactor model that is public, and the closed-form or a small ODE model in plain Python.
 
-## 15. Revision 1: what changed after DC1, by its numbers (not the gates of section 12)
-- **G1** (a pivot at zero flow): the r balance rows are gone and all m C flow rows are the model's (5.1, D3). 400 of 400 converged in DC1's seven cases and three more; before, five of the seven failed. New: the opening rule (5.3), without which the change would let a state pass with open balances.
-- **G2** (dp open where M is singular): weights for absent components and the pass-through (5.2, steps 2 and 3). Condition R is no longer an assumption.
-- **G3** (no number for the range test): 3.1e-10 mol/s; the cut-off in M is replaced by a limit on the flow itself, 1e-13 of the total.
-- **G4** (the defect's denominator): both signs, and the larger of inlets and outlets. DC1's own proposal, the inlets alone, still refused the shift reactor (1.9e-5 against 1e-6).
-- **G5** (size of the correction): C(A) ε or up to 0.1; notice from 1e-3, refusal above 0.1, each with the component's name.
-- **G6, G7** (two row sets, omitted rows): removed with the balance rows. What stays of G7 is the coarse τ for a trace: `external_flow_coarse`.
-- **G8** (wording): the claims on pivots and on "the same iterates" are struck.
-- Not in DC1: gates G16 to G18, check DC2, risks F7 and F8.
+## 15. What changed after the checks
+**Revision 1, after DC1** (its G-numbers): no balance row, all m C flow rows are the model's, so the opening rule (G1, G6, G7); weights for absent components and the pass-through (G2); the limit 1e-13 on the flow itself (G3); the defect's denominator with both signs and both sides (G4); notice and refusal of a correction (G5); two claims struck (G8).
+
+**Revision 2: what changed after DC2** (its H-numbers)
+- **H1** (a cleaned flow kept its derivative): step 0 (b), by the input's own value and without a limit; (c), a residue passes. The repair is wider than the finding: an inert at 1e-10 mol/s blocked as well, also with DC2's limit of 1e-10.
+- **H2** (exact models refused at a trace): allowances E_e, q⁰ and m d Σf in the three limits, and the list of errors that sums cannot show.
+- **H3** (B_0 ≠ 0 in series): opening in flow order; `external_ring`. New beside it: the closing rule, for the restart that DC2 read.
+- **H4:** risk F9 and gate G21, not solved here. **H5:** the threshold of step 3 is 1e-12 instead of 1e-9. **H6:** floors for typical_i (section 7).
+- The replay projects the recorded y again (section 9). Step 3 passes to the outlet with the largest flow, not to outlet 1, which may be empty. New gates: G19 to G21. Risk F7 (two units that feed each other) is closed by H3.

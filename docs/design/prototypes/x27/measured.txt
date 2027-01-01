@@ -188,3 +188,177 @@ F9 (a timing loop outside the script) C 6, r 5, 10 inputs, 0 absent: projection 
 F9 (a timing loop outside the script) C 6, r 5, 10 inputs, 3 absent: projection 0.12 ms, its derivative 0.91 ms
 F9 (a timing loop outside the script) C 20, r 6, 24 inputs, 0 absent: projection 0.13 ms, its derivative 0.22 ms
 F9 (a timing loop outside the script) C 20, r 6, 24 inputs, 3 absent: projection 0.13 ms, its derivative 2.25 ms
+
+X27-FIX2, 2027-01-01: fix2.py, the projection, its limits and the opening order of Revision 2; one core, 95 s
+C2  flow 0.001 mol/s, df of order 1, 19922 flow columns: open by at most 3.7e-12 per mol/s (1 above 1e-12); T and P by 6.1e-15 of the flow per typical step; values 4.8e-15 of the flow; 969 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 0.001 mol/s, df down to 1e-20, 20460 flow columns: open by at most 9.1e-12 per mol/s (7 above 1e-12); T and P by 2.6e-15 of the flow per typical step; values 4.3e-15 of the flow; 2403 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 1 mol/s, df of order 1, 19922 flow columns: open by at most 7.9e-12 per mol/s (2 above 1e-12); T and P by 4.2e-15 of the flow per typical step; values 3.5e-15 of the flow; 969 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 1 mol/s, df down to 1e-20, 20460 flow columns: open by at most 9.1e-12 per mol/s (9 above 1e-12); T and P by 5.4e-15 of the flow per typical step; values 5.3e-15 of the flow; 2402 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 1000 mol/s, df of order 1, 19922 flow columns: open by at most 2.2e-12 per mol/s (4 above 1e-12); T and P by 4.8e-15 of the flow per typical step; values 2.7e-15 of the flow; 967 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 1000 mol/s, df down to 1e-20, 20460 flow columns: open by at most 9.1e-12 per mol/s (6 above 1e-12); T and P by 8.3e-15 of the flow per typical step; values 2.3e-15 of the flow; 2403 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 100000 mol/s, df of order 1, 19922 flow columns: open by at most 4.4e-12 per mol/s (3 above 1e-12); T and P by 4.9e-15 of the flow per typical step; values 2.1e-15 of the flow; 969 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C2  flow 100000 mol/s, df down to 1e-20, 20460 flow columns: open by at most 9.1e-12 per mol/s (6 above 1e-12); T and P by 3.6e-15 of the flow per typical step; values 4.0e-15 of the flow; 2399 columns passed on; entries of an input above 0 in the row of a flow 0: 0
+C3  2314 cases where an absent component enters, model derivative wrong by 1e-3: dp against the quotient of p: largest 1.8e-05, median 2.0e-07
+H1  CO slip exp(-30), eps 0: the note's {'CONVERGED': 40} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 39
+H1  CO slip exp(-30), eps 1e-06: the note's {'CONVERGED': 40} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 39
+H1  CO slip exp(-48), eps 0: the note's {'BOUND_BLOCKED': 2, 'CONVERGED': 38} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-48), eps 1e-06: the note's {'CONVERGED': 39, 'BOUND_BLOCKED': 1} it 1 | now {'CONVERGED': 40} it 1, element 2.7e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-100), eps 0: the note's {'BOUND_BLOCKED': 10, 'CONVERGED': 30} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-100), eps 1e-06: the note's {'CONVERGED': 36, 'BOUND_BLOCKED': 4} it 1 | now {'CONVERGED': 40} it 1, element 2.7e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-600), eps 0: the note's {'BOUND_BLOCKED': 10, 'CONVERGED': 30} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-600), eps 1e-06: the note's {'CONVERGED': 36, 'BOUND_BLOCKED': 4} it 1 | now {'CONVERGED': 40} it 1, element 2.7e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-100000), eps 0: the note's {'CONVERGED': 40} it 1 | now {'CONVERGED': 40} it 1, element 2.2e-15 mol/s, CO above 0 in 0
+H1  CO slip exp(-100000), eps 1e-06: the note's {'CONVERGED': 40} it 1 | now {'CONVERGED': 40} it 1, element 1.8e-15 mol/s, CO above 0 in 0
+H1  inert 1e-08 mol/s, 0.02 of it permeates, start 1e-08: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-08 mol/s, 1e-05 of it permeates, start 1e-08: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-08 mol/s, 1e-05 of it permeates, start 1e-06: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-08 mol/s, 1e-05 of it permeates, start 10: note: {'CONVERGED': 40} it 4 | 1e-10: {'CONVERGED': 40} it 4 | fix2: {'CONVERGED': 40} it 4
+H1  inert 1e-10 mol/s, 0.02 of it permeates, start 1e-10: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-10 mol/s, 1e-05 of it permeates, start 1e-10: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-10 mol/s, 1e-05 of it permeates, start 1e-08: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-10 mol/s, 1e-05 of it permeates, start 0.1: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-12 mol/s, 0.02 of it permeates, start 1e-12: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-12 mol/s, 1e-05 of it permeates, start 1e-12: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-12 mol/s, 1e-05 of it permeates, start 1e-10: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-12 mol/s, 1e-05 of it permeates, start 0.001: note: {'CONVERGED': 40} it 3 | 1e-10: {'CONVERGED': 40} it 3 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-14 mol/s, 0.02 of it permeates, start 1e-14: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-14 mol/s, 1e-05 of it permeates, start 1e-14: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-14 mol/s, 1e-05 of it permeates, start 1e-12: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-14 mol/s, 1e-05 of it permeates, start 1e-05: note: {'BOUND_BLOCKED': 34, 'CONVERGED': 6} it 5 | 1e-10: {'BOUND_BLOCKED': 34, 'CONVERGED': 6} it 5 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-16 mol/s, 0.02 of it permeates, start 1e-16: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-16 mol/s, 1e-05 of it permeates, start 1e-16: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-16 mol/s, 1e-05 of it permeates, start 1e-14: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 1e-16 mol/s, 1e-05 of it permeates, start 1e-07: note: {'BOUND_BLOCKED': 37, 'CONVERGED': 3} it 5 | 1e-10: {'BOUND_BLOCKED': 37, 'CONVERGED': 3} it 5 | fix2: {'CONVERGED': 40} it 3
+H1  inert 0 mol/s, 0.02 of it permeates, start 1e-18: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 0 mol/s, 1e-05 of it permeates, start 1e-18: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 0 mol/s, 1e-05 of it permeates, start 1e-16: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  inert 0 mol/s, 1e-05 of it permeates, start 1e-09: note: {'BOUND_BLOCKED': 40} it 0 | 1e-10: {'BOUND_BLOCKED': 40} it 0 | fix2: {'CONVERGED': 40} it 3
+H1  equal outlets, inert 1e-15 mol/s: {'CONVERGED': 40} it 2, element 1.6e-15 mol/s
+H1  outlet 1 empty, inert 1e-15 mol/s: {'CONVERGED': 40} it 2, element 4.4e-16 mol/s
+H1  outlet 2 empty, inert 1e-15 mol/s: {'CONVERGED': 40} it 3, element 8.9e-15 mol/s
+H1  slip exp(-31), T +1 K: CONVERGED [1.0]
+H1  slip exp(-100), T +1 K: CONVERGED [1.0]
+H1  slip exp(-100), T -10 K: CONVERGED [1.0]
+H1  slip exp(-600), T +10 K: CONVERGED [1.0]
+H1  600 random recycles, rules note: {'CONVERGED': 307, 'BOUND_BLOCKED': 293}, blocked by component {5: 196, 4: 194, 0: 68, 2: 3, 1: 1}; element 4.3e-13 mol/s, at most 5 iterations
+H1  600 random recycles, rules 1e-10: {'CONVERGED': 395, 'BOUND_BLOCKED': 205}, blocked by component {5: 159, 4: 162, 0: 11}; element 1.1e-12 mol/s, at most 7 iterations
+H1  600 random recycles, rules fix2: {'CONVERGED': 598, 'BOUND_BLOCKED': 2}, blocked by component {0: 2}; element 5.3e-14 mol/s, at most 5 iterations
+H6  CO enters into outlet 2, typical 0.1: dp of CO by outlet [0. 1.]
+H6  CO enters into outlet 2, typical 0.01: dp of CO by outlet [0. 1.]
+H6  CO enters into outlet 2, typical 1e-06: dp of CO by outlet [0. 1.]
+H2  5a, exact model, flow 4.12, N2 1e-15 mol/s, 0 permeates: accepted, notice on []
+H2  5a, exact model, flow 4.12, N2 2e-12 mol/s, 0.02 permeates: accepted, notice on []
+H2  5a, exact model, flow 4.12, N2 2e-12 mol/s, 0.15 permeates: accepted, notice on []
+H2  5a, exact model, flow 4.12, N2 1e-08 mol/s, 4e-05 permeates: accepted, notice on []
+H2  5a, exact model, flow 10000, N2 5e-10 mol/s, 0 permeates: accepted, notice on []
+H2  5b, 10000 exact splitters, traces to 1e-18: the note refuses 2572 | now {'accepted': 10000}, notices 0
+H2  5b, 10000 exact reactors, traces to 1e-18: the note refuses 2242 | now {'accepted': 10000}, notices 0
+H2  wrong model, CO slip 4.5 times too high: accepted, notice on []
+H2  wrong model, half of the permeate in the retentate: accepted, notice on []
+H2  wrong model, N2 0.02 mol/s of 4.1, 2e-05 of it lost: refused by ['defect']
+H2  wrong model, N2 1e-06 mol/s of 4.1, 0.0001 of it lost: refused by ['defect']
+H2  wrong model, N2 1e-09 mol/s of 4.1, 0.01 of it lost: refused by ['defect']
+H2  wrong model, N2 1e-11 mol/s of 4.1, 0.05 of it lost: accepted, notice on []
+H2  wrong model, N2 1e-12 mol/s of 4.1, 0.9 of it lost: refused by ['defect']
+H2  olefins, H2 0.001, 1e-6 of H open, delta 1e-6: accepted, notice on [0]
+H2  olefins, H2 0.0001, 1e-6 of H open, delta 1e-6: accepted, notice on [0]
+H2  olefins, H2 1e-05, 1e-6 of H open, delta 1e-6: refused by ['correction']
+H2  olefins, H2 1e-12, 1e-6 of H open, delta 1e-6: refused by ['correction']
+H2  olefins, H2 1e-14, 1e-6 of H open, delta 1e-6: refused by ['correction']
+H2  olefins, H2 0, 1e-6 of H open, delta 1e-6: refused by ['correction']
+H2  shift, a row CO2 - H2 that is 0 in the feed, delta 1e-6: accepted, notice on []
+H3  E1 to E2, plan E1 E2, opened E1 E2: {'CONVERGED': 4}, it [0, 0, 0, 0] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 8.9e-16 mol/s
+H3  E1 to E2, plan E2 E1, opened E1 E2: {'CONVERGED': 4}, it [0, 0, 0, 0] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 8.9e-16 mol/s
+H3  E1 to E2 in a recycle, plan E1 E2, opened E1 E2: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.0e-15 mol/s
+H3  E1 to E2 in a recycle, plan E2 E1, opened E1 E2: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.0e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E1 E2 E3, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E1 E3 E2, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E2 E1 E3, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E2 E3 E1, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E3 E1 E2, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 to E2 to E3 in a recycle, plan E3 E2 E1, opened E1 E2 E3: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 2.2e-15 mol/s
+H3  E1 and E2 feed each other, plan E1 E2: refused, external_ring(E1, E2)
+H3  E1 and E2 feed each other, plan E2 E1: refused, external_ring(E2, E1)
+H3  the same, a mixer on one connection, plan E1 E2, opened E1 E2: {'CONVERGED': 4}, it [0, 1, 1, 1] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 1.4e-15 mol/s
+H3  the same, a mixer on one connection, plan E2 E1, opened E1 E2: {'CONVERGED': 4}, it [0, 1, 1, 1] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 1.4e-15 mol/s
+H3  E1 feeds itself, plan E1: refused, external_ring(E1)
+H3  the same, a mixer on the connection, plan E1, opened E1: {'CONVERGED': 4}, it [1, 1, 1, 2] at a feed higher by 1e-7, 1e-6, 5e-6, 0.3; |B| 8.9e-16 mol/s
+S   an inlet moved by 1.5e-8 to 3e-8 mol/s per component after the solve, 40 cases: |B| 1.6e-07 mol/s; opened once more: 3.1e-15, at most 1 iterations more
+H4  recycle, CO slip exp(-3), start 0 to 50 % above the feed: {'CONVERGED': 40} it 3; 0 to 5 %: {'CONVERGED': 40} it 3
+H4  recycle, CO slip exp(-5), start 0 to 50 % above the feed: {'CONVERGED': 40} it 3; 0 to 5 %: {'CONVERGED': 40} it 3
+H4  recycle, CO slip exp(-8), start 0 to 50 % above the feed: {'CONVERGED': 40} it 2; 0 to 5 %: {'CONVERGED': 40} it 2
+H4  recycle, CO slip exp(-12), start 0 to 50 % above the feed: {'CONVERGED': 40} it 2; 0 to 5 %: {'CONVERGED': 40} it 2
+H4  recycle, CO slip exp(-16), start 0 to 50 % above the feed: {'CONVERGED': 40} it 2; 0 to 5 %: {'CONVERGED': 40} it 2
+H4  recycle, CO slip exp(-20), start 0 to 50 % above the feed: {'CONVERGED': 40} it 2; 0 to 5 %: {'CONVERGED': 40} it 2
+H4  recycle, CO slip exp(-25), start 0 to 50 % above the feed: {'CONVERGED': 40} it 1; 0 to 5 %: {'CONVERGED': 40} it 1
+H4  recycle, CO slip exp(-28), start 0 to 50 % above the feed: {'CONVERGED': 40} it 1; 0 to 5 %: {'CONVERGED': 40} it 1
+H4  slip exp(-3) = 5e-02, T +10 K: CONVERGED [1.0, 1.0]
+H4  slip exp(-3) = 5e-02, T +30 K: BOUND_BLOCKED [0.56]
+H4  slip exp(-5) = 7e-03, T +10 K: CONVERGED [1.0, 1.0]
+H4  slip exp(-10) = 5e-05, T +3 K: CONVERGED [1.0, 1.0]
+H4  slip exp(-10) = 5e-05, T +10 K: BOUND_BLOCKED [0.5]
+H4  slip exp(-10) = 5e-05, T -10 K: CONVERGED [1.0, 1.0]
+H4  slip exp(-20) = 2e-09, T +1 K: CONVERGED [1.0]
+H4  slip exp(-20) = 2e-09, T +3 K: CONVERGED [0.83, 1.0]
+H4  slip exp(-20) = 2e-09, T +10 K: BOUND_BLOCKED [0.25]
+R2  outlet 1 the retentate: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 3 iterations, element 2.7e-15 mol/s, largest flow row 0.99 tau
+R2  outlet 1 the permeate (no CO, H2O, H2S): {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 3 iterations, element 2.7e-15 mol/s, largest flow row 0.99 tau
+R2  the same, eps 0: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 3 iterations, element 1.8e-15 mol/s, largest flow row 0.00 tau
+R2  outlet 1 without flow: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 3 iterations, element 1.1e-14 mol/s, largest flow row 0.04 tau
+R2  retentate, CO fully converted: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 1 iterations, element 2.7e-15 mol/s, largest flow row 0.02 tau
+R2  retentate, no CO in the feed: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 1 iterations, element 3.0e-15 mol/s, largest flow row 0.00 tau
+R2  retentate, no N2 in the feed: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 3 iterations, element 3.6e-15 mol/s, largest flow row 0.96 tau
+R2  CO converted to about the dust limit: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 1 iterations, element 3.1e-15 mol/s, largest flow row 0.01 tau
+R2  df wrong by 1e-3, CO fully converted: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 1 iterations, element 3.1e-15 mol/s, largest flow row 0.44 tau
+R2  df wrong by 1e-3, no CO in the feed: {'CONVERGED': 40}, with a residue 0 (0e+00 mol/s), at most 1 iterations, element 3.0e-15 mol/s, largest flow row 0.25 tau
+R4  feed 1e-07 higher, old outlets: CONVERGED it 0 element 6.1e-07 | by the rule: CONVERGED it 0 element 1.1e-16 mol/s
+R4  feed 1e-06 higher, old outlets: CONVERGED it 0 element 6.1e-06 | by the rule: CONVERGED it 0 element 4.4e-16 mol/s
+R4  feed 3e-06 higher, old outlets: CONVERGED it 0 element 1.8e-05 | by the rule: CONVERGED it 0 element 1.0e-15 mol/s
+R4  feed 1e-05 higher, old outlets: CONVERGED it 0 element 6.1e-05 | by the rule: CONVERGED it 0 element 6.7e-16 mol/s
+R5  df wrong by 0: after the first full step the element balance is open by 1.8e-15 mol/s; {'CONVERGED': 40}, at most 3 iterations, end 2.9e-15
+R5  df wrong by 0.001: after the first full step the element balance is open by 2.4e-15 mol/s; {'CONVERGED': 40}, at most 3 iterations, end 2.2e-15
+R5  df wrong by 0.1: after the first full step the element balance is open by 2.2e-15 mol/s; {'CONVERGED': 40}, at most 3 iterations, end 3.1e-15
+R8  every step 0.9 of a full one, outlets as given: 40/40 in 9 steps, element 1.4e-07 mol/s | by the rule: 40/40 in 8 steps, element 3.3e-15 mol/s
+R8  every step 0.5 of a full one, outlets as given: 40/40 in 27 steps, element 1.7e-07 mol/s | by the rule: 40/40 in 27 steps, element 2.2e-15 mol/s
+R8  every step 0.25 of a full one, outlets as given: 40/40 in 65 steps, element 1.4e-07 mol/s | by the rule: 40/40 in 63 steps, element 2.7e-15 mol/s
+R3  400 rough starts, opened: {'BOUND_BLOCKED': 101, 'STAGNATION': 18, 'CONVERGED': 273, 'LINE_SEARCH_FAILED': 8}, element 2.0e-14 mol/s; outlets as given, 310 with a shortened step: off the product of (1 - alpha) by 1.4e-14 mol/s
+R1  purge 0.5 eps 1e-08 exact first retentate ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.4e-09 T 1.2e-06 K element 1.8e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.5 eps 1e-08 exact first permeate  ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.5e-09 T 1.2e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-08 fd    first retentate ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.3e-09 T 1.4e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-08 fd    first permeate  ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.2e-09 T 1.1e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-06 exact first retentate ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.6e-07 T 1.6e-04 K element 1.8e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.5 eps 1e-06 exact first permeate  ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.6e-07 T 1.6e-04 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-06 fd    first retentate ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.2e-07 T 1.3e-04 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-06 fd    first permeate  ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.4e-07 T 8.7e-05 K element 1.8e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.5 eps 1e-04 exact first retentate ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.2e-05 T 1.3e-02 K element 1.8e-15 mol/s, 2e-16 of its own flow
+R1  purge 0.5 eps 1e-04 exact first permeate  ok 20/20 it 3 (max 3) calls 6 (max 6) flow 1.3e-05 T 1.3e-02 K element 1.8e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.5 eps 1e-04 fd    first retentate ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.4e-05 T 1.0e-02 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.5 eps 1e-04 fd    first permeate  ok 20/20 it 3 (max 3) calls 33 (max 33) flow 1.4e-05 T 1.4e-02 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-08 exact first retentate ok 20/20 it 4 (max 4) calls 7 (max 7) flow 4.4e-09 T 1.2e-06 K element 3.6e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.05 eps 1e-08 exact first permeate  ok 20/20 it 4 (max 4) calls 7 (max 7) flow 4.3e-09 T 9.7e-07 K element 3.6e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.05 eps 1e-08 fd    first retentate ok 20/20 it 4 (max 4) calls 43 (max 43) flow 5.4e-09 T 1.4e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-08 fd    first permeate  ok 20/20 it 4 (max 4) calls 43 (max 43) flow 5.0e-09 T 1.4e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-06 exact first retentate ok 20/20 it 4 (max 4) calls 7 (max 7) flow 5.2e-07 T 1.3e-04 K element 5.3e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-06 exact first permeate  ok 20/20 it 4 (max 4) calls 7 (max 7) flow 4.5e-07 T 1.4e-04 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-06 fd    first retentate ok 20/20 it 4 (max 4) calls 43 (max 43) flow 4.9e-07 T 1.3e-04 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-06 fd    first permeate  ok 20/20 it 4 (max 4) calls 43 (max 43) flow 4.8e-07 T 1.2e-04 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-04 exact first retentate ok 20/20 it 4 (max 5) calls 7 (max 8) flow 4.8e-05 T 1.2e-02 K element 3.6e-15 mol/s, 3e-15 of its own flow
+R1  purge 0.05 eps 1e-04 exact first permeate  ok 20/20 it 4 (max 4) calls 7 (max 7) flow 5.0e-05 T 1.7e-02 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.05 eps 1e-04 fd    first retentate ok 20/20 it 4 (max 4) calls 43 (max 43) flow 5.4e-05 T 1.8e-02 K element 3.6e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.05 eps 1e-04 fd    first permeate  ok 20/20 it 4 (max 4) calls 43 (max 43) flow 4.0e-05 T 1.7e-02 K element 3.6e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.005 eps 1e-08 exact first retentate ok 20/20 it 5 (max 5) calls 9 (max 9) flow 1.4e-08 T 1.4e-06 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-08 exact first permeate  ok 20/20 it 5 (max 5) calls 9 (max 9) flow 1.4e-08 T 1.5e-06 K element 3.6e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-08 fd    first retentate ok 20/20 it 5 (max 5) calls 54 (max 54) flow 1.6e-08 T 1.3e-06 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-08 fd    first permeate  ok 20/20 it 5 (max 5) calls 54 (max 54) flow 1.1e-08 T 1.6e-06 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-06 exact first retentate ok 20/20 it 5 (max 5) calls 9 (max 9) flow 7.8e-07 T 1.1e-04 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-06 exact first permeate  ok 20/20 it 5 (max 5) calls 9 (max 9) flow 7.5e-07 T 1.4e-04 K element 7.1e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.005 eps 1e-06 fd    first retentate ok 20/20 it 5 (max 5) calls 54 (max 54) flow 7.6e-07 T 1.0e-04 K element 7.1e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.005 eps 1e-06 fd    first permeate  ok 20/20 it 5 (max 5) calls 54 (max 54) flow 6.3e-07 T 9.2e-05 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-04 exact first retentate ok 20/20 it 5 (max 6) calls 9 (max 10) flow 8.2e-05 T 1.2e-02 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-04 exact first permeate  ok 20/20 it 5 (max 6) calls 9 (max 10) flow 9.9e-05 T 1.0e-02 K element 7.1e-15 mol/s, 4e-16 of its own flow
+R1  purge 0.005 eps 1e-04 fd    first retentate ok 20/20 it 5 (max 6) calls 54 (max 64) flow 8.5e-05 T 9.6e-03 K element 7.1e-15 mol/s, 3e-16 of its own flow
+R1  purge 0.005 eps 1e-04 fd    first permeate  ok 20/20 it 5 (max 6) calls 54 (max 64) flow 8.6e-05 T 1.5e-02 K element 7.1e-15 mol/s, 4e-16 of its own flow
+T   (a timing loop outside the script) C 6, r 5, 10 inputs, 0 absent: projection 0.15 ms, its derivative 0.21 ms, the limits 0.04 ms
+T   (a timing loop outside the script) C 6, r 5, 10 inputs, 3 absent: projection 0.15 ms, its derivative 0.46 ms, the limits 0.05 ms
+T   (a timing loop outside the script) C 20, r 6, 24 inputs, 0 absent: projection 0.17 ms, its derivative 0.24 ms, the limits 0.05 ms
+T   (a timing loop outside the script) C 20, r 6, 24 inputs, 3 absent: projection 0.16 ms, its derivative 0.52 ms, the limits 0.05 ms
