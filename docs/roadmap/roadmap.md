@@ -118,45 +118,58 @@ is unchanged.)*
 
 *(Taken out of 0.8, card `ofs-08-x11-rest` A, 2026-12-30: what earlier plans had left for 0.8 and this list never named. Two groups are in 0.9, three are under "Later, no line yet".)*
 
-### 0.9: design toolkit
+## After 0.8: the way to 1.0
 
-*(Moved here from 0.8, card `ofs-08-tx-merge` A, 2026-12-30, speed first, then the estimator, then the items that had come to 0.8 from 0.7:)*
+*(Decision Desk card `ofs-road-to-1-0`, choice C, signed 2027-01-01T15:03:01Z; ADR 0057 Amendment 4. It replaces the lines 0.9, 0.10 and 1.0. No package leaves the scope; the order is by what others wait for.
+Packages merge when they are ready. One or two releases come before 1.0, each when a useful set is ready. Older documents that say "0.9" or "0.10" for a package mean its place in the steps below.)*
 
+### Step 1: what other work, or the promise of 1.0, depends on
+
+- **X27**: a general interface for detailed external models from any tool (reactors first): a small neutral contract, a specification for model authors with a template and a test kit, FMI import as the first
+  standard format, tool-specific models through separate adapters, derivatives from a converged model. Done when two different models work through it, one of them outside the first adapter's tool · F6 · architect.
+- **X28**: optimisation of flowsheets built from `std.*` units, then with an external model that gives derivatives inside · OPT, F6, X27 for the second part · architect.
 - **SCALE-C and X13-WO2c**: the compiled Peng-Robinson kernel (ADR 0079; `docs/design/D08-scale.md`), and with it a call for ln phi and its derivatives alone, for the reactor · SCALE-B, X13 · none.
-- **X11-EST**: the Joback estimator, results flagged as estimated · X11 · specifier.
-- **F5-TAIL**: three phase-equilibrium items (ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22): Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's kinetic heater
-  (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1) · F5 · none.
-- **F4R-4**: the check of a property method's own reference state against its enthalpy, each pure component at T0 and low P (ADR 0063 Amendment F4-REVIEW, card `ofs-line07-f4-adr-review` A, 2026-12-22;
-  `docs/reviews/F4-review.md`, S-1 (b)) · F4 · none.
-- **X11-DATA** (card `ofs-08-x11-rest` A, 2026-12-30): fetching data from web sources (NIST WebBook, PubChem, ThermoML); core record ids for X17's quantities; fits of other forms, with weights,
-  from records, and of k_ij (X11 registration 1.1, (e) to (g)) · X11 · specifier.
-- **F5-NOTES** (the same card): details of a native failure in the replay bundle; a check beforehand that a method covers the outlet state; the iteration bound of the Rachford-Rice solve when there
-  are more phases than components (ADR 0064 Amendment 10, Notes 4 and 5) · F5 · none. *(The card's fourth item, the decanter's solve time, was done in 0.7: 398 s to 2.54 s.)*
+- **FIT**: a design check that solids, polymers and electrolytes fit the version 2 document; if not, the format changes now · F2, F6 · specifier.
+- **CENSUS**: a count of the scientifically distinct cases and of the comparisons with other programs that exist, against the 100 and 25 that 1.0 asks for (blueprint §14.6) · none · none.
+
+### Step 2: side by side, each merged when ready
+
 - **X12**: sizing, costing, utilities, profitability · F6 · specifier.
 - **X14**: rigorous exchangers, pinch targets · F6, X17 · architect.
 - **X16**: PFD editor and reports · ST, F6 · architect.
 - **X15**: CAPE-OPEN thermo and units (Windows) · X07a, F6 · architect.
 - **X22**: rate-based columns · X17, F6 · specifier, then architect.
-- **X21**: petroleum assays · F5, F6, X09 · specifier.
-- *Line acceptance:* a costed flowsheet with utilities and a steam-heated exchanger, shown as a PFD; a rate-based
-  absorber; an assay-based preheat train.
-
-### 0.10: batch, relief, synthesis, electrolytes
-
-- **X25**: batch recipes · TX · architect.
-- **X26**: relief, blowdown, relief sizing; holdup dormancy (emptied vessels that stay in a run, refilling), wall and rotor holdups
-  (from F7, ADR 0066 Amendment 1, A-5) · TX · specifier.
 - **X24**: superstructure (MINLP) synthesis, then HEN synthesis for X14 · OPT, F7, F8, X06 · architect.
-- **X18**: electrolytes · X13 · specifier.
-- *Line acceptance:* a batch recipe; a relief scenario with blowdown; a small synthesis whose answer matches full
-  enumeration; an electrolyte case.
+- **X11-EST**: the Joback estimator, results flagged as estimated · X11 · specifier.
+- **X11-DATA** (card `ofs-08-x11-rest` A, 2026-12-30): fetching data from web sources (NIST WebBook, PubChem, ThermoML); core record ids for X17's quantities; fits of other forms, with weights,
+  from records, and of k_ij (X11 registration 1.1, (e) to (g)) · X11 · specifier.
+- **F5-TAIL**: three phase-equilibrium items (ADR 0064 Amendment 10-2, card `ofs-line07-f5-adr-am10` A, 2026-12-22): Q5.A10 (a)'s attempt-level record (F5-W2a4-1); Q8.A7's kinetic heater
+  (F5-W2d2-F2); Q8.A5's salt disappearance (F5-W2d-F1) · F5 · none.
+- **F4R-4**: the check of a property method's own reference state against its enthalpy, each pure component at T0 and low P (ADR 0063 Amendment F4-REVIEW, card `ofs-line07-f4-adr-review` A, 2026-12-22;
+  `docs/reviews/F4-review.md`, S-1 (b)) · F4 · none.
+- **F5-NOTES** (card `ofs-08-x11-rest` A, 2026-12-30): details of a native failure in the replay bundle; a check beforehand that a method covers the outlet state; the iteration bound of the Rachford-Rice solve when there
+  are more phases than components (ADR 0064 Amendment 10, Notes 4 and 5) · F5 · none. *(The card's fourth item, the decanter's solve time, was done in 0.7: 398 s to 2.54 s.)*
 
-### 1.0: solids, polymers, P&ID
+Each package brings its own registered cases and comparisons, so that the evidence for 1.0 grows with it.
+
+### Step 3: 1.0
+
+- Heat-exchanger network synthesis (X24's second half, for X14); stable public interfaces with a deprecation policy; the robustness runs; independent users (`docs/roadmap/1.0-contract-draft.md`, a draft that binds nothing
+  until the user has reviewed it).
+- *Acceptance:* blueprint §14.6; a costed flowsheet with utilities and a steam-heated exchanger, shown as a PFD; a rate-based absorber; a small synthesis whose answer matches full enumeration; two external
+  models in solved flowsheets, one of them optimised.
+
+### Special fields: released when ready; 1.0 does not wait for them
 
 - **X19**: solids with particle size distributions · F6 · specifier, then architect.
 - **X20**: polymers · X13 · specifier.
 - **X23**: P&ID drawing and DEXPI exchange · X16 · architect.
-- *Line acceptance:* a solids train with a PSD; a polymerisation; a DEXPI round trip.
+- **X21**: petroleum assays · F5, F6, X09 · specifier.
+- **X18**: electrolytes · X13 · specifier.
+- **X25**: batch recipes · TX · architect.
+- **X26**: relief, blowdown, relief sizing; holdup dormancy (emptied vessels that stay in a run, refilling), wall and rotor holdups
+  (from F7, ADR 0066 Amendment 1, A-5) · TX · specifier.
+- *Acceptance, each with its own package:* a solids train with a PSD; a polymerisation; a DEXPI round trip; an assay-based preheat train; an electrolyte case; a batch recipe; a relief scenario with blowdown.
 
 ## Later, no line yet
 
