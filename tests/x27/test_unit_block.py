@@ -35,8 +35,10 @@ from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E
 from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
+from openflowsheet.units_v2 import binding  # noqa: E402
 from openflowsheet.units_v2.energy import connected  # noqa: E402
 from openflowsheet.units_v2.types import ContributionV2, OwnedVariable, algebraic_row  # noqa: E402
+from openflowsheet.verify.v2_certificate import certify  # noqa: E402
 
 VERIFIED: Final = ("CONVERGED", "VERIFIED", "v2_compiled")
 CAPACITY: Final = 0.8
@@ -57,12 +59,27 @@ def app(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LocalApplication]:
         yield found
 
 
+@pytest.fixture
+def admitted(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Admission lets an external unit pass, as it will with X27-WO5."""
+    monkeypatch.setattr(binding, "_external_refusals", lambda *_: [])
+
+
 # -- the flowsheets -------------------------------------------------------------------------------
 
 
 def _sieve(name: str, capacity: float = CAPACITY, **given: float) -> dict[str, Any]:
     values = {"capacity": capacity, "noise": 0.0, "tolerance": 0.0, **given}
-    model = toy_sieve.registry().resolve("unit_model", toy_sieve.MODEL_ID)
+    return _toy(toy_sieve.MODEL_ID, name, values)
+
+
+def _external(name: str, capacity: float = CAPACITY, **given: float) -> dict[str, Any]:
+    values = {"capacity": capacity, "noise": 0.0, "tolerance": 0.0, **given}
+    return _toy(toy_sieve.EXTERNAL_ID, name, values)
+
+
+def _toy(identifier: str, name: str, values: dict[str, float]) -> dict[str, Any]:
+    model = toy_sieve.registry().resolve("unit_model", identifier)
     parameters = {k: cm._quantity("dimensionless", "1", v, k) for k, v in values.items()}  # noqa: SLF001
     return cm._instance(name, model, parameters)  # type: ignore[no-any-return]  # noqa: SLF001
 
@@ -229,11 +246,11 @@ def test_a_block_that_refuses_its_inputs_is_a_refused_trial(
 # -- the tolerance --------------------------------------------------------------------------------
 
 
-def test_a_row_tolerance_converges_where_the_kinds_cannot() -> None:
+def test_a_row_tolerance_converges_where_the_kinds_cannot(admitted: None) -> None:
     kind = route._tolerance(F6_COMPILED_V1, "molar_flow")  # noqa: SLF001
     nominal = route._nominal(F6_COMPILED_V1, "molar_flow")  # noqa: SLF001
     assert not _run(_recycle(_sieve("A", noise=1e-6))).result.converged
-    run = _run(_recycle(_sieve("A", noise=1e-6, tolerance=1e-5)))
+    run = _run(_recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     assert run.result.converged
     assert _flows(run.state(), _expected()) <= 1e-4
     checks = {c["id"]: c for c in run.certificate.as_document()["checks"]}
@@ -249,8 +266,84 @@ def test_a_row_tolerance_converges_where_the_kinds_cannot() -> None:
     assert run.certificate.as_document()["verification_status"] == "VERIFIED"
 
 
-def test_a_noisy_run_is_public_and_replays(app: LocalApplication) -> None:
-    run, _ = _solved(app, _recycle(_sieve("A", noise=1e-6, tolerance=1e-5)))
+def _moved(document: dict[str, Any]) -> dict[str, Any]:
+    """The certificate of `document`'s solution moved along the null space of every row but the
+    block's: a third of the first outlet's flow is in the second."""
+    compilation = route.compile_v2(document, cm._store(), F6_COMPILED_V1)  # noqa: SLF001
+    problem = compilation.problem
+    result = route._solved_from(problem, route._start(problem))  # noqa: SLF001
+    assert result.converged
+    x = dict(zip(problem.variable_ids, map(float, result.x), strict=True))
+    for c in cycle.COMPONENTS:
+        first, second = (f"{s}@{cm.SUBSTREAM}~n[{c}]" for s in ("p1", "r1"))
+        part = 0.34 * x[first]
+        x[first] -= part
+        x[second] += part
+    report = route._phase_report(problem, result)  # noqa: SLF001
+    evidence = route.evidence_at(
+        compilation,
+        tuple(x[v] for v in problem.variable_ids),
+        report,
+        result.outcome,
+        route._claimed(result),  # noqa: SLF001
+    )
+    return dict(certify(evidence).certificate.as_document())
+
+
+def test_a_state_a_third_off_is_not_verified_without_a_word(admitted: None) -> None:
+    """Review X27-R1, M1: the probe. The balance holds and the block's rows are within 1 mol/s."""
+    assert _moved(_alone(_external("A")))["verification_status"] == "FAILED"
+    found = _moved(_alone(_external("A", tolerance=1.0)))
+    assert found["verification_status"] == "VERIFIED"
+    assert found["limitations"] == [
+        {
+            "kind": "row_tolerance_raised",
+            "unit": "A",
+            "quantity": "molar_flow",
+            "tolerance": 1.0,
+            "kind_tolerance": 1e-9,
+        }
+    ]
+
+
+def test_an_ordinary_unit_may_not_raise_its_tolerance(app: LocalApplication) -> None:
+    document = _alone(_sieve("A", tolerance=1.0))
+    with pytest.raises(route.V2RunRefusedError) as refused:
+        _run(document)
+    assert refused.value.refusals == tuple(
+        Coded(
+            "row_tolerance_unsupported",
+            {"row": f"A.toy_n[{c}]", "tolerance": "1.0", "kind_tolerance": "1e-09"},
+        )
+        for c in cycle.COMPONENTS
+    )
+    found = app.solve(commit(app, document), "default").as_document()
+    assert found["outcome"] not in ("CONVERGED", "internal_error")
+    assert "row_tolerance_unsupported" in json.dumps(found)
+
+
+@pytest.mark.parametrize("tolerance", [1e-9, 1e-10])
+def test_a_tolerance_of_the_kind_or_tighter_is_any_units(tolerance: float) -> None:
+    found = _run(_alone(_sieve("A", tolerance=tolerance))).certificate.as_document()
+    assert (found["verification_status"], found["limitations"]) == ("VERIFIED", [])
+
+
+def test_the_verifiers_tolerance_is_the_fresh_compiles_own(admitted: None) -> None:
+    """Review X27-R1, ruling 3: a solver that hands over another number is not believed."""
+    run = _run(_alone(_external("A", tolerance=1e-5)))
+    rows = [f"A.toy_n[{c}]" for c in cycle.COMPONENTS]
+    wrong = {**run.evidence.row_tolerance, rows[0]: 1e-3, "A.toy_p[1]": 2e-6}
+    found = certify(replace(run.evidence, row_tolerance=wrong)).certificate.as_document()
+    failed = {c["id"]: c["reason"] for c in found["checks"] if c["result"] == "fail"}
+    assert failed == {
+        f"residual.{rows[0]}": "row_tolerance_differs(0.001, 1e-05)",
+        "residual.A.toy_p[1]": "row_tolerance_differs(2e-06, 1e-06)",
+    }
+    assert found["verification_status"] == "FAILED"
+
+
+def test_a_noisy_run_is_public_and_replays(app: LocalApplication, admitted: None) -> None:
+    run, _ = _solved(app, _recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     assert run.verdict == VERIFIED
     assert run.replay()[1:] == ("MATCH", ())
 
@@ -389,8 +482,8 @@ def test_the_optimiser_refuses_it_as_every_v2_revision(app: LocalApplication) ->
         assert found.reasons[0].code == "REVISION_UNBOUND"
 
 
-def test_the_stream_table_recompiles_the_block(app: LocalApplication) -> None:
-    run = solve(app, _recycle(_sieve("A", noise=1e-6, tolerance=1e-5)))
+def test_the_stream_table_recompiles_the_block(app: LocalApplication, admitted: None) -> None:
+    run = solve(app, _recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     table = app.get_stream_table(run.result["job_id"]).value
     assert table["verification_status"] == "VERIFIED"
     assert [s["T"] for s in table["streams"]] == [pytest.approx(320.0, abs=0.1)] * 7

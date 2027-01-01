@@ -738,3 +738,37 @@ entries:
         description_sha: ab12
         constant_set: none
         grid_error: 2 %
+
+  # X27-FIX3 (review X27-R1, M1): a limitation of the certificate, `verify/v2_row_tolerance.py`.
+  - code: row_tolerance_raised
+    family: notice
+    kind: notice
+    complete: true
+    title: Some equations of a unit were checked at a coarser tolerance
+    args:
+    - unit
+    - quantity
+    - tolerance
+    - kind_tolerance
+    params:
+      unit:
+        type: unit
+        label: unit
+      quantity:
+        type: text
+        label: kind of quantity
+      tolerance:
+        type: text
+        label: tolerance used
+      kind_tolerance:
+        type: text
+        label: tolerance of the kind
+    summary: 'Equations of unit {unit} in {quantity!raw} were checked at {tolerance!raw}, not at the {kind_tolerance!raw} of every other unit (SI units).'
+    why: The answers of an external model repeat to a stated accuracy only, so its equations cannot be held to the tolerance of the others. Values that these equations alone fix may be off by about the larger number.
+    action: Compare the larger number with the values that matter to you. Improve the model's repeatability, or its nominal flow, if it is too large.
+    examples:
+    - params:
+        unit: R1
+        quantity: molar_flow
+        tolerance: '4e-05'
+        kind_tolerance: '1e-09'

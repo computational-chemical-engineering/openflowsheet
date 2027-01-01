@@ -4286,3 +4286,56 @@ entries:
     examples:
     - params:
         unit: R1
+
+  # X27-FIX3 (review X27-R1, M1): `application/v2_row_tolerance.py`.
+  - code: row_tolerance_unsupported
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit asks for a coarser check than it may have
+    args:
+    - row
+    - tolerance
+    - kind_tolerance
+    params:
+      row:
+        type: text
+        label: row
+      tolerance:
+        type: text
+        label: tolerance of the row
+      kind_tolerance:
+        type: text
+        label: tolerance of its kind
+    summary: 'The unit of row {row!raw} gives it the tolerance {tolerance!raw}, above the {kind_tolerance!raw} that the solve policy has for its kind.'
+    why: A row's tolerance decides what the solver and the verifier accept. Only an external model, whose answers repeat to a stated accuracy only, may ask for a larger one; its certificate then says so.
+    action: Remove the tolerance from the unit's code, or make it at most the policy's.
+    examples:
+    - params:
+        row: 'R1.balance[CO]'
+        tolerance: '0.001'
+        kind_tolerance: '1e-09'
+
+  # X27-FIX3 (review X27-R1, ruling 3): `verify/v2_row_tolerance.py`, reason of a failed `residual.<row>`.
+  - code: row_tolerance_differs
+    family: refusal
+    kind: bug
+    complete: true
+    title: The tolerance of an equation is not the one the flowsheet gives it
+    args:
+    - handed
+    - expected
+    params:
+      handed:
+        type: text
+        label: tolerance the solver used
+      expected:
+        type: text
+        label: tolerance of the verifier's own compile
+    summary: 'The solver used the tolerance {handed!raw} for this equation; the verifier''s own compile gives {expected!raw}.'
+    why: The verifier compiles the flowsheet again and takes each equation's tolerance from there. A solver that used another number did not solve the same problem.
+    action: Solve again. If it stays, report it with the bundle; the unit's code may give another tolerance each time.
+    examples:
+    - params:
+        handed: '0.001'
+        expected: '1e-05'

@@ -876,6 +876,28 @@ At drum#outlet the phase FLUID.2 moved to its other density root, the one of low
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#root_switch
 ```
 
+<a id="row_tolerance_raised"></a>
+
+## `row_tolerance_raised`: Some equations of a unit were checked at a coarser tolerance
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Equations of unit &lt;unit&gt; in &lt;quantity&gt; were checked at &lt;tolerance&gt;, not at the &lt;kind_tolerance&gt; of every other unit (SI units).
+- **Why:** The answers of an external model repeat to a stated accuracy only, so its equations cannot be held to the tolerance of the others. Values that these equations alone fix may be off by about the larger number.
+- **Do:** Compare the larger number with the values that matter to you. Improve the model's repeatability, or its nominal flow, if it is too large.
+- **Parameters:** `unit` (unit), `quantity` (text), `tolerance` (text), `kind_tolerance` (text)
+
+Example:
+
+```text
+Equations of unit 'R1' in molar_flow were checked at 4e-05, not at the 1e-09 of every other unit (SI units).
+  Why:     The answers of an external model repeat to a stated accuracy only, so its equations cannot be held to the tolerance of the others. Values that these equations alone fix may be off by about the larger number.
+  Do:      Compare the larger number with the values that matter to you. Improve the model's repeatability, or its nominal flow, if it is too large.
+  Kind:    Notice: not a failure.
+  Code:    row_tolerance_raised (openflowsheet explain row_tolerance_raised)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#row_tolerance_raised
+```
+
 <a id="species_basis_not_monotone"></a>
 
 ## `species_basis_not_monotone`: A conserved basis is not monotone

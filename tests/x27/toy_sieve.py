@@ -1,4 +1,6 @@
-"""A test-only unit with a block of its own (X27-WO2): `x.toy_sieve`, and its registry.
+"""A test-only unit with a block of its own (X27-WO2): `x.toy_sieve`, `x.toy_external`, and their
+registry. The two are one unit; the second's manifest says `external_process`, so only it may have a
+tolerance above its kind's (X27-FIX3, M1).
 
 One inlet, two outlets of the inlet's composition, pressure and enthalpy. The block gives the
 first outlet's flows, n_1,c = n_c s, by the nonlinear law s = 1 / (1 + N P0 / (capacity P)), with N
@@ -39,6 +41,7 @@ from openflowsheet.units_v2.types import (
 )
 
 MODEL_ID: Final = "x.toy_sieve"
+EXTERNAL_ID: Final = "x.toy_external"
 P0: Final = 1.0e5
 
 
@@ -70,7 +73,14 @@ MANIFEST: Final = common_manifest(
     semantic_roles=["splitter"],
     coverage={"feed": "vapour", "parameters": {}, "specifications": []},
 )
+EXTERNAL: Final = {
+    **MANIFEST,
+    "execution": {**MANIFEST["execution"], "class": "external_process"},
+}
 DESCRIPTOR: Final = descriptor(MODEL_ID, "Toy", MANIFEST, ["toy_sieve.py"], factory=__name__)
+EXTERNAL_DESCRIPTOR: Final = descriptor(
+    EXTERNAL_ID, "External toy", EXTERNAL, ["toy_sieve.py"], factory=__name__
+)
 
 
 class SieveBlock:
@@ -179,12 +189,21 @@ class ToySieve:
         )
 
 
-BUILDERS: Final[Mapping[str, Callable[[Mapping[str, float]], ToySieve]]] = {MODEL_ID: ToySieve}
+class ToyExternal(ToySieve):
+    model_id = EXTERNAL_ID
+    descriptor_sha256 = descriptor_sha256(EXTERNAL_DESCRIPTOR)
+    self_sha256 = self_sha256(__file__, EXTERNAL_DESCRIPTOR)
+
+
+BUILDERS: Final[Mapping[str, Callable[[Mapping[str, float]], ToySieve]]] = {
+    MODEL_ID: ToySieve,
+    EXTERNAL_ID: ToyExternal,
+}
 
 
 @functools.cache
 def registry() -> Registry:
-    """The built-in tables and the toy."""
+    """The built-in tables and the two toys."""
     package = ExtensionPackage(
         distribution="x27-toy",
         distribution_version="1.0.0",
@@ -193,7 +212,7 @@ def registry() -> Registry:
         document={
             "package_format": "openflowsheet-extension-package-v1",
             "namespace": "x",
-            "descriptors": [DESCRIPTOR],
+            "descriptors": [DESCRIPTOR, EXTERNAL_DESCRIPTOR],
         },
     )
     built = Registry.build(builtin_tables=discovery.builtin_tables(), packages=[package])

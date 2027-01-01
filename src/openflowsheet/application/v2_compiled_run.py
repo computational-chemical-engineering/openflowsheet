@@ -180,6 +180,7 @@ from openflowsheet.application.v2_repropagation import (
     repropagated,
     start_source,
 )
+from openflowsheet.application.v2_row_tolerance import tolerance_refusals
 from openflowsheet.application.v2_run_report import (
     _evidence_points,
     _label_scales,
@@ -1053,7 +1054,12 @@ class V2Problem:
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
         self.row_nominal = {r: _nominal(policy, k) for r, k in row_kinds.items()}
         self.column_nominal = {v: _nominal(policy, topology.kinds[v]) for v in self.variable_ids}
-        self.row_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        #: The policy's tolerance of each declared row's kind, whatever the row's own is.
+        self.kind_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        refused = tolerance_refusals(compiled, topology.units, self.kind_tolerance)
+        if refused:
+            raise V2RunRefusedError(refused)
+        self.row_tolerance = dict(self.kind_tolerance)
         row_scale = self._own_tolerances(compiled)
         self.scaling = Scaling(column=self.column_nominal, row=row_scale)
         self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
@@ -2632,6 +2638,7 @@ def evidence_at(
         # the declared rows' (the fresh compile's), not an opened form's label rows: the same
         # dicts when no form is open (DECISION F6-W5b1c-4)
         row_tolerance=problem.declared_tolerance,
+        kind_tolerance=problem.kind_tolerance,
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=problem.model,

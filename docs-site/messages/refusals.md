@@ -5449,6 +5449,50 @@ The grant to revoke holds a right this credential does not hold.
 
 - **Summary:** Refused: routing order changed.
 
+<a id="row_tolerance_differs"></a>
+
+## `row_tolerance_differs`: The tolerance of an equation is not the one the flowsheet gives it
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The solver used the tolerance &lt;handed&gt; for this equation; the verifier's own compile gives &lt;expected&gt;.
+- **Why:** The verifier compiles the flowsheet again and takes each equation's tolerance from there. A solver that used another number did not solve the same problem.
+- **Do:** Solve again. If it stays, report it with the bundle; the unit's code may give another tolerance each time.
+- **Parameters:** `handed` (text), `expected` (text)
+
+Example:
+
+```text
+The solver used the tolerance 0.001 for this equation; the verifier's own compile gives 1e-05.
+  Why:     The verifier compiles the flowsheet again and takes each equation's tolerance from there. A solver that used another number did not solve the same problem.
+  Do:      Solve again. If it stays, report it with the bundle; the unit's code may give another tolerance each time.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    row_tolerance_differs (openflowsheet explain row_tolerance_differs)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#row_tolerance_differs
+```
+
+<a id="row_tolerance_unsupported"></a>
+
+## `row_tolerance_unsupported`: A unit asks for a coarser check than it may have
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The unit of row &lt;row&gt; gives it the tolerance &lt;tolerance&gt;, above the &lt;kind_tolerance&gt; that the solve policy has for its kind.
+- **Why:** A row's tolerance decides what the solver and the verifier accept. Only an external model, whose answers repeat to a stated accuracy only, may ask for a larger one; its certificate then says so.
+- **Do:** Remove the tolerance from the unit's code, or make it at most the policy's.
+- **Parameters:** `row` (text), `tolerance` (text), `kind_tolerance` (text)
+
+Example:
+
+```text
+The unit of row R1.balance[CO] gives it the tolerance 0.001, above the 1e-09 that the solve policy has for its kind.
+  Why:     A row's tolerance decides what the solver and the verifier accept. Only an external model, whose answers repeat to a stated accuracy only, may ask for a larger one; its certificate then says so.
+  Do:      Remove the tolerance from the unit's code, or make it at most the policy's.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    row_tolerance_unsupported (openflowsheet explain row_tolerance_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#row_tolerance_unsupported
+```
+
 <a id="run_kind_unavailable"></a>
 
 ## `run_kind_unavailable`: This version lists the run kind but does not run it
