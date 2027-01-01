@@ -40,6 +40,11 @@ Four things here are not the textbook and each is a rule from the blueprint or t
   accepts only the pinned value (the βP edge) is never asked for another. Restricted to the
   problem's `exact_columns` (S4-a′, §22.5): the generic rule moved pinned trajectories.
 
+A rule that is off unless the problem gives `hold_blocked` (§5.3 (f) and (g), X28F): where the step
+is blocked, its blockers are held at their bound and the other components take their Newton step,
+judged by the same line search; a state that passes the rows after such a step closes the attempt
+only when the next Newton step is small, since a loop can multiply what a held row leaves open.
+
 One more is optional and off unless the caller supplies it (ADR 0018, `eo_core =
 "newton_refined"`): a `CONVERGED` exit at `k ≥ 1` whose chord correction — one back-solve against
 the attempt's last factorization — exceeds the kind tolerance on some column takes **one** more
@@ -276,6 +281,11 @@ class Problem:
     #: has its step on a closed singleton row discarded. Empty (every problem but a v2 compiled
     #: one with a derived `vapor_fraction` specification) is the core without (e), bit for bit.
     exact_columns: frozenset[str] = frozenset()
+    #: K03 §5.3 (f) and (g) (X28F): a blocked step goes on with its blockers held at their bound,
+    #: and the state after it closes only where the next Newton step is within these tolerances, by
+    #: variable id (a variable without one is not judged). `None` is the core without them, bit for
+    #: bit; a v2 compiled problem gives it in its last start only.
+    hold_blocked: Mapping[str, float] | None = None
 
     def tolerance_vector(self) -> npt.NDArray[np.float64]:
         return np.array([self.row_tolerance[name] for name in self.row_ids], dtype=np.float64)
@@ -348,6 +358,11 @@ def solve_newton(
             if refinement is None
             else np.array([refinement.get(name, np.inf) for name in problem.variable_ids])
         ),
+        hold_tolerance=(
+            None
+            if problem.hold_blocked is None
+            else np.array([problem.hold_blocked.get(name, np.inf) for name in problem.variable_ids])
+        ),
     )
 
     evaluation, run.running = run.evaluate(run.x)
@@ -371,10 +386,16 @@ def solve_newton(
         infinity = float(np.max(np.abs(array))) if array.size else 0.0
         merit = problem.scaling.merit(run.values, problem.row_ids)
 
+        # §5.3 (g): the step from a state that passes §5.2 after a held step is formed first.
+        bounded = run._judged_step(iteration, array, infinity, merit)
+        if isinstance(bounded, NewtonResult):
+            return bounded
+
         # §5.2: the convergence test, on the unscaled residual, before any Jacobian.
-        closed = run._closing_at_convergence(iteration, array)
-        if closed is not None:
-            return closed
+        if bounded is None or run._within_hold_tolerance(bounded):
+            closed = run._closing_at_convergence(iteration, array)
+            if closed is not None:
+                return closed
 
         if iteration == policy.max_iterations_per_attempt:
             return run.finish(
@@ -391,67 +412,39 @@ def solve_newton(
         if closed is not None:
             return closed
 
-        matrices = run._jacobian(iteration, infinity, merit)
-        if isinstance(matrices, NewtonResult):
-            return matrices
-        unscaled, scaled = matrices
-        solved = run._linear_step(iteration, scaled, infinity, merit)
-        if isinstance(solved, NewtonResult):
-            return solved
-
-        # §5.3 (e): a closed singleton row fixes its component's exact step at zero.
-        newton_direction, step_scaled = _pinned_step(problem, solved, run.values, unscaled)
-        direction, alpha_max, landing, released = _bound_aware_step(
-            run.x,
-            newton_direction,
-            run.lower,
-            opening=run.opened,
-            residual=run.values,
-            jacobian=unscaled,
-        )
-        # §5.3 (c): a landing whose direction entry changed is an exact-target landing (a crossing
-        # landing keeps its entry, and a released entry is not a landing).
-        targeted = [index for index in landing if direction[index] != newton_direction[index]]
-        if released or targeted:
-            # The step taken is the exact Newton step on the released set and on the targeted
-            # components; so is its record.
-            step_scaled = step_scaled.copy()
-            step_scaled[list(released)] = 0.0
-            step_scaled[targeted] = problem.scaling.scale_state(
-                direction[targeted], [problem.variable_ids[index] for index in targeted]
-            )
-        if alpha_max == 0.0:
-            return run.finish(
-                "BOUND_BLOCKED",
-                run.values,
-                blocked_by=tuple(problem.variable_ids[index] for index in landing),
-                blocked_direction=_blocked_direction(
-                    run.x, direction, run.lower, run.opened, run.values, unscaled
-                ),
-                message=(
-                    "a component sits on its lower bound and the Newton direction points out of "
-                    "the feasible set; no trial can be taken along it"
-                ),
-                iterations=iteration,
-                accepted_any=run.accepted_any,
+        if bounded is None:
+            bounded = run._bounded_step(iteration, infinity, merit)
+            if isinstance(bounded, NewtonResult):
+                return bounded
+        if bounded.step.alpha_max == 0.0:
+            return run._blocked(
+                iteration,
+                bounded,
+                "a component sits on its lower bound and the Newton direction points out of "
+                "the feasible set; no trial can be taken along it",
             )
 
-        accepted = run._line_search(
-            iteration, merit, _Step(direction, step_scaled, alpha_max, landing)
-        )
+        accepted = run._line_search(iteration, merit, bounded)
         if isinstance(accepted, NewtonResult):
             return accepted
         closed = run._closed_by_observer(iteration, accepted)
         if closed is not None:
             return closed
 
+        if not accepted and bounded.held:
+            return run._blocked(
+                iteration,
+                bounded,
+                "a component sits on its lower bound and the Newton direction points out of the "
+                "feasible set; no trial was accepted with it held there",
+            )
         if not accepted:
             return run.finish(
                 "LINE_SEARCH_FAILED",
                 run.values,
                 message=(
                     f"no trial accepted in {policy.step_halvings_max + 1} steps from "
-                    f"alpha = {alpha_max}"
+                    f"alpha = {bounded.step.alpha_max}"
                 ),
                 iterations=iteration,
                 accepted_any=run.accepted_any,
@@ -467,7 +460,9 @@ class _NewtonRun:
     The state: the iterate `x`, its residual `values`, whether a step was accepted, the counters,
     and the merit ratios of the accepted steps (§5.7). ADR 0018: the column tolerances, the
     attempt's last factorization (`kept`), the iterate a refinement started from (`refining`), and
-    the last chord solve's record (`chord_linear`; D5: it goes on the closing event).
+    the last chord solve's record (`chord_linear`; D5: it goes on the closing event). §5.3 (g): the
+    hold tolerances by column (`None`: §5.3 (f) and (g) are off), whether a held step reached `x`
+    (`after_held`), and whether (g) refused a state of this attempt (`refused`).
     """
 
     problem: Problem
@@ -481,12 +476,15 @@ class _NewtonRun:
     tolerance: npt.NDArray[np.float64]
     lower: npt.NDArray[np.float64]
     column_tolerance: npt.NDArray[np.float64] | None
+    hold_tolerance: npt.NDArray[np.float64] | None
     x: npt.NDArray[np.float64]
     running: Counters
     merits: list[float]
     kept: KeptFactorization | None = None
     refining: _Converged | None = None
     chord_linear: LinearRecord | None = None
+    after_held: bool = False
+    refused: bool = False
     values: tuple[float, ...] = field(init=False)
     accepted_any: bool = field(init=False)
 
@@ -566,6 +564,93 @@ class _NewtonRun:
 
     def digest(self, vector: npt.NDArray[np.float64]) -> str:
         return state_sha256(vector, self.problem.variable_ids)
+
+    def _judged_step(
+        self, iteration: int, array: npt.NDArray[np.float64], infinity: float, merit: float
+    ) -> _Bounded | NewtonResult | None:
+        """§5.3 (g): `_bounded_step` at `x` when its residual `array` passes §5.2 and a held step
+        reached it or an earlier state of the attempt was refused; else None, nothing computed."""
+        if not (self.after_held or self.refused) or not np.all(np.abs(array) <= self.tolerance):
+            return None
+        return self._bounded_step(iteration, infinity, merit)
+
+    def _within_hold_tolerance(self, bounded: _Bounded) -> bool:
+        """§5.3 (g)'s verdict on the state `bounded` was formed at: whether its step, the blockers'
+        entries 0, is within the hold tolerance of every variable. Sets `refused` when it is not."""
+        assert self.hold_tolerance is not None
+        within = bool(np.all(np.abs(bounded.step.direction) <= self.hold_tolerance))
+        self.refused = self.refused or not within
+        return within
+
+    def _bounded_step(
+        self, iteration: int, infinity: float, merit: float
+    ) -> _Bounded | NewtonResult:
+        """§5.3's step at `x`: the Jacobian, the factorization, (e), then `_bound_aware_step`, and
+        where that is blocked and the problem has `hold_blocked`, the held step of (f). Its
+        `alpha_max` is 0.0 where no trial can be taken. A Jacobian or a linear solve that fails
+        closes the attempt."""
+        matrices = self._jacobian(iteration, infinity, merit)
+        if isinstance(matrices, NewtonResult):
+            return matrices
+        unscaled, scaled = matrices
+        solved = self._linear_step(iteration, scaled, infinity, merit)
+        if isinstance(solved, NewtonResult):
+            return solved
+
+        # §5.3 (e): a closed singleton row fixes its component's exact step at zero.
+        newton_direction, step_scaled = _pinned_step(self.problem, solved, self.values, unscaled)
+        direction, alpha_max, landing, released = self._bound_aware(newton_direction, unscaled)
+        blocking, blockers = direction, landing
+        held: tuple[int, ...] = ()
+        if alpha_max == 0.0 and self.hold_tolerance is not None:
+            held = _held(self.x, direction, self.lower)
+        if held:
+            direction = direction.copy()
+            direction[list(held)] = 0.0
+            direction, alpha_max, landing, released = self._bound_aware(direction, unscaled)
+            if not np.any(direction):
+                alpha_max = 0.0  # nothing moves with the blockers held: the attempt is blocked
+        # §5.3 (c): a landing whose direction entry changed is an exact-target landing (a crossing
+        # landing keeps its entry, and a released entry is not a landing).
+        targeted = [index for index in landing if direction[index] != newton_direction[index]]
+        if released or targeted or held:
+            # The step taken is the exact Newton step on the released set and on the targeted
+            # components, and zero on the held ones; so is its record.
+            step_scaled = step_scaled.copy()
+            step_scaled[[*released, *held]] = 0.0
+            step_scaled[targeted] = self.problem.scaling.scale_state(
+                direction[targeted], [self.problem.variable_ids[index] for index in targeted]
+            )
+        step = _Step(direction, step_scaled, alpha_max, landing)
+        return _Bounded(step, held, blocking, blockers, unscaled)
+
+    def _bound_aware(
+        self, direction: npt.NDArray[np.float64], unscaled: sp.csc_matrix
+    ) -> tuple[npt.NDArray[np.float64], float, tuple[int, ...], tuple[int, ...]]:
+        """`_bound_aware_step` along `direction` from `x`, where the Jacobian is `unscaled`."""
+        return _bound_aware_step(
+            self.x,
+            direction,
+            self.lower,
+            opening=self.opened,
+            residual=self.values,
+            jacobian=unscaled,
+        )
+
+    def _blocked(self, iteration: int, bounded: _Bounded, message: str) -> NewtonResult:
+        """Closes `BOUND_BLOCKED` at `x`, where `bounded` was formed, with the blockers and the
+        direction it had before any hold."""
+        return self.finish(
+            "BOUND_BLOCKED",
+            self.values,
+            blocked_by=tuple(self.problem.variable_ids[index] for index in bounded.blockers),
+            blocked_direction=_blocked_direction(
+                self.x, bounded.blocking, self.lower, self.opened, self.values, bounded.jacobian
+            ),
+            message=message,
+            iterations=iteration,
+            accepted_any=self.accepted_any,
+        )
 
     def _closing_at_convergence(
         self, iteration: int, array: npt.NDArray[np.float64]
@@ -819,14 +904,15 @@ class _NewtonRun:
         )
         return step_scaled
 
-    def _line_search(self, iteration: int, merit: float, step: _Step) -> bool | NewtonResult:
-        """K03 §5.4's halving search along `step` from `x`, whose residual has the merit `merit`:
-        evaluates each trial (`_trial_point`, landing on the bounds only at the full step, then
-        the problem's `trial_map` when it has one, told the landed indices); an `error` trial
+    def _line_search(self, iteration: int, merit: float, bounded: _Bounded) -> bool | NewtonResult:
+        """K03 §5.4's halving search along `bounded.step` from `x`, whose residual has the merit
+        `merit`: evaluates each trial (`_trial_point`, landing on the bounds only at the full step,
+        then the problem's `trial_map` when it has one, told the landed indices); an `error` trial
         writes its rejected `trial` event and closes as `EVALUATION_ERROR` through `finish`; a
         trial `_rejection` refuses goes to `_reject`; the first other is `_accept`ed, and the
         observer hears of a landing at the full step. True when a trial was accepted, False when
         `step_halvings_max` halvings found none."""
+        step = bounded.step
         for halving in range(self.policy.step_halvings_max + 1):
             alpha = step.alpha_max / (2.0**halving)
             landed = step.landing if halving == 0 else ()
@@ -863,7 +949,7 @@ class _NewtonRun:
                 self._reject(iteration, trial, reason, trial_values)
                 continue
             assert trial_values is not None
-            self._accept(iteration, trial, trial_values, merit)
+            self._accept(iteration, trial, trial_values, merit, bounded.held)
             if halving == 0:
                 _notify_landing(self.observer, iteration, step.landing, self.x)
             return True
@@ -925,16 +1011,23 @@ class _NewtonRun:
             )
 
     def _accept(
-        self, iteration: int, trial: _Trial, trial_values: tuple[float, ...], merit: float
+        self,
+        iteration: int,
+        trial: _Trial,
+        trial_values: tuple[float, ...],
+        merit: float,
+        held: tuple[int, ...],
     ) -> None:
         """Moves `x` and `values` to the accepted trial: appends its merit ratio against `merit`
-        (0.0 when `merit` is 0) to `merits`, sets `accepted_any` and writes the `step_accepted`
-        event."""
+        (0.0 when `merit` is 0) to `merits`, sets `accepted_any` and `after_held`, and writes the
+        `step_accepted` event, which names the components the step `held` (§5.3 (f))."""
         next_merit = self.problem.scaling.merit(trial_values, self.problem.row_ids)
         self.merits.append(next_merit / merit if merit > 0.0 else 0.0)
         self.x = trial.point
         self.values = trial_values
         self.accepted_any = True
+        self.after_held = bool(held)
+        names = ", ".join(self.problem.variable_ids[index] for index in held)
         self.trace.record(
             kind="step_accepted",
             attempt=self.attempt,
@@ -947,6 +1040,7 @@ class _NewtonRun:
             alpha=trial.alpha,
             step_inf_scaled=trial.step_inf,
             trial_status="accepted",
+            message=f"held({names})" if held else "",
         )
 
     def _closed_by_observer(self, iteration: int, accepted: bool) -> NewtonResult | None:
@@ -970,13 +1064,25 @@ class _NewtonRun:
 
 class _Step(NamedTuple):
     """One iteration's (PTC: one trial's) bound-aware step (K03 §5.3): the unscaled direction,
-    the scaled step, the length `alpha_max` (above zero) and the indices of the bounds it lands
-    on."""
+    the scaled step, the length `alpha_max` (above zero when it is taken) and the indices of the
+    bounds it lands on."""
 
     direction: npt.NDArray[np.float64]
     step_scaled: npt.NDArray[np.float64]
     alpha_max: float
     landing: tuple[int, ...]
+
+
+class _Bounded(NamedTuple):
+    """`_NewtonRun._bounded_step`'s answer: the step, the indices of the blockers it holds at their
+    bound (§5.3 (f)), and what a blocked attempt records of the same iterate: the direction before
+    any hold, its landing set (the blockers when it is blocked) and the unscaled Jacobian."""
+
+    step: _Step
+    held: tuple[int, ...]
+    blocking: npt.NDArray[np.float64]
+    blockers: tuple[int, ...]
+    jacobian: sp.csc_matrix
 
 
 class _Trial(NamedTuple):
@@ -1268,6 +1374,16 @@ def _release_step(
     if alpha_kept == 0.0:
         return direction, alpha_max, landing, ()
     return kept, alpha_kept, landing_kept, released
+
+
+def _held(
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+) -> tuple[int, ...]:
+    """§5.3 (f): the components on their bound whose entry of the blocked `direction` points out of
+    it, as indices."""
+    return tuple(int(index) for index in np.flatnonzero((x == lower) & (direction < 0.0)))
 
 
 def _blocked_direction(
