@@ -23836,3 +23836,21 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Known width.** The clause holds at any path and for a copy from any of the five vetted files, not only for the nine records at that one path; the member `legacy` is not compared. It does not settle whether these data ship in the wheel (X13-Q9, which stays no).
 
 **What would reopen it.** A copy that must differ from the vetted component in any value, note or citation; a vetted file whose vetting is withdrawn or holds for one path only; or a yes to X13-Q9. Evidence: `tests/test_t08_w2_inventory.py`, `test_a32_v2_a_copy_under_a_users_source_passes_only_if_nothing_else_differs`.
+
+## R-1466: one green CI push run at the cut commit K3 before the records are re-taken (2027-01-01; accepted)
+
+(2027-01-01; POST080; RP amendment A-19, §17.12; design lane, `docs/derivations/POST080-rulings.md` section 3; **accepted, card `ofs-09-release-rules`**, A.) RP §5.3 gains precondition (P7) and §12 its stop: before the first re-take of §7.1, one push run of `ci.yml` at K3 has concluded `success` in every job that a push starts. It runs beside the local full gate. At 0.8.0 a red first candidate cost 3 h 43 min and one full run. Step 1, the push run at C, stays the only record.
+
+**Rejected.** A run after the local gate: 3 h more per release. J beside the run: a repair in `src/` throws J away. A run before K3 in its place: it does not judge the version commit.
+
+**What would reopen it.** A release in which the run at K3 costs calendar time, or a candidate that goes red on a fault that a green run at K3 should have shown.
+
+## R-1467: M02's G3 (f) measures the self-deadline from the moment the child sets it (2027-01-01; accepted)
+
+(2027-01-01; POST080; M02 note §10.1 and §14.8; design lane, `docs/derivations/POST080-rulings.md` section 1; **accepted, card `ofs-09-release-rules`**, A.) (f) reads: exit 71 between 1.95 and 2.5 s after the child has set its deadline, in place of 3 s or less after the spawn. The start-up time is recorded and not judged. (c), 2.5 s after the TERM, stands as registered. The controls K1 and K2 in `tests/test_m02_kill_chain.py` show that a longer grace and a longer margin fail. Verdicts up to 0.8.0 stand on the old text.
+
+**Rejected.** The test's 7.0 s from the spawn: it lets a deadline counted two to five times pass. The old 3.0 s: it judges the start-up of the host. A second try after a miss: it hides one.
+
+**No longer shown.** That a child sets its deadline within a second of its spawn. Not shown before or now: that the real reactor child ends itself on time.
+
+**What would reopen it.** A miss of either bound on any platform: a finding for the design lane, never a wider bound.

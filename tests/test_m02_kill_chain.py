@@ -8,12 +8,14 @@ exit marker (`exit-<code>.json`) and this process's clock compare directly:
   child sleeps 60 s: the child is reaped ≤ 3.0 s after the cancel is set, also when it ignores
   SIGTERM; the interrupt propagates after the reap and the progress says `interrupt`;
 - (b) `timeout_s = 1` on a 60 s child: `timed_out` ≤ 3.5 s after spawn (SIGTERM);
-- (c) a child ignoring SIGTERM is reaped ≤ 2.5 s after the TERM (SIGKILL);
+- (c) a child ignoring SIGTERM is reaped between the 2 s grace and 2.5 s after the TERM
+  (SIGKILL), measured from the launcher's last clock read before the TERM;
 - (d) the executor's forced kill (`grace_s = 0.5`, a worker that ignores the cooperative check by
   the `OPENFLOWSHEET_TEST_CHILD` hook): the worker and its child are gone ≤ 1.0 s after the kill;
 - (e) the worker SIGKILLed alone by pid: the child exits 70 ≤ 2.0 s later (its lifeline);
-- (f) the self-deadline, `deadline_s = 1` with a 1 s margin, lifeline held: exit 71 ≤ 3 s after
-  spawn;
+- (f) the self-deadline, `deadline_s = 1` with a 1 s margin, lifeline held: exit 71 between 1.95
+  and 2.5 s after the child has set its deadline (`docs/derivations/POST080-rulings.md`, section 1,
+  Proposed);
 - (g) `abort` → `crashed` with the signal recorded (the retry is the runner's, WO-4);
 - (h) after the module, no synthetic child of this checkout is alive.
 
@@ -40,7 +42,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +58,7 @@ from openflowsheet.adapters.external import child_process, launcher, protocol
 from openflowsheet.adapters.external.launcher import (
     ChildProgram,
     LaunchProgress,
+    LaunchResult,
     Limits,
     launch,
 )
@@ -83,9 +86,15 @@ TUBE = {
     "coolant_outlet_pressure": 1.0e5,
 }
 #: Measured bounds (§10.1 G3), seconds.
-#: (c) and (f) leave a slow start room: (c) still tells one grace (2 s) from two, (f) still ends
-#: far below the child's limit of 30 s.
-BOUND_A, BOUND_B, BOUND_C, BOUND_D, BOUND_E, BOUND_F = 3.0, 3.5, 3.5, 1.0, 2.0, 7.0
+#: (c) and (f) are POST080 ruling 1. Both expect 2.0 s by arithmetic on registered constants (the
+#: TERM-to-KILL grace; the deadline plus the margin), and neither time holds the host's start-up.
+#: 0.5 s above is twenty times the largest excess measured and half the smallest fault worth seeing
+#: (1 s). (c) sees a second or longer grace or 0.5 s added between the TERM and the reap; K1 shows
+#: it. (f) sees a deadline or margin counted twice (K2) or a dropped margin (below LOW_F, which
+#: leaves three ticks of a 15.6 ms timer). On Windows (c) has no TERM and no grace.
+BOUND_A, BOUND_B, BOUND_C, BOUND_D, BOUND_E, BOUND_F = 3.0, 3.5, 2.5, 1.0, 2.0, 2.5
+BOUND_C_WINDOWS = 1.5
+LOW_F = 1.95
 #: G3 (c), and K2's second launch for a child that had not said its pid within the gate's 1.0 s.
 SLOW_START_TIMEOUT_S = 5.0
 GRACE_S = 0.5
@@ -158,6 +167,62 @@ def _exit_marker(directory: Path, code: int, patience_s: float = 10.0) -> dict[s
     time.sleep(0.05)  # written before os._exit; a reader may race the write
     marker: dict[str, Any] = json.loads(path.read_text())
     return marker
+
+
+class _Clock:
+    """`time.monotonic` that keeps its reads: `reads[0]` is the spawn, `reads[-1]` the one after the
+    reap and, after a timeout, `reads[-2]` the one that found it passed, just before the TERM."""
+
+    def __init__(self) -> None:
+        self.reads: list[float] = []
+
+    def __call__(self) -> float:
+        self.reads.append(time.monotonic())
+        return self.reads[-1]
+
+
+def _launch_g3c(tmp_path: Path, limits: Limits) -> tuple[LaunchResult, float]:
+    """(c)'s launch, and the time from the read before the TERM to the read after the reap."""
+    clock = _Clock()
+    result = launch(
+        _program(tmp_path),
+        _request("ignore_sigterm", "sleep(60)"),
+        tmp_path / "c",
+        limits,
+        clock=clock,
+    )
+    assert result.status == "timed_out"
+    _assert_ended_by(result, KILL)
+    return result, clock.reads[-1] - clock.reads[-2]
+
+
+def _assert_g3c(term_to_reap_s: float) -> None:
+    low, high = (0.0, BOUND_C_WINDOWS) if WINDOWS else (protocol.KILL_GRACE_S, BOUND_C)
+    assert low <= term_to_reap_s <= high, term_to_reap_s
+
+
+def _launch_g3f(tmp_path: Path, margin: str) -> tuple[LaunchResult, float, float]:
+    """(f)'s launch with the child's margin set to `margin`: the result, the child's time from
+    setting its deadline to its exit, and from the spawn to setting it."""
+    attempt = tmp_path / "f"
+    clock = _Clock()
+    result = launch(
+        _program(tmp_path),
+        _request("sleep(60)", deadline_s=1.0),
+        attempt,
+        Limits(timeout_s=30.0),
+        test_environment={protocol.DEADLINE_MARGIN_VARIABLE: margin},
+        clock=clock,
+    )
+    assert (result.status, result.exit_code) == ("protocol_error", 71)
+    assert "self_deadline" in result.message
+    marker = _exit_marker(attempt, 71)
+    assert marker["code"] == 71
+    return result, marker["monotonic"] - marker["armed"], marker["armed"] - clock.reads[0]
+
+
+def _assert_g3f(armed_to_exit_s: float) -> None:
+    assert LOW_F <= armed_to_exit_s <= BOUND_F, armed_to_exit_s
 
 
 # -- the protocol and the happy path --------------------------------------------------------------
@@ -381,41 +446,43 @@ def test_g3b_a_timeout_ends_the_attempt_timed_out(tmp_path: Path) -> None:
     MEASURED["b_timed_out_after_spawn"] = round(result.wall_s, 3)
 
 
-def test_g3c_a_child_ignoring_sigterm_is_killed_after_the_grace(tmp_path: Path) -> None:
+def test_g3c_a_child_ignoring_sigterm_is_killed_after_the_grace(
+    tmp_path: Path, record_property: Callable[[str, object], None]
+) -> None:
     # The child must have set SIGTERM to be ignored before the TERM comes: a slow start gets time.
-    timeout_s = SLOW_START_TIMEOUT_S
-    result = launch(
-        _program(tmp_path),
-        _request("ignore_sigterm", "sleep(60)"),
-        tmp_path / "c",
-        Limits(timeout_s),
-    )
-    assert result.status == "timed_out"
-    _assert_ended_by(result, KILL)
+    _, term_to_reap = _launch_g3c(tmp_path, Limits(SLOW_START_TIMEOUT_S))
+    record_property("g3c_term_to_reap_s", term_to_reap)
+    _assert_g3c(term_to_reap)
+    MEASURED["c_after_term_upper"] = round(term_to_reap, 3)
+
+
+@pytest.mark.skipif(WINDOWS, reason="Windows has no TERM and no grace")
+def test_g3c_control_a_longer_grace_misses_the_bound(tmp_path: Path) -> None:
+    """K1: a grace of 3 s fails (c)'s comparison, and would have passed the 3.5 s it replaces."""
+    limits = Limits(SLOW_START_TIMEOUT_S, kill_grace_s=3.0)
+    _, term_to_reap = _launch_g3c(tmp_path, limits)
+    with pytest.raises(AssertionError):
+        _assert_g3c(term_to_reap)
+    assert term_to_reap < 3.5, term_to_reap
+
+
+def test_g3f_the_self_deadline_exits_71(
+    tmp_path: Path, record_property: Callable[[str, object], None]
+) -> None:
+    result, armed_to_exit, spawn_to_armed = _launch_g3f(tmp_path, "1")
+    record_property("g3f_armed_to_exit_s", armed_to_exit)
+    record_property("g3f_spawn_to_armed_s", spawn_to_armed)
+    record_property("g3f_spawn_to_exit_s", result.wall_s)
     assert result.wall_s is not None
-    # The TERM is sent at the first poll past the timeout, so wall - timeout bounds TERM → reap.
-    after_term = result.wall_s - timeout_s
-    # Windows has no TERM: the job ends the child without a grace.
-    grace = 0.0 if WINDOWS else protocol.KILL_GRACE_S
-    bound = protocol.KILL_GRACE_S if WINDOWS else BOUND_C
-    assert grace <= after_term <= bound, after_term
-    MEASURED["c_after_term_upper"] = round(after_term, 3)
-
-
-def test_g3f_the_self_deadline_exits_71(tmp_path: Path) -> None:
-    attempt = tmp_path / "f"
-    result = launch(
-        _program(tmp_path),
-        _request("sleep(60)", deadline_s=1.0),
-        attempt,
-        Limits(timeout_s=30.0),
-        test_environment={protocol.DEADLINE_MARGIN_VARIABLE: "1"},
-    )
-    assert (result.status, result.exit_code) == ("protocol_error", 71)
-    assert "self_deadline" in result.message
-    assert result.wall_s is not None and 2.0 <= result.wall_s <= BOUND_F, result.wall_s
-    assert _exit_marker(attempt, 71)["code"] == 71
+    _assert_g3f(armed_to_exit)
     MEASURED["f_exit71_after_spawn"] = round(result.wall_s, 3)
+
+
+def test_g3f_control_a_doubled_margin_misses_the_bound(tmp_path: Path) -> None:
+    """K2: a margin of 2 s, as one counted twice, fails (f)'s comparison."""
+    _, armed_to_exit, _ = _launch_g3f(tmp_path, "2")
+    with pytest.raises(AssertionError):
+        _assert_g3f(armed_to_exit)
 
 
 def test_g3g_an_abort_is_a_crash_with_its_signal(tmp_path: Path) -> None:
