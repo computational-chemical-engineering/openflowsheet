@@ -111,3 +111,20 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
   All nine `VERIFIED`. Vapour recycled, gas feed at 450 K: -50 to -300 kW `VERIFIED` at the first start; -350 kW (liquid 9.990793607476103 mol/s, a trace of vapour stays) and -400 kW (10 mol/s) at the third, both failed before.
 - **`test_a2_...`** now expects three outcomes: the third start ends `BOUND_BLOCKED` within the one iteration that its policy allows, and the run reports the first result, as before.
 - **Cost.** A failed run with a tear makes one compile and one solve more. A converged one makes none: `test_f1_the_empty_tears_come_last` counts them (0, 1 and 2 later starts at 700, 320 and 375 kW).
+
+## Gates of WO1 and WO2 (base 48c03cce7, WO1 ba7d844ae, WO2 d73672d73)
+
+- **G2, ledger** (`ledger.sh`, tests/f4 f5 f6 w3 x08 x09 x13 tx, 263 files at each commit, none failed): 936 runs at the base, 945 at the head, 933 in both.
+  - **791 converged at the base: 790 have the same bytes. One moved, by F4 (WO1), not by a start:** `tests/f5/test_exact_reuse.py::test_poison_the_solver_store_...`, `CONVERGED` with certificate `FAILED`, because the test
+    poisons the store. Its `certificate_id` and `target_state_sha256` go from empty to the state's hash; state, attempts, counters, flags and every check are equal. Section 5 of the note allows this move; its words "certificates of failed runs" are too
+    narrow: a converged solve whose certificate `FAILED` can have one too. For the design review.
+  - **142 failed in both: 129 the same bytes.** Eight move by F4 only, as above (two of `test_f3_a_routing_...`, `test_s5_...`, `test_the_pre_step_1_...`, four of `test_note_14_2_...`). Five are exceptions that tests raise, whose text has an object's address.
+  - The runs in one file only are the tests that WO1 and WO2 add or rename; the two of `test_a2_...`, compared by hand, have the same bytes.
+- **Failed runs that now converge**, all `BOUND_BLOCKED` before and `VERIFIED` now: liquid recycled, 340, 360, 375, 400, 450 and 500 kW; vapour recycled, -350 and -400 kW. No other run of the ledger.
+  The ledger does not see `probe_cold_recycle.cold` (imported before the plugin patches the route), so these 17 duties were compared with the same digest in a script: 9 converged at the base, 0 moved.
+  Nor does it see a run in a process that a test starts.
+- **Control: would a third start that acts on a run that converges today be seen?** With the empty start put before the second one, the ledger over `test_cold_recycle` and `test_repropagated_start` shows 6 of 7 converged runs moved, and 9 tests fail.
+- **G1:** after WO1 `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. After WO2 `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`.
+- **Generator checks** (`--affected 48c03cce7`): 30 of 31 PASS in a clone; `wo_ledger` needs a local branch `main`, which the clone did not have, and passes in the worktree. `ruff`, `mypy` (718 files) clean.
+  `codehealth diff --base 48c03cce7`: DIFF PASS, debt 44.30 -> 43.30.
+- **Wide run** at d73672d73: `x28fb-wide rc=0 | PASS files=443 F0 rc=0: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/tmp/x28fb-wide/corpus-identity.log) | 4777 passed, 34 skipped, 3 deselected, 20 xfailed, 59 warnings in 6951.48s (1:55:51);5406 passed, 2 skipped, 1 deselected, 8 xfailed, 91 warnings in 8177.81s (2:16:17); | log /home/eajfpeters/.cache/line07/x28fb-wide.log`
