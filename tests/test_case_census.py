@@ -54,7 +54,7 @@ def test_the_cases_and_comparisons_per_family() -> None:
         "thermal and power": (4, 0),
         "recycle and heat-coupled networks": (14, 2),
         "staged and packed separation": (14, 17),
-        "reactors": (12, 0),
+        "reactors": (13, 0),
         "single-pass units and trains": (11, 12),
     }
     assert set(pairs) <= set(cases)
