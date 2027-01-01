@@ -2650,11 +2650,11 @@ workorders:
     source: 'docs/reviews/REL080-verdicts.md'
     closes: ['rulings 1 and 2 built']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 307
     branch: 'wp/POST080-BUILD'
     brief: 'docs/briefs/POST080-KILL.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:643'
     merge: null
     note: 'merges after the publication of 0.8.0'
   - id: 'REL080'
