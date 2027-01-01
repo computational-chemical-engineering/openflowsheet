@@ -8,7 +8,7 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2027-01-01 13:45Z; clock `date -u`)
+## Position (2027-01-01 14:51Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 204 (merged 174, judged-pass 4, running 0, briefed 0, open 1, moved 5, dropped 0, judged-miss 20); problems 0`
 
@@ -20,9 +20,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **0.8.0 IS RELEASED** (tag v0.8.0 on fb2aa630f; PyPI and GitHub 2027-01-01 13:41Z; release log: `docs/REL080_DECISIONS.md`, "Publication"). wp/REL080 is in `main` at 87668a307, F0 PASS, ledger 0 problems.
 
-   - **Handover:** the development goes to session OpenFlowSheet (hub, 2027-01-01, on the word of the user to another session). `docs/HANDOVER_2027-01.md` says what is finished, by whom, and what is open. This session starts no new work package.
-   - **NEXT, this session:** the push run of `main`; `executed` texts to hub; wp/POST080-BUILD (f5714d0a9): CI green at its head, merge into `main` under the standing approval, F0, push, ledger rows POST080-* `merged`; then the last section of the handover page and the word to hub.
-   - **Then, the new session:** section 4 and 6 of the handover page.
+   - **HANDED OVER to session OpenFlowSheet** (2027-01-01, the user's request). Session OpenFlowsheet-TR09 writes nothing more here.
+   - **NEXT:** `docs/HANDOVER_2027-01.md`, section 2: judge CI run 53154451145 of wp/POST080-BUILD (c0653f67c) and merge it; look at the push runs of `main`. Then sections 4 and 6: the card on the plan of 0.9.
    - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
