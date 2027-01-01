@@ -5,6 +5,7 @@
 `rule`: where today's run is refused `reactivation_seed_unavailable`, the same start is solved once
 more; in that solve `V2Problem.phase_routing` keeps the open assignment wherever its flash finds
 another phase set than the point holds. The hold rule (`hold.py`) is on as well, as in the note.
+This is the rule of the note's Revision 1; `second.py` has the narrower one of Revision 2.
 """
 
 from __future__ import annotations
