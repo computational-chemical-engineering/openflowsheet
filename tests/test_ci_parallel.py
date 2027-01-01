@@ -204,6 +204,16 @@ def test_the_workflow_sets_the_switch_on_linux_and_keeps_the_names() -> None:
     assert uploads[0]["name"].startswith("junit-${{ runner.os == 'Linux' && ")
 
 
+def test_the_x86_64_leg_alone_runs_f7s_long_drum_runs() -> None:
+    """POST080 ruling 2, B2: the switch is set in the `ubuntu-latest` block and nowhere else."""
+    text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    check = yaml.safe_load(text)["jobs"]["check"]
+    (run,) = [s["run"] for s in check["steps"] if "./scripts/check.sh" in s.get("run", "")]
+    block = run.split('if [ "${{ matrix.runner }}" = "ubuntu-latest" ]; then')[1].split("\nfi\n")[0]
+    assert "export OPENFLOWSHEET_F7_LONG=1" in block
+    assert text.count("OPENFLOWSHEET_F7_LONG") == 1
+
+
 def test_the_default_install_job_runs_the_two_parts_at_once() -> None:
     text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     job = yaml.safe_load(text)["jobs"]["default-install"]
