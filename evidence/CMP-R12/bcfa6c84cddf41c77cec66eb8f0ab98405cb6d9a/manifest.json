@@ -1,0 +1,138 @@
+{
+  "work_package": "CMP-R12",
+  "commit": "bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "CMP-R12 on wp/CMP-R12: TH-C1 and FB-04 against IDAES and TESPy, EQ3, AD2, AD1 and EQ4 against IDAES; registration docs/derivations/CMP-R12-registration.md with Amendment 1",
+    "case_hash": "ba7c8e375506cecd770d4eeb07a5b7fcb34fb9f15d86475dd5b31a5409295736",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_cmp_r12.py tests/test_case_census.py tests/test_generator_checks.py tests/x13/test_x13_units.py tests/f6/test_fb04_verified.py tests/test_s11_thermal_solve.py tests/test_evidence_manifests.py tests/test_t08_w4_package_data.py (at bcfa6c84c): 1282 passed, 19 skipped",
+      "cwd": ".claude/worktrees/cmp12",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/generator_checks.py --affected main --workers 2 (main at bd3e6cdfb; at bcfa6c84c): 32 PASS, 0 FAIL, 0 UNMET of 32 due (127 listed), 533 s, 2 worker(s), logs /tmp/generator-checks-hnoq2lai",
+      "cwd": ".claude/worktrees/cmp12",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/cmp_r12_comparison.py --check (at bcfa6c84c): comparison.json is what the committed records give",
+      "cwd": ".claude/worktrees/cmp12",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mypy; ruff check .; ruff format --check . (at bcfa6c84c): no issues found in 718 source files; clean",
+      "cwd": ".claude/worktrees/cmp12",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "CMP.A1",
+      "description": "cmp_r12_reference.py --check exits 0 with its 196 claims (Amendment 1); run as a generator check",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A2",
+      "description": "the tool scripts read no expectation; a mutated copy fails",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A3",
+      "description": "the probes within 0.1 tolerance of the closed forms, both tools",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A4",
+      "description": "every record carries its tool's documented fingerprint (rule 1, tests/test_cmp_r12.py); two builds of .venv-tespy gave one fingerprint (docs/CMP_R12_DECISIONS.md, part B; not repeated here)",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A5",
+      "description": "registration, then the tool-only run, then the comparison, in the history of the branch",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A6",
+      "description": "all 15 registered tool records pass rules 0 to 2d of section 7 with Amendment 1; each is of the registered case file and settings, and no IDAES floor is void",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A7",
+      "description": "ours CONVERGED, VERIFIED and within 0.1 tolerance of the expectation in six cases",
+      "result": "pass",
+      "value": 4.1e-08,
+      "tolerance": 0.1
+    },
+    {
+      "id": "CMP.A8",
+      "description": "the class of each of the eight pairs by rule 4: eight AGREE; the value is the largest |ours - tool| in tolerances (W_pump of TH-C1, TESPy)",
+      "result": "pass",
+      "value": 0.000951,
+      "tolerance": 1.0
+    },
+    {
+      "id": "CMP.A9",
+      "description": "nine controls end DISAGREE, every registered size met within 5 % or 0.1 tolerance; seven in the tool, two (C-IF97 for IDAES) by substitution, which shows only that the tolerance resolves the two formulations",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A10",
+      "description": "the classifier on mutated copies: every limit at half and twice itself",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A11",
+      "description": "comparison.json recomputed from the committed records is byte-identical",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A12",
+      "description": "EQ4 solved as std.gibbs_reactor from a revision",
+      "result": "pass"
+    },
+    {
+      "id": "CMP.A13",
+      "description": "the census: 39 comparisons, 8 of them new and on real components, in 5 of 7 families",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "evidence/CMP-R12/comparison.json",
+      "sha256": "85d248f01328edb0c8197a7f059eed1ac59d528cbbc79258b1cf0dbb974cd5f8",
+      "description": "the class of every pair and control with its numbers"
+    },
+    {
+      "path": "evidence/CMP-R12/ours.json",
+      "sha256": "f4a376a2d0169eaae45242e3217538afba6d1ba41f8bf5caf5bedf555adc9fab",
+      "description": "this project's values for the six cases"
+    },
+    {
+      "path": "benchmarks/cmp/r12_registration.json",
+      "sha256": "ba7c8e375506cecd770d4eeb07a5b7fcb34fb9f15d86475dd5b31a5409295736",
+      "description": "expectations, tolerances, limits and sizes of the controls"
+    },
+    {
+      "path": "docs/CMP_R12_DECISIONS.md",
+      "sha256": "2dd940c193de071050088e24f9cfaf459142b5139ecae1a2fc0fbdd285150db6",
+      "description": "build decisions and numbers"
+    }
+  ],
+  "limitations": [
+    "TESPy's water is CoolProp's, whose constants we share: its two pairs test the cycle, the turbine and the solve, not the water properties.",
+    "IDAES takes this project's component records for the reactors, so a wrong reaction datum passes; its water shares the published IAPWS-95 constants and leaves out two terms that matter only near the critical point.",
+    "Numerical verification only, no empirical validation: no plant, laboratory or textbook value enters.",
+    "CI has not run at this head, and the full suite was not run: the tests of the touched files and the generator checks due since main were.",
+    "The independent review is docs/reviews/CMP-R12-review.md (no must fix); its findings are answered at this commit and not reviewed again. No human sign-off is recorded.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}
