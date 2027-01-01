@@ -1,0 +1,614 @@
+{
+ "cases": [
+  "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2",
+  "tests/tx/test_registered.py::test_the_events=12",
+  "tests/tx/test_registered.py::test_a_registered_case=24",
+  "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1",
+  "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1",
+  "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2",
+  "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2",
+  "tests/tx/test_controls.py::test_a_mutation_fails=12",
+  "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18",
+  "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1",
+  "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3",
+  "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1",
+  "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1",
+  "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1",
+  "tests/x13/test_x13_examples.py::test_the_example_is_verified=4",
+  "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1",
+  "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8",
+  "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3",
+  "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2",
+  "tests/tx/test_idas.py::test_idas_meets_the_reference=8",
+  "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16",
+  "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1",
+  "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2"
+ ],
+ "checks": [
+  {
+   "id": "legs.push_run",
+   "result": "pass",
+   "run_id": 53012390204,
+   "status": "completed",
+   "step1_run_id": 53012390204
+  },
+  {
+   "absent": [],
+   "compared_with_step1": [
+    "x86_64",
+    "aarch64"
+   ],
+   "differs_from_step1": [],
+   "files": {
+    "Windows-X64": {
+     "node.xml": "9733b17b028bd85b6c27d1454160bed3f60ae41a577727ee5250e253a8dd449b",
+     "pytest.xml": "b2a61fbd3d095f7e7955f8017fad3b4c03f116bdc31852b6e30608bafa390079"
+    },
+    "aarch64": {
+     "node.xml": "1de57d169a331caca64088a9c7d58db6c5561526be81e00dc97391746dfdf27f",
+     "pytest.xml": "31048426bc8c49033e7bdec2defb1c64f958a69d200a67553f442bd21e985965"
+    },
+    "macOS-ARM64": {
+     "node.xml": "7ab1f5cf73733d68b6cf852770f585cc4ab0ed294dae1d4a211ef874fae6fd15",
+     "pytest.xml": "d061dfc9626ffe267de94408f945fa26a7cb7ecd6e9b711e248d12dd2a03ce00"
+    },
+    "x86_64": {
+     "node.xml": "d34a50b4025f993ca9770a362ffd41857939a187e64946e113aadc814d19c548",
+     "pytest.xml": "00877b37e4a9597a1094a19e65b2b1e65d065c10901098948602aa8d2c2f905f"
+    }
+   },
+   "id": "legs.junit",
+   "result": "pass"
+  },
+  {
+   "count_mismatch": [],
+   "counts": {
+    "Windows-X64": {
+     "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": 18,
+     "tests/tx/test_controls.py::test_a_mutation_fails=12": 12,
+     "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": 3,
+     "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": 1,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference=8": 8,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": 1,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": 16,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": 2,
+     "tests/tx/test_registered.py::test_a_registered_case=24": 24,
+     "tests/tx/test_registered.py::test_the_events=12": 12,
+     "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": 2,
+     "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": 2,
+     "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": 1,
+     "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": 1,
+     "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": 2,
+     "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": 4,
+     "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": 1,
+     "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": 8,
+     "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": 3,
+     "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": 2
+    },
+    "aarch64": {
+     "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": 18,
+     "tests/tx/test_controls.py::test_a_mutation_fails=12": 12,
+     "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": 3,
+     "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": 1,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference=8": 8,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": 1,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": 16,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": 2,
+     "tests/tx/test_registered.py::test_a_registered_case=24": 24,
+     "tests/tx/test_registered.py::test_the_events=12": 12,
+     "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": 2,
+     "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": 2,
+     "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": 1,
+     "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": 1,
+     "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": 2,
+     "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": 4,
+     "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": 1,
+     "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": 8,
+     "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": 3,
+     "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": 2
+    },
+    "macOS-ARM64": {
+     "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": 18,
+     "tests/tx/test_controls.py::test_a_mutation_fails=12": 12,
+     "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": 3,
+     "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": 1,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference=8": 8,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": 1,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": 16,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": 2,
+     "tests/tx/test_registered.py::test_a_registered_case=24": 24,
+     "tests/tx/test_registered.py::test_the_events=12": 12,
+     "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": 2,
+     "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": 2,
+     "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": 1,
+     "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": 1,
+     "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": 2,
+     "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": 4,
+     "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": 1,
+     "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": 8,
+     "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": 3,
+     "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": 2
+    },
+    "x86_64": {
+     "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": 18,
+     "tests/tx/test_controls.py::test_a_mutation_fails=12": 12,
+     "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": 3,
+     "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": 1,
+     "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": 1,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference=8": 8,
+     "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": 1,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": 16,
+     "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": 2,
+     "tests/tx/test_registered.py::test_a_registered_case=24": 24,
+     "tests/tx/test_registered.py::test_the_events=12": 12,
+     "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": 2,
+     "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": 2,
+     "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": 1,
+     "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": 1,
+     "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": 2,
+     "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": 4,
+     "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": 1,
+     "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": 8,
+     "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": 3,
+     "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": 2
+    }
+   },
+   "id": "legs.cases",
+   "result": "pass",
+   "unmatched": []
+  },
+  {
+   "failing": {},
+   "id": "legs.passed",
+   "result": "pass"
+  },
+  {
+   "id": "legs.same_set",
+   "names_sha256": {
+    "Windows-X64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+    "aarch64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+    "macOS-ARM64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+    "x86_64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7"
+   },
+   "result": "pass"
+  }
+ ],
+ "files_sha256": {
+  "Windows-X64": {
+   "node.xml": "9733b17b028bd85b6c27d1454160bed3f60ae41a577727ee5250e253a8dd449b",
+   "pytest.xml": "b2a61fbd3d095f7e7955f8017fad3b4c03f116bdc31852b6e30608bafa390079"
+  },
+  "aarch64": {
+   "node.xml": "1de57d169a331caca64088a9c7d58db6c5561526be81e00dc97391746dfdf27f",
+   "pytest.xml": "31048426bc8c49033e7bdec2defb1c64f958a69d200a67553f442bd21e985965"
+  },
+  "macOS-ARM64": {
+   "node.xml": "7ab1f5cf73733d68b6cf852770f585cc4ab0ed294dae1d4a211ef874fae6fd15",
+   "pytest.xml": "d061dfc9626ffe267de94408f945fa26a7cb7ecd6e9b711e248d12dd2a03ce00"
+  },
+  "x86_64": {
+   "node.xml": "d34a50b4025f993ca9770a362ffd41857939a187e64946e113aadc814d19c548",
+   "pytest.xml": "00877b37e4a9597a1094a19e65b2b1e65d065c10901098948602aa8d2c2f905f"
+  }
+ },
+ "format": "t08-rc-v1",
+ "id": "L08-LINE",
+ "legs": [
+  "x86_64",
+  "aarch64",
+  "Windows-X64",
+  "macOS-ARM64"
+ ],
+ "matched": {
+  "Windows-X64": {
+   "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": {
+    "count": 18,
+    "names_sha256": "abfd0e3654fe6458dce1ea39f612e049e2ec1d4c5a565de78b06c39c9a756527"
+   },
+   "tests/tx/test_controls.py::test_a_mutation_fails=12": {
+    "count": 12,
+    "names_sha256": "feb0e8838d266bd67bf55ccb308914aec6ceb4e0ffdb1d23514f92e2326f0e51"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": {
+    "count": 1,
+    "names_sha256": "8b76c04c3096a0dced41f865271936c811264d434b31e0d5a5f39f6ddde7e391"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": {
+    "count": 1,
+    "names_sha256": "fff52acb17fdad8472d3228769e8a76a184f047ba0a3e05e58720873890bb1f6"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": {
+    "count": 3,
+    "names_sha256": "aef83e51602903120c5ab1d5ca7091bb8b4affa45608653ac0281d60fd29a243"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": {
+    "count": 1,
+    "names_sha256": "d9b5cc7c7f028d251429fb536b233438582288b9a9e48ac4bf076e7f6941b301"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": {
+    "count": 1,
+    "names_sha256": "52ed071cc259329792d070646b8267f10fafc2db6d77fd62175e9448a517a821"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference=8": {
+    "count": 8,
+    "names_sha256": "0cf637c362a8ae0665de0d851abccc354d629ca22cf581351f9de54cdb5e087a"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": {
+    "count": 1,
+    "names_sha256": "f0145286c3895a2cd102cd7f052e271dd06d4c49e088d946e4a197363c2e3544"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": {
+    "count": 16,
+    "names_sha256": "3b147d7b4fb1b35118d123c3a976a57a50d7597727ee0d11bab8cc5951044b27"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": {
+    "count": 2,
+    "names_sha256": "2edf6bff5235c0932cdda05b78f4d7e8e393920a544a566bb625fcedeba1acb8"
+   },
+   "tests/tx/test_registered.py::test_a_registered_case=24": {
+    "count": 24,
+    "names_sha256": "4e0ea9db22eaadcddb95df2928bddd5702c7e4242facf48c7fea1790bddaa278"
+   },
+   "tests/tx/test_registered.py::test_the_events=12": {
+    "count": 12,
+    "names_sha256": "28247d3bd25bebb06d67aa04244d912dd3300d4fe7d27d5d200bc9f2225f5d69"
+   },
+   "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": {
+    "count": 2,
+    "names_sha256": "1b06254755ba597c5ec25d83141de5da3b7a2e422df67b7ff1cf7e08ace2c7d0"
+   },
+   "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": {
+    "count": 2,
+    "names_sha256": "b60580f0f1a270a00d7af52474de94bbcf385a2528071cfd051adcea7998ac73"
+   },
+   "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": {
+    "count": 1,
+    "names_sha256": "415d88ba4a1e5d3ba4c7845305d63e819bc7459861f0c98ce569a3357509f12c"
+   },
+   "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": {
+    "count": 1,
+    "names_sha256": "2c62871a8c432d016221eda6c918f4833cd7420bd29bff5160fc1d42565810b3"
+   },
+   "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": {
+    "count": 2,
+    "names_sha256": "aef667a1f0707de85a91ae08655c6991f96118782fe62bf173bbabdf6f67e5cc"
+   },
+   "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": {
+    "count": 4,
+    "names_sha256": "33f6d32ec5e6de712172df8cbf191d46c6e6c95c0aeaecb14be50bf5e9775024"
+   },
+   "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": {
+    "count": 1,
+    "names_sha256": "36bf10fd696b56d558fe933ea846b90c4be8816ed990fefe0ce061b13524bbe8"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": {
+    "count": 8,
+    "names_sha256": "5b599999b0c15ed3b9b8acaeebf61148cda20aa33f9680c2dc90a010aa3d2be6"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": {
+    "count": 3,
+    "names_sha256": "de1c28237cc86c7fcdc5d1529e9e6861d18946ed2f9101786a5b60fd1de08a40"
+   },
+   "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": {
+    "count": 2,
+    "names_sha256": "4a2c828fff3dd3c2b881f7bceaba4a7efeccb9dab6c3de6764c0993b7e9149cc"
+   }
+  },
+  "aarch64": {
+   "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": {
+    "count": 18,
+    "names_sha256": "abfd0e3654fe6458dce1ea39f612e049e2ec1d4c5a565de78b06c39c9a756527"
+   },
+   "tests/tx/test_controls.py::test_a_mutation_fails=12": {
+    "count": 12,
+    "names_sha256": "feb0e8838d266bd67bf55ccb308914aec6ceb4e0ffdb1d23514f92e2326f0e51"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": {
+    "count": 1,
+    "names_sha256": "8b76c04c3096a0dced41f865271936c811264d434b31e0d5a5f39f6ddde7e391"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": {
+    "count": 1,
+    "names_sha256": "fff52acb17fdad8472d3228769e8a76a184f047ba0a3e05e58720873890bb1f6"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": {
+    "count": 3,
+    "names_sha256": "aef83e51602903120c5ab1d5ca7091bb8b4affa45608653ac0281d60fd29a243"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": {
+    "count": 1,
+    "names_sha256": "d9b5cc7c7f028d251429fb536b233438582288b9a9e48ac4bf076e7f6941b301"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": {
+    "count": 1,
+    "names_sha256": "52ed071cc259329792d070646b8267f10fafc2db6d77fd62175e9448a517a821"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference=8": {
+    "count": 8,
+    "names_sha256": "0cf637c362a8ae0665de0d851abccc354d629ca22cf581351f9de54cdb5e087a"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": {
+    "count": 1,
+    "names_sha256": "f0145286c3895a2cd102cd7f052e271dd06d4c49e088d946e4a197363c2e3544"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": {
+    "count": 16,
+    "names_sha256": "3b147d7b4fb1b35118d123c3a976a57a50d7597727ee0d11bab8cc5951044b27"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": {
+    "count": 2,
+    "names_sha256": "2edf6bff5235c0932cdda05b78f4d7e8e393920a544a566bb625fcedeba1acb8"
+   },
+   "tests/tx/test_registered.py::test_a_registered_case=24": {
+    "count": 24,
+    "names_sha256": "4e0ea9db22eaadcddb95df2928bddd5702c7e4242facf48c7fea1790bddaa278"
+   },
+   "tests/tx/test_registered.py::test_the_events=12": {
+    "count": 12,
+    "names_sha256": "28247d3bd25bebb06d67aa04244d912dd3300d4fe7d27d5d200bc9f2225f5d69"
+   },
+   "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": {
+    "count": 2,
+    "names_sha256": "1b06254755ba597c5ec25d83141de5da3b7a2e422df67b7ff1cf7e08ace2c7d0"
+   },
+   "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": {
+    "count": 2,
+    "names_sha256": "b60580f0f1a270a00d7af52474de94bbcf385a2528071cfd051adcea7998ac73"
+   },
+   "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": {
+    "count": 1,
+    "names_sha256": "415d88ba4a1e5d3ba4c7845305d63e819bc7459861f0c98ce569a3357509f12c"
+   },
+   "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": {
+    "count": 1,
+    "names_sha256": "2c62871a8c432d016221eda6c918f4833cd7420bd29bff5160fc1d42565810b3"
+   },
+   "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": {
+    "count": 2,
+    "names_sha256": "aef667a1f0707de85a91ae08655c6991f96118782fe62bf173bbabdf6f67e5cc"
+   },
+   "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": {
+    "count": 4,
+    "names_sha256": "33f6d32ec5e6de712172df8cbf191d46c6e6c95c0aeaecb14be50bf5e9775024"
+   },
+   "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": {
+    "count": 1,
+    "names_sha256": "36bf10fd696b56d558fe933ea846b90c4be8816ed990fefe0ce061b13524bbe8"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": {
+    "count": 8,
+    "names_sha256": "5b599999b0c15ed3b9b8acaeebf61148cda20aa33f9680c2dc90a010aa3d2be6"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": {
+    "count": 3,
+    "names_sha256": "de1c28237cc86c7fcdc5d1529e9e6861d18946ed2f9101786a5b60fd1de08a40"
+   },
+   "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": {
+    "count": 2,
+    "names_sha256": "4a2c828fff3dd3c2b881f7bceaba4a7efeccb9dab6c3de6764c0993b7e9149cc"
+   }
+  },
+  "macOS-ARM64": {
+   "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": {
+    "count": 18,
+    "names_sha256": "abfd0e3654fe6458dce1ea39f612e049e2ec1d4c5a565de78b06c39c9a756527"
+   },
+   "tests/tx/test_controls.py::test_a_mutation_fails=12": {
+    "count": 12,
+    "names_sha256": "feb0e8838d266bd67bf55ccb308914aec6ceb4e0ffdb1d23514f92e2326f0e51"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": {
+    "count": 1,
+    "names_sha256": "8b76c04c3096a0dced41f865271936c811264d434b31e0d5a5f39f6ddde7e391"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": {
+    "count": 1,
+    "names_sha256": "fff52acb17fdad8472d3228769e8a76a184f047ba0a3e05e58720873890bb1f6"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": {
+    "count": 3,
+    "names_sha256": "aef83e51602903120c5ab1d5ca7091bb8b4affa45608653ac0281d60fd29a243"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": {
+    "count": 1,
+    "names_sha256": "d9b5cc7c7f028d251429fb536b233438582288b9a9e48ac4bf076e7f6941b301"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": {
+    "count": 1,
+    "names_sha256": "52ed071cc259329792d070646b8267f10fafc2db6d77fd62175e9448a517a821"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference=8": {
+    "count": 8,
+    "names_sha256": "0cf637c362a8ae0665de0d851abccc354d629ca22cf581351f9de54cdb5e087a"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": {
+    "count": 1,
+    "names_sha256": "f0145286c3895a2cd102cd7f052e271dd06d4c49e088d946e4a197363c2e3544"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": {
+    "count": 16,
+    "names_sha256": "3b147d7b4fb1b35118d123c3a976a57a50d7597727ee0d11bab8cc5951044b27"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": {
+    "count": 2,
+    "names_sha256": "2edf6bff5235c0932cdda05b78f4d7e8e393920a544a566bb625fcedeba1acb8"
+   },
+   "tests/tx/test_registered.py::test_a_registered_case=24": {
+    "count": 24,
+    "names_sha256": "4e0ea9db22eaadcddb95df2928bddd5702c7e4242facf48c7fea1790bddaa278"
+   },
+   "tests/tx/test_registered.py::test_the_events=12": {
+    "count": 12,
+    "names_sha256": "28247d3bd25bebb06d67aa04244d912dd3300d4fe7d27d5d200bc9f2225f5d69"
+   },
+   "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": {
+    "count": 2,
+    "names_sha256": "1b06254755ba597c5ec25d83141de5da3b7a2e422df67b7ff1cf7e08ace2c7d0"
+   },
+   "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": {
+    "count": 2,
+    "names_sha256": "b60580f0f1a270a00d7af52474de94bbcf385a2528071cfd051adcea7998ac73"
+   },
+   "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": {
+    "count": 1,
+    "names_sha256": "415d88ba4a1e5d3ba4c7845305d63e819bc7459861f0c98ce569a3357509f12c"
+   },
+   "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": {
+    "count": 1,
+    "names_sha256": "2c62871a8c432d016221eda6c918f4833cd7420bd29bff5160fc1d42565810b3"
+   },
+   "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": {
+    "count": 2,
+    "names_sha256": "aef667a1f0707de85a91ae08655c6991f96118782fe62bf173bbabdf6f67e5cc"
+   },
+   "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": {
+    "count": 4,
+    "names_sha256": "33f6d32ec5e6de712172df8cbf191d46c6e6c95c0aeaecb14be50bf5e9775024"
+   },
+   "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": {
+    "count": 1,
+    "names_sha256": "36bf10fd696b56d558fe933ea846b90c4be8816ed990fefe0ce061b13524bbe8"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": {
+    "count": 8,
+    "names_sha256": "5b599999b0c15ed3b9b8acaeebf61148cda20aa33f9680c2dc90a010aa3d2be6"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": {
+    "count": 3,
+    "names_sha256": "de1c28237cc86c7fcdc5d1529e9e6861d18946ed2f9101786a5b60fd1de08a40"
+   },
+   "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": {
+    "count": 2,
+    "names_sha256": "4a2c828fff3dd3c2b881f7bceaba4a7efeccb9dab6c3de6764c0993b7e9149cc"
+   }
+  },
+  "x86_64": {
+   "tests/tx/test_certificate_faults.py::test_the_certificate_finds_the_fault=18": {
+    "count": 18,
+    "names_sha256": "abfd0e3654fe6458dce1ea39f612e049e2ec1d4c5a565de78b06c39c9a756527"
+   },
+   "tests/tx/test_controls.py::test_a_mutation_fails=12": {
+    "count": 12,
+    "names_sha256": "feb0e8838d266bd67bf55ccb308914aec6ceb4e0ffdb1d23514f92e2326f0e51"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_flux_from_the_start_of_the_interval_does_not_close=1": {
+    "count": 1,
+    "names_sha256": "8b76c04c3096a0dced41f865271936c811264d434b31e0d5a5f39f6ddde7e391"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_a_job_of_the_unit=1": {
+    "count": 1,
+    "names_sha256": "fff52acb17fdad8472d3228769e8a76a184f047ba0a3e05e58720873890bb1f6"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_flowsheet_receives_what_the_child_gave_up=3": {
+    "count": 3,
+    "names_sha256": "aef83e51602903120c5ab1d5ca7091bb8b4affa45608653ac0281d60fd29a243"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_record_of_the_exchanges=1": {
+    "count": 1,
+    "names_sha256": "d9b5cc7c7f028d251429fb536b233438582288b9a9e48ac4bf076e7f6941b301"
+   },
+   "tests/tx/test_cosimulated_unit.py::test_the_result_names_what_was_not_checked=1": {
+    "count": 1,
+    "names_sha256": "52ed071cc259329792d070646b8267f10fafc2db6d77fd62175e9448a517a821"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference=8": {
+    "count": 8,
+    "names_sha256": "0cf637c362a8ae0665de0d851abccc354d629ca22cf581351f9de54cdb5e087a"
+   },
+   "tests/tx/test_idas.py::test_idas_meets_the_reference_of_the_cosimulated_tank=1": {
+    "count": 1,
+    "names_sha256": "f0145286c3895a2cd102cd7f052e271dd06d4c49e088d946e4a197363c2e3544"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees=16": {
+    "count": 16,
+    "names_sha256": "3b147d7b4fb1b35118d123c3a976a57a50d7597727ee0d11bab8cc5951044b27"
+   },
+   "tests/tx/test_idas.py::test_the_owned_integrator_agrees_on_the_cosimulated_tank=2": {
+    "count": 2,
+    "names_sha256": "2edf6bff5235c0932cdda05b78f4d7e8e393920a544a566bb625fcedeba1acb8"
+   },
+   "tests/tx/test_registered.py::test_a_registered_case=24": {
+    "count": 24,
+    "names_sha256": "4e0ea9db22eaadcddb95df2928bddd5702c7e4242facf48c7fea1790bddaa278"
+   },
+   "tests/tx/test_registered.py::test_the_events=12": {
+    "count": 12,
+    "names_sha256": "28247d3bd25bebb06d67aa04244d912dd3300d4fe7d27d5d200bc9f2225f5d69"
+   },
+   "tests/tx/test_submit_run_cases.py::test_a_registered_case_in_the_worker=2": {
+    "count": 2,
+    "names_sha256": "1b06254755ba597c5ec25d83141de5da3b7a2e422df67b7ff1cf7e08ace2c7d0"
+   },
+   "tests/tx/test_submit_run_fill.py::test_a_phase_that_appears=2": {
+    "count": 2,
+    "names_sha256": "b60580f0f1a270a00d7af52474de94bbcf385a2528071cfd051adcea7998ac73"
+   },
+   "tests/tx/test_tools_only.py::test_the_feed_rises_by_a_fifth=1": {
+    "count": 1,
+    "names_sha256": "415d88ba4a1e5d3ba4c7845305d63e819bc7459861f0c98ce569a3357509f12c"
+   },
+   "tests/tx/test_tools_only.py::test_the_set_point_rises_too=1": {
+    "count": 1,
+    "names_sha256": "2c62871a8c432d016221eda6c918f4833cd7420bd29bff5160fc1d42565810b3"
+   },
+   "tests/tx/test_tools_only.py::test_when_the_level_passes_a_limit=2": {
+    "count": 2,
+    "names_sha256": "aef667a1f0707de85a91ae08655c6991f96118782fe62bf173bbabdf6f67e5cc"
+   },
+   "tests/x13/test_x13_examples.py::test_the_example_is_verified=4": {
+    "count": 4,
+    "names_sha256": "33f6d32ec5e6de712172df8cbf191d46c6e6c95c0aeaecb14be50bf5e9775024"
+   },
+   "tests/x13/test_x13_examples.py::test_there_is_one_example_per_unit=1": {
+    "count": 1,
+    "names_sha256": "36bf10fd696b56d558fe933ea846b90c4be8816ed990fefe0ce061b13524bbe8"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_ammonia_against_haber=8": {
+    "count": 8,
+    "names_sha256": "5b599999b0c15ed3b9b8acaeebf61148cda20aa33f9680c2dc90a010aa3d2be6"
+   },
+   "tests/x13/test_x13_unit_refusals.py::test_equilibrium_constants_against_janaf=3": {
+    "count": 3,
+    "names_sha256": "de1c28237cc86c7fcdc5d1529e9e6861d18946ed2f9101786a5b60fd1de08a40"
+   },
+   "tests/x13/test_x13_verifier.py::test_a_wrong_claim_is_caught=2": {
+    "count": 2,
+    "names_sha256": "4a2c828fff3dd3c2b881f7bceaba4a7efeccb9dab6c3de6764c0993b7e9149cc"
+   }
+  }
+ },
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "98d31112676514219dce7cabbb192b019e14a1b2",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "run_id": 53012390204,
+ "set_sha256": {
+  "Windows-X64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+  "aarch64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+  "macOS-ARM64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7",
+  "x86_64": "477f696370d2075be806ded12b2909678985fb08b61a63e290a5aad59d5717d7"
+ },
+ "step": "junit cases (L08-LINE)"
+}

@@ -78,7 +78,8 @@ TOP_LEVEL: Final = ("envelope_id", "release", "axes", "unsupported", "limitation
 #: Pinned at 0.7.0's cut commit K3 as `v0.7-envelope-1` (release procedure §7.1);
 #: returned to `v0.2-envelope-dev` by the first D2.4 change after the tag (RP §7.4, R-460).
 #: 0.7.1 pinned `v0.7-envelope-2` on its own branch (R-1201); `main` kept this one (A-16 (d)).
-ENVELOPE_ID: Final = "v0.2-envelope-dev"
+#: Pinned at 0.8.0's cut commit K3 as `v0.8-envelope-1` (release procedure §7.1).
+ENVELOPE_ID: Final = "v0.8-envelope-1"
 #: The CI runners and the architecture each is (`.github/workflows/ci.yml`'s matrix).
 RUNNER_ARCHITECTURE: Final[Mapping[str, str]] = {
     "ubuntu-latest": "x86-64",
@@ -532,8 +533,9 @@ def text_sha256(item: str | Mapping[str, Any]) -> str:
 #: excludes `evidence/REL050/`; 0.5.1 (REL051, R-1069) harvests REL050's and excludes
 #: `evidence/REL051/`; 0.6.0 (REL060, R-1070) harvests REL051's and excludes `evidence/REL060/`;
 #: 0.7.0 (REL070) harvests REL060's and excludes `evidence/REL070/`; 0.7.1 (REL071, R-1201)
-#: harvests REL070's and excludes `evidence/REL071/`.
-HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL071/",)
+#: harvests REL070's and excludes `evidence/REL071/`; 0.8.0 (REL080) harvests REL071's and excludes
+#: `evidence/REL080/`.
+HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL080/",)
 
 
 def harvest_items(

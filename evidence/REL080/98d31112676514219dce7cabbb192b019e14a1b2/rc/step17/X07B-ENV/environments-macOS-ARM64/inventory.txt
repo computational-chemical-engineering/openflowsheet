@@ -1,0 +1,1 @@
+inventory on macos-arm64: PASS

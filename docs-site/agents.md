@@ -3,7 +3,7 @@
 OpenFlowsheet is built to be driven by coding agents as well as by people. Agents and humans use
 the same contract: the same operations, the same documents, the same refusals. Nothing an agent
 does bypasses validation, and nothing it reports needs to be taken on trust — every result points
-at a certificate and a replay bundle.
+at a certificate and, for a steady solve, a replay bundle.
 
 ## Three ways in
 
@@ -21,7 +21,8 @@ The MCP server speaks over standard input and output, and serves one tool per op
 offered on MCP (`validate_revision`, `commit_change`, `preview_change`, `submit_job`, `wait_job`,
 `get_job_result`, `list_models`, `get_artifact`, `inspect_structure` and the other inspection
 tools). Each tool's description is reviewed text that ships with the package, and each result
-carries its JSON schema. Solves run as jobs (`submit_job`, then `wait_job`).
+carries its JSON schema. Solves run as jobs (`submit_job`, then `wait_job`); a
+[run in time](guide/runs-in-time.md) is submitted with `submit_run` and read with `get_trajectory`.
 
 Grant the agent a capability with only the rights it needs, and point the client at the server:
 

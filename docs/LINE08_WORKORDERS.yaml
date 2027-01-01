@@ -2462,6 +2462,136 @@ workorders:
     judgment: 'docs/LINE08_DECISIONS.md:550'
     merge: '8b8d1ebde'
     note: 'the user 2026-12-21; bit-identical paydown; plan in docs/briefs/LINE08-CH08-A.md; this row is the identity commit, the review and the close-out'
+  - id: 'REL080-L1'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md section 13 (1)'
+    closes: ['release/lines/0.8.json, design-lane fields; note docs/briefs/REL080-line-0.8.md']
+    lane: specifier
+    status: judged-pass
+    order: 292
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-L1.md'
+    judgment: 'docs/LINE08_DECISIONS.md:557'
+    merge: null
+    note: 'preparation only; the cut waits for card ofs-08-x11-rest'
+  - id: 'REL080-WA'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-1, W-2, W-3: the typed refusal, the reactor records, the item WHEEL-L08']
+    lane: Opus
+    status: judged-pass
+    order: 293
+    branch: 'wp/REL080-WA'
+    brief: 'docs/briefs/REL080-WA.md'
+    judgment: 'docs/LINE08_DECISIONS.md:575'
+    merge: null
+    note: 'launched 2026-12-31, after REL080-WB'
+  - id: 'REL080-WB'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-4 to W-6 and the stale texts']
+    lane: Sonnet
+    status: judged-pass
+    order: 294
+    branch: 'wp/REL080-WB'
+    brief: 'docs/briefs/REL080-WB.md'
+    judgment: 'docs/LINE08_DECISIONS.md:568'
+    merge: null
+    note: 'launched 2026-12-31 02:33 CET'
+  - id: 'REL080-WC'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['W-7: the draft of the release notes']
+    lane: Opus
+    status: judged-pass
+    order: 295
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-WC.md'
+    judgment: 'docs/LINE08_DECISIONS.md:577'
+    merge: null
+    note: 'launched 2026-12-31'
+  - id: 'REL080-WD'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['the audit of the user pages against the code']
+    lane: Opus
+    status: judged-pass
+    order: 296
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-WD.md'
+    judgment: 'docs/LINE08_DECISIONS.md:581'
+    merge: null
+    note: 'launched 2026-12-31, after REL080-WC'
+  - id: 'REL080-REV'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/briefs/REL080-line-0.8.md section 7'
+    closes: ['the reviewer pass over the preparation of 0.8.0']
+    lane: reviewer
+    status: judged-pass
+    order: 297
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-REV.md'
+    judgment: 'docs/LINE08_DECISIONS.md:584'
+    merge: null
+    note: 'launched 2026-12-31, after REL080-WD'
+  - id: 'REL080-FIX'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/REL080-prep-review.md'
+    closes: ['S-1 to S-7 of the review of the preparation']
+    lane: Opus
+    status: judged-pass
+    order: 298
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-FIX.md'
+    judgment: 'docs/LINE08_DECISIONS.md:587'
+    merge: null
+    note: 'launched 2026-12-31, after REL080-REV'
+  - id: 'REL080-K3'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['harvest, the cut commit K3 and the checks at K3']
+    lane: Opus
+    status: judged-pass
+    order: 299
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-K3.md'
+    judgment: 'docs/LINE08_DECISIONS.md:592'
+    merge: null
+    note: 'launched 2026-12-31, reactor run 52908924634 green'
+  - id: 'REL080-J'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['the re-takes at K3 (J) and the journey at J (the proposed C)']
+    lane: Opus
+    status: briefed
+    order: 299
+    branch: null
+    brief: 'docs/briefs/REL080-J.md'
+    judgment: null
+    merge: null
+    note: 'launch from 2026-12-31 13:00 CET'
+  - id: 'REL080-RC'
+    aliases: ['K4']
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['the RC job at C, its records and the lapse report']
+    lane: Sonnet
+    status: briefed
+    order: 300
+    branch: null
+    brief: 'docs/briefs/REL080-RC.md'
+    judgment: null
+    merge: null
+    note: 'after REL080-J; part 1 by the orchestrator, part 2 by the engineer'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
@@ -2469,7 +2599,7 @@ workorders:
     closes: ['0.8.0']
     lane: Opus
     status: open
-    order: 300
+    order: 301
     branch: null
     brief: null
     judgment: null
@@ -2601,6 +2731,7 @@ line_items:
     note: ''
 
 non_wo_briefs:
+  - docs/briefs/REL080-CARDS.md
   - docs/briefs/LINE08-X11-REST-CARD.md
   - docs/briefs/LINE08-X13-CARD.md
   - docs/briefs/LINE08-WORKFLOW-CARD.md

@@ -500,7 +500,7 @@ card `ofs-line07-spec1` A, signed 2026-12-22; the byte-level schema freeze is th
 (confirmed when F6-WO8 passes; else they join the preview list); per-instance method overrides `{instance, method_set:
 <method id>}`. **Preview into 0.8:** per-side method overrides, the MethodSet object form, phase assertions in
 `candidates`, declared port maps, expression *uses*, `equipment` and `equipment_class`, sizing and costing hooks; each
-refused typed (L07-SPEC1 §3.3).
+refused typed (L07-SPEC1 §3.3). *(Note, card `ofs-08-x11-rest` A, 2026-12-30: not in 0.8 and without a line yet, roadmap "Later, no line yet"; events and outputs of a run in time take expressions since 0.8.)*
 
 ## Alternatives rejected
 
@@ -818,6 +818,7 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
    hit the 500-pass cap; design lane, 0.8).
 5. Defaults set to 0.8: native failure details into bundle v2; an outlet-state coverage pre-check; decanter solve
    profiling (about 6.5 min per solve, LINE07-X08-WO3a-F1).
+   *(Note to 4 and 5, card `ofs-08-x11-rest` A, 2026-12-30: the bound, the failure details and the pre-check are in 0.9, roadmap "F5-NOTES"; the solve time was done in 0.7, 398 s to 2.54 s.)*
 6. For the reader, not changes: X08-DA-1 (admission reads the unit's D16 `coverage.feed` block as its liquid need)
    and X08-DA-2 (the code `liquid_components_excluded` is catalogued in refusals.yaml).
 7. E-F6-4 is now met in full (case half 50/50), not a limitation.

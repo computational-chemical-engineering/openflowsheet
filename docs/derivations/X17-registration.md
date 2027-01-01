@@ -48,6 +48,7 @@ correlations; water: IAPWS R12-08 and R15-11). Oracle: `chemicals` 1.5.2 (MIT), 
      (Wilke-Chang, infinite dilution), Fick matrices with the thermodynamic factor, a polar-gas conductivity method
      (S-KG's λ is 9-31 % off for H2O and NH3, section 6 (b)), derivatives of transport items, the batched interface,
      core record ids on component records (X11).
+     *(Note, card `ofs-08-x11-rest` A, 2026-12-30: not in 0.8. The record ids are in 0.9 with X11, the rest has no line yet, roadmap "Later, no line yet"; "0.8" for them below reads so.)*
 2. **Semantics.** (a) Three kinds (ADR 0062 D1, additive): `dynamic_viscosity` `Pa s` (−1,1,−1,0,0,0,0);
    `thermal_conductivity` `W/(m K)` (1,1,−3,−1,0,0,0); `diffusivity` `m2/s` (2,0,−1,0,0,0,0); and for the records
    `electric_dipole_moment` `C m` (1,0,1,0,0,1,0). (b) `vocab-v2` = `vocab-v1`'s eleven items unchanged plus `mu`

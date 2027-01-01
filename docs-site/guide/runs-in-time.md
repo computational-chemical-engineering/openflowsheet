@@ -20,7 +20,9 @@ goes on. The units that hold something are described in [Units that run in time]
 
 The only policy of the kind is its default, so `policy_id` can be left out. The scenario is given as the document
 itself; the job's request then names it `{"artifact_id": ...}`, and you can send that to use it again. A request for
-`validate` with the task `transient` checks the revision alone, without a scenario.
+`validate` with the task `transient` checks the revision alone, without a scenario. The revision is a version 2 document:
+one of version 1 is refused before there is a job, `unsupported` with
+[`mode_unsupported`](../messages/refusals.md#mode_unsupported) in the detail.
 
 The options are those of `transient-options.schema.json`, among them `rtol` (the relative tolerance of the local
 error of a step, 1e-6 by default), `atol`, `h_max`, `max_steps` and `checkpoint_every`.
@@ -34,7 +36,10 @@ The scenario names its revision by the content hash (`content_sha256` in `list_r
   other held variables, such as the integral of a controller (`lic~r[i]`);
 - `inputs`: values that change in time, such as a step of a feed;
 - `events` and `programs`: what happens when a quantity passes a value, see [Events](events.md);
-- `quasi_steady`, `variants`, `variant_parameters` and, for a co-simulated unit, `exchanges`.
+- for a flowsheet written with steady units: a unit whose model has a dynamic one is replaced by it in the run
+  (`std.flash` by `std.flash.dynamic`). `variant_parameters` gives the parameters that only the dynamic model has,
+  `variants` names the model if there are several, and a unit in `quasi_steady` stays steady and holds nothing;
+- `exchanges`, for a co-simulated unit: the time between two exchanges.
 
 The repository's `examples/level-loop-revision.json` and `examples/level-loop-scenario.json` are a complete pair.
 
@@ -44,7 +49,7 @@ example in the first (pointer `/examples/0`, depth 12) has a step of an input an
 `level-loop-revision.json`; for your own, put its `content_sha256` in `revision` and your ids in the targets.
 
 A scenario that does not follow its schema, and times that cannot be, are refused at once with the place and the rule;
-what needs the flowsheet to judge ends the job as `failed`, with the same detail.
+what needs the flowsheet to judge ends the job as `failed`, with the same detail. So does an option outside its range.
 
 ## The result
 
@@ -97,7 +102,8 @@ with LocalApplication.open(Path("plant")) as app:
 - A job that is still running, or was cancelled, gives the rows written until then, with `complete` false.
   A run can stop before `t_end` and be `complete`: see `span[1]`, and `end` in `result.json`.
 
-The values are not a verification; see the certificate.
+The values are not a verification; see the certificate. A run in time has no
+[stream table](stream-table.md): that is made from the replay bundle of a steady run.
 
 ## Stop and go on
 
@@ -105,8 +111,8 @@ The values are not a verification; see the certificate.
 `checkpoint_every` counts accepted steps). It writes one more at the step after an input or an event has made the
 integrator start again. A run with fewer than `checkpoint_every` steps and no such change leaves no checkpoint. Give a `run_checkpoint` output of a job as `resume_from` of a new request
 with the same revision, scenario, options and policy; the run goes on from there under the same program version. Else
-it is refused [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start
-the run again.
+the new job is accepted and then ends `failed` with
+[`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible): after an update, start the run again.
 
 The same request on the same machine with the same version gives the same result.
 
@@ -120,6 +126,10 @@ state.
 
 ## What is not there
 
+- Of the units in the package, only `std.flash.dynamic` and `std.pid.dynamic` hold a state in time. There is no tank
+  open to the air and no dynamic valve unit.
+- A vessel that drains empty ends the run there
+  ([`holdup_dormancy_unsupported`](../messages/refusals.md#holdup_dormancy_unsupported)). It is not refilled.
 - A run in time cannot be packed into a replay bundle in this version. Its job keeps the trajectory and the record of
   its decisions; to repeat it, submit it again with a new `idempotency_key` (the same request
   with its key returns the job that ran).

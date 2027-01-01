@@ -51,7 +51,9 @@ Two more units hold something in time. A steady solve refuses them; see [Units t
 The two equilibrium reactors give an outlet at chemical and phase equilibrium. `std.gibbs_reactor` lets every
 component form that the elements of its inlets allow; `std.equilibrium_reactor` lets only the reactions you name run,
 so a component outside them passes unchanged. Both need `cubic.pr-v1` and, for each reacting component, a data record
-with a standard entropy (those of `benchmarks/x13` have one). An equilibrium amount below about 2e-308 mol/s is
+with a standard entropy. No record of an installed package has one: register your own, or the nine of the repository's
+`examples/reactor-records.json` with `register_record`, and name the digests that it returns in `component_set`
+(`examples/README.md` has the few lines that do it). An equilibrium amount below about 2e-308 mol/s is
 reported as zero with the notice `trace_underflow`. The repository's `examples/gibbs-reactor.changeset.json` and
 `examples/equilibrium-reactor.changeset.json` are complete documents for the water-gas shift.
 
@@ -94,7 +96,7 @@ form the liquid a pump needs.
 
 The four `composed.*` methods compute what the [property basis](property-bases.md) of the same name computes, and the
 limits given there hold here too.
-They accept only the component records of that basis. `search_records` with the key `H2O`, for example, finds four
+They accept only the component records of that basis. `search_records` with the key `H2O`, for example, finds several
 records of water; `composed.iapws95-v1` takes the one whose source is `legacy.s05`. Another one ends in the refusal
 [`records_not_delegable`](../messages/refusals.md#records_not_delegable).
 
@@ -176,11 +178,14 @@ that converges is checked by its certificate as every other.
 ## What is not available
 
 - A distillation column. Use the version 1 unit for it.
-- The energy summary and [optimisation](optimisation.md) for these runs. The [stream table](stream-table.md) gives the
-  temperatures and phases; the bundle's `solution-state.json` holds enthalpies.
-- Phase assertions on a connection, expressions, kinetics of a kind other than `power_law`, and custom sections. Each
-  is refused with [`construct_unavailable`](../messages/refusals.md#construct_unavailable).
+- The submission options `warm_start`, `check_tolerances` and `max_property_calls`. They are refused for these flowsheets.
+- [Optimisation](optimisation.md) of these flowsheets. The [stream table](stream-table.md) with its energy summary is
+  available for their steady runs; for a run in time there is [`get_trajectory`](runs-in-time.md#read-the-values).
+- In the flowsheet document: phase assertions on a connection, rate laws written as an expression, kinetics of a kind
+  other than `power_law`, and custom sections. Each is refused with
+  [`construct_unavailable`](../messages/refusals.md#construct_unavailable). The events of a run in time do take
+  expressions, in the scenario: see [Events](events.md).
 
-The registry marks these units and methods `preview`, and each run says so with the notice
+The registry marks these units and methods `preview`, and each steady run says so with the notice
 [`preview_kind`](../messages/notices.md#preview_kind). A `VERIFIED` run is numerical verification of the stated equations, as
 everywhere in OpenFlowsheet. It is not validation of the property method.

@@ -19,7 +19,7 @@ identities. All values are in SI units.
 
 The job must have ended and written a replay bundle with a solution. A run that did not converge
 has no solution state, and the request is refused `not_found`, naming the files the bundle does
-hold and the run's outcome. A property basis that is not installed (CoolProp, for example) is
+hold and the run's outcome. So is a [run in time](runs-in-time.md): read its values with `get_trajectory`. A property basis that is not installed (CoolProp, for example) is
 refused `unsupported` with what to install. A run of a version 2 flowsheet with
 [generic units](generic-units.md) has the same table, with its energy connections and signals; the
 temperatures and phases are the ones the verifier reads from the solution, and `evaluator.phase_rule` is

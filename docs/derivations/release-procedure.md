@@ -310,10 +310,12 @@ applies it and does not choose it. A verdict that writes "met with two reference
 ### 4.4 The V17 carry
 
 The **V17 record** of a line is the agent campaign whose run directory `gates.V17.documents` names: `v17-c2` for the
-lines 0.4 to 0.6, `v17-c3` for 0.7 (0.3 carried `v17-c2` too; its line file has no `gates`). Its **base** b is the index of the link whose registered digest D_b every judged run
+lines 0.4 to 0.6, `v17-c3` for 0.7 and 0.8 (0.3 carried `v17-c2` too; its line file has no `gates`). Its **base** b is the index of the link whose registered digest D_b every judged run
 of the campaign recorded as its served tool descriptions: b = 13 for `v17-c3` (R-1076), and b = 0 for `v17-c2`, whose runs recorded `6d13e13d…`, the digest that the chain's last row `(3,None)` reaches from D_0 (R-133, R-137). The
 record's evidence carries to C if and only if (i) its verdict document says G17 is MET, (ii) step 8
-(`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, and (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest). Where the
+(`scripts/m07a_rc.py surface`) passes at C with `LINKS` unchanged, (iii) every judged run recorded D_b (for `v17-c2`, that last row's digest), and (iv) for every task of the campaign whose registered answer is that a capability is absent, the verdict document
+records a run at C that shows the capability still absent for that task's own objects, or says it is present and counts
+that task's runs as failed. Where the
 alpha spec §5.4 (V17 (a)) and T08 §4.7 say `v17-c2`, the line's V17 record is read. "Unchanged" means that a `V17 carry` row stands at C (§8.3): its scope `extract:links +
 extract:served_digest` (§8.2 (E3), (E4)) reproduces at C, and it names the register entry of every link and the campaign it
 carries, with the links after b that no agent has seen (M07 O3, R-457). Write `LINKS` at C, in its order, as c_1 … c_n. Link c_k has a register entry, a strip function s_k and a
@@ -326,10 +328,11 @@ chain's rows must be exactly these n + 2, in this order: `(1,c_n)`, then `(2,c_k
 - At 0.4.0, n = 8: c_4 R-934, c_5 R-950, c_6 R-960, c_7 R-1000 and c_8 R-1010 follow c_3; D_8 = `6be1c002…ba57`; the
   rows are `[(1,c_8),(2,c_8),(2,c_7),(2,c_6),(2,c_5),(2,c_4),(2,c_3),(2,c_2),(2,c_1),(3,None)]`.
 - At 0.7.0, n = 21 and b = 13: `v17-c3` carries across c_14 to c_21.
+- At 0.8.0, n = 33 and b = 13: `v17-c3` carries across c_14 to c_33.
 
 If the digest differs, the RC stops (§12). A new link then needs a register entry, a strip function, a registered
 digest, and Frank's `V17 carry` row replaced, or else a new V17 campaign. The release-time edit is not improvised.
-(Amendment A-12, §17.5. Amendment A-15, §17.8.)
+(Amendment A-12, §17.5. Amendment A-15, §17.8. Amendment A-18, §17.11.)
 
 ### 4.5 W25: the journey at J
 
@@ -789,6 +792,12 @@ engine does today. Every item in `frank_items` needs exactly one row (RP.L10).
 The seed is ADR 0053's six cells verbatim, with `Accepted at` = `a3e508e35fc5451fe56fa7b70941621992d35b50` (D3.6,
 R-919), and N-7's row: Frank's acceptance of the coolprop and lca licence decisions (R-624, R-900) on 2026-10-30,
 recorded verbatim in V03 spec §11 (N-11). It is one row, as the brief names it (Q-11).
+
+From 0.8.0 a new row of two acceptances has a new `Scope`, because the old one names a file that no longer exists and can
+have no fingerprint (amendment A-18, §17.11). `M03 N1`:
+`extract:pyproject_extra:nlp + paths:docs/m03-ipopt-audit.md,benchmarks/m03/ipopt-inventory-*.json,benchmarks/m03/notices/**,benchmarks/x07b/nlp-inventory-*.json,src/openflowsheet/environments/locks/nlp*,src/openflowsheet/environments/locks/trust-region.pip.lock`.
+`coolprop and lca licences`:
+`paths:requirements-coolprop.lock,docs/s07-coolprop-licences.json,src/openflowsheet/environments/locks/lca.pip.lock,docs/e01-lca-licences.json`.
 
 ### 8.2 Scope terms and fingerprints (exact)
 
@@ -1515,3 +1524,21 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   Migration: none; a line without the environments is judged as before. Evidence: `ci.yml`'s job `environments`;
   `docs/X07b_DECISIONS.md`, the fifth environments run (52048769117). If a line is to claim a gate on the job, its line
   file names an `rc_items` entry.
+
+### 17.11 Amendment A-18 (REL080, 2026-12-30; R-1464)
+
+- **A-18 (§4.4, §8; the 0.8 line; R-1464; `docs/briefs/REL080-line-0.8.md` section 4).** (1) In §4.4 as amended by A-15, "`v17-c3` for 0.7" becomes "`v17-c3` for 0.7 and 0.8",
+  and an instance is added: "At 0.8.0, n = 33 and b = 13: `v17-c3` carries across c_14 to c_33." (2) §4.4 gains condition
+  (iv): "for every task of the campaign whose registered answer is that a capability is absent, the verdict document
+  records a run at C that shows the capability still absent for that task's own objects, or says it is present and counts
+  that task's runs as failed." (3) From 0.8.0 a new row of two acceptances has a new `Scope`, because the old one names a
+  file that no longer exists and can have no fingerprint. `M03 N1`: `extract:pyproject_extra:nlp + paths:docs/m03-ipopt-audit.md,benchmarks/m03/ipopt-inventory-*.json,benchmarks/m03/notices/**,benchmarks/x07b/nlp-inventory-*.json,src/openflowsheet/environments/locks/nlp*,src/openflowsheet/environments/locks/trust-region.pip.lock`.
+  `coolprop and lca licences`: `paths:requirements-coolprop.lock,docs/s07-coolprop-licences.json,src/openflowsheet/environments/locks/lca.pip.lock,docs/e01-lca-licences.json`.
+  Unchanged: conditions (i) to (iii), the chain, §8.2's extractors, G17's threshold, all older rows.
+
+  Why (2): step 8 replays the reference solutions, and T10's calls nothing. Without (iv) a capability could appear and the
+  old answers would still count as right. At `c70c17b38` (iv) holds for T10 (the note's D-2). Affected: V13, V17, W24 and
+  the rows `V17 carry`, `M03 N1`, licences. Migration: none for older lines. Accepted: cards `ofs-08-rel080-v17-carry`
+  (parts 1 and 2) and `ofs-08-rel080-standing` (part 3), both A, verified 2026-12-30 (`docs/LINE08_DECISIONS.md`).
+  Evidence: `tests/test_rel_v17_record.py`; both scopes were evaluated with `release_gate.Scopes` at `c70c17b38` and give
+  fingerprints (`cf17bf22ab57...`, `14d12d9abdfe...`). The three rows are written at the release candidate, not here.

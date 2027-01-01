@@ -409,7 +409,7 @@ entries:
     params: {form: {type: text, label: correlation form}}
     summary: "Fitting the correlation form {form!raw} to a table is not supported."
     why: "This version fits one form: the ideal-gas heat capacity cp_ig_poly4_theta, a quartic in T over 1000 K, by exact least squares. Other forms, such as the vapour-pressure form, need their own fit and are not fitted by an approximation of another."
-    action: "Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.8."
+    action: "Fit the ideal-gas heat capacity, or register the coefficients of the other form directly in a record. Fits of other forms are planned for release 0.9."
     gap: {limitation: null, capability: "fits of correlation forms other than cp_ig_poly4_theta"}
     examples:
       - params: {form: ln_psat_abcd_theta}

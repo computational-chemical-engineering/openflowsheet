@@ -44,6 +44,7 @@ from openflowsheet.application.v2_scenario import (
     in_program,
     invalid,
     located,
+    parsed_revision,
     parsed_scenario,
     refused,
     target_name,
@@ -75,7 +76,6 @@ from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, DynamicPoli
 from openflowsheet.records.lock import data_lock_sha256
 from openflowsheet.registry import default_registry
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.revision_v2.parse import parse
 from openflowsheet.units_v2.binding import admit, owner_of, signal_models, signal_rows, v2_units
 from openflowsheet.units_v2.compile import specification_row_id, specification_value_id
 from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
@@ -260,7 +260,7 @@ def bind_dynamic(
 ) -> DynamicBinding:
     """Bind and compile (module docstring)."""
     units = registry or default_registry()
-    authored = parse(revision) if isinstance(revision, Mapping) else revision
+    authored = parsed_revision(revision) if isinstance(revision, Mapping) else revision
     given = parsed_scenario(scenario, authored)
     try:
         flat, templates = flattened(authored, store)

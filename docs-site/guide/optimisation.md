@@ -84,8 +84,8 @@ other report). A request with problems prints an `invalid_request` error and wri
 ```python
 from pathlib import Path
 
-from openflowsheet.application.policies import DEFAULT_POLICY_ID, resolve_policy
 from openflowsheet.application.revision_routes import REVISION_ROUTES
+from openflowsheet.orchestrator.policies import DEFAULT_POLICY_ID, resolve_policy
 from openflowsheet.studies.nlp.revision import optimize_revision
 from openflowsheet.verify.certificate import CheckPolicy
 
@@ -112,6 +112,20 @@ Through the application (`LocalApplication`), as over HTTP and MCP:
 The job's stages are `resolve`, `starts`, `optimize`, `record`; it can be cancelled, and its
 `wall_time_s` budget bounds the whole search. A cancelled job keeps the start bundles already
 written and writes no report.
+
+### Stop and go on
+
+A job writes a checkpoint, an output of the kind `run_checkpoint`, when a start has ended. To go on from a job that was
+cancelled or lost, give its last checkpoint, whole, as `resume_from` of a new job with the same revision and request:
+in the body of `submit_job` with the operation `optimize`, or in `submit_run` with the run kind `optimization`, where
+the optimisation request is `options.request`. The starts that had ended are not optimised again; their candidates are
+solved and checked again for the report. Ipopt runs from the starts that are left. If no start had ended there is no
+checkpoint: submit the job again.
+
+The new job must run under the same version of OpenFlowsheet and of Ipopt, in an `nlp` environment built from the same
+locks on the same platform. The files of the starts that had ended must still be there unchanged. Otherwise the job is
+accepted and then ends `failed` with [`checkpoint_incompatible`](../messages/refusals.md#checkpoint_incompatible),
+before Ipopt runs. If the file of the checkpoint itself has changed, the request is refused with `invalid_request`.
 
 ## What "verified" means
 
@@ -175,7 +189,7 @@ listed as `verdict_changed_near_threshold`, not as a mismatch.
 - **Dormant splits.** A revision with a split held `ZERO_FLOW` (a dormant branch) is `NOT_VERIFIED`
   at every candidate today: V4 counts the dormant split, which has no margin, as inside its
   regime's tolerance, although its exact-dormancy check (the attempt signature) holds. This fails
-  safe; a fix is queued.
+  safe; no release is planned for a repair.
 - **Absolute flow thresholds.** A phase row counts as active when |a/N0| ≤ 1e-6 and a two-phase
   split's margin is min(V, L)/N0 ≥ 1e-4, with N0 = 3 mol/s. Both are absolute in flow: on a
   laboratory-scale flowsheet (total flows far below N0) a row can be labelled active at a larger

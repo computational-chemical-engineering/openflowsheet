@@ -664,7 +664,7 @@ A turbine's ideal (isentropic) outlet is computed in the phase declared for its 
 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
-- **Summary:** Agent evidence: campaign v17-c3 on the 0.6.0 product, one pinned model and configuration, MCP only, not out of sample: 27 of 30 (lower 95 % bound 0.761); T09 1/3, T10 2/3; no agent has used the operations 0.7 adds. Earlier campaigns: v17-c1 19/30 (failed), v17-c2 25/30 (met).
+- **Summary:** Agent evidence: campaign v17-c3 on the 0.6.0 product, one pinned model and configuration, MCP only, not out of sample: 27 of 30 (lower 95 % bound 0.761); T09 1/3, T10 2/3; no agent has used the operations 0.7 and 0.8 add; T10's registered answers to resuming a job and to a run in time, both `unsupported`, were set on the 0.6 surface. Earlier campaigns: v17-c1 19/30 (failed), v17-c2 25/30 (met).
 
 <a id="L13"></a>
 

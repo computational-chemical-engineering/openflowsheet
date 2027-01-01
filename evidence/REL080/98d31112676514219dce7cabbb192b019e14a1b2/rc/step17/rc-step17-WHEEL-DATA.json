@@ -1,0 +1,37 @@
+{
+ "assertion": "the wheel holds the ship set and E01's data; Wilson binds from it (V03.A17, A19)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line07/rel080-rc2/rc/rcvenv/bin/python",
+    "scripts/wheel_data_check.py",
+    "--commit",
+    "98d31112676514219dce7cabbb192b019e14a1b2"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-DATA",
+   "output": "step17/WHEEL-DATA.log",
+   "output_sha256": "6ab2f0594cee060ccb9d694add356c35634b86deb6473cae967677b89bb9a0e1",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "98d31112676514219dce7cabbb192b019e14a1b2",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-DATA"
+}

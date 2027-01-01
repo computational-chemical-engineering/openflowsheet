@@ -2,7 +2,7 @@
   "action": "Change the phase declared for <stream> to the one that matches the computed state.",
   "catalogue": {
     "id": "openflowsheet-messages-v1",
-    "sha256": "29eebb316cd00ada3d4131ea29462752ad553628fd99836defc4e84c50a28fe2"
+    "sha256": "cb38f58dbbfac2fa6ff43b0c8863172f37b1cb81a81b49d168d8de66ec5e459b"
   },
   "code": "phase_regime_mismatch",
   "complete": true,
