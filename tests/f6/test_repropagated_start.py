@@ -128,6 +128,7 @@ def test_a1_a_converged_second_start_composes_no_third(rescued: _Session) -> Non
     assert rescued.solves.problems[0].discarded
     assert len(rescued.solves.problems) == 2
     assert not rescued.run.problem.refilling
+    assert "empty_start_used" not in {n.code for n in rescued.run.notices}
 
 
 def test_a1_every_later_read_is_the_second_problems(rescued: _Session) -> None:
@@ -189,6 +190,8 @@ def test_a2_three_failures_report_the_first_unchanged(monkeypatch: pytest.Monkey
     )
     assert ours.result.counters == today.result.counters
     assert _certified(ours) == _certified(today)
+    assert solves.problems[2].refilling
+    assert "empty_start_used" not in {n.code for n in ours.notices}
 
 
 # -- the trigger, without a solve --

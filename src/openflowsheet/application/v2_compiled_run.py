@@ -176,6 +176,7 @@ from openflowsheet.application.v2_reactor_start import (
     start_extents,
 )
 from openflowsheet.application.v2_repropagation import (
+    CSTR,
     SPLITTER,
     StartSource,
     parted_states,
@@ -2277,9 +2278,6 @@ def _unit_code_seen(
         seen.update(zip((layout.variable_id(s) for s in layout.slots), state, strict=True))
     return seen
 
-
-#: The unit that a second start settles (`v2_reactor_start.settled_extents`).
-CSTR: Final = "std.cstr"
 
 _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,

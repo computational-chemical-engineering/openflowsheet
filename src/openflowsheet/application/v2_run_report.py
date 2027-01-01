@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 import numpy.typing as npt
 
+from openflowsheet.application.v2_repropagation import CSTR
 from openflowsheet.application.v2_start_march import STEADY, PointRates, coefficients
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import StatePointRefusedError
@@ -268,6 +269,15 @@ def _unsettled(settling: Mapping[str, str], unresolved: Collection[str]) -> tupl
     )
 
 
+def start_notices(problem: V2Problem) -> tuple[Coded, ...]:
+    """`empty_start_used` of a `problem` that was solved from the third start, whose empty tears
+    drop the hints' flows (ADR 0065 Amendment 15). A run reports such a problem only when its solve
+    converged. Not with a `std.cstr`: these runs had that start, without a notice, in 0.8.0."""
+    if not problem.refilling or any(u.model_id == CSTR for u in problem.topology.terms):
+        return ()
+    return (Coded("empty_start_used"),)
+
+
 def solve_notices(
     problem: V2Problem,
     result: ContractResult,
@@ -275,13 +285,14 @@ def solve_notices(
     settling: Mapping[str, str],
 ) -> tuple[Coded, ...]:
     """The notices of a solve: `trace_notices`, `kinetic_notices` (the `settling` of a converged
-    run is not told) and `resolution_notices`."""
+    run is not told), `resolution_notices` and `start_notices`."""
     resolution = resolution_notices(problem, result)
     unresolved = {str(notice.params["instance"]) for notice in resolution}
     return (
         *trace_notices(problem, result),
         *kinetic_notices(problem, resting, {} if result.converged else settling, unresolved),
         *resolution,
+        *start_notices(problem),
     )
 
 

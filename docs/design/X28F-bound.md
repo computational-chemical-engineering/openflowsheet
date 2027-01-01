@@ -129,7 +129,7 @@ then the step goes on, may find no trial, and the run reports its first result. 
 **When it must not act:** before the second start has failed, and without a discarded tear state. **Termination:** one propagation, one compile and one solve per run.
 **What it drops:** the hint. With several steady states it may find another one than the hint meant. This is possible only for runs that fail today.
 **[R2] When that can happen** (the check, 7): a loop that returns a part of one outlet of a flash or of an equilibrium unit has the states of that unit on the feed alone, one state at a given duty and pressure. So cause 1's cases are safe, and that unit on the feed alone is their independent answer (section 10).
-Several states need a rate law: `std.cstr` has the empty start today, `std.pfr` gets it new. For a `std.pfr` with three steady states the check found no case where the new start opens and leads to another one. The result has the notice `steady_state_not_unique_checked` when a unit has a rate law; that the hint was dropped is told in the attempt record only.
+Several states need a rate law: `std.cstr` has the empty start today, `std.pfr` gets it new. For a `std.pfr` with three steady states the check found no case where the new start opens and leads to another one. The result has the notice `steady_state_not_unique_checked` when a unit has a rate law; that the hint was dropped is told by the notice `empty_start_used` (WO2b), not for a flowsheet with a `std.cstr`, which had this start in 0.8.0.
 
 ### 4.4 Routing of the held set (cause 3; `V2Problem.phase_routing`)
 
@@ -158,7 +158,7 @@ In the cases measured the word is `UNVERIFIED`, from the rank test (`ILL_CONDITI
 ## 5. F4 and F5
 
 - **F4, ruling: repair.** In `verify/v2_certificate.py::compiled_checks` the line `self.state_sha256 = residual.state_sha256` moves to directly after the residual call, above the status test. Every residual answer has the hash (`casadi_backend._identity`), and K04 assertion A02 asks for it, so no
-  specification changes. *Identity:* only certificates of a state whose residual the verifier cannot evaluate move: `certificate_id` from `cert-v2-` to `cert-v2-<12 hex>` and `target_state_sha256` from empty to the hash, hence their content hash. Status and checks do not move. No file under `tests`,
+  specification changes. *Identity:* only certificates of a state whose residual the verifier cannot evaluate move: `certificate_id` from `cert-v2-` to `cert-v2-<12 hex>` and `target_state_sha256` from empty to the hash, hence their content hash. Status and checks do not move. These are not only certificates of failed runs: a converged solve whose certificate is `FAILED` because the verifier's residual refuses its state moves too (found by WO1's ledger: a test that poisons the store). No file under `tests`,
   `benchmarks`, `docs`, `examples` or `evidence` has the id `cert-v2-` (searched); the empty hashes in V17-T09's exports are of certificates with another id, which this does not touch. A bundle that 0.8.0 wrote with one stays `tampered`.
 - **F5, ruling: repair, as DECISION W3-RV3-1.** `_outlet_states` runs `_flash_start` through the guard of `_own_start` (the guard takes the start function as an argument). The run ends `EVALUATION_ERROR`, message `start: <unit>: <reason>`, no attempt; a job that was `unsupported` becomes a failed run with a bundle. A new
   certificate, no old one moves. Not in `RETRY`: no later start. The starts of feeds and of the other units are not guarded and were not examined.

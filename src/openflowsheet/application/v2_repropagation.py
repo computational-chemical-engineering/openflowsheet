@@ -19,7 +19,8 @@ what the feeds bring.
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
 `merged`'s, whose attempts are the first solve's, then the second's (and the third's), the first
 record of each later solve opened by that source; `initializer` otherwise. The value is a
-v2-compiled `AttemptRecord`'s only: no certificate, state or bundle member carries it.
+v2-compiled `AttemptRecord`'s only: no certificate, state or bundle member carries it. That a
+converged result came from the third start is told by a notice (`v2_run_report.start_notices`).
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from openflowsheet.phase.contract import ContractResult
 from openflowsheet.units_v2.compile import UnitToCompile
 
 __all__ = [
+    "CSTR",
     "REPROPAGATED",
     "RETRY",
     "SPLITTER",
@@ -60,6 +62,9 @@ REPROPAGATED: Final = "initializer_repropagated"
 RETRY: Final[frozenset[SolveOutcome]] = frozenset(
     {"STAGNATION", "LINE_SEARCH_FAILED", "BOUND_BLOCKED", "BUDGET_EXHAUSTED"}
 )
+
+#: The unit that a later start settles (`v2_reactor_start.settled_extents`).
+CSTR: Final = "std.cstr"
 
 #: The unit that parts its inlet in the third start (`parted_states`).
 SPLITTER: Final = "std.splitter"

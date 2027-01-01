@@ -204,6 +204,28 @@ A value of kind molar_flow is too large to show in mol/h, so it is shown only in
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#display_out_of_range
 ```
 
+<a id="empty_start_used"></a>
+
+## `empty_start_used`: The result was found with the recycle streams empty at the start
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The calculation did not succeed from the given starting values. It was solved from empty recycle streams instead.
+- **Why:** A recycle needs starting values, and from the given ones the run did not converge. It was then started as a plant is started, with no flow in the recycle streams. The flows that you gave as starting values for the recycles were not used. The result is checked as every other, but where a flowsheet has several steady states it can be another one than your starting values meant.
+- **Do:** If the flowsheet can have several steady states, check that this is the one you want: solve again with an 'initialization_hint' on the recycle that is nearer to that state, and compare.
+- **See also:** [`steady_state_not_unique_checked`](#steady_state_not_unique_checked)
+
+Example:
+
+```text
+The calculation did not succeed from the given starting values. It was solved from empty recycle streams instead.
+  Why:     A recycle needs starting values, and from the given ones the run did not converge. It was then started as a plant is started, with no flow in the recycle streams. The flows that you gave as starting values for the recycles were not used. The result is checked as every other, but where a flowsheet has several steady states it can be another one than your starting values meant.
+  Do:      If the flowsheet can have several steady states, check that this is the one you want: solve again with an 'initialization_hint' on the recycle that is nearer to that state, and compare.
+  Kind:    Notice: not a failure.
+  Code:    empty_start_used (openflowsheet explain empty_start_used)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#empty_start_used
+```
+
 <a id="entropy_datum"></a>
 
 ## `entropy_datum`: A component's entropy is set to zero in its anchor phase
