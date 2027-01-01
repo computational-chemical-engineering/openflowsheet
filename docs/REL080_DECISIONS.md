@@ -183,3 +183,12 @@ a sentence under the per-step table with the same text, record path and sha256. 
   15d52454ea3906c6ed8a210782aa5904bc2dbea7634d9421251e4e8ec228cd65.
 - After H1: 55 test files (the 42 above with the manifest, acceptance, harvest, envelope and gate files): 2957 passed, 66 skipped, 3 xfailed; F0 PASS.
 - D2.4: no such path in `git diff --name-only C HEAD`. Nothing pushed.
+
+## Publication (orchestrator, 2027-01-01)
+
+- **CI at fb2aa630f, run 53064461546, two attempts.** Attempt 1 was red on `check (macos-latest)` by its upload step only: "Failed to CreateArtifact: Unable to make request: ENOTFOUND". Every check of that leg had passed (26269 passed, 0 failed), and `identity` compared three platforms.
+  Attempt 2 ran that job again, nothing changed: `success` at 08:31Z, 26269 passed, `identity` "R0 structural identity equal across 4 platforms".
+- Dry run 53064459813 `success`; step 18 at fb2aa630f YES. Card `ofs-08-080-release` A, verified again before the tag.
+- **Tag v0.8.0** on fb2aa630f, pushed 08:33Z. Release run **53113741597** from the tag: gate, tag, build `success`; the user approved the upload; `pypi` `success` 13:41:50Z; GitHub release published 13:41:58Z.
+- The files on PyPI and on the GitHub release have the same SHA-256: wheel e799a8aa28d3c000528623b2f49c711cf0e8c01e288ab06bad422b4642b03e99, sdist aa514716b78918045fc0fa91b7f21bcf71fe22491bbe1924f83bdb43cd91baa9.
+- The heading in `CHANGELOG.md` has its date from this commit; the tag holds "unreleased", as at 0.3.0 to 0.7.1.
