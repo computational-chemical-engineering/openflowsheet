@@ -1,0 +1,393 @@
+{
+ "H2O": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.h2o",
+  "name": "H2O",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "H": 2,
+   "O": 1
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "l",
+  "molar_mass": {
+   "value": 0.018015,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "CO2": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.co2",
+  "name": "CO2",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "C": 1,
+   "O": 2
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "ig",
+  "molar_mass": {
+   "value": 0.044009,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "N2": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.n2",
+  "name": "N2",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "N": 2
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "ig",
+  "molar_mass": {
+   "value": 0.028014,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "CaOH2": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.caoh2",
+  "name": "CaOH2",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "Ca": 1,
+   "O": 2,
+   "H": 2
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "s:portlandite",
+  "molar_mass": {
+   "value": 0.074092,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "CaCO3": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.caco3",
+  "name": "CaCO3",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "Ca": 1,
+   "C": 1,
+   "O": 3
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "s:calcite",
+  "molar_mass": {
+   "value": 0.100086,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "MEA": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.mea",
+  "name": "MEA",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "C": 2,
+   "H": 7,
+   "N": 1,
+   "O": 1
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "l",
+  "molar_mass": {
+   "value": 0.061084,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "MEAH": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.meah",
+  "name": "MEAH",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 1,
+  "elements": {
+   "C": 2,
+   "H": 8,
+   "N": 1,
+   "O": 1
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "aq",
+  "molar_mass": {
+   "value": 0.062092,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "MEACOO": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.meacoo",
+  "name": "MEACOO",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": -1,
+  "elements": {
+   "C": 3,
+   "H": 6,
+   "N": 1,
+   "O": 3
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "aq",
+  "molar_mass": {
+   "value": 0.10408500000000001,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "HCO3": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.hco3",
+  "name": "HCO3",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": -1,
+  "elements": {
+   "C": 1,
+   "H": 1,
+   "O": 3
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "aq",
+  "molar_mass": {
+   "value": 0.061016,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "STY": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.sty",
+  "name": "STY",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "mol",
+  "charge": 0,
+  "elements": {
+   "C": 8,
+   "H": 8
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "l",
+  "molar_mass": {
+   "value": 0.10415199999999998,
+   "unit": "kg/mol",
+   "kind": "molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "PS": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.ps",
+  "name": "PS",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "segment_mol",
+  "charge": 0,
+  "elements": {
+   "C": 8,
+   "H": 8
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "l",
+  "molar_mass": {
+   "value": 0.10415199999999998,
+   "unit": "kg/mol",
+   "kind": "segment_molar_mass",
+   "provenance": {
+    "origin": [
+     "computed"
+    ],
+    "derivation": "direct",
+    "source": "fit"
+   }
+  }
+ },
+ "COAL": {
+  "record_format": "openflowsheet-record-v2",
+  "record_type": "component",
+  "type_version": "1.0.0",
+  "id": "fit.coal",
+  "name": "COAL",
+  "sources": {
+   "fit": {
+    "version": "1"
+   }
+  },
+  "synthetic": true,
+  "amount_basis": "kg",
+  "charge": 0,
+  "elements": {
+   "C": 1
+  },
+  "elemental_verification": "PENDING",
+  "anchor_phase": "s:coal"
+ }
+}

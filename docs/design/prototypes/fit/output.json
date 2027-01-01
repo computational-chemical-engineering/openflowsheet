@@ -1,0 +1,235 @@
+{
+ "records": {
+  "H2O": [],
+  "CO2": [],
+  "N2": [],
+  "CaOH2": [],
+  "CaCO3": [],
+  "MEA": [],
+  "MEAH": [],
+  "MEACOO": [],
+  "HCO3": [],
+  "STY": [],
+  "PS": [],
+  "COAL": []
+ },
+ "documents": {
+  "solids": {
+   "schema, as written": [
+    "/instances/1/parameters/growth_rate: {'kind': 'velocity', 'value': 1e-08, 'unit': 'm/s', 'dimension': [1, 0, -1, 0, 0, 0, 0], 'meaning': 'FIT', 'role': 'fixed'} is not valid under any of the given schemas",
+    "/materials/definitions/1/substreams/1/grids/0/quantity_kind: 'length' is not one of ['temperature', 'temperature_difference', 'pressure', 'molar_flow', 'mass_flow', 'heat_rate', 'power', 'molar_enthalpy', 'mole_fraction', 'dimensionless', 'molar_mass', 'molar_heat_capacity', 'molar_volume', 'specific_enthalpy', 'specific_entropy', 'specific_volume', 'specific_heat_capacity', 'molar_entropy', 'segment_molar_flow', 'segment_molar_mass', 'segment_molar_enthalpy', 'segment_molar_entropy', 'segment_molar_heat_capacity', 'segment_molar_volume', 'enthalpy_flow', 'mass_fraction', 'number_flow', 'specific_amount', 'reciprocal_pressure', 'mass_density', 'dynamic_viscosity', 'thermal_conductivity', 'diffusivity', 'electric_dipole_moment', 'volume', 'time', 'amount', 'energy', 'volumetric_reaction_rate']"
+   ],
+   "schema, in the quantity kinds of today": [],
+   "validate, registry of today": [
+    "capability_unknown(kind=psd.amount)",
+    "capability_unknown(kind=psd.number)",
+    "model_unsupported(instance=cryst, model=x19.crystallizer)",
+    "model_unsupported(instance=cyclone, model=x19.hydrocyclone)",
+    "unit_coordinate_unsupported(coordinate=h_mass, instance=cryst)",
+    "unit_coordinate_unsupported(coordinate=h_mass, instance=cyclone)"
+   ],
+   "validate, units and kinds of X19 and X20 registered": [],
+   "variables of the second connection": [
+    "S@mixed~n[H2O]",
+    "S@mixed~n[CO2]",
+    "S@mixed~n[CaOH2]",
+    "S@mixed~n[CaCO3]",
+    "S@solid~n[CaCO3][1]",
+    "S@solid~n[CaCO3][2]",
+    "S@solid~n[CaCO3][3]",
+    "S@solid~n[CaCO3][4]",
+    "S@solid~a[psd.number][1]",
+    "S@solid~a[psd.number][2]",
+    "S@solid~a[psd.number][3]",
+    "S@solid~a[psd.number][4]",
+    "S~h",
+    "S~P"
+   ],
+   "mass flows, kg/s": {
+    "F": 1.018851,
+    "S": 1.018851,
+    "O": 0.86742333,
+    "U": 0.15142767
+   },
+   "compile feed-valve-sink, registry of today": "KeyError: 'psd.amount'",
+   "compile feed-valve-sink, kinds registered": "ValueError: too many values to unpack (expected 1)"
+  },
+  "polymer": {
+   "schema, as written": [],
+   "schema, in the quantity kinds of today": [],
+   "validate, registry of today": [
+    "capability_unknown(kind=poly.lambda0)",
+    "capability_unknown(kind=poly.lambda2)",
+    "model_unsupported(instance=tank, model=x20.polymer_cstr)",
+    "unit_coordinate_unsupported(coordinate=h_mass, instance=tank)"
+   ],
+   "validate, units and kinds of X19 and X20 registered": [],
+   "variables of the second connection": [
+    "P@mixed~n[STY]",
+    "P@mixed~n[PS]",
+    "P@mixed~a[poly.lambda0][PS]",
+    "P@mixed~a[poly.lambda2][PS]",
+    "P~h",
+    "P~P"
+   ],
+   "mass flows, kg/s": {
+    "F": 1.04152,
+    "P": 1.04152
+   },
+   "compile feed-valve-sink, registry of today": "KeyError: 'poly.lambda0'",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: records_not_delegable(method=cubic.pr-v1, substream=mixed)"
+  },
+  "electrolyte": {
+   "schema, as written": [],
+   "schema, in the quantity kinds of today": [],
+   "validate, registry of today": [],
+   "validate, units and kinds of X19 and X20 registered": [],
+   "variables of the second connection": [
+    "V@mixed~n[CO2]",
+    "V@mixed~n[H2O]",
+    "V@mixed~n[MEA]",
+    "V@mixed~n[N2]",
+    "V~h",
+    "V~P"
+   ],
+   "mass flows, kg/s": {
+    "F": 1.142052,
+    "V": 0.03267521,
+    "L": 1.10937679
+   },
+   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=reaction_set:speciation, foundation=F6)",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=reaction_set:speciation, foundation=F6)"
+  }
+ },
+ "grammar": {
+  "named classes (segment types) in place of edges": "/materials/definitions/0/substreams/0/grids/0: Additional properties are not allowed ('classes' was unexpected)",
+  "stoichiometry key CaCO3@solid": "/reaction_sets/0/reactions/0/stoichiometry: 'CaCO3@solid' does not match '^[A-Za-z0-9][A-Za-z0-9_.:-]*$'",
+  "derived target with a substream": "/specifications/0/target: {'derived': 'psd.d50', 'version': '1.0.0', 'stream': 'U', 'substream': 'solid'} is not valid under any of the given schemas",
+  "derived target without a substream": "admitted",
+  "method set per substream": "admitted",
+  "lambda0 of one phase at a state point": "ValueError: 'a' is not a state-point or control-volume field"
+ },
+ "copolymer as two classes of a numeric grid": {
+  "molar_masses": [
+   0.10415199999999998,
+   0.10415199999999998,
+   0.10415199999999998
+  ]
+ },
+ "crystals and coal under ids of their own": {
+  "validate": [],
+  "coal": [
+   "S@coal~n[COAL]",
+   "mass_flow"
+  ]
+ },
+ "admitted today, two readings later": {
+  "reaction on a component of two substreams of its scope": [],
+  "group named CO2 that counts CO2 and MEA": [],
+  "two definitions, one substream id, other components": []
+ },
+ "public route, the records of X08": {
+  "one substream": {
+   "admission": [
+    "compiled"
+   ],
+   "compile": {
+    "variables": 9,
+    "rows": 9
+   },
+   "run": {
+    "outcome": "CONVERGED",
+    "certificate": "VERIFIED",
+    "state": {
+     "A@mixed~n[W]": 40.0,
+     "A@mixed~n[H]": 60.0,
+     "A~h": -629784.5572615485,
+     "A~P": 100000.0,
+     "B@mixed~n[W]": 40.0,
+     "B@mixed~n[H]": 60.0,
+     "B~h": -629784.5572615485,
+     "B~P": 90000.0,
+     "feed~x[feed_t]": 298.15
+    }
+   }
+  },
+  "a second, solid substream": {
+   "admission": [
+    "compiled"
+   ],
+   "compile": "ValueError: too many values to unpack (expected 1)",
+   "run": "ValueError: too many values to unpack (expected 1)"
+  },
+  "a group basis, each its component": {
+   "admission": [
+    "compiled"
+   ],
+   "compile": {
+    "variables": 9,
+    "rows": 9
+   },
+   "run": {
+    "outcome": "CONVERGED",
+    "certificate": "VERIFIED",
+    "state": {
+     "A@mixed~n[H]": 60.0,
+     "A@mixed~n[W]": 40.0,
+     "A~h": -629784.5572615485,
+     "A~P": 100000.0,
+     "B@mixed~n[H]": 60.0,
+     "B@mixed~n[W]": 40.0,
+     "B~h": -629784.5572615485,
+     "B~P": 90000.0,
+     "feed~x[feed_t]": 298.15
+    }
+   }
+  },
+  "a group basis, H counts H and W": {
+   "admission": [
+    "compiled"
+   ],
+   "compile": {
+    "variables": 9,
+    "rows": 9
+   },
+   "run": {
+    "outcome": "CONVERGED",
+    "certificate": "FAILED",
+    "state": {
+     "A@mixed~n[H]": 60.0,
+     "A@mixed~n[W]": 40.0,
+     "A~h": -1517989.0174531343,
+     "A~P": 100000.0,
+     "B@mixed~n[H]": 60.0,
+     "B@mixed~n[W]": 40.0,
+     "B~h": -1517989.0174531343,
+     "B~P": 90000.0,
+     "feed~x[feed_t]": 298.15
+    }
+   }
+  },
+  "an attribute of a registered kind": {
+   "admission": [
+    "compiled"
+   ],
+   "compile": {
+    "variables": 11,
+    "rows": 10
+   },
+   "run": "ValueError: zip() argument 2 is shorter than argument 1"
+  }
+ },
+ "results": {
+  "stream_table.substream.n_total=null": "None is not of type 'number'",
+  "stream_table.substream.n=[mol, null]": "None is not of type 'number'",
+  "stream_table.component.molar_mass=null": "None is not of type 'number'",
+  "stream_table.phase_id SOLID(CaCO3,calcite)": "'CaCO3,calcite' is not valid under any of the given schemas",
+  "stream_table.phase_id SOLID(model=langmuir-co2)": "'model=langmuir-co2' is not valid under any of the given schemas",
+  "stream_table.substream.kind=solid": "admitted",
+  "balance_ledger.holdup_kind=attribute": "'attribute' is not one of ['amount', 'internal_energy']"
+ },
+ "identity": {
+  "x08_sheet_today": "fe5af5113d823640",
+  "x08_sheet_after_one_added_form": "a97d77fe45ba8bad"
+ }
+}
