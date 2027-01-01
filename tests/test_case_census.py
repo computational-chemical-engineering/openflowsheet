@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "case_census.py"
 DATA = ROOT / "benchmarks" / "case-census.yaml"
+
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from case_census import census  # noqa: E402
 
 
 def run(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -34,7 +40,52 @@ def test_check_passes_and_prints_the_counts() -> None:
     result = run()
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("census: distinct cases ")
-    assert len(result.stdout.splitlines()) == 3
+    assert len(result.stdout.splitlines()) == 4
+
+
+def test_the_cases_and_comparisons_per_family() -> None:
+    """Pinned: a lost row, a changed key or a lost comparison changes one of these."""
+    result = census(yaml.safe_load(DATA.read_text(encoding="utf-8"))["rows"])
+    cases = Counter(result["counted"].values())
+    pairs = Counter(result["counted"][key] for key, _ in result["pairs"])
+    assert {family: (cases[family], pairs[family]) for family in cases} == {
+        "dynamics": (2, 0),
+        "optimisation": (1, 0),
+        "thermal and power": (4, 0),
+        "recycle and heat-coupled networks": (14, 2),
+        "staged and packed separation": (14, 17),
+        "reactors": (12, 0),
+        "single-pass units and trains": (11, 12),
+    }
+    assert set(pairs) <= set(cases)
+
+
+@pytest.mark.parametrize("status", ["unsure", "excluded"])
+def test_a_row_that_is_not_counted_brings_no_comparison(tmp_path: Path, status: str) -> None:
+    """REF-04's key stays counted through another row; its own two comparisons leave."""
+    result = run_edited(tmp_path, "REF-04", status=status)
+    assert result.returncode == 0, result.stderr
+    assert "comparisons 29/25" in result.stdout
+
+
+def test_a_route_that_the_record_does_not_show_needs_a_test(tmp_path: Path) -> None:
+    result = run_edited(tmp_path, "REF-08", route_test=None)
+    assert result.returncode == 1
+    assert "REF-08: route 'revision', but its record says path 'tear'" in result.stderr
+
+
+def test_a_verdict_that_is_not_agree_is_listed_and_not_counted(tmp_path: Path) -> None:
+    comparison = {
+        "implementation": "IDAES",
+        "tolerance": "T06 spec 9.4",
+        "verdict": "DISAGREE",
+        "source": "benchmarks/t06/references/comparison.json:1",
+        "token": "{",
+    }
+    result = run_edited(tmp_path, "REF-01", comparisons=[comparison])
+    assert result.returncode == 0, result.stderr
+    assert "comparisons 29/25" in result.stdout
+    assert "DISAGREE 1 (REF-01 IDAES)" in result.stdout
 
 
 def test_a_row_with_a_missing_source_fails(tmp_path: Path) -> None:

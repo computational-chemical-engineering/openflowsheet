@@ -4,12 +4,13 @@
 The definitions are those of ``docs/roadmap/1.0-contract-draft.md`` section 3 (rows C08 and C09)
 as read by ``docs/roadmap/1.0-census-ruling.md`` (its defaults, not yet approved by the user).
 The rows are in ``benchmarks/case-census.yaml``. ``--check`` verifies every source and prints the
-summary line and two lines of what is not counted; without it the tables are printed as well.
+summary line and three lines of what is not counted; without it the tables are printed as well.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -35,6 +36,8 @@ CASE_FAMILIES = (
 )
 #: How a row is solved; only a revision is a user's route (ruling, CR-4).
 ROUTES = ("revision", "rows", "kernel")
+#: A comparison's recorded verdict; only the first is counted, the others are listed.
+VERDICTS = ("AGREE", "DISAGREE", "NOT_COMPARABLE")
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -59,9 +62,30 @@ def comparison_errors(row: Row, root: Path) -> list[str]:
         error = source_error(item["source"], item.get("token", row["id"]), root)
         if error:
             errors.append(f"{row['id']}: comparison: {error}")
-        if item["verdict"] != "AGREE" or not item["tolerance"] or not item["implementation"]:
-            errors.append(f"{row['id']}: a comparison needs a tool, a tolerance and AGREE")
+        if item["verdict"] not in VERDICTS or not item["tolerance"] or not item["implementation"]:
+            errors.append(f"{row['id']}: a comparison needs a tool, a tolerance and a verdict")
     return errors
+
+
+def route_errors(row: Row, root: Path) -> list[str]:
+    """A record with a ``path`` of its own must show the row's route, or the row names the test
+    that does."""
+    test = row.get("route_test")
+    if test is not None:
+        return [] if (root / test).is_file() else [f"{row['id']}: no such route_test {test}"]
+    records = {
+        root / Path(item["source"].rpartition(":")[0]).parent / "results" / f"ours-{row['id']}.json"
+        for item in row.get("comparisons", [])
+    }
+    paths = {
+        json.loads(record.read_text(encoding="utf-8")).get("path")
+        for record in records
+        if record.is_file()
+    }
+    return [
+        f"{row['id']}: route {row.get('route')!r}, but its record says path {path!r}"
+        for path in sorted(paths - {None, row.get("route")})
+    ]
 
 
 def is_idas(item: Row) -> bool:
@@ -97,7 +121,7 @@ def row_errors(row: Row, root: Path) -> list[str]:
     error = source_error(row["source"], row.get("token", row["id"]), root)
     if error:
         errors.append(f"{row['id']}: {error}")
-    return errors + ruling_errors(row) + comparison_errors(row, root)
+    return errors + ruling_errors(row) + route_errors(row, root) + comparison_errors(row, root)
 
 
 def check(rows: Sequence[Row], root: Path = ROOT) -> list[str]:
@@ -125,13 +149,14 @@ def key_of(row: Row) -> Key:
     return tuple(str(row[field]) for field in KEY)
 
 
-def pairs(rows: Sequence[Row], keys: set[Key]) -> set[tuple[Key, str]]:
-    """The (distinct case, implementation) pairs on the given cases."""
+def pairs(rows: Sequence[Row], status: str, keys: set[Key]) -> set[tuple[Key, str]]:
+    """The agreeing (distinct case, implementation) pairs of the rows with ``status``."""
     return {
         (key_of(row), item["implementation"])
         for row in rows
-        if key_of(row) in keys
+        if row["status"] == status and key_of(row) in keys
         for item in row.get("comparisons", [])
+        if item["verdict"] == "AGREE"
     }
 
 
@@ -142,8 +167,8 @@ def census(rows: Sequence[Row]) -> dict[str, Any]:
         for r in reversed(rows)
         if r["status"] == "unsure" and key_of(r) not in counted
     }
-    sure = pairs(rows, set(counted))
-    either = pairs(rows, set(unsure)) - sure
+    sure = pairs(rows, "counted", set(counted))
+    either = pairs(rows, "unsure", set(unsure)) - sure
     return {
         "counted": counted,
         "unsure": unsure,
@@ -170,6 +195,20 @@ def summary(result: dict[str, Any]) -> str:
     )
 
 
+def not_agreeing(rows: Sequence[Row]) -> str:
+    """Every comparison with another verdict than AGREE, by row and tool."""
+    listed = []
+    for verdict in VERDICTS[1:]:
+        names = [
+            f"{row['id']} {item['implementation']}"
+            for row in rows
+            for item in row.get("comparisons", [])
+            if item["verdict"] == verdict
+        ]
+        listed.append(f"{verdict} {len(names)} ({', '.join(names) or 'none'})")
+    return f"census: comparisons listed, never counted: {'; '.join(listed)}"
+
+
 def not_counted(document: Row) -> list[str]:
     problems = {case for item in document["independent_solver"] for case in item["cases"]}
     solvers = ", ".join(item["solver"] for item in document["independent_solver"])
@@ -179,6 +218,7 @@ def not_counted(document: Row) -> list[str]:
         f"census: independent solver of the same equations ({solvers}): "
         f"{len(problems)} dynamic problems, not comparisons",
         f"census: property comparisons, not counted: {len(properties)} ({named})",
+        not_agreeing(document["rows"]),
     ]
 
 
