@@ -87,3 +87,44 @@ Input: `docs/reviews/X27-review1.md`, brief `docs/briefs/X27-FIX3.md`. One commi
 
 **Gates.** Wide run x27fix3 at fca65b25e, all of `tests`, 946 files: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`, 0 rows moved; 29805 passed, 2 failed, 123 skipped, 240 deselected, 30 xfailed. The two failures were lists of sites: `test_v03_semantic_roles` did not name `registry/external.py` among the files that declare `semantic_roles` (since X27-WO1, whose full suite was not run), and the register of global state did not hold the `@cache` of `units/formula.py`. Both entries were added; the two files then pass, the suite was not run again. The mutants were run again on that commit: 20 of 20 caught. `codehealth diff` against 5c1a50944: PASS, debt 48.30 -> 48.30. `ruff`, `mypy`, the message catalogue's and the pages' checks pass. Tests marked `nlp` were deselected and did not run.
 - **Confirmed by the orchestrator (2027-01-02):** S2 by the exact element balance (`reaction_element_imbalance`), the rule that a revision's own reactions have; it is stricter than a mass balance. That every external unit will carry `row_tolerance_raised` once the floors of 5.3 are in: to be looked at in WO5, whether the limitation then still tells the user something.
+
+## X27-WO3: the block of an external unit, with its projection (2027-01-02)
+
+Code: `units_v2/external_block.py`. Tests: `tests/x27/test_external_{projection,block,newton}.py`, with the prototype's flowsheets in `tests/x27/external_sheets.py`, which drive the block itself (limits included), not the bare projection. Nothing released imports the file: no pin moves, and the compiler's digest does not cover it (WO5 must, section 13, (b)).
+
+**What WO4 to WO6 find.** The model is a callable `(question, purpose) -> ExternalAnswer`, purpose `trial`, `difference` or `jacobian`. `ExternalCalls(model)` is the exact cache and keeps the distinct calls in order (`made`); the route makes one per unit and run, and another for the verifier (ruling 1). `ExternalBlock.checked(u)` gives an answer with its three tests, each `{at, value, limit}`, and what passed, also when it is refused; `data_left`, `refused_ranges` (for `external_range_limits`) and `replaced_columns` (step 3) are beside it. A refusal is `ExternalRefusal`, a `DomainError`, with its typed code; an answer that breaks the contract is `ExternalAnswerError`, which is no refused trial and has no code yet.
+
+**Finding 1, a place where the note is wrong. Not repaired here: for the design review.** Claim 1 has p > 0 only while |q_c| < F_c. The limit of a correction allows |q_c| up to m d Σf more, so a trace may get a correction larger than itself and a p below 0, while all three tests pass. It happens where a trace is the only component that can take the roundoff of the balances, about 1e-16 mol/s. *Measured:* a feed of 3 H2O, 1 CO2 and 1e-17 mol/s of H2, no reaction, ε = 1e-6, starts at the feed: p of H2 down to -4.3e-16 mol/s, 14 of 40 solves `BOUND_BLOCKED` by H2; with 1e-20 mol/s 12 of 40; with CO in place of H2 18 and 13 of 40. From 1e-15 mol/s on, and at 0, none. `fix2.py`'s `project` gives the same numbers (bit-identical). *Repair tried, in a copy:* w_c = 1 where |q_c| ≥ F_c, in the values and so in the derivative. All of these cases then converge, with at most 8.4e-15 mol/s left open, and every other test of WO3 passes unchanged. It is a change of step 1, so the design lane decides. Until then the case is `test_a_trace_that_alone_can_close_the_rows`, a strict expected failure.
+
+**Choices** (each reversible; 1 and 2 in commits of their own):
+- **X27-WO3-1, `null` for the T of an outlet without flow.** Accepted: the value is the T of the first inlet with flow, derivative 1. `null` for a stream that flows is a fault. Alternative: refuse `null`, so every model must invent a temperature.
+- **X27-WO3-2, a difference that starts a stream** (an inlet at rest, whose T is the label 0): the model gets the typical T, moved into the `call` range of that T. Where the `call` range admits no flow as small, the model has no derivative there and the column is 0; the projection closes it. Alternative: refuse the derivative, which would end a run with a zero sweep.
+- **Step back.** A difference turns round for a range and for an answer that is not `ok`. When both directions are refused the derivative is refused, with the first reason.
+- **Ranges.** Ends included. A ratio is compared as a against limit times b, so b = 0 is no division. T and composition of a stream without flow are not judged. A `call` range of an outlet's quantity can only be judged on the answer, and is then refused the same way. A parameter's own `call_range` counts beside `ranges`.
+- **The order of the refusals:** negative flow, defect, correction, left open. All values are in mol/s.
+- **The question is the key:** the T of a stream without flow is not part of it, and -0.0 is 0.0.
+- **All inlets at zero:** P is the first given pressure of u, the first inlet's when that is given.
+- **A parameter without a typical value above 0** (default `null` or 0, and a `call_range` of no width) is a `ValueError` of the interface.
+- **Not in the block:** the option `workers` and the budget of distinct calls (WO4, WO6).
+
+**Open:** the record (`external-calls.schema.json`) has no member for the columns that step 3 replaced, which 5.2 wants noted (WO6).
+
+**Measured**
+| Gate | Result |
+| --- | --- |
+| G4, against 60 digits (this test's own algebra, two inlets, T, P and a volume, an inert of 0.02 and of 1e-9 mol/s) | largest scaled error 4.4e-16 and 6.7e-16 (limit 1e-9); values 5.7e-16. With differences at ε = 1e-8: 6.0e-5 |
+| G4, claim 2 for random df, 161528 flow columns | open by at most 9.1e-12 mol/s per mol/s (limit 1e-11); at most 9 of 20460 above 1e-12 (limit 0.1 %); no entry of an input above 0 in the row of a flow 0 |
+| G4, an absent inert | 1 to 1e-12 |
+| Claim 1 against rationals | 196 cases: values 5.3e-15, derivative 1.1e-14 |
+| Claim 3 | 2314 cases, largest gap to the quotient 1.8e-5 (limit 2e-5). DC2's 3a against rationals at traces of 1, 1e-4, 1e-8: 1.1e-5, 7.3e-6, 7.3e-6; **at 1e-12: 2.4e-4**, where DC2 had 2.2e-4. The limit 2e-5 of section 13 is that of `one_sided`, which has no traces; the test at 1e-12 asks for 3e-4 |
+| G19 | inert: 960 of 960 `CONVERGED`, balance ≤ 2.9e-15 mol/s. 600 random recycles: 598 `CONVERGED`, 2 `BOUND_BLOCKED`, both by a flow that the model gives above 0; balance ≤ 5.3e-14 mol/s |
+| G20 | 10000 exact splitters and 10000 exact reactors: 0 refused, 0 notices. 5a, the wrong models and the lines of F7: each as in `measured.txt` |
+| Others | DC2's 3b (10 × 40), 3c (4), equal and empty outlets (120), DC1's ten (400, the permeate truly first): all converged |
+| Against `fix2.py` | 3110 random cases: values, derivative, tests and notices bit-identical |
+| Time, 17 inputs, one core | 0.36 ms values, 0.55 ms derivative, 0.05 ms from the cache |
+
+The margin of claim 2 is small: 9.1e-12 against 1e-11, set by the threshold of step 3. Another BLAS may give another last digit; if a CI leg exceeds it, that is this line, not a new fault.
+
+**Mutants** (30, each in a copy of the tree; all fail). Step 0: no cleaning; df of a cleaned flow kept; no flow may enter; any input lets one enter; nothing passes; no κ; df of a passed component 0; always outlet 1. Steps 1 to 3: weights F for √F; one pass; w left out of ρ and of dp; an entering component weighs 0; shared evenly; step 3 left out; without its zero. Limits: E_e, q⁰ and m d Σf left out; defect over the inlets only; defect after step 0; 0.1 to 1; 1e-3 to 1e-2; the third test left out; a negative flow cleaned. Block: cache on rounded inputs; sign of a backward difference; T of a stream without flow sent; typical without the nominal flow; T of the last inlet at zero feed. A 31st is equivalent and was replaced: df for |df| in the share h of an entering component, since step 0 (b) lets only a positive df enter.
+
+**Gates.** F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `tests/x27`, `test_t07_global_state`, `test_v03_semantic_roles`, `test_generator_checks`, `f6/test_structure_v2`: 398 passed, 1 xfailed. `codehealth diff` PASS, debt 0.00 to 0.00. `ruff` and `mypy` clean. The full suite was not run.
