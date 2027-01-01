@@ -51,7 +51,6 @@ from openflowsheet.revision_v2.validate import state_refusals  # noqa: E402
 from openflowsheet.run.solution_state import document_v2  # noqa: E402
 from openflowsheet.schema_check import schema_errors  # noqa: E402
 from openflowsheet.units_v2.binding import (  # noqa: E402
-    record_component_facts,
     unit_field_targets,
     with_record_components,
 )
@@ -465,7 +464,8 @@ def own_ids(solid: Case) -> Json:
 
 def public_route(store: StoreStack) -> Json:
     """Two sheets of components that a method composes today (the X08 records, feed-valve-sink):
-    with a second, solid substream; and with an attribute of a registered kind."""
+    with a second, solid substream; with a group basis; and with an attribute of a registered kind.
+    The plain one runs and the other four are refused (FIT-1, F4)."""
     decanter = json.loads((ROOT / "benchmarks" / "x08" / "revision.json").read_text())
 
     def sheet(extra: Json | None, attributes: list[Json], groups: Json | None = None) -> Json:
@@ -522,21 +522,6 @@ def public_route(store: StoreStack) -> Json:
     lumped = [{"id": "H", "content": {"H": 1, "W": 1}}, {"id": "W", "content": {"W": 1}}]
     for name, groups in (("each its component", plain), ("H counts H and W", lumped)):
         found[f"a group basis, {name}"] = asked(sheet(None, [], {**basis, "groups": groups}))
-    # Group H = H + W and group W = W, so b = (60, 40) means n = (20, 40): the right mass flow is
-    # m = 20 M_H + 40 M_W. The run divides the enthalpy of n = (60, 40) by it, so its h is the
-    # plain one times (60 M_H + 40 M_W) / m. Judged at 1e-12: 1e4 above rounding, 1e-12 of the gap.
-    kept = {c["id"]: store.record(c["record"]) for c in decanter["component_set"]["components"]}
-    m_h, m_w = (record_component_facts(c, kept[c]).molar_mass or 0.0 for c in ("H", "W"))
-    h_plain, h_lumped = (
-        found[f"a group basis, {n}"]["run"]["state"]["A~h"]
-        for n in ("each its component", "H counts H and W")
-    )
-    factor = (60.0 * m_h + 40.0 * m_w) / (20.0 * m_h + 40.0 * m_w)
-    expect(factor > 2.4, "the two readings differ by more than a factor 2.4")
-    expect(
-        abs(h_lumped / (h_plain * factor) - 1.0) < 1e-12,
-        "a group amount goes to the method as the amount of the component of that name",
-    )
     try:
         for module in (v2_findings, v2_compiled_run):
             module.revision_context = later_context
@@ -545,7 +530,18 @@ def public_route(store: StoreStack) -> Json:
     finally:
         for module in (v2_findings, v2_compiled_run):
             module.revision_context = revision_context
-    return found
+    plain_run = found.pop("one substream")
+    expect(
+        (plain_run["run"]["outcome"], plain_run["run"]["certificate"]) == ("CONVERGED", "VERIFIED"),
+        "the plain sheet runs",
+    )
+    for name, answers in found.items():
+        expect(
+            answers["admission"][0] == "refused"
+            and all("construct_unavailable" in answers[k] for k in ("compile", "run")),
+            f"refused typed by admission, compile and run: {name}",
+        )
+    return {"one substream": plain_run, **found}
 
 
 def build() -> dict[str, Any]:

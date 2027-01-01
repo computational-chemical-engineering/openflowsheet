@@ -31,7 +31,16 @@ F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refu
 `property_methods` when the instance's method set (its override's, F4-BND §4.1, else the
 revision's default) is not one registered `property_method` (ADR 0062 D11; F6-WO5), with the
 refusals of `revision_v2.validate.method_overrides` (a `side`, an object form, an unknown
-instance, an instance overridden twice). `admit` takes the flattened revision
+instance, an instance overridden twice).
+
+What a definition that a material connection uses holds and the run does not carry (FIT-1,
+`docs/roadmap/1.0-format-fit.md` section 5; one that no connection uses is not refused):
+`construct_unavailable(substreams:<definition>, X19)` for more than one substream,
+`construct_unavailable(attribute:<kind>, X19)` for an attribute, its kind registered or not, and
+`construct_unavailable(conserved_basis:<definition>, X18)` for a group basis, with or without
+fast reactions, also when every group is exactly its component.
+
+`admit` takes the flattened revision
 (`units_v2.templates`): a template instance left in it is `template_unavailable(<hash>)`. An
 instance of a model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
@@ -330,6 +339,30 @@ def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> 
     ]
 
 
+def _definition_unbuilt(definition: Mapping[str, Any]) -> list[Coded]:
+    """What one material definition holds that the run does not carry (module docstring)."""
+    name, substreams = definition["id"], definition["substreams"]
+    found = []
+    if len(substreams) > 1:
+        found.append(_unavailable(f"substreams:{name}", "X19"))
+    for substream in substreams:
+        found += [_unavailable(f"attribute:{a['kind']}", "X19") for a in substream["attributes"]]
+        if "groups" in substream["conserved_basis"]:
+            found.append(_unavailable(f"conserved_basis:{name}", "X18"))
+    return found
+
+
+def _materials_unbuilt(document: Mapping[str, Any]) -> list[Coded]:
+    """`_definition_unbuilt` of every definition that a material connection uses."""
+    used = {c["definition"] for c in document["connections"] if c["kind"] == "material"}
+    return [
+        refused
+        for definition in document["materials"]["definitions"]
+        if definition["id"] in used
+        for refused in _definition_unbuilt(definition)
+    ]
+
+
 def _unbuilt(
     document: Mapping[str, Any],
     reacting: Mapping[str, bool] = MappingProxyType({}),
@@ -338,7 +371,7 @@ def _unbuilt(
     """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
     the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
     refuse."""
-    found = _sets_unbuilt(document, reacting)
+    found = [*_sets_unbuilt(document, reacting), *_materials_unbuilt(document)]
     for instance in document["instances"]:
         if "template" in instance:
             sha = instance["template"]["revision"]

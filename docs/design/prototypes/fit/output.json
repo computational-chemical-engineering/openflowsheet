@@ -51,8 +51,8 @@
     "O": 0.86742333,
     "U": 0.15142767
    },
-   "compile feed-valve-sink, registry of today": "KeyError: 'psd.amount'",
-   "compile feed-valve-sink, kinds registered": "ValueError: too many values to unpack (expected 1)"
+   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=attribute:psd.amount, foundation=X19); construct_unavailable(construct=attribute:psd.number, foundation=X19); construct_unavailable(construct=substreams:slurry, foundation=X19)",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=attribute:psd.amount, foundation=X19); construct_unavailable(construct=attribute:psd.number, foundation=X19); construct_unavailable(construct=substreams:slurry, foundation=X19)"
   },
   "polymer": {
    "schema, as written": [],
@@ -76,8 +76,8 @@
     "F": 1.04152,
     "P": 1.04152
    },
-   "compile feed-valve-sink, registry of today": "KeyError: 'poly.lambda0'",
-   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: records_not_delegable(method=cubic.pr-v1, substream=mixed)"
+   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19)",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19)"
   },
   "electrolyte": {
    "schema, as written": [],
@@ -97,8 +97,8 @@
     "V": 0.03267521,
     "L": 1.10937679
    },
-   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=reaction_set:speciation, foundation=F6)",
-   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=reaction_set:speciation, foundation=F6)"
+   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:amine, foundation=X18); construct_unavailable(construct=reaction_set:speciation, foundation=F6)",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:amine, foundation=X18); construct_unavailable(construct=reaction_set:speciation, foundation=F6)"
   }
  },
  "grammar": {
@@ -155,76 +155,43 @@
   },
   "a second, solid substream": {
    "admission": [
-    "compiled"
+    "refused",
+    "construct_unavailable(construct=substreams:sheet, foundation=X19)"
    ],
-   "compile": "ValueError: too many values to unpack (expected 1)",
-   "run": "ValueError: too many values to unpack (expected 1)"
+   "compile": "V2RunRefusedError: construct_unavailable(construct=substreams:sheet, foundation=X19)",
+   "run": "V2RunRefusedError: construct_unavailable(construct=substreams:sheet, foundation=X19)"
   },
   "a group basis, each its component": {
    "admission": [
-    "compiled"
+    "refused",
+    "construct_unavailable(construct=conserved_basis:sheet, foundation=X18)"
    ],
-   "compile": {
-    "variables": 9,
-    "rows": 9
-   },
-   "run": {
-    "outcome": "CONVERGED",
-    "certificate": "VERIFIED",
-    "state": {
-     "A@mixed~n[H]": 60.0,
-     "A@mixed~n[W]": 40.0,
-     "A~h": -629784.5572615485,
-     "A~P": 100000.0,
-     "B@mixed~n[H]": 60.0,
-     "B@mixed~n[W]": 40.0,
-     "B~h": -629784.5572615485,
-     "B~P": 90000.0,
-     "feed~x[feed_t]": 298.15
-    }
-   }
+   "compile": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:sheet, foundation=X18)",
+   "run": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:sheet, foundation=X18)"
   },
   "a group basis, H counts H and W": {
    "admission": [
-    "compiled"
+    "refused",
+    "construct_unavailable(construct=conserved_basis:sheet, foundation=X18)"
    ],
-   "compile": {
-    "variables": 9,
-    "rows": 9
-   },
-   "run": {
-    "outcome": "CONVERGED",
-    "certificate": "FAILED",
-    "state": {
-     "A@mixed~n[H]": 60.0,
-     "A@mixed~n[W]": 40.0,
-     "A~h": -1517989.0174531343,
-     "A~P": 100000.0,
-     "B@mixed~n[H]": 60.0,
-     "B@mixed~n[W]": 40.0,
-     "B~h": -1517989.0174531343,
-     "B~P": 90000.0,
-     "feed~x[feed_t]": 298.15
-    }
-   }
+   "compile": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:sheet, foundation=X18)",
+   "run": "V2RunRefusedError: construct_unavailable(construct=conserved_basis:sheet, foundation=X18)"
   },
   "an attribute of a registered kind": {
    "admission": [
-    "compiled"
+    "refused",
+    "construct_unavailable(construct=attribute:poly.lambda0, foundation=X19)"
    ],
-   "compile": {
-    "variables": 11,
-    "rows": 10
-   },
-   "run": "ValueError: zip() argument 2 is shorter than argument 1"
+   "compile": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19)",
+   "run": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19)"
   }
  },
  "results": {
   "stream_table.substream.n_total=null": "None is not of type 'number'",
   "stream_table.substream.n=[mol, null]": "None is not of type 'number'",
   "stream_table.component.molar_mass=null": "None is not of type 'number'",
-  "stream_table.phase_id SOLID(CaCO3,calcite)": "'CaCO3,calcite' is not valid under any of the given schemas",
-  "stream_table.phase_id SOLID(model=langmuir-co2)": "'model=langmuir-co2' is not valid under any of the given schemas",
+  "stream_table.phase_id SOLID(CaCO3,calcite)": "admitted",
+  "stream_table.phase_id SOLID(model=langmuir-co2)": "admitted",
   "stream_table.substream.kind=solid": "admitted",
   "balance_ledger.holdup_kind=attribute": "'attribute' is not one of ['amount', 'internal_energy']"
  },
