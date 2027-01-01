@@ -29,7 +29,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - Trees at the stopped C (`rc-c-080`, `rel080-gate`) and `rel080-gate2` may go now; `rc-c2-080` stays until then.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
 
-   - **Side work, not for the candidate:** POST080-BUILD (worktree post080b) judged PASS; POST080-RULE judged PASS and merged into it; POST080-KILL judged PASS (head 0bf8178d7, not pushed: after the publication merge main in, then one CI run); card `ofs-09-release-rules` is on the Desk (A: revert 514dc089b, enter both texts); merge after the publication.
+   - **Side work, not for the candidate:** POST080-BUILD (worktree post080b) judged PASS; POST080-RULE judged PASS and merged into it; POST080-KILL judged PASS (not pushed: after the publication merge main in, then one CI run); card `ofs-09-release-rules` signed A, VERIFIED, done at f5714d0a9 (A4 removed; A-19, §14.8, R-1466, R-1467), never used again; merge after the publication.
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
