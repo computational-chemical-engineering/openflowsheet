@@ -2624,11 +2624,11 @@ workorders:
     source: 'docs/reviews/REL080-verdicts.md'
     closes: ['F-3 and F-8 of the verdicts at C']
     lane: Sonnet
-    status: running
+    status: judged-pass
     order: 305
     branch: 'wp/POST080-BUILD'
     brief: 'docs/briefs/POST080-BUILD.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:637'
     merge: null
     note: 'merges after the publication of 0.8.0'
   - id: 'POST080-RULE'
