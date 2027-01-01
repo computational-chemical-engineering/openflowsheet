@@ -3871,8 +3871,26 @@ entries:
         type: text
         label: file
     summary: The file {path!raw} of the external model cannot be read.
-    why: Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
-    action: Put the file in the package, or remove it from `files`.
+    why: Every file that a description lists, or names in its command, is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+    action: Put the file in the package, or correct its name in `files` or in `command`.
+    examples:
+    - params:
+        path: model.py
+
+  - code: external_command_file_unlisted
+    family: refusal
+    kind: input
+    complete: true
+    title: The command of an external model names a file that is not listed
+    args:
+    - path
+    params:
+      path:
+        type: text
+        label: file
+    summary: The command of the external model names the file {path!raw}, which is not in `files`.
+    why: The files in `files` are hashed, so that a change of the model is seen and a result names the model that gave it. A change of a file that is not listed would go unseen.
+    action: Add the file to `files`, and every other file that the model imports or reads.
     examples:
     - params:
         path: model.py

@@ -2444,6 +2444,28 @@ At the solution, the balance of C over unit 'R1' is open by 2e-6 mol/s, so no ce
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_balance_open
 ```
 
+<a id="external_command_file_unlisted"></a>
+
+## `external_command_file_unlisted`: The command of an external model names a file that is not listed
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The command of the external model names the file &lt;path&gt;, which is not in `files`.
+- **Why:** The files in `files` are hashed, so that a change of the model is seen and a result names the model that gave it. A change of a file that is not listed would go unseen.
+- **Do:** Add the file to `files`, and every other file that the model imports or reads.
+- **Parameters:** `path` (text)
+
+Example:
+
+```text
+The command of the external model names the file model.py, which is not in `files`.
+  Why:     The files in `files` are hashed, so that a change of the model is seen and a result names the model that gave it. A change of a file that is not listed would go unseen.
+  Do:      Add the file to `files`, and every other file that the model imports or reads.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_command_file_unlisted (openflowsheet explain external_command_file_unlisted)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_command_file_unlisted
+```
+
 <a id="external_component_unknown"></a>
 
 ## `external_component_unknown`: A flowing component is not known to the external model
@@ -2560,16 +2582,16 @@ The external model answered with another description or protocol than was regist
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The file &lt;path&gt; of the external model cannot be read.
-- **Why:** Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
-- **Do:** Put the file in the package, or remove it from `files`.
+- **Why:** Every file that a description lists, or names in its command, is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+- **Do:** Put the file in the package, or correct its name in `files` or in `command`.
 - **Parameters:** `path` (text)
 
 Example:
 
 ```text
 The file model.py of the external model cannot be read.
-  Why:     Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
-  Do:      Put the file in the package, or remove it from `files`.
+  Why:     Every file that a description lists, or names in its command, is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+  Do:      Put the file in the package, or correct its name in `files` or in `command`.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    external_file_missing (openflowsheet explain external_file_missing)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_file_missing

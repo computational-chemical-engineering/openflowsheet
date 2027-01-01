@@ -274,6 +274,37 @@ REFUSED: dict[str, tuple[Edit, str, str]] = {
         "external_file_missing",
         "absent.py",
     ),
+    # M2: the files that the command names are hashed
+    "a command whose program is not listed": (
+        lambda d: d.update(files=["fit.json"]),
+        "external_command_file_unlisted",
+        "model.py",
+    ),
+    "a command with an unlisted file as an option's value": (
+        lambda d: d.update(command=["{python}", "model.py", "--fit=./fit.json"], files=["model.py"]),
+        "external_command_file_unlisted",
+        "fit.json",
+    ),
+    "a command that runs an unlisted module": (
+        lambda d: d.update(command=["{python}", "-m", "model"], files=["fit.json"]),
+        "external_command_file_unlisted",
+        "model.py",
+    ),
+    "a command with an absent file": (
+        lambda d: d.update(command=["{python}", "modle.py"]),
+        "external_file_missing",
+        "modle.py",
+    ),
+    "a command with an absent program": (
+        lambda d: d.update(command=["bin/model"]),
+        "external_file_missing",
+        "bin/model",
+    ),
+    "a command with a file outside the package": (
+        lambda d: d.update(command=["{python}", "../outside.py"]),
+        "external_path_outside_package",
+        "../outside.py",
+    ),
     "a path outside the package": (
         lambda d: d["files"].append("../outside.py"),
         "external_path_outside_package",
@@ -324,6 +355,20 @@ def test_a_description_is_refused_for_its_reason(name: str, tmp_path: Path) -> N
     assert refused.value.coded.code == code
     assert param in (*refused.value.coded.params.values(), "")
     assert CATALOGUE.entry(code) is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["{python}", "-u", "./model.py", "--tol=1.5", "--unit", "mol/s", "external-unit.json"],
+        ["{python}", "-m", "lab.installed", "--url", "http://localhost/a.json"],
+        ["{python}", "-c", "import model; model.run"],
+        ["octave-cli", "--config=/etc/model.conf"],
+        ["/opt/tool/bin/solver"],
+    ],
+)
+def test_a_command_may_name_what_is_not_the_packages(command: list[str], tmp_path: Path) -> None:
+    read_description(_write(tmp_path, {**BASE, "command": command}), tmp_path)
 
 
 @pytest.mark.parametrize("text", ["format: external-unit-v1\n", '{"id": 1, "id": 2}', "{"])

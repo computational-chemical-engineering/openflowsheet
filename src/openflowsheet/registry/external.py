@@ -10,6 +10,7 @@ manifest declares no rows.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -28,6 +29,9 @@ SCHEMA_NAME: Final = "external-unit.schema.json"
 _METHODS: Final = MappingProxyType(
     {"exact": "analytic", "approximate": "finite_difference", "none": "finite_difference"}
 )
+
+#: The end of a file's name: a dot and a suffix that starts with a letter.
+_SUFFIX: Final = re.compile(r"\.[A-Za-z][A-Za-z0-9]*\Z")
 
 
 class ExternalDescriptionError(ValueError):
@@ -92,6 +96,51 @@ def _digest(root: Path, module: str, path: str) -> str:
         raise ExternalDescriptionError("external_file_missing", path=path) from None
 
 
+def _looks_like_a_path(text: str, program: bool) -> bool:
+    """Whether an argument of `command` is meant as a file of the package: it starts with `./` or
+    `../`, or ends with a suffix. A `program` without `/` is looked up by the system."""
+    if program:
+        return "/" in text
+    found = text.startswith(("./", "../")) or _SUFFIX.search(text) is not None
+    return found and "://" not in text
+
+
+def _commanded(package: Path, command: Sequence[str]) -> Iterator[tuple[str, Path]]:
+    """(path as given, file) of each argument of `command` that is a file of the package, or is meant
+    as one. An option's value after `=` counts, as do the file of a module after `-m` and the
+    `__main__.py` of a directory. What the program imports or opens by itself cannot be seen."""
+    for index, argument in enumerate(command):
+        before = command[index - 1] if index else ""
+        text = argument.partition("=")[2] if argument.startswith("-") else argument
+        if not text or argument == "{python}" or before == "-c":
+            continue
+        module = before == "-m"
+        place = package / (text.replace(".", "/") if module else text)
+        places = (place, place / "__main__.py", *([place.with_suffix(".py")] if module else ()))
+        found = next((p for p in places if p.is_file()), None)
+        if found is not None:
+            yield text, found
+        elif not (module or Path(text).is_absolute()) and _looks_like_a_path(text, index == 0):
+            yield text, place
+
+
+def _check_command(package: Path, command: Sequence[str], files: Collection[str]) -> None:
+    """Each file of the package that `command` names is hashed: it is in `files`, or is the
+    description. A program elsewhere, by an absolute path, is the environment's."""
+    hashed = {(package / name).resolve() for name in files}
+    for given, place in _commanded(package, command):
+        path = place.resolve()
+        if not path.is_relative_to(package):
+            if Path(given).is_absolute():
+                continue
+            raise ExternalDescriptionError("external_path_outside_package", path=given)
+        if not path.is_file():
+            raise ExternalDescriptionError("external_file_missing", path=given)
+        if path not in hashed:
+            name = path.relative_to(package).as_posix()
+            raise ExternalDescriptionError("external_command_file_unlisted", path=name)
+
+
 def read_description(description: str | Path, root: str | Path) -> ExternalDescription:
     """Read and check the description at `description` (below the import root `root`; its
     directory is the package) and hash it and each file it lists. Raises
@@ -108,6 +157,7 @@ def read_description(description: str | Path, root: str | Path) -> ExternalDescr
     package = path.parent
     members = {name: _member(base, package, name) for name in document["files"]}
     files = {name: _digest(base, module, name) for name, module in members.items()}
+    _check_command(package, document["command"], (path.name, *members))
     own = path.relative_to(base).as_posix()
     return ExternalDescription(
         document=document,
