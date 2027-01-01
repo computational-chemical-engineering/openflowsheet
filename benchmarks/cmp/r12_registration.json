@@ -1,0 +1,930 @@
+{
+ "what": "CMP-R12: cases, expectations, tolerances and controls, fixed before any tool ran",
+ "authority": "docs/derivations/CMP-R12-registration.md",
+ "generator": "docs/derivations/scripts/cmp_r12_reference.py",
+ "rule": "abs(ours - tool) <= tolerance, for every quantity of the case",
+ "allowance": {
+  "power": {
+   "absolute": "1e-2",
+   "relative": "1e-6"
+  },
+  "duty": {
+   "absolute": "1e-2",
+   "relative": "1e-6"
+  },
+  "temperature_water": {
+   "absolute": "1e-4",
+   "relative": "0"
+  },
+  "temperature_reactor": {
+   "absolute": "1e-3",
+   "relative": "0"
+  },
+  "quality": {
+   "absolute": "1e-6",
+   "relative": "0"
+  },
+  "efficiency": {
+   "absolute": "1e-6",
+   "relative": "1e-6"
+  },
+  "amount": {
+   "absolute": "1e-6 of the total feed",
+   "relative": "0"
+  }
+ },
+ "floor_limit_in_tolerances": "0.1",
+ "pairs": [
+  {
+   "id": "R1-TH-C1-IDAES",
+   "case": "TH-C1",
+   "tool": "IDAES",
+   "booked": true
+  },
+  {
+   "id": "R1-TH-C1-TESPy",
+   "case": "TH-C1",
+   "tool": "TESPy",
+   "booked": true
+  },
+  {
+   "id": "R1-FB-04-IDAES",
+   "case": "FB-04",
+   "tool": "IDAES",
+   "booked": true
+  },
+  {
+   "id": "R1-FB-04-TESPy",
+   "case": "FB-04",
+   "tool": "TESPy",
+   "booked": true
+  },
+  {
+   "id": "R2-EQ3-IDAES",
+   "case": "EQ3",
+   "tool": "IDAES",
+   "booked": true
+  },
+  {
+   "id": "R2-AD2-IDAES",
+   "case": "AD2",
+   "tool": "IDAES",
+   "booked": true
+  },
+  {
+   "id": "R2-AD1-IDAES",
+   "case": "AD1",
+   "tool": "IDAES",
+   "booked": true
+  },
+  {
+   "id": "R2-EQ4-IDAES",
+   "case": "EQ4",
+   "tool": "IDAES",
+   "booked": false
+  }
+ ],
+ "cases": {
+  "TH-C1": {
+   "row": "1",
+   "kind": "cycle",
+   "inputs": {
+    "n": "1.0",
+    "T_feed": "318.15",
+    "P_low": "1.0e4",
+    "P_high": "3.0e6",
+    "eta_pump": "0.75",
+    "T_boiler": "673.15",
+    "eta_turbine": "0.85"
+   },
+   "mass_flow_kg_per_s": "0.018015268",
+   "expected": {
+    "W_pump": "72.48740658817292746719419",
+    "Q_boiler": "54752.49787667244424509112",
+    "W_turbine": "-15905.0943623016731930671",
+    "Q_condenser": "-38859.16489251975150840344",
+    "efficiency": "0.2891668429698995690468986",
+    "T_pump_outlet": "318.4882961097512622444954",
+    "T_turbine_outlet": "318.9563289239363978207262",
+    "beta_turbine_outlet": "0.9017413551233158835051983",
+    "T_condenser_outlet": "318.9563289239363978207262"
+   },
+   "tolerance": {
+    "W_pump": "0.01007248741",
+    "Q_boiler": "0.06475249788",
+    "W_turbine": "0.02590509436",
+    "Q_condenser": "0.04885916489",
+    "efficiency": "1.289166843e-6",
+    "T_pump_outlet": "0.0001",
+    "T_turbine_outlet": "0.0001",
+    "beta_turbine_outlet": "1.0e-6",
+    "T_condenser_outlet": "0.0001"
+   }
+  },
+  "FB-04": {
+   "row": "1",
+   "kind": "turbine",
+   "inputs": {
+    "n": "100",
+    "T_in": "623.15",
+    "P_in": "3.0e6",
+    "P_out": "7.5e4",
+    "eta": "0.85"
+   },
+   "mass_flow_kg_per_s": "1.8015268",
+   "expected": {
+    "W_turbine": "-1091880.297659770979439119",
+    "T_turbine_outlet": "364.9079988854088114641736",
+    "beta_turbine_outlet": "0.9330937922184705940231298"
+   },
+   "tolerance": {
+    "W_turbine": "1.101880298",
+    "T_turbine_outlet": "0.0001",
+    "beta_turbine_outlet": "1.0e-6"
+   }
+  },
+  "EQ3": {
+   "row": "2",
+   "kind": "reactor",
+   "species": [
+    "CH4",
+    "H2O",
+    "CO",
+    "CO2",
+    "H2"
+   ],
+   "feed": [
+    "1.0",
+    "3.0",
+    "0",
+    "0",
+    "0"
+   ],
+   "inert": [],
+   "T_in": "1000",
+   "P": "2500000",
+   "T_out": "1000",
+   "expected": {
+    "n_CH4": "0.4980080661039831864984442",
+    "n_H2O": "2.181541000859502838643657",
+    "n_CO": "0.185524868651536465646769",
+    "n_CO2": "0.3164670652444803478547868",
+    "n_H2": "1.822442866932530788359454",
+    "Q": "102424.0223451005949746259"
+   },
+   "tolerance": {
+    "n_CH4": "4.0e-6",
+    "n_H2O": "4.0e-6",
+    "n_CO": "4.0e-6",
+    "n_CO2": "4.0e-6",
+    "n_H2": "4.0e-6",
+    "Q": "0.1124240223"
+   }
+  },
+  "AD2": {
+   "row": "2",
+   "kind": "reactor",
+   "species": [
+    "CH4",
+    "H2O",
+    "CO",
+    "CO2",
+    "H2"
+   ],
+   "feed": [
+    "1.0",
+    "3.0",
+    "0",
+    "0",
+    "0.2"
+   ],
+   "inert": [],
+   "T_in": "1000",
+   "P": "2500000",
+   "T_out": null,
+   "expected": {
+    "n_CH4": "0.8307407420784982893295805",
+    "n_H2O": "2.676740583885679049200339",
+    "n_CO": "0.01525909972868247054117807",
+    "n_CO2": "0.1540001581928192401292415",
+    "n_H2": "0.8617779319573243832427304",
+    "T_outlet": "837.2419526842773894686552"
+   },
+   "tolerance": {
+    "n_CH4": "4.2e-6",
+    "n_H2O": "4.2e-6",
+    "n_CO": "4.2e-6",
+    "n_CO2": "4.2e-6",
+    "n_H2": "4.2e-6",
+    "T_outlet": "0.001"
+   }
+  },
+  "AD1": {
+   "row": "2",
+   "kind": "reactor",
+   "species": [
+    "CO",
+    "H2O",
+    "CO2",
+    "H2"
+   ],
+   "feed": [
+    "1.0",
+    "3.0",
+    "0",
+    "0"
+   ],
+   "inert": [],
+   "T_in": "600",
+   "P": "100000",
+   "T_out": null,
+   "expected": {
+    "n_CO": "0.1067924833533985141469884",
+    "n_H2O": "2.106792483353398514146988",
+    "n_CO2": "0.8932075166466014858530116",
+    "n_H2": "0.8932075166466014858530116",
+    "T_outlet": "825.9506607281802260515672"
+   },
+   "tolerance": {
+    "n_CO": "4.0e-6",
+    "n_H2O": "4.0e-6",
+    "n_CO2": "4.0e-6",
+    "n_H2": "4.0e-6",
+    "T_outlet": "0.001"
+   }
+  },
+  "EQ4": {
+   "row": "2",
+   "kind": "reactor",
+   "species": [
+    "N2",
+    "H2",
+    "NH3",
+    "Ar"
+   ],
+   "feed": [
+    "1.0",
+    "3.0",
+    "0",
+    "0.1"
+   ],
+   "inert": [
+    "Ar"
+   ],
+   "T_in": "600",
+   "P": "15198750",
+   "T_out": "700",
+   "expected": {
+    "n_N2": "0.5781347608249615783775873",
+    "n_H2": "1.734404282474884735132762",
+    "n_NH3": "0.8437304783500768432448254",
+    "n_Ar": "0.1000000000000000055511151",
+    "Q": "-33272.50462422378404626347"
+   },
+   "tolerance": {
+    "n_N2": "4.1e-6",
+    "n_H2": "4.1e-6",
+    "n_NH3": "4.1e-6",
+    "n_Ar": "4.1e-6",
+    "Q": "0.04327250462"
+   }
+  }
+ },
+ "controls": {
+  "C-IF97": {
+   "TH-C1": {
+    "W_pump": {
+     "difference": -0.0006205,
+     "in_tolerances": 0.0616
+    },
+    "Q_boiler": {
+     "difference": -2.119,
+     "in_tolerances": 32.7
+    },
+    "W_turbine": {
+     "difference": 0.9014,
+     "in_tolerances": 34.8
+    },
+    "Q_condenser": {
+     "difference": 1.29,
+     "in_tolerances": 26.4
+    },
+    "efficiency": {
+     "difference": -5.261e-06,
+     "in_tolerances": 4.08
+    },
+    "T_pump_outlet": {
+     "difference": 8.239e-06,
+     "in_tolerances": 0.0824
+    },
+    "T_turbine_outlet": {
+     "difference": 0.001219,
+     "in_tolerances": 12.2
+    },
+    "beta_turbine_outlet": {
+     "difference": -3.819e-05,
+     "in_tolerances": 38.2
+    },
+    "T_condenser_outlet": {
+     "difference": 0.001219,
+     "in_tolerances": 12.2
+    }
+   },
+   "FB-04": {
+    "W_turbine": {
+     "difference": 15.34,
+     "in_tolerances": 13.9
+    },
+    "T_turbine_outlet": {
+     "difference": -0.0002076,
+     "in_tolerances": 2.08
+    },
+    "beta_turbine_outlet": {
+     "difference": 5.792e-06,
+     "in_tolerances": 5.79
+    }
+   }
+  },
+  "C-IF97-TESPy": {
+   "TH-C1": {
+    "W_turbine": {
+     "difference": 0.6686,
+     "in_tolerances": 25.8
+    },
+    "Q_condenser": {
+     "difference": 1.522,
+     "in_tolerances": 31.2
+    },
+    "T_turbine_outlet": {
+     "difference": 0.001219,
+     "in_tolerances": 12.2
+    },
+    "beta_turbine_outlet": {
+     "difference": -4.359e-05,
+     "in_tolerances": 43.6
+    }
+   },
+   "FB-04": {
+    "W_turbine": {
+     "difference": 18.55,
+     "in_tolerances": 16.8
+    },
+    "T_turbine_outlet": {
+     "difference": -0.0002076,
+     "in_tolerances": 2.08
+    },
+    "beta_turbine_outlet": {
+     "difference": 6.573e-06,
+     "in_tolerances": 6.57
+    }
+   }
+  },
+  "C-PUMP": {
+   "TH-C1": {
+    "W_pump": {
+     "difference": -0.03869,
+     "in_tolerances": 3.84
+    }
+   }
+  },
+  "idaes_omitted_terms": {
+   "TH-C1": {
+    "W_pump": {
+     "difference": 2.317e-11,
+     "in_tolerances": 2.3e-09
+    },
+    "Q_boiler": {
+     "difference": 9.499e-09,
+     "in_tolerances": 1.47e-07
+    },
+    "W_turbine": {
+     "difference": -4.486e-10,
+     "in_tolerances": 1.73e-08
+    },
+    "Q_condenser": {
+     "difference": -8.183e-09,
+     "in_tolerances": 1.67e-07
+    },
+    "efficiency": {
+     "difference": -4.24e-14,
+     "in_tolerances": 3.29e-08
+    },
+    "T_pump_outlet": {
+     "difference": -2.212e-12,
+     "in_tolerances": 2.21e-08
+    },
+    "T_turbine_outlet": {
+     "difference": 9.783e-12,
+     "in_tolerances": 9.78e-08
+    },
+    "beta_turbine_outlet": {
+     "difference": 1.431e-14,
+     "in_tolerances": 1.43e-08
+    },
+    "T_condenser_outlet": {
+     "difference": 9.783e-12,
+     "in_tolerances": 9.78e-08
+    }
+   },
+   "FB-04": {
+    "W_turbine": {
+     "difference": 1.462e-08,
+     "in_tolerances": 1.33e-08
+    },
+    "T_turbine_outlet": {
+     "difference": 5.87e-12,
+     "in_tolerances": 5.87e-08
+    },
+    "beta_turbine_outlet": {
+     "difference": -1.088e-14,
+     "in_tolerances": 1.09e-08
+    }
+   }
+  },
+  "C-PHI": {
+   "EQ3": {
+    "n_CH4": {
+     "difference": -0.002695,
+     "in_tolerances": 674.0
+    },
+    "n_H2O": {
+     "difference": -0.004381,
+     "in_tolerances": 1100.0
+    },
+    "n_CO": {
+     "difference": 0.001008,
+     "in_tolerances": 252.0
+    },
+    "n_CO2": {
+     "difference": 0.001687,
+     "in_tolerances": 422.0
+    },
+    "n_H2": {
+     "difference": 0.009771,
+     "in_tolerances": 2440.0
+    },
+    "Q": {
+     "difference": 65.96,
+     "in_tolerances": 587.0
+    }
+   },
+   "AD2": {
+    "n_CH4": {
+     "difference": -0.0007947,
+     "in_tolerances": 189.0
+    },
+    "n_H2O": {
+     "difference": -0.00181,
+     "in_tolerances": 431.0
+    },
+    "n_CO": {
+     "difference": -0.0002208,
+     "in_tolerances": 52.6
+    },
+    "n_CO2": {
+     "difference": 0.001016,
+     "in_tolerances": 242.0
+    },
+    "n_H2": {
+     "difference": 0.0034,
+     "in_tolerances": 809.0
+    },
+    "T_outlet": {
+     "difference": -1.496,
+     "in_tolerances": 1500.0
+    }
+   },
+   "AD1": {
+    "n_CO": {
+     "difference": 0.0001185,
+     "in_tolerances": 29.6
+    },
+    "n_H2O": {
+     "difference": 0.0001185,
+     "in_tolerances": 29.6
+    },
+    "n_CO2": {
+     "difference": -0.0001185,
+     "in_tolerances": 29.6
+    },
+    "n_H2": {
+     "difference": -0.0001185,
+     "in_tolerances": 29.6
+    },
+    "T_outlet": {
+     "difference": 0.3237,
+     "in_tolerances": 324.0
+    }
+   },
+   "EQ4": {
+    "n_N2": {
+     "difference": 0.02016,
+     "in_tolerances": 4920.0
+    },
+    "n_H2": {
+     "difference": 0.06048,
+     "in_tolerances": 14800.0
+    },
+    "n_NH3": {
+     "difference": -0.04032,
+     "in_tolerances": 9830.0
+    },
+    "n_Ar": {
+     "difference": 0.0,
+     "in_tolerances": 0.0
+    },
+    "Q": {
+     "difference": 2975.0,
+     "in_tolerances": 68800.0
+    }
+   }
+  }
+ },
+ "coolprop_reference_minus_expected_TH-C1": {
+  "W_pump": -4.52e-10,
+  "Q_boiler": -2.86e-09,
+  "W_turbine": -1.27e-08,
+  "Q_condenser": 4.93e-09,
+  "efficiency": 2.55e-13,
+  "T_pump_outlet": -4.08e-12
+ },
+ "settings": {
+  "IDAES": {
+   "1": {
+    "A": {
+     "ipopt": {
+      "tol": 1e-08,
+      "constr_viol_tol": 1e-06,
+      "max_iter": 500
+     },
+     "displace": 0.0
+    },
+    "B": {
+     "ipopt": {
+      "tol": 1e-10,
+      "constr_viol_tol": 1e-07,
+      "max_iter": 500
+     },
+     "displace": 0.01
+    }
+   },
+   "2": {
+    "A": {
+     "ipopt": {
+      "tol": 1e-08,
+      "constr_viol_tol": 1e-08,
+      "max_iter": 500
+     },
+     "displace": 0.0
+    },
+    "B": {
+     "ipopt": {
+      "tol": 1e-10,
+      "constr_viol_tol": 1e-09,
+      "max_iter": 500
+     },
+     "displace": 0.01
+    }
+   }
+  },
+  "TESPy": {
+   "A": {
+    "solve": {
+     "mode": "design"
+    }
+   },
+   "B": {
+    "solve": {
+     "mode": "design",
+     "min_iter": 10,
+     "block_solve": false,
+     "increment_filter": null,
+     "init_previous": false
+    }
+   }
+  }
+ },
+ "records": {
+  "CH4": {
+   "elements": {
+    "C": 1,
+    "H": 4
+   },
+   "M": 0.01604246,
+   "T_c": 190.564,
+   "P_c": 4599200.0,
+   "omega": 0.01142,
+   "b": [
+    5.14987613,
+    -13.6709788,
+    49.1800599,
+    -48.4743026,
+    16.6693956
+   ],
+   "h": -74599.57,
+   "s": 186.3702
+  },
+  "H2O": {
+   "elements": {
+    "H": 2,
+    "O": 1
+   },
+   "M": 0.01801528,
+   "T_c": 647.096,
+   "P_c": 22064000.0,
+   "omega": 0.3443,
+   "b": [
+    4.19864056,
+    -2.0364341,
+    6.52040211,
+    -5.48797062,
+    1.77197817
+   ],
+   "h": -241824.62,
+   "s": 188.828
+  },
+  "CO": {
+   "elements": {
+    "C": 1,
+    "O": 1
+   },
+   "M": 0.0280101,
+   "T_c": 132.86,
+   "P_c": 3494000.0,
+   "omega": 0.0497,
+   "b": [
+    3.57953347,
+    -0.61035368,
+    1.01681433,
+    0.907005884,
+    -0.904424499
+   ],
+   "h": -110529.37,
+   "s": 197.6563
+  },
+  "CO2": {
+   "elements": {
+    "C": 1,
+    "O": 2
+   },
+   "M": 0.0440095,
+   "T_c": 304.1282,
+   "P_c": 7377300.0,
+   "omega": 0.22394,
+   "b": [
+    2.35677352,
+    8.98459677,
+    -7.12356269,
+    2.45919022,
+    -0.143699548
+   ],
+   "h": -393507.76,
+   "s": 213.7863
+  },
+  "H2": {
+   "elements": {
+    "H": 2
+   },
+   "M": 0.00201588,
+   "T_c": 33.145,
+   "P_c": 1296400.0,
+   "omega": -0.219,
+   "b": [
+    2.34433112,
+    7.98052075,
+    -19.478151,
+    20.1572094,
+    -7.37611761
+   ],
+   "h": 0.0,
+   "s": 130.6803
+  },
+  "N2": {
+   "elements": {
+    "N": 2
+   },
+   "M": 0.0280134,
+   "T_c": 126.192,
+   "P_c": 3395800.0,
+   "omega": 0.0372,
+   "b": [
+    3.53100528,
+    -0.123660987,
+    -0.502999437,
+    2.43530612,
+    -1.40881235
+   ],
+   "h": 0.0,
+   "s": 191.6087
+  },
+  "NH3": {
+   "elements": {
+    "N": 1,
+    "H": 3
+   },
+   "M": 0.01703052,
+   "T_c": 405.56,
+   "P_c": 11363400.0,
+   "omega": 0.256,
+   "b": [
+    4.30177808,
+    -4.7712733,
+    21.9341619,
+    -22.9856489,
+    8.28992268
+   ],
+   "h": -45939.74,
+   "s": 192.7692
+  },
+  "Ar": {
+   "elements": {
+    "Ar": 1
+   },
+   "M": 0.039948,
+   "T_c": 150.687,
+   "P_c": 4863000.0,
+   "omega": -0.00219,
+   "b": [
+    2.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "h": 0.0,
+   "s": 154.8458
+  }
+ },
+ "claims": [
+  "the root at 318.15 K, 10000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.16 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.16 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 673.15 K, 3000000.0 Pa is right",
+  "the feed is a liquid below its saturation temperature",
+  "the isentropic and the actual turbine outlet are wet",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 623.15 K, 3000000.0 Pa is right",
+  "the isentropic and the actual turbine outlet are wet",
+  "EQ3 feed: the cubic has one real root above B",
+  "EQ3 outlet: the cubic has one real root above B",
+  "AD2: the energy closes",
+  "AD2 feed: the cubic has one real root above B",
+  "AD2 outlet: the cubic has one real root above B",
+  "AD1: the energy closes",
+  "AD1 feed: the cubic has one real root above B",
+  "AD1 outlet: the cubic has one real root above B",
+  "EQ4 feed: the cubic has one real root above B",
+  "EQ4 outlet: the cubic has one real root above B",
+  "FB-04 equals its 50-digit registration",
+  "FB-04 equals its 50-digit registration",
+  "FB-04 equals its 50-digit registration",
+  "EQ3: the amounts equal X13's registration",
+  "EQ4: the amounts equal X13's registration",
+  "AD1: the amounts equal X13's registration",
+  "AD1: and its T",
+  "AD2: the amounts equal X13's registration",
+  "AD2: and its T",
+  "EQ3: the duty equals X13's registration",
+  "TH-C1: CoolProp's committed reference is within 1e-7 W, 1e-7 K of IAPWS-95 at 40 digits",
+  "C-IF97 moves TH-C1 by more than 10 tolerances",
+  "C-IF97 along TESPy's calls: TH-C1 W_turbine keeps sign and size",
+  "C-IF97 along TESPy's calls: TH-C1 Q_condenser keeps sign and size",
+  "C-IF97 along TESPy's calls: TH-C1 T_turbine_outlet keeps sign and size",
+  "C-IF97 along TESPy's calls: TH-C1 beta_turbine_outlet keeps sign and size",
+  "C-IF97 along TESPy's calls moves TH-C1 by more than 10 tolerances",
+  "the root at 318.15 K, 10000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.16 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.2473 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.15 K, 3000000.0 Pa is right",
+  "the root at 318.16 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "the root at 673.15 K, 3000000.0 Pa is right",
+  "the feed is a liquid below its saturation temperature",
+  "the isentropic and the actual turbine outlet are wet",
+  "the root at 318.4883 K, 3000000.0 Pa is right",
+  "TH-C1: the two terms that IDAES leaves out move nothing by 1e-5 tolerance",
+  "C-IF97 moves FB-04 by more than 10 tolerances",
+  "C-IF97 along TESPy's calls: FB-04 W_turbine keeps sign and size",
+  "C-IF97 along TESPy's calls: FB-04 T_turbine_outlet keeps sign and size",
+  "C-IF97 along TESPy's calls: FB-04 beta_turbine_outlet keeps sign and size",
+  "C-IF97 along TESPy's calls moves FB-04 by more than 10 tolerances",
+  "the root at 623.15 K, 3000000.0 Pa is right",
+  "the isentropic and the actual turbine outlet are wet",
+  "FB-04: the two terms that IDAES leaves out move nothing by 1e-5 tolerance",
+  "C-PUMP moves W_pump by more than 3 tolerances",
+  "C-PHI moves EQ3 by more than 10 tolerances",
+  "AD2: the energy closes",
+  "C-PHI moves AD2 by more than 10 tolerances",
+  "AD1: the energy closes",
+  "C-PHI moves AD1 by more than 10 tolerances",
+  "C-PHI moves EQ4 by more than 10 tolerances",
+  "PROBE-W1 is not registered",
+  "the root at 320.0 K, 20000.0 Pa is right",
+  "the root at 320.0 K, 5000000.0 Pa is right",
+  "the root at 320.0 K, 5000000.0 Pa is right",
+  "the root at 320.01 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.1682 K, 5000000.0 Pa is right",
+  "the root at 320.0 K, 5000000.0 Pa is right",
+  "the root at 320.0 K, 5000000.0 Pa is right",
+  "the root at 320.01 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "the root at 723.15 K, 5000000.0 Pa is right",
+  "the feed is a liquid below its saturation temperature",
+  "the isentropic and the actual turbine outlet are wet",
+  "the root at 320.4697 K, 5000000.0 Pa is right",
+  "PROBE-W2 is not registered",
+  "the root at 650.0 K, 6000000.0 Pa is right",
+  "the isentropic and the actual turbine outlet are wet",
+  "PROBE-R1 is not registered",
+  "PROBE-R1 feed: the cubic has one real root above B",
+  "PROBE-R1 outlet: the cubic has one real root above B",
+  "PROBE-R2 is not registered",
+  "PROBE-R2: the energy closes",
+  "PROBE-R2 feed: the cubic has one real root above B",
+  "PROBE-R2 outlet: the cubic has one real root above B",
+  "PROBE-R2: the energy closes",
+  "PROBE-R3 is not registered",
+  "PROBE-R3: the energy closes",
+  "PROBE-R3 feed: the cubic has one real root above B",
+  "PROBE-R3 outlet: the cubic has one real root above B",
+  "PROBE-R3: the energy closes",
+  "PROBE-R4 is not registered",
+  "PROBE-R4 feed: the cubic has one real root above B",
+  "PROBE-R4 outlet: the cubic has one real root above B",
+  "TH-C1: no expectation is zero or near it",
+  "FB-04: no expectation is zero or near it",
+  "EQ3: no expectation is zero or near it",
+  "AD2: no expectation is zero or near it",
+  "AD1: no expectation is zero or near it",
+  "EQ4: no expectation is zero or near it",
+  "the tool scripts' input holds no expected number"
+ ]
+}

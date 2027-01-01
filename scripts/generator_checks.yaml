@@ -77,6 +77,24 @@ checks:
       - benchmarks/m06/openidaes450/runs/w27-m07-83f825d/sample.json
     cost_s: 0.2
     expect: 0
+  - id: cmp_r12_reference
+    argv: [python, docs/derivations/scripts/cmp_r12_reference.py, "--check"]
+    env: {}
+    requires: [coolprop]
+    outputs:
+      - benchmarks/cmp/r12_inputs.json
+      - benchmarks/cmp/r12_probes.json
+      - benchmarks/cmp/r12_registration.json
+    inputs:
+      - benchmarks/f5/fb04/reference.json
+      - benchmarks/s11/thermal_reference.yaml
+      - docs/derivations/scripts/s05_crosscheck.json
+      - docs/derivations/scripts/s05_iapws95_coefficients.json
+      - docs/derivations/scripts/s05_reference.py
+      - docs/derivations/scripts/x13_kernel.py
+      - docs/derivations/scripts/x13_reference.json
+    cost_s: 360
+    expect: 0
   - id: f2_basis_reference
     argv: [python, docs/derivations/scripts/f2_basis_reference.py, "--check"]
     env: {}
