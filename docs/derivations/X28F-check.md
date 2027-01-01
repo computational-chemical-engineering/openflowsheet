@@ -103,3 +103,47 @@ Several states need a rate law: `std.cstr` has the empty start today; `std.pfr` 
 5. Section 7: 64, not 125, without evidence against "not a fault of the bound".
 
 **Count.** 49 of about 75 factual statements of the note checked: 45 hold (some under the conditions above), 4 do not ("cannot fall", the tm, "cannot leave it", "not a fault of the bound"). Undecided or not looked at: the ledger of 208 runs, F4 and F5, the hot recycle, the splits 0.2 and 0.8, the 36 tank runs, the gate times.
+
+# Revision 2 (X28F-DC2)
+
+Object: b3ba7d1f7, only the [R2] text of 4.2 step 6, 4.4 and section 8. Brief: `docs/briefs/X28F-DC2.md`. Scripts: `check/last_loops.py`, `last_mutants.py`, `last_round.py`, `left_phase.py`, `enthalpy.py`, `near_critical.py`, `one_phase.py`, `trace_today.py`.
+
+| Point | Verdict |
+| --- | --- |
+| 1 rule (g) | **Confirmed under added assumptions:** it bounds the state it judges, not the next one, and on the v2 route no temperature. It refuses no right state for ever |
+| 2 the zeros | **Confirmed** for a flow that the last step held at 0. Counted whatever the last step was: 22 of 98 refused states of one form are still wrong one step later, and 1 state of another form landed on 0 by a cut step |
+| 3 `VERIFIED` with `near_threshold` | **Confirmed**, except where the flash's tm is rounding (about -4e-16) near a critical point; "the exact answer" is too strong |
+| 4 WO3's acceptance | Four wrong versions of (g) pass it |
+| 5 today | A trace in a `VERIFIED` result is off by up to 7.4e-7 mol/s, or by up to 8 % of itself |
+
+**1. The bound** [D]. Let e = x* - x for a root x* inside the bounds, and measure each entry in its tau_j. With omega the size of J(x)^-1 (J(y) - J(x)) per unit of y - x: |e - d| <= omega |e|^2 / 2. For j outside B, |e_j| <= 1 + omega |e|^2 / 2. For j in B, e_j >= 0 > d_j, so
+|e_j| <= omega |e|^2 / 2 as well. Hence **|e_j| <= 2 tau_j for every j, if a root lies within 1/omega**. This also shows why (g) may leave d_B out. Assumptions the note does not state: J not singular; a root in the bounds that near (else there may be none, and x is only a state within the row tolerance); every variable judged.
+- *Singular J:* the attempt ends `LINEAR_SOLVE_FAILED`, so nothing is accepted. *Badly conditioned:* the solve's error is relative to d, which is small here; the rounding of the rows is not seen by any rule.
+- *Near a fold* [D]: at a double root the step is at least half the error, so the factor 2 is reached and not passed. Just past a fold (no root) the step is at least the square root of the miss.
+- *For ever or in a cycle:* no. Each step lowers the merit. After a refusal with B empty the next state closes by 5.2. A right state could only be lost where rounding leaves no trial that lowers the merit: not met in 1800 loops of up to 1e7 mol/s [M, `last_round.py`]. Flows that are 0 pass: the reactors (6 states), and
+  a drum whose liquid left at 340 to 400 kW, with every state after the first held step judged (4 of 4) [M, `left_phase.py`].
+- **"Every variable is judged" is wrong on the v2 route** [R, M]. A stream there carries n, h and P; h is a `specific_enthalpy`, which `KIND_TOLERANCE` does not have. So no stream temperature is judged. In the judged reactor states the entry left out is at most 1e-7 J/kg [M, `enthalpy.py`]: no wrong answer found, but the text promises more.
+
+**2. Own loops** [M, `last_loops.py`; 2000 draws a form, answers in 60 digits; my own (g) from the text gives the counts of `last.py` in all]. The author's 177, 177, 326 to 0 repeat exactly.
+
+| Form | Wrong after a held last step, without (g) | With (g) | Wrong after a refusal | Wrong after a full step, no refusal (today's fault) |
+| --- | --- | --- | --- | --- |
+| `nested`, two loops in each other | 202 | 0 | 0 | 98 |
+| `pair`, two traces, two temperatures | 147 | 0 | 0 | 17 |
+| `heat`, the trace heats or cools its source | 0 | 0 | 0 | 963; 1 more after a step cut at the bound, its flow at 0, 46 tolerances off |
+| `sink`, a unit takes the trace up (Langmuir) | 98 | 0 | **22**, worst 2.7e-4 mol/s | 343 |
+
+The 22: (g) refuses the 0, the next step is full and not held, and its state closes by 5.2 alone, still far off because the uptake is not linear. If the state after a refusal is judged as well, 0 of the 22 stay, for 32 more judgements that refuse (`after` in the script).
+
+**3. Which set is right** [D]. The routed points (flash, decanter) are at given h and P. There the amounts of one component, or of an azeotrope, are fixed by h, so the case I feared in claim 5 above cannot occur. [M, `one_phase.py`] One component, 14 duties around both ends of the two-phase range: today's route and the last start agree with the
+drum on the feed alone. At 1e-6 mol/s of VC in 10 of EDC, a vapour of 3e-8 to 1e-6 mol/s ends `ACTIVE_SET_CYCLING` today and with the rule: not repaired, and not in section 7. [M, `near_critical.py`] A liquid pair with a known split near its critical point, 114 comparisons where the three conditions hold: the held set is nearer in 109. The flash is nearer in 5,
+all at tm of -2e-16 to -4e-16: for a true second phase of 1e-8 mol/s the held set gives 1.4e-7 and 1.8e-6 off. The held set is as exact as its own solve, and near a critical point that solve is not exact: 2e-3 mol/s off at worst. Smallest correction: ask tm below -1e-12, not below 0. The ruling stands: same flag, same meaning of D2.4 [R], and the flash's answer can be off by 5 of 10 mol/s in the same band.
+
+**4. Wrong (g) that pass WO3's small cases** [M, `last_mutants.py`; the v2 reactor and X27's seeds not run with them]: judging flows only; the Jacobian from before the held step (what the note rejects in ADR 0018); judging B too; not judging a second time in one solve. Tolerances times 3 or 10 fail. To add: a case where only a temperature is off, and `sink` with its expected count.
+
+**5. Today, public route** [M, `trace_today.py`; no patch]. `std.cstr` with its outlet returned but for the purge, a trace reactant, hand balance (runs that end in two steps or more agree to 2e-11; one rate and hint, whose first step was cut, 3e-9 and 3.1e-8). Purge 1e-3: up to 6.6e-8 mol/s, or 8 % of a trace of 6e-7. Purge 1e-4: up to 7.4e-7 (0.5 %). 44 of 108 runs whose main flow starts too low are off by more than 3.1e-8, and 2 of 100 random ones.
+All are `VERIFIED`; these 46 all came from the second start and one full step. The limit is about 1e-9 mol/s over the purge for each open row [D]: 1e-6 and 1e-5. Nothing in the certificate says so. Where no row is nonlinear in the trace the answer is exact.
+
+**Before the user is asked.** WO4: ready, with "exact" corrected and the limit on tm. WO3: not as it stands. (a) 4.2 and (g) must say that a refused state's successor is not judged, or judge it; (b) "every variable" and "bounds the error itself" need the conditions above, and the temperature must be named as not judged on the v2 route; (c) the two added tests. No redesign.
+
+**Count.** About 28 of about 40 statements marked [R2] in 4.2, 4.4, 8 and WO3 checked: 24 hold, 4 do not as written ("every variable", "bounds the error itself", "the exact answer", the four kinds "in `KIND_TOLERANCE`", which has a fifth). Not looked at: X27's 400 steps and seeds (its directory was not opened), 34 of the 64 reactor runs, the certificate code.
