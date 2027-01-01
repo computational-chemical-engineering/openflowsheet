@@ -1,0 +1,1681 @@
+{
+ "what": "CMP-R12: the class of every registered pair and control, rules 0 to 4",
+ "authority": "docs/derivations/CMP-R12-registration.md, sections 5 to 7 and 15",
+ "generator": "scripts/cmp_r12_comparison.py --write",
+ "floors": {
+  "IDAES": {
+   "A_minus_B": {
+    "pairs": {
+     "in_tolerances": 6.082245818106458e-08,
+     "record": "TH-C1",
+     "quantity": "T_pump_outlet"
+    },
+    "controls": {
+     "in_tolerances": 3.446926227187268e-09,
+     "record": "C-PHI-EQ4",
+     "quantity": "Q"
+    }
+   },
+   "probes_to_closed_form": {
+    "pairs": {
+     "in_tolerances": 2.45250600015032e-05,
+     "record": "PROBE-R4",
+     "quantity": "Q"
+    },
+    "controls": {
+     "in_tolerances": 0.013492258284031439,
+     "record": "C-PUMP-PROBE-W1",
+     "quantity": "W_pump"
+    }
+   }
+  },
+  "TESPy": {
+   "A_minus_B": {
+    "pairs": {
+     "in_tolerances": 0.0,
+     "record": "TH-C1",
+     "quantity": "efficiency"
+    },
+    "controls": {
+     "in_tolerances": 0.0,
+     "record": "C-IF97-TH-C1",
+     "quantity": "efficiency"
+    }
+   },
+   "probes_to_closed_form": {
+    "pairs": {
+     "in_tolerances": 0.0008607905197874677,
+     "record": "PROBE-W2",
+     "quantity": "W_turbine"
+    }
+   }
+  }
+ },
+ "pairs": {
+  "R1-TH-C1-IDAES": {
+   "case": "TH-C1",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "Q_condenser",
+    "in_tolerances": 1.6797831496458277e-07
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "B: T boiler.out",
+     "value": 3.410605131648481e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "|A - B| of T_pump_outlet, in tolerances",
+     "value": 6.082245818106458e-08,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 6.082245818106458e-08
+   },
+   "quantities": {
+    "W_pump": {
+     "ours": 72.48740658841477,
+     "tool": 72.48740658824836,
+     "expected": "72.48740658817292746719419",
+     "tolerance": "0.01007248741",
+     "ours_minus_tool": 1.6640910871501546e-10,
+     "in_tolerances": 1.6521153310135084e-08
+    },
+    "Q_boiler": {
+     "ours": 54752.49787667207,
+     "tool": 54752.49787668198,
+     "expected": "54752.49787667244424509112",
+     "tolerance": "0.06475249788",
+     "ours_minus_tool": -9.909854270517826e-09,
+     "in_tolerances": 1.530420384536033e-07
+    },
+    "W_turbine": {
+     "ours": -15905.094362301697,
+     "tool": -15905.094362302136,
+     "expected": "-15905.0943623016731930671",
+     "tolerance": "0.02590509436",
+     "ours_minus_tool": 4.383764462545514e-10,
+     "in_tolerances": 1.6922402990025297e-08
+    },
+    "Q_condenser": {
+     "ours": -38859.16489251985,
+     "tool": -38859.16489252806,
+     "expected": "-38859.16489251975150840344",
+     "tolerance": "0.04885916489",
+     "ours_minus_tool": 8.207280188798904e-09,
+     "in_tolerances": 1.6797831496458277e-07
+    },
+    "efficiency": {
+     "ours": 0.2891668429698976,
+     "tool": 0.2891668429698563,
+     "expected": "0.2891668429698995690468986",
+     "tolerance": "1.289166843e-6",
+     "ours_minus_tool": 4.1300296516055823e-14,
+     "in_tolerances": 3.2036424719043e-08
+    },
+    "T_pump_outlet": {
+     "ours": 318.48829610975537,
+     "tool": 318.4882961097484,
+     "expected": "318.4882961097512622444954",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 6.991740519879386e-12,
+     "in_tolerances": 6.991740519879386e-08
+    },
+    "T_turbine_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -9.833911462919787e-12,
+     "in_tolerances": 9.833911462919787e-08
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9017413551233159,
+     "tool": 0.9017413551233301,
+     "expected": "0.9017413551233158835051983",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": -1.4210854715202004e-14,
+     "in_tolerances": 1.4210854715202004e-08
+    },
+    "T_condenser_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -9.833911462919787e-12,
+     "in_tolerances": 9.833911462919787e-08
+    }
+   }
+  },
+  "R1-TH-C1-TESPy": {
+   "case": "TH-C1",
+   "tool": "TESPy",
+   "note": "TESPy's water is CoolProp's, whose constants we share",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "W_pump",
+    "in_tolerances": 0.0009505451877632405
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T pump.in",
+     "value": 9.530401712254388e-08,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy of the whole, W",
+     "value": 7.482015007553855e-12,
+     "limit": 0.0005,
+     "holds": true
+    },
+    "floor_in_tolerances": 0.0
+   },
+   "quantities": {
+    "W_pump": {
+     "ours": 72.48740658841477,
+     "tool": 72.48739701406033,
+     "expected": "72.48740658817292746719419",
+     "tolerance": "0.01007248741",
+     "ours_minus_tool": 9.574354436381327e-06,
+     "in_tolerances": 0.0009505451877632405
+    },
+    "Q_boiler": {
+     "ours": 54752.49787667207,
+     "tool": 54752.49788624325,
+     "expected": "54752.49787667244424509112",
+     "tolerance": "0.06475249788",
+     "ours_minus_tool": -9.57118027145043e-06,
+     "in_tolerances": 0.00014781175375176787
+    },
+    "W_turbine": {
+     "ours": -15905.094362301697,
+     "tool": -15905.094362314336,
+     "expected": "-15905.0943623016731930671",
+     "tolerance": "0.02590509436",
+     "ours_minus_tool": 1.263833837583661e-08,
+     "in_tolerances": 4.878707716792355e-07
+    },
+    "Q_condenser": {
+     "ours": -38859.16489251985,
+     "tool": -38859.16489251484,
+     "expected": "-38859.16489251975150840344",
+     "tolerance": "0.04885916489",
+     "ours_minus_tool": -5.0131347961723804e-09,
+     "in_tolerances": 1.0260377571861484e-07
+    },
+    "efficiency": {
+     "ours": 0.2891668429698976,
+     "tool": 0.2891668430944458,
+     "expected": "0.2891668429698995690468986",
+     "tolerance": "1.289166843e-6",
+     "ours_minus_tool": -1.2454820508267517e-10,
+     "in_tolerances": 9.661139344294722e-05
+    },
+    "T_pump_outlet": {
+     "ours": 318.48829610975537,
+     "tool": 318.48829605894423,
+     "expected": "318.4882961097512622444954",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 5.081113840788021e-08,
+     "in_tolerances": 0.0005081113840788021
+    },
+    "T_turbine_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.956328923797,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 1.3920953279011883e-10,
+     "in_tolerances": 1.3920953279011883e-06
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9017413551233159,
+     "tool": 0.9017413551231206,
+     "expected": "0.9017413551233158835051983",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": 1.9528823003156504e-13,
+     "in_tolerances": 1.9528823003156504e-07
+    },
+    "T_condenser_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.956328923797,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 1.3920953279011883e-10,
+     "in_tolerances": 1.3920953279011883e-06
+    }
+   }
+  },
+  "R1-FB-04-IDAES": {
+   "case": "FB-04",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_turbine_outlet",
+    "in_tolerances": 5.968558980384842e-08
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T turbine.in",
+     "value": 2.2737367544323206e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "|A - B| of W_turbine, in tolerances",
+     "value": 6.339090845252675e-10,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 6.339090845252675e-10
+   },
+   "quantities": {
+    "W_turbine": {
+     "ours": -1091880.2976597717,
+     "tool": -1091880.297659755,
+     "expected": "-1091880.297659770979439119",
+     "tolerance": "1.101880298",
+     "ours_minus_tool": -1.6763806343078613e-08,
+     "in_tolerances": 1.5213818028606418e-08
+    },
+    "T_turbine_outlet": {
+     "ours": 364.9079988854087,
+     "tool": 364.90799888541466,
+     "expected": "364.9079988854088114641736",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -5.9685589803848416e-12,
+     "in_tolerances": 5.968558980384842e-08
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.933093792218471,
+     "tool": 0.9330937922184604,
+     "expected": "0.9330937922184705940231298",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": 1.0547118733938987e-14,
+     "in_tolerances": 1.0547118733938987e-08
+    }
+   }
+  },
+  "R1-FB-04-TESPy": {
+   "case": "FB-04",
+   "tool": "TESPy",
+   "note": "TESPy's water is CoolProp's, whose constants we share",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_turbine_outlet",
+    "in_tolerances": 2.2112089936854318e-07
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T turbine.in",
+     "value": 1.1368683772161603e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy turbine, W",
+     "value": 0.0,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 0.0
+   },
+   "quantities": {
+    "W_turbine": {
+     "ours": -1091880.2976597717,
+     "tool": -1091880.2976599145,
+     "expected": "-1091880.297659770979439119",
+     "tolerance": "1.101880298",
+     "ours_minus_tool": 1.4272518455982208e-07,
+     "in_tolerances": 1.2952875627132965e-07
+    },
+    "T_turbine_outlet": {
+     "ours": 364.9079988854087,
+     "tool": 364.9079988853866,
+     "expected": "364.9079988854088114641736",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 2.2112089936854318e-11,
+     "in_tolerances": 2.2112089936854318e-07
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.933093792218471,
+     "tool": 0.933093792218439,
+     "expected": "0.9330937922184705940231298",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": 3.197442310920451e-14,
+     "in_tolerances": 3.197442310920451e-08
+    }
+   }
+  },
+  "R2-EQ3-IDAES": {
+   "case": "EQ3",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "n_H2",
+    "in_tolerances": 1.3700707235386744e-06
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CH4",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy, W",
+     "value": 1.367880031466484e-09,
+     "limit": 0.001,
+     "holds": true
+    },
+    "floor_in_tolerances": 1.4755906274257377e-08
+   },
+   "quantities": {
+    "n_CH4": {
+     "ours": 0.49800806610398424,
+     "tool": 0.4980080661022865,
+     "expected": "0.4980080661039831864984442",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 1.6977530492567894e-12,
+     "in_tolerances": 4.2443826231419735e-07
+    },
+    "n_H2O": {
+     "ours": 2.181541000859507,
+     "tool": 2.1815410008574214,
+     "expected": "2.181541000859502838643657",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 2.085442929455894e-12,
+     "in_tolerances": 5.213607323639735e-07
+    },
+    "n_CO": {
+     "ours": 0.18552486865153767,
+     "tool": 0.1855248686528488,
+     "expected": "0.185524868651536465646769",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -1.3111456365066942e-12,
+     "in_tolerances": 3.2778640912667356e-07
+    },
+    "n_CO2": {
+     "ours": 0.316467065244478,
+     "tool": 0.3164670652448647,
+     "expected": "0.3164670652444803478547868",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -3.86690679476942e-13,
+     "in_tolerances": 9.66726698692355e-08
+    },
+    "n_H2": {
+     "ours": 1.8224428669325248,
+     "tool": 1.822442866938005,
+     "expected": "1.822442866932530788359454",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -5.480282894154698e-12,
+     "in_tolerances": 1.3700707235386744e-06
+    },
+    "Q": {
+     "ours": 102424.0223451003,
+     "tool": 102424.02234524608,
+     "expected": "102424.0223451005949746259",
+     "tolerance": "0.1124240223",
+     "ours_minus_tool": -1.4578108675777912e-07,
+     "in_tolerances": 1.2967076232939507e-06
+    }
+   }
+  },
+  "R2-AD2-IDAES": {
+   "case": "AD2",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "n_H2",
+    "in_tolerances": 2.2242260943103468e-06
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CH4",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy, W",
+     "value": 3.4924596548080444e-10,
+     "limit": 0.001,
+     "holds": true
+    },
+    "floor_in_tolerances": 2.2204460492503135e-09
+   },
+   "quantities": {
+    "n_CH4": {
+     "ours": 0.830740742078497,
+     "tool": 0.830740742080991,
+     "expected": "0.8307407420784982893295805",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": -2.4940050025179517e-12,
+     "in_tolerances": 5.938107148852267e-07
+    },
+    "n_H2O": {
+     "ours": 2.676740583885677,
+     "tool": 2.6767405838900302,
+     "expected": "2.676740583885679049200339",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": -4.353406524160164e-12,
+     "in_tolerances": 1.0365253628952772e-06
+    },
+    "n_CO": {
+     "ours": 0.015259099728682548,
+     "tool": 0.01525909972804832,
+     "expected": "0.01525909972868247054117807",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 6.342287806049285e-13,
+     "in_tolerances": 1.51006852524983e-07
+    },
+    "n_CO2": {
+     "ours": 0.15400015819282054,
+     "tool": 0.15400015819096055,
+     "expected": "0.1540001581928192401292415",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 1.8599843887301404e-12,
+     "in_tolerances": 4.428534258881287e-07
+    },
+    "n_H2": {
+     "ours": 0.8617779319573298,
+     "tool": 0.861777931947988,
+     "expected": "0.8617779319573243832427304",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 9.341749596103455e-12,
+     "in_tolerances": 2.2242260943103468e-06
+    },
+    "T_outlet": {
+     "ours": 837.241952684278,
+     "tool": 837.2419526841081,
+     "expected": "837.2419526842773894686552",
+     "tolerance": "0.001",
+     "ours_minus_tool": 1.6984813555609435e-10,
+     "in_tolerances": 1.6984813555609435e-07
+    }
+   }
+  },
+  "R2-AD1-IDAES": {
+   "case": "AD1",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_outlet",
+    "in_tolerances": 4.096705197298434e-06
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CO",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "B: equilibrium of shift",
+     "value": 6.357013311228866e-15,
+     "limit": 1e-07,
+     "holds": true
+    },
+    "floor_in_tolerances": 1.2505552149377763e-09
+   },
+   "quantities": {
+    "n_CO": {
+     "ours": 0.10679248335339757,
+     "tool": 0.10679248335415044,
+     "expected": "0.1067924833533985141469884",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -7.528699885739343e-13,
+     "in_tolerances": 1.8821749714348357e-07
+    },
+    "n_H2O": {
+     "ours": 2.1067924833533977,
+     "tool": 2.1067924833541505,
+     "expected": "2.106792483353398514146988",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -7.527312106958561e-13,
+     "in_tolerances": 1.8818280267396403e-07
+    },
+    "n_CO2": {
+     "ours": 0.8932075166466023,
+     "tool": 0.8932075166458496,
+     "expected": "0.8932075166466014858530116",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 7.526201883933936e-13,
+     "in_tolerances": 1.881550470983484e-07
+    },
+    "n_H2": {
+     "ours": 0.8932075166466023,
+     "tool": 0.8932075166458497,
+     "expected": "0.8932075166466014858530116",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 7.525091660909311e-13,
+     "in_tolerances": 1.8812729152273278e-07
+    },
+    "T_outlet": {
+     "ours": 825.9506607281803,
+     "tool": 825.950660732277,
+     "expected": "825.9506607281802260515672",
+     "tolerance": "0.001",
+     "ours_minus_tool": -4.096705197298434e-09,
+     "in_tolerances": 4.096705197298434e-06
+    }
+   }
+  },
+  "R2-EQ4-IDAES": {
+   "case": "EQ4",
+   "tool": "IDAES",
+   "class": "AGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "Q",
+    "in_tolerances": 3.4060843549636686e-05
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed N2",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: equilibrium of ammonia",
+     "value": 1.250137939212707e-14,
+     "limit": 1e-07,
+     "holds": true
+    },
+    "floor_in_tolerances": 1.0831444142684455e-10
+   },
+   "quantities": {
+    "n_N2": {
+     "ours": 0.5781347608249586,
+     "tool": 0.5781347608394748,
+     "expected": "0.5781347608249615783775873",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": -1.4516166046973922e-11,
+     "in_tolerances": 3.540528304139981e-06
+    },
+    "n_H2": {
+     "ours": 1.7344042824748762,
+     "tool": 1.7344042825184245,
+     "expected": "1.734404282474884735132762",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": -4.354827609631684e-11,
+     "in_tolerances": 1.062153075519923e-05
+    },
+    "n_NH3": {
+     "ours": 0.8437304783500827,
+     "tool": 0.8437304783210504,
+     "expected": "0.8437304783500768432448254",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": 2.9032332093947844e-11,
+     "in_tolerances": 7.081056608279962e-06
+    },
+    "n_Ar": {
+     "ours": 0.1,
+     "tool": 0.1,
+     "expected": "0.1000000000000000055511151",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": 0.0,
+     "in_tolerances": 0.0
+    },
+    "Q": {
+     "ours": -33272.504624224115,
+     "tool": -33272.50462275022,
+     "expected": "-33272.50462422378404626347",
+     "tolerance": "0.04327250462",
+     "ours_minus_tool": -1.4738980098627508e-06,
+     "in_tolerances": 3.4060843549636686e-05
+    }
+   }
+  }
+ },
+ "controls": {
+  "IDAES C-PHI-AD1": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_outlet",
+    "in_tolerances": 323.68054262428814
+   },
+   "judged": [
+    "n_CO",
+    "n_H2O",
+    "n_CO2",
+    "n_H2",
+    "T_outlet"
+   ],
+   "sizes": {
+    "n_CO": {
+     "registered": 0.0001185,
+     "found": 0.00011848240069112226,
+     "allowed_error": 5.925e-06,
+     "met": true
+    },
+    "n_H2O": {
+     "registered": 0.0001185,
+     "found": 0.00011848240069101124,
+     "allowed_error": 5.925e-06,
+     "met": true
+    },
+    "n_CO2": {
+     "registered": -0.0001185,
+     "found": -0.00011848240069101124,
+     "allowed_error": 5.925e-06,
+     "met": true
+    },
+    "n_H2": {
+     "registered": -0.0001185,
+     "found": -0.00011848240069067817,
+     "allowed_error": 5.925e-06,
+     "met": true
+    },
+    "T_outlet": {
+     "registered": 0.3237,
+     "found": 0.3236805426244018,
+     "allowed_error": 0.016185,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CO",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy, W",
+     "value": 3.4924596548080444e-10,
+     "limit": 0.001,
+     "holds": true
+    },
+    "floor_in_tolerances": 3.410605131648481e-10
+   },
+   "quantities": {
+    "n_CO": {
+     "ours": 0.10679248335339757,
+     "tool": 0.10691096575408963,
+     "expected": "0.1067924833533985141469884",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -0.00011848240069206595,
+     "in_tolerances": 29.620600173016488
+    },
+    "n_H2O": {
+     "ours": 2.1067924833533977,
+     "tool": 2.1069109657540896,
+     "expected": "2.106792483353398514146988",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -0.00011848240069189941,
+     "in_tolerances": 29.620600172974854
+    },
+    "n_CO2": {
+     "ours": 0.8932075166466023,
+     "tool": 0.8930890342459105,
+     "expected": "0.8932075166466014858530116",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 0.00011848240069178839,
+     "in_tolerances": 29.6206001729471
+    },
+    "n_H2": {
+     "ours": 0.8932075166466023,
+     "tool": 0.8930890342459108,
+     "expected": "0.8932075166466014858530116",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 0.00011848240069145533,
+     "in_tolerances": 29.62060017286383
+    },
+    "T_outlet": {
+     "ours": 825.9506607281803,
+     "tool": 826.2743412708046,
+     "expected": "825.9506607281802260515672",
+     "tolerance": "0.001",
+     "ours_minus_tool": -0.32368054262428814,
+     "in_tolerances": 323.68054262428814
+    }
+   }
+  },
+  "IDAES C-PHI-AD2": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_outlet",
+    "in_tolerances": 1495.753160029608
+   },
+   "judged": [
+    "n_CH4",
+    "n_H2O",
+    "n_CO",
+    "n_CO2",
+    "n_H2",
+    "T_outlet"
+   ],
+   "sizes": {
+    "n_CH4": {
+     "registered": -0.0007947,
+     "found": -0.0007947135438582942,
+     "allowed_error": 3.9735e-05,
+     "met": true
+    },
+    "n_H2O": {
+     "registered": -0.00181,
+     "found": -0.0018102201855549893,
+     "allowed_error": 9.05e-05,
+     "met": true
+    },
+    "n_CO": {
+     "registered": -0.0002208,
+     "found": -0.00022079309783831248,
+     "allowed_error": 1.1040000000000001e-05,
+     "met": true
+    },
+    "n_CO2": {
+     "registered": 0.001016,
+     "found": 0.0010155066416966951,
+     "allowed_error": 5.08e-05,
+     "met": true
+    },
+    "n_H2": {
+     "registered": 0.0034,
+     "found": 0.0033996472732711336,
+     "allowed_error": 0.00017,
+     "met": true
+    },
+    "T_outlet": {
+     "registered": -1.496,
+     "found": -1.4957531600290395,
+     "allowed_error": 0.0748,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CH4",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: equilibrium of reforming",
+     "value": 1.675334560558307e-14,
+     "limit": 1e-07,
+     "holds": true
+    },
+    "floor_in_tolerances": 4.547473508864641e-10
+   },
+   "quantities": {
+    "n_CH4": {
+     "ours": 0.830740742078497,
+     "tool": 0.82994602853464,
+     "expected": "0.8307407420784982893295805",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 0.0007947135438570729,
+     "in_tolerances": 189.21751044216023
+    },
+    "n_H2O": {
+     "ours": 2.676740583885677,
+     "tool": 2.674930363700124,
+     "expected": "2.676740583885679049200339",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 0.0018102201855527689,
+     "in_tolerances": 431.0048060839926
+    },
+    "n_CO": {
+     "ours": 0.015259099728682548,
+     "tool": 0.015038306630844158,
+     "expected": "0.01525909972868247054117807",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": 0.00022079309783839055,
+     "in_tolerances": 52.5697851996168
+    },
+    "n_CO2": {
+     "ours": 0.15400015819282054,
+     "tool": 0.15501566483451593,
+     "expected": "0.1540001581928192401292415",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": -0.0010155066416953906,
+     "in_tolerances": 241.7872956417597
+    },
+    "n_H2": {
+     "ours": 0.8617779319573298,
+     "tool": 0.8651775792305955,
+     "expected": "0.8617779319573243832427304",
+     "tolerance": "4.2e-6",
+     "ours_minus_tool": -0.0033996472732656935,
+     "in_tolerances": 809.4398269680223
+    },
+    "T_outlet": {
+     "ours": 837.241952684278,
+     "tool": 835.7461995242484,
+     "expected": "837.2419526842773894686552",
+     "tolerance": "0.001",
+     "ours_minus_tool": 1.495753160029608,
+     "in_tolerances": 1495.753160029608
+    }
+   }
+  },
+  "IDAES C-PHI-EQ3": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "n_H2",
+    "in_tolerances": 2442.7221976365267
+   },
+   "judged": [
+    "n_CH4",
+    "n_H2O",
+    "n_CO",
+    "n_CO2",
+    "n_H2",
+    "Q"
+   ],
+   "sizes": {
+    "n_CH4": {
+     "registered": -0.002695,
+     "found": -0.002694793479792734,
+     "allowed_error": 0.00013475,
+     "met": true
+    },
+    "n_H2O": {
+     "registered": -0.004381,
+     "found": -0.0043813018309544205,
+     "allowed_error": 0.00021905000000000004,
+     "met": true
+    },
+    "n_CO": {
+     "registered": 0.001008,
+     "found": 0.0010082851286309646,
+     "allowed_error": 5.0400000000000005e-05,
+     "met": true
+    },
+    "n_CO2": {
+     "registered": 0.001687,
+     "found": 0.0016865083511616863,
+     "allowed_error": 8.435e-05,
+     "met": true
+    },
+    "n_H2": {
+     "registered": 0.009771,
+     "found": 0.009770888790540111,
+     "allowed_error": 0.00048855,
+     "met": true
+    },
+    "Q": {
+     "registered": 65.96,
+     "found": 65.95555051192059,
+     "allowed_error": 3.298,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed CH4",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "B: equilibrium of shift",
+     "value": 1.7501931148977897e-14,
+     "limit": 1e-07,
+     "holds": true
+    },
+    "floor_in_tolerances": 2.0710043893694562e-09
+   },
+   "quantities": {
+    "n_CH4": {
+     "ours": 0.49800806610398424,
+     "tool": 0.49531327262419045,
+     "expected": "0.4980080661039831864984442",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 0.002694793479793789,
+     "in_tolerances": 673.6983699484473
+    },
+    "n_H2O": {
+     "ours": 2.181541000859507,
+     "tool": 2.1771596990285484,
+     "expected": "2.181541000859502838643657",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": 0.004381301830958417,
+     "in_tolerances": 1095.3254577396044
+    },
+    "n_CO": {
+     "ours": 0.18552486865153767,
+     "tool": 0.18653315378016744,
+     "expected": "0.185524868651536465646769",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -0.0010082851286297712,
+     "in_tolerances": 252.0712821574428
+    },
+    "n_CO2": {
+     "ours": 0.316467065244478,
+     "tool": 0.31815357359564206,
+     "expected": "0.3164670652444803478547868",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -0.0016865083511640733,
+     "in_tolerances": 421.6270877910183
+    },
+    "n_H2": {
+     "ours": 1.8224428669325248,
+     "tool": 1.8322137557230709,
+     "expected": "1.822442866932530788359454",
+     "tolerance": "4.0e-6",
+     "ours_minus_tool": -0.009770888790546106,
+     "in_tolerances": 2442.7221976365267
+    },
+    "Q": {
+     "ours": 102424.0223451003,
+     "tool": 102489.97789561251,
+     "expected": "102424.0223451005949746259",
+     "tolerance": "0.1124240223",
+     "ours_minus_tool": -65.95555051221163,
+     "in_tolerances": 586.6677704895783
+    }
+   }
+  },
+  "IDAES C-PHI-EQ4": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "Q",
+    "in_tolerances": 68760.00456725259
+   },
+   "judged": [
+    "n_N2",
+    "n_H2",
+    "n_NH3",
+    "n_Ar",
+    "Q"
+   ],
+   "sizes": {
+    "n_N2": {
+     "registered": 0.02016,
+     "found": 0.020159527675229105,
+     "allowed_error": 0.001008,
+     "met": true
+    },
+    "n_H2": {
+     "registered": 0.06048,
+     "found": 0.060478583025687094,
+     "allowed_error": 0.003024,
+     "met": true
+    },
+    "n_NH3": {
+     "registered": -0.04032,
+     "found": -0.0403190553504581,
+     "allowed_error": 0.002016,
+     "met": true
+    },
+    "n_Ar": {
+     "registered": 0.0,
+     "found": 0.0,
+     "allowed_error": 4.1e-07,
+     "met": true
+    },
+    "Q": {
+     "registered": 2975.0,
+     "found": 2975.417615307324,
+     "allowed_error": 148.75,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: feed N2",
+     "value": 0.0,
+     "limit": 1e-12,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "B: equilibrium of ammonia",
+     "value": 1.250137939212707e-14,
+     "limit": 1e-07,
+     "holds": true
+    },
+    "floor_in_tolerances": 3.446926227187268e-09
+   },
+   "quantities": {
+    "n_N2": {
+     "ours": 0.5781347608249586,
+     "tool": 0.5982942885001907,
+     "expected": "0.5781347608249615783775873",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": -0.020159527675232103,
+     "in_tolerances": 4916.957969568806
+    },
+    "n_H2": {
+     "ours": 1.7344042824748762,
+     "tool": 1.7948828655005717,
+     "expected": "1.734404282474884735132762",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": -0.06047858302569553,
+     "in_tolerances": 14750.873908706228
+    },
+    "n_NH3": {
+     "ours": 0.8437304783500827,
+     "tool": 0.8034114229996188,
+     "expected": "0.8437304783500768432448254",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": 0.040319055350463984,
+     "in_tolerances": 9833.915939137558
+    },
+    "n_Ar": {
+     "ours": 0.1,
+     "tool": 0.1,
+     "expected": "0.1000000000000000055511151",
+     "tolerance": "4.1e-6",
+     "ours_minus_tool": 0.0,
+     "in_tolerances": 0.0
+    },
+    "Q": {
+     "ours": -33272.504624224115,
+     "tool": -30297.087008916456,
+     "expected": "-33272.50462422378404626347",
+     "tolerance": "0.04327250462",
+     "ours_minus_tool": -2975.4176153076587,
+     "in_tolerances": 68760.00456725259
+    }
+   }
+  },
+  "IDAES C-PUMP-TH-C1": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "T_pump_outlet",
+    "in_tolerances": 5.148711842934972
+   },
+   "judged": [
+    "W_pump",
+    "Q_boiler",
+    "W_turbine",
+    "Q_condenser",
+    "efficiency",
+    "T_pump_outlet",
+    "T_turbine_outlet",
+    "beta_turbine_outlet",
+    "T_condenser_outlet"
+   ],
+   "sizes": {
+    "W_pump": {
+     "registered": -0.03869,
+     "found": -0.038710515238008725,
+     "allowed_error": 0.0019345000000000002,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "B: T boiler.out",
+     "value": 3.410605131648481e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy condenser, W",
+     "value": 7.275957614183426e-12,
+     "limit": 0.0005,
+     "holds": true
+    },
+    "floor_in_tolerances": 2.220446049250313e-10
+   },
+   "quantities": {
+    "W_pump": {
+     "ours": 72.48740658841477,
+     "tool": 72.44869607293492,
+     "expected": "72.48740658817292746719419",
+     "tolerance": "0.01007248741",
+     "ours_minus_tool": 0.03871051547984905,
+     "in_tolerances": 3.8431932356070373
+    },
+    "Q_boiler": {
+     "ours": 54752.49787667207,
+     "tool": 54752.53658719729,
+     "expected": "54752.49787667244424509112",
+     "tolerance": "0.06475249788",
+     "ours_minus_tool": -0.038710525222995784,
+     "in_tolerances": 0.5978228869986535
+    },
+    "W_turbine": {
+     "ours": -15905.094362301697,
+     "tool": -15905.094362302136,
+     "expected": "-15905.0943623016731930671",
+     "tolerance": "0.02590509436",
+     "ours_minus_tool": 4.383764462545514e-10,
+     "in_tolerances": 1.6922402990025297e-08
+    },
+    "Q_condenser": {
+     "ours": -38859.16489251985,
+     "tool": -38859.16489252806,
+     "expected": "-38859.16489251975150840344",
+     "tolerance": "0.04885916489",
+     "ours_minus_tool": 8.207280188798904e-09,
+     "in_tolerances": 1.6797831496458277e-07
+    },
+    "efficiency": {
+     "ours": 0.2891668429698976,
+     "tool": 0.28916734553502543,
+     "expected": "0.2891668429698995690468986",
+     "tolerance": "1.289166843e-6",
+     "ours_minus_tool": -5.025651278467436e-07,
+     "in_tolerances": 0.38983714992020124
+    },
+    "T_pump_outlet": {
+     "ours": 318.48829610975537,
+     "tool": 318.4877812385711,
+     "expected": "318.4882961097512622444954",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 0.0005148711842934972,
+     "in_tolerances": 5.148711842934972
+    },
+    "T_turbine_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -9.833911462919787e-12,
+     "in_tolerances": 9.833911462919787e-08
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9017413551233159,
+     "tool": 0.9017413551233301,
+     "expected": "0.9017413551233158835051983",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": -1.4210854715202004e-14,
+     "in_tolerances": 1.4210854715202004e-08
+    },
+    "T_condenser_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -9.833911462919787e-12,
+     "in_tolerances": 9.833911462919787e-08
+    }
+   }
+  },
+  "TESPy C-IF97-FB-04": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "W_turbine",
+    "in_tolerances": 16.830655448723224
+   },
+   "judged": [
+    "W_turbine",
+    "T_turbine_outlet",
+    "beta_turbine_outlet"
+   ],
+   "sizes": {
+    "W_turbine": {
+     "registered": 18.55,
+     "found": 18.545367640675977,
+     "allowed_error": 0.9275000000000001,
+     "met": true
+    },
+    "T_turbine_outlet": {
+     "registered": -0.0002076,
+     "found": -0.00020759827106076045,
+     "allowed_error": 1.038e-05,
+     "met": true
+    },
+    "beta_turbine_outlet": {
+     "registered": 6.573e-06,
+     "found": 6.573318269698092e-06,
+     "allowed_error": 3.2865e-07,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T turbine.in",
+     "value": 4.49745130026713e-10,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy turbine, W",
+     "value": 0.0,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 0.0
+   },
+   "quantities": {
+    "W_turbine": {
+     "ours": -1091880.2976597717,
+     "tool": -1091861.7522921304,
+     "expected": "-1091880.297659770979439119",
+     "tolerance": "1.101880298",
+     "ours_minus_tool": -18.54536764137447,
+     "in_tolerances": 16.830655448723224
+    },
+    "T_turbine_outlet": {
+     "ours": 364.9079988854087,
+     "tool": 364.90779128713774,
+     "expected": "364.9079988854088114641736",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 0.00020759827094707362,
+     "in_tolerances": 2.075982709470736
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.933093792218471,
+     "tool": 0.9331003655367403,
+     "expected": "0.9330937922184705940231298",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": -6.573318269254003e-06,
+     "in_tolerances": 6.573318269254003
+    }
+   }
+  },
+  "TESPy C-IF97-TH-C1": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "beta_turbine_outlet",
+    "in_tolerances": 43.58934242643109
+   },
+   "judged": [
+    "W_turbine",
+    "Q_condenser",
+    "T_turbine_outlet",
+    "beta_turbine_outlet"
+   ],
+   "sizes": {
+    "W_turbine": {
+     "registered": 0.6686,
+     "found": 0.6686155740917457,
+     "allowed_error": 0.03343,
+     "met": true
+    },
+    "Q_condenser": {
+     "registered": 1.522,
+     "found": 1.522425736504374,
+     "allowed_error": 0.0761,
+     "met": true
+    },
+    "T_turbine_outlet": {
+     "registered": 0.001219,
+     "found": 0.0012192830867547855,
+     "allowed_error": 6.0950000000000004e-05,
+     "met": true
+    },
+    "beta_turbine_outlet": {
+     "registered": -4.359e-05,
+     "found": -4.358934242643109e-05,
+     "allowed_error": 2.1795e-06,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T pump.in",
+     "value": 3.461406095084385e-08,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "A: energy of the whole, W",
+     "value": 6.821210263296962e-13,
+     "limit": 0.0005,
+     "holds": true
+    },
+    "floor_in_tolerances": 0.0
+   },
+   "quantities": {
+    "W_pump": {
+     "ours": 72.48740658841477,
+     "tool": 73.41386675981295,
+     "expected": "72.48740658817292746719419",
+     "tolerance": "0.01007248741",
+     "ours_minus_tool": -0.9264601713981762,
+     "in_tolerances": 91.9792831389775
+    },
+    "Q_boiler": {
+     "ours": 54752.49787667207,
+     "tool": 54749.451671009425,
+     "expected": "54752.49787667244424509112",
+     "tolerance": "0.06475249788",
+     "ours_minus_tool": 3.0462056626420235,
+     "in_tolerances": 47.0438324755793
+    },
+    "W_turbine": {
+     "ours": -15905.094362301697,
+     "tool": -15904.425746727582,
+     "expected": "-15905.0943623016731930671",
+     "tolerance": "0.02590509436",
+     "ours_minus_tool": -0.6686155741153925,
+     "in_tolerances": 25.810196435640105
+    },
+    "Q_condenser": {
+     "ours": -38859.16489251985,
+     "tool": -38857.64246678325,
+     "expected": "-38859.16489251975150840344",
+     "tolerance": "0.04885916489",
+     "ours_minus_tool": -1.5224257366062375,
+     "in_tolerances": 31.159471105037905
+    },
+    "efficiency": {
+     "ours": 0.2891668429698976,
+     "tool": 0.2891537978333855,
+     "expected": "0.2891668429698995690468986",
+     "tolerance": "1.289166843e-6",
+     "ours_minus_tool": 1.3045136512068733e-05,
+     "in_tolerances": 10.119044391268705
+    },
+    "T_pump_outlet": {
+     "ours": 318.48829610975537,
+     "tool": 318.50930600358765,
+     "expected": "318.4882961097512622444954",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -0.021009893832285798,
+     "in_tolerances": 210.09893832285798
+    },
+    "T_turbine_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95754820702314,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -0.0012192830869253157,
+     "in_tolerances": 12.192830869253157
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9017413551233159,
+     "tool": 0.9016977657808894,
+     "expected": "0.9017413551233158835051983",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": 4.358934242643109e-05,
+     "in_tolerances": 43.58934242643109
+    },
+    "T_condenser_outlet": {
+     "ours": 318.9563289239362,
+     "tool": 318.95754820702314,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -0.0012192830869253157,
+     "in_tolerances": 12.192830869253157
+    }
+   }
+  },
+  "IDAES C-IF97-TH-C1": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "beta_turbine_outlet",
+    "in_tolerances": 38.19000001425987
+   },
+   "judged": [
+    "W_pump",
+    "Q_boiler",
+    "W_turbine",
+    "Q_condenser",
+    "efficiency",
+    "T_pump_outlet",
+    "T_turbine_outlet",
+    "beta_turbine_outlet",
+    "T_condenser_outlet"
+   ],
+   "sizes": {
+    "W_pump": {
+     "registered": 0.0006205,
+     "found": 0.000620500075427799,
+     "allowed_error": 0.0010072487410000002,
+     "met": true
+    },
+    "Q_boiler": {
+     "registered": 2.119,
+     "found": 2.119000009530282,
+     "allowed_error": 0.10595000000000002,
+     "met": true
+    },
+    "W_turbine": {
+     "registered": -0.9014,
+     "found": -0.9014000004626723,
+     "allowed_error": 0.04507,
+     "met": true
+    },
+    "Q_condenser": {
+     "registered": -1.29,
+     "found": -1.2900000083100167,
+     "allowed_error": 0.0645,
+     "met": true
+    },
+    "efficiency": {
+     "registered": 5.261e-06,
+     "found": 5.260999956679946e-06,
+     "allowed_error": 2.6305e-07,
+     "met": true
+    },
+    "T_pump_outlet": {
+     "registered": -8.239e-06,
+     "found": -8.239002909249393e-06,
+     "allowed_error": 1e-05,
+     "met": true
+    },
+    "T_turbine_outlet": {
+     "registered": -0.001219,
+     "found": -0.0012189999903284843,
+     "allowed_error": 6.0950000000000004e-05,
+     "met": true
+    },
+    "beta_turbine_outlet": {
+     "registered": 3.819e-05,
+     "found": 3.819000001425987e-05,
+     "allowed_error": 1.9095e-06,
+     "met": true
+    },
+    "T_condenser_outlet": {
+     "registered": -0.001219,
+     "found": -0.0012189999903284843,
+     "allowed_error": 6.0950000000000004e-05,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "B: T boiler.out",
+     "value": 3.410605131648481e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "|A - B| of T_pump_outlet, in tolerances",
+     "value": 6.082245818106458e-08,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 6.082245818106458e-08
+   },
+   "quantities": {
+    "W_pump": {
+     "ours": 72.48678608817293,
+     "tool": 72.48740658824836,
+     "expected": "72.48740658817292746719419",
+     "tolerance": "0.01007248741",
+     "ours_minus_tool": -0.000620500075427799,
+     "in_tolerances": 0.061603460016417026
+    },
+    "Q_boiler": {
+     "ours": 54750.37887667245,
+     "tool": 54752.49787668198,
+     "expected": "54752.49787667244424509112",
+     "tolerance": "0.06475249788",
+     "ours_minus_tool": -2.119000009530282,
+     "in_tolerances": 32.72460644618274
+    },
+    "W_turbine": {
+     "ours": -15904.192962301673,
+     "tool": -15905.094362302136,
+     "expected": "-15905.0943623016731930671",
+     "tolerance": "0.02590509436",
+     "ours_minus_tool": 0.9014000004626723,
+     "in_tolerances": 34.79624462802661
+    },
+    "Q_condenser": {
+     "ours": -38857.87489251975,
+     "tool": -38859.16489252806,
+     "expected": "-38859.16489251975150840344",
+     "tolerance": "0.04885916489",
+     "ours_minus_tool": 1.2900000083100167,
+     "in_tolerances": 26.402416234789982
+    },
+    "efficiency": {
+     "ours": 0.2891615819698996,
+     "tool": 0.2891668429698563,
+     "expected": "0.2891668429698995690468986",
+     "tolerance": "1.289166843e-6",
+     "ours_minus_tool": -5.260999956679946e-06,
+     "in_tolerances": 4.080930242075692
+    },
+    "T_pump_outlet": {
+     "ours": 318.4883043487513,
+     "tool": 318.4882961097484,
+     "expected": "318.4882961097512622444954",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 8.239002909249393e-06,
+     "in_tolerances": 0.08239002909249393
+    },
+    "T_turbine_outlet": {
+     "ours": 318.9575479239364,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 0.0012189999903284843,
+     "in_tolerances": 12.189999903284843
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9017031651233158,
+     "tool": 0.9017413551233301,
+     "expected": "0.9017413551233158835051983",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": -3.819000001425987e-05,
+     "in_tolerances": 38.19000001425987
+    },
+    "T_condenser_outlet": {
+     "ours": 318.9575479239364,
+     "tool": 318.95632892394605,
+     "expected": "318.9563289239363978207262",
+     "tolerance": "0.0001",
+     "ours_minus_tool": 0.0012189999903284843,
+     "in_tolerances": 12.189999903284843
+    }
+   }
+  },
+  "IDAES C-IF97-FB-04": {
+   "class": "DISAGREE",
+   "rule": "4",
+   "largest": {
+    "quantity": "W_turbine",
+    "in_tolerances": 13.921657381352421
+   },
+   "judged": [
+    "W_turbine",
+    "T_turbine_outlet",
+    "beta_turbine_outlet"
+   ],
+   "sizes": {
+    "W_turbine": {
+     "registered": -15.34,
+     "found": -15.339999984018505,
+     "allowed_error": 0.767,
+     "met": true
+    },
+    "T_turbine_outlet": {
+     "registered": 0.0002076,
+     "found": 0.00020760000586506067,
+     "allowed_error": 1.038e-05,
+     "met": true
+    },
+    "beta_turbine_outlet": {
+     "registered": -5.792e-06,
+     "found": -5.792000010051979e-06,
+     "allowed_error": 2.896e-07,
+     "met": true
+    }
+   },
+   "measured": {
+    "2c": {
+     "rule": "2c",
+     "what": "A: T turbine.in",
+     "value": 2.2737367544323206e-13,
+     "limit": 5e-06,
+     "holds": true
+    },
+    "2d": {
+     "rule": "2d",
+     "what": "|A - B| of W_turbine, in tolerances",
+     "value": 6.339090845252675e-10,
+     "limit": 0.1,
+     "holds": true
+    },
+    "floor_in_tolerances": 6.339090845252675e-10
+   },
+   "quantities": {
+    "W_turbine": {
+     "ours": -1091864.957659771,
+     "tool": -1091880.297659755,
+     "expected": "-1091880.297659770979439119",
+     "tolerance": "1.101880298",
+     "ours_minus_tool": 15.339999984018505,
+     "in_tolerances": 13.921657381352421
+    },
+    "T_turbine_outlet": {
+     "ours": 364.9077912854088,
+     "tool": 364.90799888541466,
+     "expected": "364.9079988854088114641736",
+     "tolerance": "0.0001",
+     "ours_minus_tool": -0.00020760000586506067,
+     "in_tolerances": 2.0760000586506067
+    },
+    "beta_turbine_outlet": {
+     "ours": 0.9330995842184705,
+     "tool": 0.9330937922184604,
+     "expected": "0.9330937922184705940231298",
+     "tolerance": "1.0e-6",
+     "ours_minus_tool": 5.792000010051979e-06,
+     "in_tolerances": 5.792000010051979
+    }
+   }
+  }
+ }
+}

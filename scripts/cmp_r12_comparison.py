@@ -3,14 +3,16 @@
 Authority: `docs/derivations/CMP-R12-registration.md`, sections 5 to 7 with Amendment 1 (section
 15). Every tolerance and every limit is `benchmarks/cmp/r12_registration.json`'s. No tool runs here.
 
-    python scripts/cmp_r12_comparison.py --rules [--probes]
+    python scripts/cmp_r12_comparison.py --rules [--probes] | --ours | --write | --check
 
 `--rules` applies rules 0 to 2d, which read tool records only: it recomputes every check from the
 raw numbers of each record and prints, per case and control, the class so far, the largest
 check of each rule as a fraction of its limit, and the largest |A - B| in tolerances. It computes
 no difference to an expectation or to a value of this project. `--probes` does so for the probes.
 
-`judge_pair` and `judge_control` apply all rules in their order, with our values as a third input.
+`--ours` solves the six cases with this project (`scripts/cmp_r12_ours.py`) and writes `ours.json`.
+`--write` applies all rules in their order to the tool records and `ours.json` and writes
+`comparison.json`, which `--check` recomputes and compares byte for byte.
 """
 
 from __future__ import annotations
@@ -27,7 +29,12 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTRATION = ROOT / "benchmarks" / "cmp" / "r12_registration.json"
 PROBES = ROOT / "benchmarks" / "cmp" / "r12_probes.json"
 ENVIRONMENTS = ROOT / "docs" / "reference-environments.md"
-TOOL = ROOT / "evidence" / "CMP-R12" / "tool"
+EVIDENCE = ROOT / "evidence" / "CMP-R12"
+TOOL = EVIDENCE / "tool"
+OURS = EVIDENCE / "ours.json"
+COMPARISON = EVIDENCE / "comparison.json"
+#: The sentence that goes with every TESPy pair of row 1 (section 13, Q4).
+SHARED_WATER = "TESPy's water is CoolProp's, whose constants we share"
 
 R_GAS = 8.31446261815324
 #: `rule_limits` names the energy limit of each kind of case.
@@ -431,6 +438,139 @@ def judge_control(
     }
 
 
+# -- The comparison ------------------------------------------------------------------------------
+
+
+def read(path: Path) -> dict[str, Any]:
+    found: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return found
+
+
+def largest(found: Iterable[tuple[str, dict[str, float]]]) -> dict[str, Any]:
+    """Of (record, quantity -> size in tolerances): the largest size and where it is."""
+    size, name, quantity = max((x, name, k) for name, sizes in found for k, x in sizes.items())
+    return {"in_tolerances": size, "record": name, "quantity": quantity}
+
+
+def probe_distances(tool: str) -> Iterator[tuple[str, dict[str, float]]]:
+    """Each probe of the tool at each setting: its distance to the closed form, in tolerances."""
+    cases = read(PROBES)["probes"]
+    for name, record in read(TOOL / tool.lower() / "probes.json")["probes"].items():
+        case = cases[record["case"]]
+        expected = case["control"] if record["control"] else case["expected"]
+        for run in record["runs"].values():
+            yield (
+                name,
+                {
+                    k: abs(run["quantities"][k] - float(x)) / float(case["tolerance"][k])
+                    for k, x in expected.items()
+                },
+            )
+
+
+def floors(tool: str, cases: dict[str, Case], records: dict[str, Any]) -> dict[str, Any]:
+    """A1.2: the error of the iteration, |A - B|, and of the whole, on the probes."""
+    between = [(name, floor(cases[r["case"]], r)) for name, r in records.items()]
+    probes = list(probe_distances(tool))
+    controls = {name for name, _ in (*between, *probes) if name.startswith("C-")}
+    found: dict[str, Any] = {}
+    for what, sizes in (("A_minus_B", between), ("probes_to_closed_form", probes)):
+        split = {
+            "pairs": [item for item in sizes if item[0] not in controls],
+            "controls": [item for item in sizes if item[0] in controls],
+        }
+        found[what] = {of: largest(items) for of, items in split.items() if items}
+    return found
+
+
+def controls_of(
+    registration: dict[str, Any], records: dict[str, dict[str, Any]]
+) -> Iterator[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """Every control as (name, its record, its registered differences); for C-IF97 in IDAES the
+    record is that of the pair (section 6)."""
+    registered = registration["controls"]
+    for tool, found in records.items():
+        for name, record in found.items():
+            if record["control"]:
+                key = "C-IF97-TESPy" if on_if97(record) else record["control"]
+                yield f"{tool} {name}", record, registered[key][record["case"]]
+    for case, differences in registered["C-IF97"].items():
+        yield f"IDAES C-IF97-{case}", records["IDAES"][case], differences
+
+
+def compared(
+    registration: dict[str, Any], records: dict[str, dict[str, Any]], ours: dict[str, Any]
+) -> dict[str, Any]:
+    """`comparison.json`: every pair and every control, and the floors of each tool."""
+    rules, cases = Rules.of(registration), registration["cases"]
+    pairs = {}
+    for pair in registration["pairs"]:
+        case, found = pair["case"], records[pair["tool"]]
+        planted = [r for r in found.values() if r["control"] and r["case"] == case]
+        judged = judge_pair(cases[case], found[case], ours[case], planted, rules)
+        note = {"note": SHARED_WATER} if pair["tool"] == "TESPy" else {}
+        pairs[pair["id"]] = {"case": case, "tool": pair["tool"], **note, **judged}
+    controls = {
+        name: judge_control(cases[record["case"]], record, ours[record["case"]], sizes, rules)
+        for name, record, sizes in controls_of(registration, records)
+    }
+    return {
+        "what": "CMP-R12: the class of every registered pair and control, rules 0 to 4",
+        "authority": "docs/derivations/CMP-R12-registration.md, sections 5 to 7 and 15",
+        "generator": "scripts/cmp_r12_comparison.py --write",
+        "floors": {tool: floors(tool, cases, found) for tool, found in records.items()},
+        "pairs": pairs,
+        "controls": controls,
+    }
+
+
+def tool_records() -> dict[str, dict[str, Any]]:
+    """Tool -> name -> record, of the registered cases and controls."""
+    return {
+        tool: {
+            p.stem: read(p)
+            for p in sorted((TOOL / tool.lower()).glob("*.json"))
+            if p.stem != "probes"
+        }
+        for tool in ("IDAES", "TESPy")
+    }
+
+
+def dumps(document: dict[str, Any]) -> str:
+    return json.dumps(document, indent=1) + "\n"
+
+
+def write_ours() -> int:
+    import cmp_r12_ours  # noqa: PLC0415 - it imports the whole package and the tests' support
+
+    what = "CMP-R12: this project's values for the six registered cases"
+    cases = cmp_r12_ours.values()
+    document = {"what": what, "generator": "scripts/cmp_r12_comparison.py --ours", "cases": cases}
+    OURS.write_text(dumps(document), encoding="utf-8")
+    print({name: (c["outcome"], c["verification"]) for name, c in cases.items()})
+    return 0
+
+
+def summary(document: dict[str, Any]) -> None:
+    for name, found in {**document["pairs"], **document["controls"]}.items():
+        most = found.get("largest", {"quantity": "-", "in_tolerances": math.nan})
+        line = f"{name}: {found['class']}, {most['quantity']} {most['in_tolerances']:.3g} tau"
+        sizes = found.get("sizes", {})
+        missed = [k for k, size in sizes.items() if not size["met"]]
+        print(line + (f"; registered sizes missed: {missed or 'none'}" if sizes else ""))
+
+
+def write_or_check(check: bool) -> int:
+    document = compared(read(REGISTRATION), tool_records(), read(OURS)["cases"])
+    if check:
+        same = COMPARISON.is_file() and COMPARISON.read_text(encoding="utf-8") == dumps(document)
+        print(f"comparison.json {'is' if same else 'IS NOT'} what the committed records give")
+        return 0 if same else 1
+    COMPARISON.write_text(dumps(document), encoding="utf-8")
+    summary(document)
+    return 0
+
+
 def report(name: str, found: dict[str, Any]) -> None:
     print(f"{name}: {found['class'] or 'passes rules 0 to 2d'}")
     measured = found.get("measured")
@@ -444,29 +584,29 @@ def report(name: str, found: dict[str, Any]) -> None:
 
 
 def rules(probes: bool) -> int:
-    registration = json.loads(REGISTRATION.read_text(encoding="utf-8"))
+    registration = read(REGISTRATION)
     limits = Rules.of(registration)
-    for tool in ("idaes", "tespy"):
-        if probes:
-            cases = json.loads(PROBES.read_text(encoding="utf-8"))["probes"]
-            document = json.loads((TOOL / tool / "probes.json").read_text(encoding="utf-8"))
-            found = document["probes"]
-        else:
-            cases = registration["cases"]
-            paths = sorted((TOOL / tool).glob("*.json"))
-            found = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in paths}
-            del found["probes"]
-        for name, record in found.items():
-            result = tool_class(cases[record["case"]], record, limits)
-            report(f"{record['tool']} {name}", result)
+    if probes:
+        cases = read(PROBES)["probes"]
+        found = {t: read(TOOL / t.lower() / "probes.json")["probes"] for t in ("IDAES", "TESPy")}
+    else:
+        cases, found = registration["cases"], tool_records()
+    for tool, records in found.items():
+        for name, record in records.items():
+            report(f"{tool} {name}", tool_class(cases[record["case"]], record, limits))
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--rules", action="store_true", required=True)
-    parser.add_argument("--probes", action="store_true")
-    return rules(parser.parse_args().probes)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    for name in ("--rules", "--ours", "--write", "--check"):
+        mode.add_argument(name, action="store_true")
+    parser.add_argument("--probes", action="store_true", help="with --rules: the probes")
+    arguments = parser.parse_args()
+    if arguments.rules:
+        return rules(arguments.probes)
+    return write_ours() if arguments.ours else write_or_check(arguments.check)
 
 
 if __name__ == "__main__":

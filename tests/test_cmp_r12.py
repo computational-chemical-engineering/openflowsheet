@@ -9,12 +9,14 @@ import importlib.util
 import json
 import math
 import re
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final
 
 import pytest
+import yaml
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 SCRIPTS: Final = ("cmp_r12_idaes.py", "cmp_r12_tespy.py", "cmp_r12_tool_common.py")
@@ -371,3 +373,100 @@ def test_a9_only_the_registered_quantities_of_if97_in_tespy_count() -> None:
         found = CMP.judge_control(case, record, ours, registered, RULES)
         assert found["class"] == expected
         assert set(found["judged"]) == set(registered)
+
+
+# -- CMP.A1, A3, A5 --------------------------------------------------------------------------------
+
+
+def test_a1_and_a11_the_generator_checks_are_listed() -> None:
+    listed = yaml.safe_load((ROOT / "scripts" / "generator_checks.yaml").read_text("utf-8"))
+    argv = {check["id"]: check["argv"] for check in listed["checks"]}
+    generator = "docs/derivations/scripts/cmp_r12_reference.py"
+    assert argv["cmp_r12_reference"] == ["python", generator, "--check"]
+    assert argv["cmp_r12_comparison"] == ["python", "scripts/cmp_r12_comparison.py", "--check"]
+
+
+@pytest.mark.parametrize("tool", ["IDAES", "TESPy"])
+def test_a3_the_probes_are_within_a_tenth_of_a_tolerance(tool: str) -> None:
+    distances = list(CMP.probe_distances(tool))
+    assert distances
+    assert all(x <= 0.1 for _, sizes in distances for x in sizes.values())
+
+
+def _git(*arguments: str) -> str:
+    found = subprocess.run(
+        ["git", *arguments], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    if found.returncode:
+        pytest.fail(f"CMP.A5 needs the git history: git {' '.join(arguments)}: {found.stderr}")
+    return found.stdout.strip()
+
+
+def _first(path: str) -> str:
+    """The commit that added the file."""
+    commits = _git("log", "--diff-filter=A", "--format=%H", "--", path).split()
+    assert commits, f"CMP.A5 needs the git history: no commit adds {path}"
+    return commits[-1]
+
+
+def test_a5_registration_then_tool_run_then_comparison() -> None:
+    assert _git("rev-parse", "--is-shallow-repository") == "false", "CMP.A5 needs the history"
+    document = "docs/derivations/CMP-R12-registration.md"
+    numbers = "benchmarks/cmp/r12_registration.json"
+    registered = _first(document)
+    compared = _first("evidence/CMP-R12/comparison.json")
+    for tool, name in REGISTERED:
+        ran = _first(f"evidence/CMP-R12/tool/{tool}/{name}.json")
+        assert len({registered, ran, compared}) == 3
+        _git("merge-base", "--is-ancestor", registered, ran)
+        _git("merge-base", "--is-ancestor", ran, compared)
+    changes = _git("log", "--format=%H", f"{registered}..{compared}", "--", numbers).split()
+    for commit in changes:  # by an amendment of the document only
+        assert document in _git("show", "--name-only", "--format=", commit).splitlines()
+
+
+# -- CMP.A7 to A9, A11: our values and the comparison ----------------------------------------------
+
+OURS: Final = json.loads(CMP.OURS.read_text(encoding="utf-8"))["cases"]
+COMPARISON: Final = json.loads(CMP.COMPARISON.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("name", sorted(REGISTRATION["cases"]))
+def test_a7_ours_is_verified_and_at_the_expectation(name: str) -> None:
+    assert set(OURS[name]["quantities"]) == set(REGISTRATION["cases"][name]["tolerance"])
+    assert CMP.our_class(REGISTRATION["cases"][name], OURS[name]) is None
+
+
+def test_a7_a_live_solve_of_ours_gives_the_same_classes() -> None:
+    """Floats of a live solve are compared by class only."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import cmp_r12_ours  # type: ignore[import-not-found]  # noqa: PLC0415
+
+    live = CMP.compared(REGISTRATION, CMP.tool_records(), cmp_r12_ours.values())
+    for block in ("pairs", "controls"):
+        classes = {name: found["class"] for name, found in live[block].items()}
+        assert classes == {name: found["class"] for name, found in COMPARISON[block].items()}
+
+
+def test_a8_the_class_of_each_pair() -> None:
+    classes = {name: (found["rule"], found["class"]) for name, found in COMPARISON["pairs"].items()}
+    assert classes == {pair["id"]: ("4", "AGREE") for pair in REGISTRATION["pairs"]}
+    for found in COMPARISON["pairs"].values():
+        assert found["largest"]["in_tolerances"] <= 1.0
+        assert found.get("note") == (CMP.SHARED_WATER if found["tool"] == "TESPy" else None)
+
+
+def test_a9_every_control_disagrees_with_its_registered_size() -> None:
+    assert set(COMPARISON["controls"]) == {
+        *(f"IDAES C-PHI-{name}" for name in ("EQ3", "AD2", "AD1", "EQ4")),
+        "IDAES C-PUMP-TH-C1",
+        *(f"{tool} C-IF97-{name}" for tool in ("IDAES", "TESPy") for name in ("TH-C1", "FB-04")),
+    }
+    for name, found in COMPARISON["controls"].items():
+        assert (found["rule"], found["class"]) == ("4", "DISAGREE"), name
+        assert found["sizes"] and all(size["met"] for size in found["sizes"].values()), name
+
+
+def test_a11_the_comparison_is_what_the_committed_records_give() -> None:
+    found = CMP.dumps(CMP.compared(REGISTRATION, CMP.tool_records(), OURS))
+    assert found == CMP.COMPARISON.read_text(encoding="utf-8")
