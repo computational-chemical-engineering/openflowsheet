@@ -32,6 +32,9 @@ _METHODS: Final = MappingProxyType(
     {"exact": "analytic", "approximate": "finite_difference", "none": "finite_difference"}
 )
 
+#: The choice parameter that names one of `constant_sets` in an instance.
+CONSTANTS: Final = "constants"
+
 #: The end of a file's name: a dot and a suffix that starts with a letter.
 _SUFFIX: Final = re.compile(r"\.[A-Za-z][A-Za-z0-9]*\Z")
 
@@ -195,6 +198,10 @@ def _unique(document: Mapping[str, Any]) -> None:
                     "external_name_repeated", pointer=f"/{member}/{index}/{key}", name=name
                 )
             seen.add(name)
+    names = _names(document, "parameters", "name")
+    if "constant_sets" in document and CONSTANTS in names:
+        pointer = f"/parameters/{names.index(CONSTANTS)}/name"
+        raise ExternalDescriptionError("external_name_repeated", pointer=pointer, name=CONSTANTS)
 
 
 def input_names(document: Mapping[str, Any]) -> list[str]:
@@ -381,6 +388,23 @@ def _parameter(parameter: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _choices(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The choice of a constant set, for one set too, so that every instance names its own
+    (design note section 4.3, R8: there is no silent default)."""
+    sets = _names(document, "constant_sets", "id")
+    if not sets:
+        return []
+    return [
+        {
+            "name": CONSTANTS,
+            "quantity_kind": "dimensionless",
+            "structural": True,
+            "domain": {"values": sets, "integer": False},
+            "manipulable": False,
+        }
+    ]
+
+
 def _derivatives(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     declared = document["derivatives"]
     listed: Sequence[str] = declared.get("inputs", "all")
@@ -402,7 +426,7 @@ def _manifest(document: Mapping[str, Any]) -> dict[str, Any]:
         "modes": ["steady"],
         "variant_of": None,
         "ports": [_port(port) for port in document["ports"]],
-        "parameters": [_parameter(parameter) for parameter in document["parameters"]],
+        "parameters": [*map(_parameter, document["parameters"]), *_choices(document)],
         "internal_variables": [],
         "state_points": [],
         "control_volumes": [],

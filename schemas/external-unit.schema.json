@@ -167,7 +167,7 @@
   },
   "allOf": [
     {
-      "if": {"required": ["duty_input"]},
+      "if": {"properties": {"duty_input": {"const": true}}, "required": ["duty_input"]},
       "then": {"properties": {"thermal": {"const": "duty"}}}
     },
     {
@@ -177,7 +177,12 @@
   ],
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-    "component": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+    "component": {
+      "type": "string",
+      "minLength": 1,
+      "not": {"pattern": "[./@\\s]"},
+      "description": "Any name, `1-butene` too, without a character that the names of inputs and ranges use (`.`, `/`, `@`) and without white space."
+    },
     "port": {
       "type": "object",
       "additionalProperties": false,

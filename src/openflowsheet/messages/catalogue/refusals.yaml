@@ -3952,7 +3952,7 @@ entries:
         type: text
         label: name
     summary: The name {name!raw} is used twice, the second time at "{pointer!raw}".
-    why: Components, ports, parameters and constant sets are each referred to by name.
+    why: Components, ports, parameters and constant sets are each referred to by name. With `constant_sets`, `constants` is the parameter by which a flowsheet chooses one.
     action: Give each one its own name.
     examples:
     - params:

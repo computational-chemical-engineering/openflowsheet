@@ -17,6 +17,7 @@ from conftest import REPO_ROOT
 from f1_harness import FakeSite
 
 import openflowsheet.registry as registry_module
+from openflowsheet.application.v2_instances import parameter_refusals
 from openflowsheet.messages.catalogue import CATALOGUE
 from openflowsheet.registry import Registry, discovery
 from openflowsheet.registry.descriptor import descriptor_problem
@@ -130,7 +131,16 @@ VALID: dict[str, Edit] = {
     "listed derivatives": lambda d: d.update(
         derivatives={"method": "approximate", "inputs": ["feed.n.CO", "feed.T", "volume"]}
     ),
+    "one constant set": lambda d: _sets(d, "a"),
     "constant sets": lambda d: _sets(d, "a", "b"),
+    # S5: a name may start with a digit; `duty_input` is refused for its value, not its presence
+    "component names of a revision": lambda d: (
+        d.update(
+            components=[{"name": "1-butene", "formula": "C4H8"}, {"name": "n,n'-x", "formula": "H"}]
+        ),
+        d["ranges"]["call"].append({"quantity": "feed.x.1-butene", "min": 0, "max": 1}),
+    ),
+    "no duty input in mode temperature": lambda d: d.update(duty_input=False),
     "ratio, x and n_total ranges": lambda d: d["ranges"]["data"].extend(
         {"quantity": q, "min": 0, "max": 5}
         for q in ("feed.n.CO/feed.n.H2", "outlet.x.CO", "feed.n_total", "volume")
@@ -176,6 +186,19 @@ REFUSED: dict[str, tuple[Edit, str, str]] = {
         lambda d: d.update(duty_input=True),
         "external_description_invalid",
         "/thermal",
+    ),
+    **{
+        f"a component name with {character!r}": (
+            lambda d, name=f"a{character}": d["components"][0].update(name=name),
+            "external_description_invalid",
+            "/components/0/name",
+        )
+        for character in "./@ \n"
+    },
+    "a parameter with the name of the choice of constants": (
+        lambda d: (_sets(d, "a"), d.update(parameters=[_parameter(name="constants")])),
+        "external_name_repeated",
+        "/parameters/0/name",
     ),
     "movable without a call range": (
         lambda d: d.update(parameters=[_parameter(call_range=None)]),
@@ -472,6 +495,22 @@ def test_one_byte_of_a_listed_file_moves_the_registered_identity(
     finally:
         other.close()
     assert first.self_sha256 != second.self_sha256
+
+
+@pytest.mark.parametrize("ids", [("a",), ("a", "b")])
+def test_an_instance_names_its_constant_set(ids: tuple[str, ...], tmp_path: Path) -> None:
+    """Review X27-R1, ruling 4a: no default, also with one set, and only a set there is."""
+    manifest = external_descriptor(_write(tmp_path, _edited(lambda d: _sets(d, *ids))), tmp_path)
+    given = {"volume": {"value": 1.0, "unit": "m3", "kind": "volume", "dimension": [3, *[0] * 6]}}
+
+    def found(**chosen: str) -> list[tuple[str, str]]:
+        instance = {"id": "R1", "parameters": {**given, **chosen}}
+        refused = parameter_refusals(manifest["payload"], instance)
+        return [(c.code, str(c.params["parameter"])) for c in refused]
+
+    assert found() == [("parameter_missing", "constants")]
+    assert found(constants="c") == [("parameter_quantity_invalid", "constants")]
+    assert all(found(constants=identifier) == [] for identifier in ids)
 
 
 def test_an_external_unit_and_its_optional_port_are_refused_by_the_compiler(

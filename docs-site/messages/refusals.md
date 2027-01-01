@@ -2670,7 +2670,7 @@ The external model asks to conserve mass only, but component CO has a formula.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The name &lt;name&gt; is used twice, the second time at "&lt;pointer&gt;".
-- **Why:** Components, ports, parameters and constant sets are each referred to by name.
+- **Why:** Components, ports, parameters and constant sets are each referred to by name. With `constant_sets`, `constants` is the parameter by which a flowsheet chooses one.
 - **Do:** Give each one its own name.
 - **Parameters:** `pointer` (text), `name` (text)
 
@@ -2678,7 +2678,7 @@ Example:
 
 ```text
 The name feed is used twice, the second time at "/ports/1/name".
-  Why:     Components, ports, parameters and constant sets are each referred to by name.
+  Why:     Components, ports, parameters and constant sets are each referred to by name. With `constant_sets`, `constants` is the parameter by which a flowsheet chooses one.
   Do:      Give each one its own name.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    external_name_repeated (openflowsheet explain external_name_repeated)
