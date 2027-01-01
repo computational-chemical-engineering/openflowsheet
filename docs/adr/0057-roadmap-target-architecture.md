@@ -156,6 +156,23 @@ to 0066 move to the line that builds F4 to F7." (0063 to 0065 to 0.7, 0066 to 0.
 **Unchanged.** The foundation order (F2 before F4, F8 after F2 and F3), the W1 designs, Amendment 1's one-migration
 rule for F2 and F8 (they ship together), and 1.0.
 
+## Amendment 4 (2027-01-01, the user): after 0.8, three steps to 1.0 in place of the lines 0.9, 0.10 and 1.0
+
+**D6** is amended a fourth time. The lines 0.9, 0.10 and 1.0 are replaced by three steps, ordered by what other work waits for; `roadmap.md`, "After 0.8", carries them. Two packages are added to step 1: X27 (a
+general interface for external models) and X28 (optimisation of `std.*` flowsheets). Solids (X19), polymers (X20), P&ID (X23), petroleum assays (X21), electrolytes (X18), batch (X25) and relief (X26) stay in scope, but
+are released when ready; 1.0 does not wait for them. Packages merge when ready; one or two releases come before 1.0.
+
+**Decision.** Card `ofs-road-to-1-0`, choice C, signed 2027-01-01T15:03:01Z, verified with `decision_desk_verify.py`: "Do the action of option A of card ofs-road-to-1-0, but solids, polymers, P&ID, petroleum assays,
+electrolytes, batch and relief are released when ready and 1.0 does not wait for them." Option A's action: "Rewrite the roadmap's part after 0.8 in the three steps of card ofs-road-to-1-0: every package now in 0.9, 0.10
+and 1.0 stays in the scope of 1.0, the interface for external models and optimisation of std.* flowsheets are added to step 1, packages merge when ready, and the releases before 1.0 (one or two) are cut when a useful set is
+ready. Start step 1."
+
+**Reason.** The stated prerequisites of the remaining packages are almost all met, so the release lines no longer say what must come first. The user, 2027-01-01: "I am interested in reaching a full v1.0 in an efficient way."
+
+**Rejected.** All fields as a condition of 1.0 (option A); the lines and their order as they were, with the interface added to 0.9 (option B).
+
+**Unchanged.** The full scope (R-927), the package gates, F0, and the blueprint's acceptance of 1.0 (§14.6). The draft of the 1.0 requirements still binds nothing.
+
 ## Existing ADRs this amends, and the ADR that carries each amendment
 
 This ADR amends none directly. Each change is made, for v2 documents only, by the foundation ADR named.
