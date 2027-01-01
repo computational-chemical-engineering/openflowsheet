@@ -12,7 +12,9 @@ Row 1 is IAPWS-95 in full (56 residual terms) at 40 digits, by the functions of 
 on `s05_iapws95_coefficients.json`. Row 2 is the 50-digit kernel `x13_kernel.py` and its committed
 `x13_reference.json`. Nothing of `openflowsheet`, of IDAES or of TESPy is imported, and no answer of
 a tool is read. CoolProp 8.0.0 enters once: its IF97 backend gives the size of the control C-IF97,
-from IF97's forward equations only (T, P and saturation inputs; no backward equation).
+from IF97's forward equations only (T, P and saturation inputs; no backward equation), and along
+TESPy's calls, backward equations included. Amendment 1 (section 15) adds `rule_limits`, each with
+the largest effect that it lets through, and `given_temperature_read_back`.
 
     PATH=ENV/bin:$PATH python docs/derivations/scripts/cmp_r12_reference.py --emit
     PATH=ENV/bin:$PATH python docs/derivations/scripts/cmp_r12_reference.py --check
@@ -46,6 +48,26 @@ M_H2O = "0.018015268"
 #: The digit in which IDAES's n_39 differs from the release (registration section 3).
 IDAES_N39 = "-0.0016554050063743"
 CLAIMS: list[str] = []
+#: The limits of rules 2c and 2d and of the floor, as Amendment 1 (section 15) has them.
+LIMITS = {
+    "flow, relative": "1e-12",
+    "pressure, Pa": "1e-3",
+    "given temperature, K": "5e-6",
+    "power of a machine, in tolerances": "0.05",
+    "saturation of the condensate, W": "5e-4",
+    "adiabatic Q, W": "1e-3",
+    "energy of the cycle, W": "5e-4",
+    "energy of the turbine, W": "0.1",
+    "energy of a reactor, W": "1e-3",
+    "element, of the total feed": "1e-8",
+    "affinity over RT": "1e-7",
+    "|A - B|, in tolerances": "0.1",
+}
+#: TESPy's run B is no floor if its first scaled residual is not above this (section 15, A1.2).
+FIRST_RESIDUAL_OF_B = "1e-3"
+#: IAPWS R7-97(2012): the greatest |T(p, h) - T| of the backward equations, in K, of region 1
+#: (Eq. 12) and of subregion 2a (Table 23), where the given temperatures of row 1 lie.
+RELEASE_MAXIMUM = {"T_feed": 23.6e-3, "T_boiler": 9.3e-3, "T_in": 9.3e-3}
 
 
 def claim(condition: bool, text: str) -> None:
@@ -211,6 +233,14 @@ class If97:
             "beta_turbine_outlet": (h2 - hl) / (hv - hl),
         }
         return {**out, "Q_condenser": flow * (hl - h2)} if cycle else out
+
+    def read_back(self, t: float, p: float) -> float:
+        """T(p, h(p, T)) - T: what a given T is read back off by, from IF97's two equations."""
+        cp = importlib.import_module("CoolProp")
+        state = cp.AbstractState("IF97", "Water")
+        state.update(cp.PT_INPUTS, p, t)
+        state.update(cp.HmassP_INPUTS, state.hmass(), p)
+        return float(state.T()) - t
 
 
 # -- row 2: reactors -----------------------------------------------------------------------------
@@ -450,6 +480,185 @@ def reactor_controls(values: dict[str, Any], tol: dict[str, Any]) -> dict[str, A
     return out
 
 
+# -- Amendment 1: what the limits of rules 2c and 2d let through ----------------------------------
+
+#: The pressure at which each temperature of row 1 is given.
+GIVEN_AT = {"TH-C1": {"T_feed": "P_low", "T_boiler": "P_high"}, "FB-04": {"T_in": "P_in"}}
+#: One atom more of an element, as a sum of species (the coefficients may be negative).
+ATOMS = {
+    "H": {"H2": 0.5},
+    "O": {"H2O": 1, "H2": -1},
+    "C": {"CO": 1, "H2O": -1, "H2": 1},
+    "N": {"N2": 0.5},
+    "Ar": {"Ar": 1},
+}
+REACTIONS = (
+    {"CH4": -1, "H2O": -1, "CO": 1, "H2": 3},
+    {"CO": -1, "H2O": -1, "CO2": 1, "H2": 1},
+    {"N2": -1, "H2": -3, "NH3": 2},
+)
+Shift = dict[str, Any]
+
+
+def nudged(case: dict[str, Any], key: str, step: Any, entry_: int | None = None) -> dict[str, Any]:
+    """The case with one input, or one entry of a list, displaced."""
+    other = copy.deepcopy(case)
+    inputs = other.get("inputs", other)
+    if entry_ is None:
+        inputs[key] = repr(float(inputs[key]) + step)
+    else:
+        inputs[key][entry_] = repr(float(inputs[key][entry_]) + step)
+    return other
+
+
+def combined(*terms: tuple[Any, Shift]) -> Shift:
+    return {q: mp.fsum(mp.mpf(a) * s[q] for a, s in terms) for q in terms[0][1]}
+
+
+def water_effects(name: str, tol: dict[str, Any], if97: If97) -> Iterator[tuple[str, Shift]]:
+    """Per limit, the shift of every compared quantity, from differences of IF97's forward
+    equations: their derivatives stand for IAPWS-95's, and an evaluation takes milliseconds."""
+    case = CASES[name]
+    solve, i = getattr(if97, case["kind"]), case["inputs"]
+    base = solve(i)
+
+    def slope(key: str, step: float) -> Shift:
+        moved = solve(nudged(case, key, step)["inputs"])
+        return {q: (moved[q] - base[q]) / step for q in base}
+
+    for key in GIVEN_AT[name]:
+        yield "given temperature, K", combined((LIMITS["given temperature, K"], slope(key, 0.01)))
+    for key in (x for x in i if x.startswith("P_")):
+        step = 1e-3 * float(i[key])
+        yield "pressure, Pa", combined((LIMITS["pressure, Pa"], slope(key, step)))
+    carried = {q: v if q[0] in "WQ" else 0.0 for q, v in base.items()}
+    yield "flow, relative", combined((LIMITS["flow, relative"], carried))
+    for key in (x for x in i if x.startswith("eta")):
+        machine = "W_pump" if key == "eta_pump" else "W_turbine"
+        per_watt = slope(key, 1e-4)
+        per_watt = {q: v / per_watt[machine] for q, v in per_watt.items()}
+        allowed = float(LIMITS["power of a machine, in tolerances"]) * float(tol[machine])
+        yield "power of a machine, in tolerances", combined((allowed, per_watt))
+        energy = f"energy of the {case['kind']}, W"
+        yield energy, combined((LIMITS[energy], per_watt))
+    if case["kind"] == "cycle":
+        p, t = float(i["P_low"]), base["T_condenser_outlet"]
+        c_p = (if97.of("H", "T", t - 0.01, "P", p) - if97.of("H", "T", t - 0.11, "P", p)) / 0.1
+        watt = {"Q_condenser": 1.0, "T_condenser_outlet": 1 / (float(i["n"]) * c_p)}
+        limit = "saturation of the condensate, W"
+        yield limit, combined((LIMITS[limit], dict.fromkeys(base, 0.0) | watt))
+
+
+def reactor_effects(name: str) -> Iterator[tuple[str, Shift]]:
+    """The same for a reactor, from differences of the 50-digit kernel. An error in an element or
+    in an affinity leaves the feed's enthalpy as it is, so its part through H is taken off."""
+    case, step = CASES[name], mp.mpf("1e-3")
+    base = reactor(case, name)
+    face, species = k.Face(case["species"], False), case["species"]
+    p, feed = mp.mpf(float(case["P"])), [mp.mpf(float(x)) for x in case["feed"]]
+    t_in = mp.mpf(float(case["T_in"]))
+
+    def slope(key: str, by: Any, entry_: int | None = None) -> Shift:
+        moved = reactor(nudged(case, key, float(by), entry_), name)
+        return {q: (moved[q] - base[q]) / by for q in base}
+
+    def enthalpy(t: Any, n: list[Any]) -> Any:
+        return face.enthalpy(t, p, n)
+
+    per_k = slope("T_in", step)
+    per_watt = combined((step / (enthalpy(t_in + step, feed) - enthalpy(t_in, feed)), per_k))
+    given = [per_k] if case["T_out"] is None else [per_k, slope("T_out", step)]
+    for shift in given:
+        yield "given temperature, K", combined((LIMITS["given temperature, K"], shift))
+    yield "pressure, Pa", combined((LIMITS["pressure, Pa"], slope("P", p / 1000)))
+    yield "energy of a reactor, W", combined((LIMITS["energy of a reactor, W"], per_watt))
+    if case["T_out"] is None:
+        yield "adiabatic Q, W", combined((LIMITS["adiabatic Q, W"], per_watt))
+    more = {}
+    for j, c in enumerate(species):
+        fuller = [x + step * (j == m) for m, x in enumerate(feed)]
+        h = (enthalpy(t_in, fuller) - enthalpy(t_in, feed)) / step
+        per_mole = slope("feed", step, j)
+        more[c] = combined((1, per_mole), (-h, per_watt))
+        yield "flow, relative", combined((mp.mpf(LIMITS["flow, relative"]) * feed[j], per_mole))
+    limit = "element, of the total feed"
+    for e in dict.fromkeys(a for c in species for a in k.MODEL[c][0]):
+        atom = combined(*((a, more[c]) for c, a in ATOMS[e].items()))
+        yield limit, combined((mp.mpf(LIMITS[limit]) * sum(feed), atom))
+    t = base.get("T_outlet", mp.mpf(float(case["T_out"] or 0)))
+    n = [base[f"n_{c}"] for c in species]
+    for shift in affinity_shifts(species, n):
+        changed = [x + 1000 * shift[c] for x, c in zip(n, species, strict=True)]
+        h = (enthalpy(t, changed) - enthalpy(t, n)) / 1000
+        amounts = dict.fromkeys(base, mp.mpf(0)) | {f"n_{c}": x for c, x in shift.items()}
+        yield "affinity over RT", combined((1, amounts), (-h, per_watt))
+
+
+def affinity_shifts(species: list[str], n: list[Any]) -> Iterator[dict[str, Any]]:
+    """The amounts' shift at constant T when one affinity is off by its limit: the ideal part of
+    the Hessian of G, sum(nu_r nu_s / n) - dn_r dn_s / n_total."""
+    nus = [[r.get(c, 0) for c in species] for r in REACTIONS if set(r) <= set(species)]
+    hessian = mp.matrix(len(nus))
+    for a, u in enumerate(nus):
+        for b, v in enumerate(nus):
+            hessian[a, b] = sum(x * y / m for x, y, m in zip(u, v, n, strict=True))
+            hessian[a, b] -= mp.mpf(sum(u) * sum(v)) / sum(n)
+    for r in range(len(nus)):
+        off = mp.matrix([mp.mpf(LIMITS["affinity over RT"]) * (r == m) for m in range(len(nus))])
+        extent = mp.lu_solve(hessian, off)
+        yield {c: sum(e * nu[j] for e, nu in zip(extent, nus, strict=True))
+               for j, c in enumerate(species)}  # fmt: skip
+
+
+def rule_limits(tol: dict[str, dict[str, Any]], if97: If97) -> dict[str, Any]:
+    """Every limit with the compared quantity that it lets move most, in tolerances."""
+    itself = "|A - B|, in tolerances"
+    worst: dict[str, tuple[Any, str]] = {itself: (mp.mpf(LIMITS[itself]), "each")}
+    kept = len(CLAIMS)
+    for name, case in CASES.items():
+        with mp.workdps(50):
+            reacts = case["kind"] == "reactor"
+            effects = reactor_effects(name) if reacts else water_effects(name, tol[name], if97)
+            for limit, shift in effects:
+                for q, allowed in tol[name].items():
+                    found = (abs(mp.mpf(shift[q])) / allowed, f"{name} {q}")
+                    worst[limit] = max(worst.get(limit, (mp.mpf(0), "")), found)
+    del CLAIMS[kept:]  # they held at displaced states, which are not registered
+    claim(set(worst) == set(LIMITS), "every limit of rules 2c and 2d has a computed effect")
+    out = {}
+    for limit, number in LIMITS.items():
+        size, where = worst[limit]
+        claim(size <= mp.mpf("0.1"), f"{limit}: moves no compared quantity by over 0.1 tolerance")
+        out[limit] = {
+            "limit": number, "moves_at_most_in_tolerances": short(size, 2), "quantity": where,
+        }  # fmt: skip
+    return out
+
+
+def given_temperature_read_back(
+    values: dict[str, Any], tol: dict[str, Any], sizes_: dict[str, Any], if97: If97
+) -> dict[str, Any]:
+    """Rule 2c in C-IF97 of TESPy: the T that the back end's own T(p, h) gives for its own
+    h(p, T_given), less T_given. A run with the back end of the pairs would show zero there."""
+    out: dict[str, Any] = {}
+    for name, given in GIVEN_AT.items():
+        case, i = CASES[name], CASES[name]["inputs"]
+        out[name] = {}
+        for key, pressure in given.items():
+            off = if97.read_back(float(i[key]), float(i[pressure]))
+            limit = float(LIMITS["given temperature, K"])
+            claim(abs(off) > 20 * limit, f"{name}: {key} on IF97 is read back off by 20 limits")
+            claim(abs(off) < RELEASE_MAXIMUM[key], f"{name}: {key} is off by less than in R7-97")
+            out[name][key] = short(off, 6)
+        key = "T_boiler" if case["kind"] == "cycle" else "T_in"
+        other = sizes(if97.along_tespy(nudged(case, key, -out[name][key])), values[name], tol[name])
+        for q, size in other.items():
+            gap = abs(size["difference"] - sizes_[name][q]["difference"])
+            listed = abs(sizes_[name][q]["difference"])
+            claim(gap <= 0.05 * listed, f"{name} {q}: T(p, h) = T_given would keep C-IF97's size")
+    return out
+
+
 def against_committed(values: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """The registered numbers equal the committed references they come from."""
     fb = json.loads((ROOT / "benchmarks/f5/fb04/reference.json").read_text(encoding="utf-8"))
@@ -520,6 +729,8 @@ def build() -> dict[str, dict[str, Any]]:
     gap = against_committed(values)
     controls = water_controls(values, tol, If97(cp), v_out)
     controls["C-PHI"] = reactor_controls(values, tol)
+    limits = rule_limits(tol, If97(cp))
+    read_back = given_temperature_read_back(values, tol, controls["C-IF97-TESPy"], If97(cp))
     registered = {json.dumps(c, sort_keys=True) for c in CASES.values()}
     probes = {}
     for name, case in PROBES.items():
@@ -552,6 +763,9 @@ def build() -> dict[str, dict[str, Any]]:
             "amount": {"absolute": "1e-6 of the total feed", "relative": "0"},
         },
         "floor_limit_in_tolerances": "0.1",
+        "rule_limits": limits,
+        "first_residual_of_TESPy_B_above": FIRST_RESIDUAL_OF_B,
+        "given_temperature_read_back_K_in_C-IF97-TESPy": read_back,
         "pairs": pairs,
         "cases": {n: entry(CASES[n], v, tol[n]) for n, v in values.items()},
         "controls": controls,

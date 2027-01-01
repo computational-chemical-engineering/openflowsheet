@@ -3,7 +3,7 @@
 Design lane (`specifier`), 2027-01-01, brief `docs/briefs/CENSUS-R12.md`, rows 1 and 2 of section 6 of
 `docs/roadmap/1.0-census-ruling.md` with its Amendment 1 (approved: card `ofs-10-evidence-2`, option A).
 **Registered before any other program has run on a registered state.** Machine-readable and governing for every number:
-`benchmarks/cmp/r12_registration.json`, written by `docs/derivations/scripts/cmp_r12_reference.py` (`--check`).
+`benchmarks/cmp/r12_registration.json`, written by `docs/derivations/scripts/cmp_r12_reference.py` (`--check`). **Amended: section 15.**
 
 ## 0. Authority and scope
 
@@ -219,3 +219,55 @@ used: the expectation already comes from the formulation itself, and a second en
 
 **Findings for other documents** (not changed here). F1: the ruling's argument for row 1, "all sides use IAPWS-95, so only solver error remains", is true only away from the critical point, because IDAES leaves out two terms; row 11 must check its states. F2: the ruling's C-PHI size, 0.0098 mol/s, is EQ3's;
 AD1's is 1.2e-4 mol/s, still 30 τ. F3: every later row with an IDAES pump must name the thermodynamic assumption. F4: `tests/test_generator_checks.py` fails on this branch without this document, because `scripts/case_census.py` has a `--check` and is not listed; the work order lists it. F5: `s11_thermal_reference.py` says that TH-C1's expectation is CoolProp's; the value in `r12_registration.json` may replace it.
+
+## 15. Amendment 1 (2027-01-01), before any comparison
+
+**It holds wherever it differs from sections 5 to 7, 10 and 13; nothing else changes.** Brief `docs/briefs/CMP-R12-AM1.md`; input `docs/CMP_R12_DECISIONS.md` ("Part C", "Q-1") and the tool-only run `4402c07e3`.
+Read for it: rules 2c and 2d, |A − B| and the residual histories of the records, and the probes. No difference between a tool's number for a registered state and an expectation or a value of ours was computed, printed or seen.
+`r12_inputs.json` and `r12_probes.json` keep their bytes and the tool scripts do not change, so **no new tool run is needed**. All new numbers are in `r12_registration.json` (`rule_limits`, `given_temperature_read_back_K_in_C-IF97-TESPy`, `first_residual_of_TESPy_B_above`).
+
+### A1.1 Rule 2c in C-IF97 for TESPy (Q-1): option (a), stated in T
+
+**Rule.** In this control a given T is checked as |T_record − (T_given + d)| ≤ 5e-6 K, where T_given + d is IF97's own T(p, h(p, T_given)), computed by the generator from CoolProp's IF97 back end and not taken from a record:
+
+| | TH-C1 feed | TH-C1 boiler outlet | FB-04 inlet |
+| --- | --- | --- | --- |
+| d, mK | +12.9562 | +0.250 973 | −0.330 104 |
+| 5e-6 K as an enthalpy, J/kg | 0.021 | 0.011 | 0.012 |
+
+- **Why the old reading is wrong.** TESPy holds a given T as h = h(p, T). IF97 has a separate equation for T(p, h). The release (IAPWS R7-97(2012), Eq. 12 and Table 23) gives its distance from the basic equation: region 1, 25 mK tolerated, 13.4 mK root mean square, 23.6 mK at most;
+  subregion 2a, 10, 2.9 and 9.3 mK. So a correct run on IF97 fails the old rule at all three states, and that failure says nothing about the run.
+- **What the control must show:** that another property method *inside the tool* reaches the record and is then seen with the sizes of section 6. Rule 2c must therefore confirm two things: the registered T was given, and IF97 answered. This form does both: a control that ran on `water` by mistake has d = 0 and misses by 50 to 2590 limits.
+  The record's own `h_at_given_T` cannot show it. TESPy sets h by that same call, so the difference is 0.0 whichever fluid ran; it is not used.
+- **The pairs keep T_given.** There T(p, h) inverts the same equation, and reading h instead would remove the one check that sees the error of CoolProp's inverse function (9.5e-8 K at TH-C1's feed).
+- **The sizes of section 6 stand.** They were computed from h(p, T_given), as TESPy holds it. With T(p, h) = T_given instead, no listed size would move by more than 5 % (claim; the most is 3.4 %, β of FB-04).
+- **Only the quantities listed in `controls.C-IF97-TESPy` count for this control's `DISAGREE`.** T after the pump is read by the region 1 equation, whose 13.4 mK is 134 τ: it would make any IF97 run disagree by itself. It, W_pump, Q_boiler and the efficiency are reported without a judgement.
+- **Rejected.** (a) in h, with the generator's h(p, T_given): the same check with a second limit to keep. (b) Substitution shows that the classifier sees IF97's numbers, not that the tool's run carries its property method into the record; it was the default for a back end that does not run, and this one runs. (c) As registered: two pairs would fall by a check that no correct control can meet. That (a) keeps the pairs is not a reason for it.
+
+### A1.2 TESPy's floor (R 13 Q1)
+
+- **|A − B| = 0 is a valid answer to what section 5 asks, the error of the iteration.** `B` starts away from the solution (first scaled residual 0.23 in TH-C1, 0.014 in FB-04; TESPy stops at 1e-7), solves all equations at once, goes on to ten iterations and ends at 5e-17; `A` solves block by block. Both end at the same bits. The estimate of up to 0.1 τ in section 5 is not met.
+- **It does not hold the error of the property functions**, because `A` and `B` make the same calls. That number exists already: on the probes TESPy is at most 8.6e-4 τ from the closed form (W_turbine of PROBE-W2; 6.9e-4 τ in T after the pump of PROBE-W1). No other number is needed before part D, and no τ changes.
+- **Added to rule 2d:** if |A − B| is 0 in every quantity, TESPy's `B` must have at least 10 entries in `residual_history` and a first one above 1e-3 (10⁴ times the stop, 14 times below the smallest seen); otherwise `NOT_COMPARABLE(reference_accuracy: void floor)`. It can happen: PROBE-W2's `B` begins at 0.0.
+- `comparison.json` gives both numbers per tool as its floor: the largest |A − B|/τ and the largest distance on the probes.
+
+### A1.3 Limits of rules 2c and 2d that were too wide
+
+Section 7 says that each threshold moves no compared quantity by more than 0.1 τ. That was prose, and it is false for five of them. They are tightened; none is widened. The generator now computes the effect of every limit and refuses above 0.1 τ.
+
+| Limit | Old | New | Old effect, τ | New effect, τ | Largest in the records |
+| --- | --- | --- | --- | --- | --- |
+| given T | 2e-5 K | **5e-6 K** | 0.20 (T after the pump), 0.18 (Q of EQ4) | 0.050 | 9.5e-8 K |
+| power of a machine | 0.1 τ | **0.05 τ** | 0.13 (T after the pump) | 0.067 | 4.2e-10 τ |
+| saturation of the condensate | 4e-3 W | **5e-4 W** | 0.53 (its T, if subcooled) | 0.066 | 0 |
+| energy, TH-C1 | 1e-3 W | **5e-4 W** | 0.13 (T after the pump) | 0.067 | 7.5e-12 W |
+| element, of the total feed | 1e-7 | **1e-8** | 0.68 (Q of EQ3), 0.55 (T of AD1) | 0.068 | 2.9e-16 |
+
+Every record of a pair passes the old and the new limits, the nearest at 0.019 of its limit, so the change decides no class. With A1.1 both TESPy controls pass rules 0 to 2d too. The classifier reads the limits from `rule_limits`.
+
+### A1.4 Assertions and open questions
+
+- **CMP.A1**: 196 claims in the place of 170. **CMP.A6**: with the rules of this amendment. **CMP.A9**: C-IF97 of TESPy is judged on its listed quantities only.
+- **CMP.A10** takes every limit from `rule_limits` and has two more mutated copies: C-IF97 of TESPy with T_record = T_given must fail rule 2c, and a `B` of TESPy that equals `A` and begins at residual 0.0 must fail rule 2d.
+- **Section 13.** Q1 and Q3 are closed (Q3: the back end returns every property, so the control is judged in the tool). Q2: both tools' floors in W_pump are below 1e-7 τ, so 1e-3 W could be met, but S03's approved 1e-2 W stays; |Δ|/τ ≤ 0.1 in the record is the stricter test. Q4 is unchanged.
+- **Not established here:** that any pair agrees, or that C-IF97 disagrees. Neither has been computed.

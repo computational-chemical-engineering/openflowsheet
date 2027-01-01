@@ -34,6 +34,78 @@
   }
  },
  "floor_limit_in_tolerances": "0.1",
+ "rule_limits": {
+  "flow, relative": {
+   "limit": "1e-12",
+   "moves_at_most_in_tolerances": 9.9e-07,
+   "quantity": "FB-04 W_turbine"
+  },
+  "pressure, Pa": {
+   "limit": "1e-3",
+   "moves_at_most_in_tolerances": 0.02,
+   "quantity": "TH-C1 T_turbine_outlet"
+  },
+  "given temperature, K": {
+   "limit": "5e-6",
+   "moves_at_most_in_tolerances": 0.05,
+   "quantity": "TH-C1 T_pump_outlet"
+  },
+  "power of a machine, in tolerances": {
+   "limit": "0.05",
+   "moves_at_most_in_tolerances": 0.067,
+   "quantity": "TH-C1 T_pump_outlet"
+  },
+  "saturation of the condensate, W": {
+   "limit": "5e-4",
+   "moves_at_most_in_tolerances": 0.066,
+   "quantity": "TH-C1 T_condenser_outlet"
+  },
+  "adiabatic Q, W": {
+   "limit": "1e-3",
+   "moves_at_most_in_tolerances": 0.0056,
+   "quantity": "AD1 T_outlet"
+  },
+  "energy of the cycle, W": {
+   "limit": "5e-4",
+   "moves_at_most_in_tolerances": 0.067,
+   "quantity": "TH-C1 T_pump_outlet"
+  },
+  "energy of the turbine, W": {
+   "limit": "0.1",
+   "moves_at_most_in_tolerances": 0.091,
+   "quantity": "FB-04 W_turbine"
+  },
+  "energy of a reactor, W": {
+   "limit": "1e-3",
+   "moves_at_most_in_tolerances": 0.023,
+   "quantity": "EQ4 Q"
+  },
+  "element, of the total feed": {
+   "limit": "1e-8",
+   "moves_at_most_in_tolerances": 0.068,
+   "quantity": "EQ3 Q"
+  },
+  "affinity over RT": {
+   "limit": "1e-7",
+   "moves_at_most_in_tolerances": 0.024,
+   "quantity": "EQ4 Q"
+  },
+  "|A - B|, in tolerances": {
+   "limit": "0.1",
+   "moves_at_most_in_tolerances": 0.1,
+   "quantity": "each"
+  }
+ },
+ "first_residual_of_TESPy_B_above": "1e-3",
+ "given_temperature_read_back_K_in_C-IF97-TESPy": {
+  "TH-C1": {
+   "T_feed": 0.0129562,
+   "T_boiler": 0.000250973
+  },
+  "FB-04": {
+   "T_in": -0.000330104
+  }
+ },
  "pairs": [
   {
    "id": "R1-TH-C1-IDAES",
@@ -868,6 +940,32 @@
   "AD1: the energy closes",
   "C-PHI moves AD1 by more than 10 tolerances",
   "C-PHI moves EQ4 by more than 10 tolerances",
+  "every limit of rules 2c and 2d has a computed effect",
+  "flow, relative: moves no compared quantity by over 0.1 tolerance",
+  "pressure, Pa: moves no compared quantity by over 0.1 tolerance",
+  "given temperature, K: moves no compared quantity by over 0.1 tolerance",
+  "power of a machine, in tolerances: moves no compared quantity by over 0.1 tolerance",
+  "saturation of the condensate, W: moves no compared quantity by over 0.1 tolerance",
+  "adiabatic Q, W: moves no compared quantity by over 0.1 tolerance",
+  "energy of the cycle, W: moves no compared quantity by over 0.1 tolerance",
+  "energy of the turbine, W: moves no compared quantity by over 0.1 tolerance",
+  "energy of a reactor, W: moves no compared quantity by over 0.1 tolerance",
+  "element, of the total feed: moves no compared quantity by over 0.1 tolerance",
+  "affinity over RT: moves no compared quantity by over 0.1 tolerance",
+  "|A - B|, in tolerances: moves no compared quantity by over 0.1 tolerance",
+  "TH-C1: T_feed on IF97 is read back off by 20 limits",
+  "TH-C1: T_feed is off by less than in R7-97",
+  "TH-C1: T_boiler on IF97 is read back off by 20 limits",
+  "TH-C1: T_boiler is off by less than in R7-97",
+  "TH-C1 W_turbine: T(p, h) = T_given would keep C-IF97's size",
+  "TH-C1 Q_condenser: T(p, h) = T_given would keep C-IF97's size",
+  "TH-C1 T_turbine_outlet: T(p, h) = T_given would keep C-IF97's size",
+  "TH-C1 beta_turbine_outlet: T(p, h) = T_given would keep C-IF97's size",
+  "FB-04: T_in on IF97 is read back off by 20 limits",
+  "FB-04: T_in is off by less than in R7-97",
+  "FB-04 W_turbine: T(p, h) = T_given would keep C-IF97's size",
+  "FB-04 T_turbine_outlet: T(p, h) = T_given would keep C-IF97's size",
+  "FB-04 beta_turbine_outlet: T(p, h) = T_given would keep C-IF97's size",
   "PROBE-W1 is not registered",
   "the root at 320.0 K, 20000.0 Pa is right",
   "the root at 320.0 K, 5000000.0 Pa is right",
