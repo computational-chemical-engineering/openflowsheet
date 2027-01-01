@@ -2611,13 +2611,13 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['ledger, notes, manifest and step 18']
     lane: Sonnet
-    status: briefed
+    status: judged-pass
     order: 302
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-H.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:629'
     merge: null
-    note: 'part A judged PASS; part B waits for card ofs-08-080-release'
+    note: 'parts A and B judged PASS; step 18 YES at fb2aa630f'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
