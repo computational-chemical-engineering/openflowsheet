@@ -710,3 +710,4 @@
 - 2027-01-01 21:50Z X28F-WO12 (`opus-engineer`, 231k) judged pass: WO1, WO2 (49418f0b3); joined b22904daa.
 - 2027-01-01 21:50Z DECISION: does a result of the third start (empty recycles, the hint dropped) say so? -> yes, notice `empty_start_used`, but not where the flowsheet has a `std.cstr`: those had this start in 0.8.0 and keep their bytes. Alternative: silent. Reversible by: one commit before its release. Brief X28F-WO2B.
 - 2027-01-01 22:12Z Measuring until 2027-01-10, asked by `hub-tue`: list of work orders with agents, time to merge and rework, kept outside the repository. CI 53180066936 (wp/X27, before FIX3) ended: only A31 (a) red.
+- 2027-01-01 22:23Z Card `ofs-09-solver-core`: VERIFIED, choice A (key f3c7bf4a42ad8358, no note), with the action word for word. WO3 launched on wp/X28F-WO3.
