@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Count the registered scientifically distinct cases and cross-implementation comparisons.
 
-The definitions are those of ``docs/roadmap/1.0-contract-draft.md`` section 3 (rows C08 and C09).
-The rows are in ``benchmarks/case-census.yaml``. ``--check`` verifies every source and prints one
-summary line; without it the per-family table and the counts are printed as well.
+The definitions are those of ``docs/roadmap/1.0-contract-draft.md`` section 3 (rows C08 and C09)
+as read by ``docs/roadmap/1.0-census-ruling.md`` (its defaults, not yet approved by the user).
+The rows are in ``benchmarks/case-census.yaml``. ``--check`` verifies every source and prints the
+summary line and two lines of what is not counted; without it the tables are printed as well.
 """
 
 from __future__ import annotations
@@ -22,6 +23,18 @@ KEY = ("components", "topology", "method", "specification", "regime")
 FIELDS = ("id", "family", *KEY, "expectation", "level", "status", "source")
 STATUSES = ("counted", "unsure", "excluded", "refusal")
 EXPECTATIONS = ("analytic", "independent", "reference_tool", "self_generated", "unknown")
+#: The closed list of the ruling, section 2.
+CASE_FAMILIES = (
+    "dynamics",
+    "optimisation",
+    "thermal and power",
+    "recycle and heat-coupled networks",
+    "staged and packed separation",
+    "reactors",
+    "single-pass units and trains",
+)
+#: How a row is solved; only a revision is a user's route (ruling, CR-4).
+ROUTES = ("revision", "rows", "kernel")
 
 Row = dict[str, Any]
 Key = tuple[str, ...]
@@ -51,6 +64,27 @@ def comparison_errors(row: Row, root: Path) -> list[str]:
     return errors
 
 
+def is_idas(item: Row) -> bool:
+    """IDAS integrates our rows: a solver of the same equations, never an implementation."""
+    return str(item.get("implementation", "")).upper().startswith("IDAS")
+
+
+def ruling_errors(row: Row) -> list[str]:
+    errors = []
+    may_be_case = row["status"] in ("counted", "unsure")
+    if (may_be_case or "case_family" in row) and row.get("case_family") not in CASE_FAMILIES:
+        errors.append(f"{row['id']}: unknown case_family {row.get('case_family')!r}")
+    if may_be_case and not isinstance(row.get("real_components"), bool):
+        errors.append(f"{row['id']}: real_components must be true or false")
+    if "route" in row and row["route"] not in ROUTES:
+        errors.append(f"{row['id']}: unknown route {row['route']!r}")
+    if row["status"] == "counted" and row.get("route") != "revision":
+        errors.append(f"{row['id']}: counted with route {row.get('route')!r}, not 'revision'")
+    if any(is_idas(item) for item in row.get("comparisons", [])):
+        errors.append(f"{row['id']}: IDAS is not an implementation")
+    return errors
+
+
 def row_errors(row: Row, root: Path) -> list[str]:
     missing = [field for field in FIELDS if not row.get(field)]
     if missing:
@@ -63,13 +97,27 @@ def row_errors(row: Row, root: Path) -> list[str]:
     error = source_error(row["source"], row.get("token", row["id"]), root)
     if error:
         errors.append(f"{row['id']}: {error}")
-    return errors + comparison_errors(row, root)
+    return errors + ruling_errors(row) + comparison_errors(row, root)
 
 
 def check(rows: Sequence[Row], root: Path = ROOT) -> list[str]:
     errors = [error for row in rows for error in row_errors(row, root)]
     ids = [row.get("id") for row in rows]
     errors += [f"{name}: duplicate id" for name in sorted({i for i in ids if ids.count(i) > 1})]
+    return errors
+
+
+def other_errors(document: Row, root: Path = ROOT) -> list[str]:
+    """The two blocks that are reported beside the comparisons and never counted."""
+    errors = []
+    ids = {row.get("id") for row in document["rows"]}
+    for item in [*document["independent_solver"], *document["property_comparisons"]]:
+        error = source_error(item["source"], item["token"], root)
+        if error:
+            errors.append(error)
+        errors += [f"{case}: no such row" for case in item.get("cases", []) if case not in ids]
+    if any(is_idas(item) for item in document["property_comparisons"]):
+        errors.append("property_comparisons: IDAS is not an implementation")
     return errors
 
 
@@ -88,9 +136,9 @@ def pairs(rows: Sequence[Row], keys: set[Key]) -> set[tuple[Key, str]]:
 
 
 def census(rows: Sequence[Row]) -> dict[str, Any]:
-    counted = {key_of(r): r["family"] for r in reversed(rows) if r["status"] == "counted"}
+    counted = {key_of(r): r["case_family"] for r in reversed(rows) if r["status"] == "counted"}
     unsure = {
-        key_of(r): r["family"]
+        key_of(r): r["case_family"]
         for r in reversed(rows)
         if r["status"] == "unsure" and key_of(r) not in counted
     }
@@ -104,23 +152,48 @@ def census(rows: Sequence[Row]) -> dict[str, Any]:
         "unsure_pairs": either,
         "compared_families": sorted({counted[key] for key, _ in sure}),
         "implementations": sorted({tool for _, tool in sure}),
+        "real": {key_of(r) for r in rows if r.get("real_components") is True},
     }
 
 
 def summary(result: dict[str, Any]) -> str:
+    real_cases = len(result["real"] & set(result["counted"]))
+    real_pairs = sum(key in result["real"] for key, _ in result["pairs"])
     return (
         f"census: distinct cases {len(result['counted'])}/100 "
-        f"(+{len(result['unsure'])} unsure), "
-        f"comparisons {len(result['pairs'])}/25 (+{len(result['unsure_pairs'])} unsure), "
+        f"({real_cases} on real components; +{len(result['unsure'])} unsure), "
+        f"comparisons {len(result['pairs'])}/25 "
+        f"({real_pairs} on real components; +{len(result['unsure_pairs'])} unsure), "
         f"families compared {len(result['compared_families'])}/5, "
         f"implementations {len(result['implementations'])}/2 "
         f"({', '.join(result['implementations'])}), refusal rows {result['refusals']}"
     )
 
 
+def not_counted(document: Row) -> list[str]:
+    problems = {case for item in document["independent_solver"] for case in item["cases"]}
+    solvers = ", ".join(item["solver"] for item in document["independent_solver"])
+    properties = document["property_comparisons"]
+    named = "; ".join(f"{item['implementation']} {item['subject']}" for item in properties)
+    return [
+        f"census: independent solver of the same equations ({solvers}): "
+        f"{len(problems)} dynamic problems, not comparisons",
+        f"census: property comparisons, not counted: {len(properties)} ({named})",
+    ]
+
+
+def display(rows: Sequence[Row]) -> str:
+    """The census's own groupings, a display column only."""
+    counted = {key_of(r): r["family"] for r in reversed(rows) if r["status"] == "counted"}
+    lines = ["grouping | distinct"]
+    for name in sorted(set(counted.values())):
+        lines.append(f"{name} | {sum(v == name for v in counted.values())}")
+    return "\n".join(lines)
+
+
 def table(result: dict[str, Any]) -> str:
     families = sorted({*result["counted"].values(), *result["unsure"].values()})
-    lines = ["family | distinct | unsure | pairs | unsure pairs"]
+    lines = ["case family | distinct | unsure | pairs | unsure pairs"]
     for family in families:
         counts = [sum(v == family for v in result[name].values()) for name in ("counted", "unsure")]
         for name, owner in (("pairs", "counted"), ("unsure_pairs", "unsure")):
@@ -131,11 +204,12 @@ def table(result: dict[str, Any]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="verify sources, print one line")
+    parser.add_argument("--check", action="store_true", help="verify sources, print the counts")
     parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args(argv)
-    rows = yaml.safe_load(args.data.read_text(encoding="utf-8"))["rows"]
-    errors = check(rows)
+    document = yaml.safe_load(args.data.read_text(encoding="utf-8"))
+    rows = document["rows"]
+    errors = check(rows) + other_errors(document)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         print(f"census: FAIL, {len(errors)} errors", file=sys.stderr)
@@ -143,7 +217,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = census(rows)
     if not args.check:
         print(table(result))
-    print(summary(result))
+        print(display(rows))
+    print("\n".join([summary(result), *not_counted(document)]))
     return 0
 
 

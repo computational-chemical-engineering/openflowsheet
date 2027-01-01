@@ -22,11 +22,19 @@ def run(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_check_passes_and_prints_one_line() -> None:
+def run_edited(tmp_path: Path, row: str, **fields: object) -> subprocess.CompletedProcess[str]:
+    document = yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    next(r for r in document["rows"] if r["id"] == row).update(fields)
+    edited = tmp_path / "case-census.yaml"
+    edited.write_text(yaml.safe_dump(document), encoding="utf-8")
+    return run("--data", str(edited))
+
+
+def test_check_passes_and_prints_the_counts() -> None:
     result = run()
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("census: distinct cases ")
-    assert len(result.stdout.splitlines()) == 1
+    assert len(result.stdout.splitlines()) == 3
 
 
 def test_a_row_with_a_missing_source_fails(tmp_path: Path) -> None:
@@ -37,3 +45,29 @@ def test_a_row_with_a_missing_source_fails(tmp_path: Path) -> None:
     result = run("--data", str(broken))
     assert result.returncode == 1
     assert "no such source benchmarks/no-such-file.yaml:1" in result.stderr
+
+
+def test_a_case_family_off_the_closed_list_fails(tmp_path: Path) -> None:
+    result = run_edited(tmp_path, "REF-01", case_family="property states")
+    assert result.returncode == 1
+    assert "REF-01: unknown case_family 'property states'" in result.stderr
+
+
+def test_a_counted_row_that_is_not_solved_from_a_revision_fails(tmp_path: Path) -> None:
+    result = run_edited(tmp_path, "TX-1", status="counted")
+    assert result.returncode == 1
+    assert "TX-1: counted with route 'rows', not 'revision'" in result.stderr
+    assert "census: FAIL, 1 errors" in result.stderr
+
+
+def test_idas_as_an_implementation_fails(tmp_path: Path) -> None:
+    comparison = {
+        "implementation": "IDAS",
+        "tolerance": "C rtol",
+        "verdict": "AGREE",
+        "source": "docs/reviews/REL080-verdicts.md:135",
+        "token": "IDAS",
+    }
+    result = run_edited(tmp_path, "TX-4", comparisons=[comparison])
+    assert result.returncode == 1
+    assert "TX-4: IDAS is not an implementation" in result.stderr
