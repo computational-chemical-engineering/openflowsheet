@@ -4380,3 +4380,36 @@ entries:
     - params:
         handed: '0.001'
         expected: '1e-05'
+
+  # X27-FIX3 (review X27-R1, ruling 5): `units_v2/unit_blocks.py`.
+  - code: unit_block_invalid
+    family: refusal
+    kind: bug
+    complete: true
+    title: A unit's own evaluation block is not valid
+    args:
+    - block
+    - reason
+    - input
+    params:
+      block:
+        type: text
+        label: block
+      reason:
+        type: text
+        label: fault
+      input:
+        type: text
+        label: input
+        optional: true
+    summary: 'The unit gives the block {block!raw} that cannot be used: {reason!raw}[ ({input!raw})].'
+    why: A unit may bring a block of its own, a function that its equations read. Its name must be the unit's and new (`id_foreign`, `id_repeated`), its inputs must be listed under that name (`inputs_missing`, `inputs_without_block`), and each input must be a variable of the flowsheet, given once (`input_unknown`, `input_of_block`, `input_repeated`).
+    action: This is a fault in the code of the unit model, not in the flowsheet. Report it to the author of the package that provides the unit.
+    examples:
+    - params:
+        block: 'R1#ext'
+        reason: inputs_missing
+    - params:
+        block: 'R1#ext'
+        reason: input_unknown
+        input: 'R1~x[T]'

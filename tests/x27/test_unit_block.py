@@ -357,8 +357,9 @@ def test_a_tolerance_is_finite_and_above_0(value: float) -> None:
 # -- the refusals ---------------------------------------------------------------------------------
 
 
-def _unavailable(construct: str, foundation: str = "X27") -> Coded:
-    return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
+def _invalid(block: str, reason: str, given: str | None = None) -> Coded:
+    params = {"block": block, "reason": reason}
+    return Coded("unit_block_invalid", params if given is None else {**params, "input": given})
 
 
 def _fed(change: Callable[[tuple[str, ...]], tuple[str, ...]]) -> Callable[..., ContributionV2]:
@@ -377,21 +378,41 @@ def _renamed(name: str) -> Callable[[ContributionV2], ContributionV2]:
 
 
 N1: Final = f"s1@{cm.SUBSTREAM}~n[CH3OH]"
-REFUSED: Final[dict[str, tuple[Callable[..., ContributionV2], str]]] = {
-    "unknown": (_fed(lambda fed: ("A~x[no]", *fed[1:])), "A#ext:input_unknown:A~x[no]"),
-    "input twice": (_fed(lambda fed: (fed[0], fed[0], *fed[2:])), f"A#ext:input_repeated:{N1}"),
-    "own output": (_fed(lambda fed: ("ext.n1", *fed[1:])), "A#ext:input_of_block:ext.n1"),
+POINT: Final = "statepoints0.f#feed.LIQUID.h"
+REFUSED: Final[dict[str, tuple[Callable[..., ContributionV2], tuple[Coded, ...]]]] = {
+    "unknown": (
+        _fed(lambda fed: ("A~x[no]", *fed[1:])),
+        (_invalid("A#ext", "input_unknown", "A~x[no]"),),
+    ),
+    "input twice": (
+        _fed(lambda fed: (fed[0], fed[0], *fed[2:])),
+        (_invalid("A#ext", "input_repeated", N1),),
+    ),
+    "own output": (
+        _fed(lambda fed: ("ext.n1", *fed[1:])),
+        (_invalid("A#ext", "input_of_block", "ext.n1"),),
+    ),
     "a unit's output": (
         _fed(lambda fed: ("A#ext.n1", *fed[1:])),
-        "A#ext:input_of_block:A#ext.n1",
+        (_invalid("A#ext", "input_of_block", "A#ext.n1"),),
     ),
     "a point's output": (
-        _fed(lambda fed: ("statepoints0.f#feed.LIQUID.h", *fed[1:])),
-        "A#ext:input_of_block:statepoints0.f#feed.LIQUID.h",
+        _fed(lambda fed: (POINT, *fed[1:])),
+        (_invalid("A#ext", "input_of_block", POINT),),
     ),
-    "block twice": (lambda given: replace(given, blocks=given.blocks * 2), "A#ext:id_repeated"),
-    "another unit's id": (_renamed("B#ext"), "B#ext:id_foreign"),
-    "the model's id": (_renamed("statepoints0"), "statepoints0:id_foreign"),
+    "block twice": (
+        lambda given: replace(given, blocks=given.blocks * 2),
+        (_invalid("A#ext", "id_repeated"),),
+    ),
+    "another unit's id": (_renamed("B#ext"), (_invalid("B#ext", "id_foreign"),)),
+    "the model's id": (_renamed("statepoints0"), (_invalid("statepoints0", "id_foreign"),)),
+    "inputs of another block": (
+        lambda given: replace(given, block_inputs={"statepoints0": ()}),
+        (
+            _invalid("A#ext", "inputs_missing"),
+            _invalid("statepoints0", "inputs_without_block"),
+        ),
+    ),
 }
 
 
@@ -401,14 +422,17 @@ def test_a_block_is_refused_typed_at_compile(case: str, monkeypatch: pytest.Monk
     monkeypatch.setattr(toy_sieve.ToySieve, "altered", staticmethod(change))
     with pytest.raises(route.V2RunRefusedError) as refused:
         _run(_alone(_sieve("A")))
-    assert refused.value.refusals == (_unavailable(f"unit_block:{expected}"),)
+    assert refused.value.refusals == expected
 
 
-def test_inputs_without_their_block_are_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    change = staticmethod(lambda given: replace(given, block_inputs={"statepoints0": ()}))
-    monkeypatch.setattr(toy_sieve.ToySieve, "altered", change)
-    with pytest.raises(ValueError, match="block_inputs names"):
-        _run(_alone(_sieve("A")))
+def test_a_faulty_block_ends_the_public_solve_with_its_code(
+    app: LocalApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    change, _ = REFUSED["inputs of another block"]
+    monkeypatch.setattr(toy_sieve.ToySieve, "altered", staticmethod(change))
+    found = json.dumps(app.solve(commit(app, _alone(_sieve("A"))), "default").as_document())
+    assert "unit_block_invalid" in found
+    assert "internal_error" not in found
 
 
 # -- a connected energy port ----------------------------------------------------------------------

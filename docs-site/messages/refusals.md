@@ -7030,6 +7030,39 @@ At drum#drum every stability trial of model FLUID was refused, so stability is n
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trial_search_refused
 ```
 
+<a id="unit_block_invalid"></a>
+
+## `unit_block_invalid`: A unit's own evaluation block is not valid
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The unit gives the block &lt;block&gt; that cannot be used: &lt;reason&gt; (&lt;input&gt;).
+- **Why:** A unit may bring a block of its own, a function that its equations read. Its name must be the unit's and new (`id_foreign`, `id_repeated`), its inputs must be listed under that name (`inputs_missing`, `inputs_without_block`), and each input must be a variable of the flowsheet, given once (`input_unknown`, `input_of_block`, `input_repeated`).
+- **Do:** This is a fault in the code of the unit model, not in the flowsheet. Report it to the author of the package that provides the unit.
+- **Parameters:** `block` (text), `reason` (text), `input` (text, optional)
+
+Example:
+
+```text
+The unit gives the block R1#ext that cannot be used: inputs_missing.
+  Why:     A unit may bring a block of its own, a function that its equations read. Its name must be the unit's and new (`id_foreign`, `id_repeated`), its inputs must be listed under that name (`inputs_missing`, `inputs_without_block`), and each input must be a variable of the flowsheet, given once (`input_unknown`, `input_of_block`, `input_repeated`).
+  Do:      This is a fault in the code of the unit model, not in the flowsheet. Report it to the author of the package that provides the unit.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    unit_block_invalid (openflowsheet explain unit_block_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#unit_block_invalid
+```
+
+Example:
+
+```text
+The unit gives the block R1#ext that cannot be used: input_unknown (R1~x[T]).
+  Why:     A unit may bring a block of its own, a function that its equations read. Its name must be the unit's and new (`id_foreign`, `id_repeated`), its inputs must be listed under that name (`inputs_missing`, `inputs_without_block`), and each input must be a variable of the flowsheet, given once (`input_unknown`, `input_of_block`, `input_repeated`).
+  Do:      This is a fault in the code of the unit model, not in the flowsheet. Report it to the author of the package that provides the unit.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    unit_block_invalid (openflowsheet explain unit_block_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#unit_block_invalid
+```
+
 <a id="unit_coordinate_unsupported"></a>
 
 ## `unit_coordinate_unsupported`: A unit does not support the thermal coordinate

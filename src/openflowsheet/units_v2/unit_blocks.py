@@ -9,17 +9,18 @@ point's of the unit. A row of the unit reads an output as `o["<name>.<output>"]`
 The inputs are variable ids of the problem. A connected energy port's variable is replaced by its
 connection's (`connected_blocks`), its sign taken inside the block's own wrapper.
 
-Refused typed (`refusals`), each `construct_unavailable(unit_block:<block>:<reason>, X27)`:
-`id_foreign` (not `<instance>#<name>`), `id_repeated` (given twice, or a state point's),
-`input_repeated:<id>`, `input_of_block:<id>` (an output of a block: no block feeds a block) and
-`input_unknown:<id>`. `brought` names what a run in time does not serve.
+Refused typed (`refusals`), each `unit_block_invalid(<block>, <reason>[, <input>])`, a fault of the
+unit's code: `id_foreign` (not `<instance>#<name>`), `id_repeated` (given twice, or a state
+point's), `inputs_missing` (a block that `block_inputs` does not name), `inputs_without_block` (a
+name there that is no block's), `input_repeated`, `input_of_block` (an output of a block: no block
+feeds a block) and `input_unknown`. `brought` names what a run in time does not serve.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from openflowsheet.registry.tokens import Coded
 
@@ -27,9 +28,7 @@ if TYPE_CHECKING:
     from openflowsheet.compile.spec import PropertyBlock
     from openflowsheet.units_v2.types import ContributionV2, RowSpecV2
 
-__all__ = ["brought", "connected_blocks", "inputs_of", "joined", "names", "outputs_of", "refusals"]
-
-FOUNDATION: Final = "X27"
+__all__ = ["brought", "connected_blocks", "joined", "names", "outputs_of", "refusals"]
 
 
 def outputs_of(*blocks: PropertyBlock) -> tuple[str, ...]:
@@ -42,34 +41,24 @@ def names(contribution: ContributionV2) -> dict[str, str]:
     return {found.partition("#")[2]: found for found in outputs_of(*contribution.blocks)}
 
 
-def inputs_of(instance: str, contribution: ContributionV2) -> Mapping[str, tuple[str, ...]]:
-    """The unit's `block_inputs`. Raises `ValueError` unless they name its blocks, each of them."""
-    given = {block.block_id for block in contribution.blocks}
-    if given != contribution.block_inputs.keys():
-        raise ValueError(
-            f"{instance}: block_inputs names {sorted(contribution.block_inputs)}, "
-            f"the blocks are {sorted(given)}"
-        )
-    return contribution.block_inputs
-
-
 def joined(
     blocks: tuple[PropertyBlock, ...],
     block_inputs: Mapping[str, tuple[str, ...]],
     units: Sequence[tuple[str, ContributionV2]],
 ) -> tuple[tuple[PropertyBlock, ...], dict[str, tuple[str, ...]]]:
     """The material model's `blocks` and their inputs, then those of `units` (instance,
-    contribution) in their order: equal to the model's when no unit brings a block."""
+    contribution) in their order: equal to the model's when no unit brings a block. Only what
+    `refusals` lets pass is a problem's."""
     found, inputs = list(blocks), dict(block_inputs)
-    for instance, contribution in units:
+    for _, contribution in units:
         found.extend(contribution.blocks)
-        inputs.update(inputs_of(instance, contribution))
+        inputs.update(contribution.block_inputs)
     return tuple(found), inputs
 
 
-def _refused(block: str, reason: str) -> Coded:
-    construct = f"unit_block:{block}:{reason}"
-    return Coded("construct_unavailable", {"construct": construct, "foundation": FOUNDATION})
+def _refused(block: str, reason: str, given: str | None = None) -> Coded:
+    params = {"block": block, "reason": reason}
+    return Coded("unit_block_invalid", params if given is None else {**params, "input": given})
 
 
 def _id_problems(instance: str, contribution: ContributionV2) -> Iterator[Coded]:
@@ -81,6 +70,11 @@ def _id_problems(instance: str, contribution: ContributionV2) -> Iterator[Coded]
         if block.block_id in taken:
             yield _refused(block.block_id, "id_repeated")
         taken.add(block.block_id)
+    given = {block.block_id for block in contribution.blocks}
+    for name in sorted(given - contribution.block_inputs.keys()):
+        yield _refused(name, "inputs_missing")
+    for name in sorted(contribution.block_inputs.keys() - given):
+        yield _refused(name, "inputs_without_block")
 
 
 def _input_problems(
@@ -89,11 +83,11 @@ def _input_problems(
     seen: set[str] = set()
     for vid in feeding:
         if vid in seen:
-            yield _refused(block, f"input_repeated:{vid}")
+            yield _refused(block, "input_repeated", vid)
         elif vid in outputs:
-            yield _refused(block, f"input_of_block:{vid}")
+            yield _refused(block, "input_of_block", vid)
         elif vid not in variables:
-            yield _refused(block, f"input_unknown:{vid}")
+            yield _refused(block, "input_unknown", vid)
         seen.add(vid)
 
 
@@ -108,7 +102,7 @@ def refusals(
     for instance, contribution in units:
         found.extend(_id_problems(instance, contribution))
         seen = {*outputs, *names(contribution)}
-        for block, feeding in inputs_of(instance, contribution).items():
+        for block, feeding in contribution.block_inputs.items():
             found.extend(_input_problems(block, feeding, variables, seen))
     return found
 
