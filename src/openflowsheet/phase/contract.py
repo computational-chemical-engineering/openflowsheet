@@ -963,8 +963,7 @@ class _Run:
         def residual(x: npt.NDArray[np.float64]) -> Evaluation:
             at_opening = np.array_equal(x, opening)
             if not at_opening:  # D3: the opening state is not screened
-                rejected = self._rejected_trial(x)
-                if rejected is not None:
+                if (rejected := self._rejected_trial(x)) is not None:
                     return rejected
             try:
                 values = tuple(float(value) for value in problem.residual(x))
