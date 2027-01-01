@@ -49,12 +49,13 @@ sibling (ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point w
 zero (W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is refused
 `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A first solve
-that fails with an outcome of `v2_repropagation.RETRY` is answered once: the start is repeated on
+that fails with an outcome of `v2_repropagation.RETRY` is answered: the start is repeated on
 a fresh problem with each tear at the outlet state the first pass discarded, and solved again; the
 second result is used only when it converged (`repropagated`; D08-SCALE §5.1). In that pass each
-`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). The third
-start, from empty tears, is such a pass in which `std.splitter` gives each branch its part of the
-inlet's amounts (`parted_states`; X13-rulings 14). A derived
+`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). Where the
+second start gave no converged result either, a flowsheet with a tear gets a third, from empty
+tears (X13-rulings 12; ADR 0065 Amendment 15): such a pass in which `std.splitter` gives each
+branch its part of the inlet's amounts (`parted_states`; X13-rulings 14). A derived
 specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
 W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
 routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
@@ -2679,12 +2680,13 @@ def run_v2_compiled(
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
     else:
+        settles = any(terms.model_id == CSTR for terms in topology.terms)
         again = repropagated(
             (start, result, problem.discarded),
             lambda: compilation.again(settling),
             _start,
             _solved_from,
-            _refilled if any(terms.model_id == CSTR for terms in topology.terms) else None,
+            _refilled if problem.discarded or settles else None,
         )
         if again is not None:
             compilation, problem, result = again

@@ -2,9 +2,9 @@
 
 X28-F3 is repaired: a point that refuses in the contract's closure ends the solve
 `EVALUATION_ERROR`, and so is a drum whose start is outside the T box (X28F-F5); the certificate of
-each names its state (X28F-F4). X28-F1 and X28-F2 are open, with the design lane: each strict xfail
-below holds today's outcome exactly (`KnownFailureError`); any other wrong outcome fails, and so
-does the repair, until its mark is removed.
+each names its state (X28F-F4). X28-F1 is repaired: a third start, from empty tears. X28-F2 is open,
+with the design lane: its strict xfail holds today's outcome exactly (`KnownFailureError`); any
+other wrong outcome fails, and so does the repair, until its mark is removed.
 
 The products are those of the feed's own flash (the recycle is liquid at the drum's T and P), so a
 duty above the dew point sends the whole feed, 10 mol/s, overhead.
@@ -15,12 +15,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import probe_cold_recycle as probe
 import pytest
 from probe_cold_recycle import FEED, cold, doc, document
 
 from openflowsheet.application.revision_replay import reproduce_bundle
 from openflowsheet.application.revision_run import run_v2_compiled_session
-from openflowsheet.application.v2_compiled_run import run_v2_compiled
+from openflowsheet.application.v2_compiled_run import V2Compilation, run_v2_compiled
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import MaterialModel
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
@@ -122,21 +123,62 @@ def test_f5_a_drum_that_starts_outside_the_t_box_is_a_typed_result() -> None:
     assert state["l@mixed~n[VC]"] == state["v@mixed~n[VC]"] == 0.0  # not reached
 
 
-@pytest.mark.parametrize("duty", [3.75e5, 4.5e5])
-@pytest.mark.xfail(
-    strict=True,
-    raises=KnownFailureError,
-    reason="X28-F1: BOUND_BLOCKED where the vanishing liquid is recycled (design lane)",
-)
-def test_f1_a_recycled_liquid_that_vanishes(duty: float) -> None:
-    near = cold(duty, recycle=0.01)  # the root exists: a start with little recycle reaches it
-    assert _verified(near) == ("CONVERGED", "VERIFIED")
-    assert near["vapour"] == pytest.approx(sum(FEED.values()), rel=1e-9)
-    found = cold(duty)
-    if _verified(found) == ("BOUND_BLOCKED", "FAILED"):
-        raise KnownFailureError(found["message"])
+#: kW and the vapour product, mol/s: part of the feed at 320 kW, all of it from the dew point on.
+PRODUCTS = {320: 9.475064366807675} | dict.fromkeys((340, 360, 375, 400, 450, 500, 520, 700), 10.0)
+
+
+@pytest.mark.parametrize(("duty", "vapour"), PRODUCTS.items())
+def test_f1_a_recycled_liquid_that_vanishes(duty: int, vapour: float) -> None:
+    """The third start, from empty tears: the recycle is 0 at the answer (before: six of the nine
+    duties `BOUND_BLOCKED`)."""
+    found = cold(duty * 1e3)
     assert _verified(found) == ("CONVERGED", "VERIFIED"), found
-    assert found["vapour"] == pytest.approx(near["vapour"], rel=1e-9)
+    assert found["vapour"] == pytest.approx(vapour, rel=0, abs=1e-8)
+
+
+def test_f1_the_products_do_not_depend_on_the_hint() -> None:
+    """A start with little recycle reaches the same answer without a later start."""
+    near = cold(3.75e5, recycle=0.01)
+    assert _verified(near) == ("CONVERGED", "VERIFIED")
+    assert near["vapour"] == pytest.approx(PRODUCTS[375], rel=0, abs=1e-8)
+
+
+def _gas_document(duty: float) -> dict[str, Any]:
+    """The mirror case: a gas feed at 450 K, cooled, with half of the vapour back."""
+    found = document(duty)
+    for link in found["connections"]:
+        if link["from"]["instance"] == "drum":
+            link["from"]["port"] = {"vapor": "liquid", "liquid": "vapor"}[link["from"]["port"]]
+    return found
+
+
+@pytest.mark.parametrize("duty", [-3.5e5, -4.0e5])
+def test_f1_a_recycled_vapour_that_vanishes(duty: float, monkeypatch: Any) -> None:
+    """-350 kW leaves a trace of vapour, -400 kW none."""
+    monkeypatch.setattr(probe, "T_FEED", 450.0)
+    run = run_v2_compiled(_gas_document(duty), doc.stack({}), F6_COMPILED_V1)
+    assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "VERIFIED")
+    state = run.state()
+    liquid, purge, back = (sum(state[f"{c}@mixed~n[{i}]"] for i in FEED) for c in ("v", "b", "r"))
+    assert liquid + purge == pytest.approx(sum(FEED.values()), rel=0, abs=1e-8)
+    assert back == pytest.approx(purge, rel=1e-12, abs=0.0)  # the split is a half
+    assert back == 0.0 if duty == -4.0e5 else 0.0 < back < 0.01
+
+
+@pytest.mark.parametrize(("duty", "later"), [(3.2e5, 1), (3.75e5, 2), (7.0e5, 0)])
+def test_f1_the_empty_tears_come_last(duty: float, later: int, monkeypatch: Any) -> None:
+    """Control: a run that converges at its first or its second start makes no empty pass."""
+    made, again = [], V2Compilation.again
+
+    def composed(self: V2Compilation, settling: dict[str, str]) -> Any:
+        found = again(self, settling)
+        made.append(found[1])
+        return found
+
+    monkeypatch.setattr(V2Compilation, "again", composed)
+    run = run_v2_compiled(document(duty), doc.stack({}), F6_COMPILED_V1)
+    assert run.result.converged
+    assert [problem.refilling for problem in made] == [False, True][:later]
 
 
 @pytest.mark.xfail(

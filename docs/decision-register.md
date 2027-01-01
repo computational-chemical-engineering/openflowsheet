@@ -23848,3 +23848,15 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Known width.** A bundle that 0.8.0 wrote with an empty hash stays `tampered`. The starts of feeds and of the units outside `_own_start` are not guarded.
 
 **What would reopen it.** A start of one of those units that raises out of the entry. Evidence: `tests/f6/test_cold_recycle.py`.
+
+## R-1470: the third start, from empty tears, is for every flowsheet with a declared tear (X28-F1) (2027-01-01; proposed)
+
+(2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO2.) Text: ADR 0065 Amendment 15; `docs/design/X28F-bound.md` sections 3, 4.1 and 4.3; `docs/X28F_DECISIONS.md` "WO2". Amends R-1252, whose condition "with a `std.cstr`" goes.
+
+**Why.** When the phase that a recycle carries leaves, the recycle's flow is 0 at the answer. Newton's first step lands the flow on its bound and the next one points out of it (`BOUND_BLOCKED`, K03 5.3); the second start is blocked too. With empty tears the start is the answer. Six of nine duties of the case fail without it, none with it.
+
+**Rejected.** Hold the blocked flow at its bound, for this cause: 450 and 500 kW end `STAGNATION`. Every variable below its bound to its bound in the restart rule of W3 rulings section 8: not enough alone, and a flash that does not end. Logarithms of flows: an exact zero has none. Clip every flow on its own: every balance row breaks. Restart from the blocked state with the outlets recomputed: an unknown number of starts.
+
+**Known width.** The start drops the hint, so of several steady states the run may find another one than the hint meant. A run that fails costs one more solve. Where a part of the recycle stays, the empty start is only one more start.
+
+**What would reopen it.** A run that converged at 0.8.0 and has other bytes now. Evidence: `tests/f6/test_cold_recycle.py`, `tests/f6/test_repropagated_start.py`, the ledger in `docs/X28F_DECISIONS.md`.

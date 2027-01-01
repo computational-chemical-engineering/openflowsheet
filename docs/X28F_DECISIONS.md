@@ -8,7 +8,7 @@ and 35554.664 W. v0.6.0 has no `phase/contract.py`: not affected by these seats.
 
 | Fault | Duty | Before | Now |
 |---|---|---|---|
-| F1 | 340, 360, 375, 400, 450, 500 kW (320 and 520 kW solve) | `BOUND_BLOCKED`/FAILED | unchanged, design lane |
+| F1 | 340, 360, 375, 400, 450, 500 kW (320 and 520 kW solve) | `BOUND_BLOCKED`/FAILED | `CONVERGED`/VERIFIED (WO2) |
 | F2 | 35554.6637 and 35554.664 W (35554.6635 and 35554.665 W converge) | `V2RunRefusedError`, `reactivation_seed_unavailable(v)` | unchanged, design lane |
 | F3 | 800, 900 kW (700 kW solves) | `DomainError` out of the entry | `EVALUATION_ERROR`/FAILED, `closure: drum#drum: the spec is outside the T box ...` |
 
@@ -96,3 +96,18 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
   900 kW and 3 MW through the session: `exact_replay`, `MATCH`, nothing tampered. The strict xfail is a plain test.
 - **The dynamic route** calls `_start_unit` too (`v2_time_start.start_guess`). It catches `DomainError`, of which `_StartFailedError` is one, and reports the outcome only: unchanged.
 - Register numbers R-1469 and R-1470 are taken past R-1466 to R-1468, which `docs/LINE08_STATE.md` gives to other branches; check them at the merge.
+
+## WO2: the third start for every declared tear, built (`docs/design/X28F-bound.md` sections 4.1 step 4 and 4.3; R-1470)
+
+- **Change.** `application/v2_compiled_run.py`, `run_v2_compiled`: `refilled` is `_refilled if problem.discarded or settles else None`, `settles` being "the flowsheet has a `std.cstr`". `v2_repropagation.py`: text only.
+  Its guard (`not (discarded or refilled)`) stays: step 5 of section 4.1, for which it would go, is WO3.
+- **Measured.** "Starts" is the number of starts made, "iterations" those of each attempt.
+
+| Duty, liquid recycled | 320 | 340 | 360 | 375 | 400 | 450 | 500 | 520 | 700 kW |
+|---|---|---|---|---|---|---|---|---|---|
+| Vapour, mol/s | 9.475064366807675 | 10 - 2e-15 | 10 - 2e-15 | 10 - 2e-15 | 10 + 2e-15 | 10 | 10 + 2e-15 | 10 | 10 - 4e-15 |
+| Starts; iterations | 2; 1, 4 | 3; 1, 1, 0 | 3; 1, 1, 0 | 3; 1, 1, 0 | 3; 1, 1, 0 | 3; 1, 3, 0 | 3; 1, 7, 0 | 2; 6, 2 | 1; 1 |
+
+  All nine `VERIFIED`. Vapour recycled, gas feed at 450 K: -50 to -300 kW `VERIFIED` at the first start; -350 kW (liquid 9.990793607476103 mol/s, a trace of vapour stays) and -400 kW (10 mol/s) at the third, both failed before.
+- **`test_a2_...`** now expects three outcomes: the third start ends `BOUND_BLOCKED` within the one iteration that its policy allows, and the run reports the first result, as before.
+- **Cost.** A failed run with a tear makes one compile and one solve more. A converged one makes none: `test_f1_the_empty_tears_come_last` counts them (0, 1 and 2 later starts at 700, 320 and 375 kW).

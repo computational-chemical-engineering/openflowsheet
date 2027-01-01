@@ -1247,3 +1247,14 @@ exit tests). It changes no result of an existing unit.
   which asserts exactly that failure; admitted only if (a) the unit's mole rows exclude the pattern at every solution, (b) the failing evaluation follows from 7-1 itself, so that no choice of
   trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
   and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.
+
+## Amendment 15 (Proposed, 2027-01-01, X28F): the third start
+
+**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1, 4.3 and 8; R-1470). It changes no result of a run that converges at its first or its second start.
+
+*Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
+A result is used only when it converged; else the run reports the first, unchanged."
+
+- The outcomes that lead to a later start stay those of Amendment 12. `start_source` keeps its two values.
+- The third start drops the values of the hint. A flowsheet with several steady states may end at another one than the hint meant; only a run that failed before can.
+- The last start with K03 5.3 (f), and the rule on D9, of the same design note are not part of this text: they wait for their own approval.
