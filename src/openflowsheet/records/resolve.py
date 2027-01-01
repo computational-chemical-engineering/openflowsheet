@@ -21,8 +21,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Final, NamedTuple, Protocol
 
 from openflowsheet.canonical import canonical_json
-from openflowsheet.records.validate import CAS, INCHIKEY, formula_counts
+from openflowsheet.records.validate import CAS, INCHIKEY
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units.formula import formula_counts
 
 #: D9: the lookup-key schemes.
 SCHEMES: Final = ("sha256", "inchikey", "inchi", "cas", "id", "name", "formula")

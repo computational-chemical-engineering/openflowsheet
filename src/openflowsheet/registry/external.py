@@ -3,9 +3,9 @@
 
 Reading a description starts no process (I5). The descriptor's `implementation.modules` are the
 description and every file it lists, so the registry's `self_sha256` (ADR 0060 D3) moves with one
-byte of any of them; `ExternalDescription` holds the same digests, which the session and the
-record compare (WO4, WO6). The unit's code is WO5's: the descriptor has no factory, and its
-manifest declares no rows.
+byte of any of them, except that a CRLF line end is read as LF. `ExternalDescription` holds the same
+digests, which the session and the record compare by the same rule (WO4, WO6). The unit's code is
+WO5's: the descriptor has no factory, and its manifest declares no rows.
 """
 
 from __future__ import annotations
@@ -13,17 +13,17 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.canonical import CanonicalizationError, first_noncanonical, load_document
-from openflowsheet.records.reactions import exact
-from openflowsheet.records.validate import formula_counts
 from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import schema_errors
 from openflowsheet.units import KINDS
+from openflowsheet.units.formula import formula_counts
 
 SCHEMA_NAME: Final = "external-unit.schema.json"
 
@@ -110,22 +110,27 @@ def _looks_like_a_path(text: str, program: bool) -> bool:
     return found and "://" not in text
 
 
+def _place(package: Path, text: str, module: bool) -> Path:
+    """The file that `text` names in `command`, there or not: the file of a `module`, or the
+    `__main__.py` of a directory, where there is one; else `text` below `package`."""
+    place = package / (text.replace(".", "/") if module else text)
+    places = (place, place / "__main__.py", *([place.with_suffix(".py")] if module else ()))
+    return next((p for p in places if p.is_file()), place)
+
+
 def _commanded(package: Path, command: Sequence[str]) -> Iterator[tuple[str, Path]]:
-    """(path as given, file) of each argument of `command` that is a file of the package, or is
-    meant as one. An option's value after `=` counts, as do the file of a module after `-m` and the
-    `__main__.py` of a directory. What the program imports or opens by itself cannot be seen."""
+    """(path as given, file) of each argument of `command` that is a file, or is meant as one of
+    the package. An option's value after `=` counts, and the module after `-m`. What the program
+    imports or opens by itself cannot be seen."""
     for index, argument in enumerate(command):
         before = command[index - 1] if index else ""
         text = argument.partition("=")[2] if argument.startswith("-") else argument
         if not text or argument == "{python}" or before == "-c":
             continue
         module = before == "-m"
-        place = package / (text.replace(".", "/") if module else text)
-        places = (place, place / "__main__.py", *([place.with_suffix(".py")] if module else ()))
-        found = next((p for p in places if p.is_file()), None)
-        if found is not None:
-            yield text, found
-        elif not (module or Path(text).is_absolute()) and _looks_like_a_path(text, index == 0):
+        place = _place(package, text, module)
+        outside = module or Path(text).is_absolute()
+        if place.is_file() or (not outside and _looks_like_a_path(text, index == 0)):
             yield text, place
 
 
@@ -316,23 +321,31 @@ def _element_counts(document: Mapping[str, Any]) -> dict[str, Mapping[str, int]]
     return found
 
 
+def _imbalanced(
+    reaction: Mapping[str, float], counts: Mapping[str, Mapping[str, int]]
+) -> str | None:
+    """The first element that `reaction` does not conserve, in exact arithmetic as
+    `records.reactions` has it for a revision's reactions; `None` for one that conserves each, or
+    with a component without a formula, which is not judged."""
+    if not reaction.keys() <= counts.keys():
+        return None
+    held = [(Fraction(nu), counts[name]) for name, nu in reaction.items()]
+    elements = sorted({element for _, atoms in held for element in atoms})
+    return next((e for e in elements if sum(nu * atoms.get(e, 0) for nu, atoms in held)), None)
+
+
 def _check_reactions(document: Mapping[str, Any]) -> None:
-    """Each reaction conserves every element, in exact arithmetic as `records.reactions` has it
-    for a revision's; one with a component without a formula is not judged."""
     counts = _element_counts(document)
     conserves = document["conserves"]
-    reactions = conserves["reactions"] if isinstance(conserves, Mapping) else ()
-    for index, reaction in enumerate(reactions):
-        if not reaction.keys() <= counts.keys():
-            continue
-        held = [(exact(nu, name), counts[name]) for name, nu in reaction.items()]
-        for element in sorted({e for _, atoms in held for e in atoms}):
-            if sum(nu * atoms.get(element, 0) for nu, atoms in held) != 0:
-                raise ExternalDescriptionError(
-                    "reaction_element_imbalance",
-                    reaction=f"/conserves/reactions/{index}",
-                    element=element,
-                )
+    for index, reaction in enumerate(
+        conserves["reactions"] if isinstance(conserves, Mapping) else ()
+    ):
+        element = _imbalanced(reaction, counts)
+        if element is not None:
+            pointer = f"/conserves/reactions/{index}"
+            raise ExternalDescriptionError(
+                "reaction_element_imbalance", reaction=pointer, element=element
+            )
 
 
 def _intervals(document: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, float]]]:

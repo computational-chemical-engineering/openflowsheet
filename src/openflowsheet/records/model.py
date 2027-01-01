@@ -201,11 +201,6 @@ def record_schema() -> Mapping[str, Any]:
     return document
 
 
-def element_symbols() -> frozenset[str]:
-    """D3: the 118 element symbols, the schema's `$defs/elements/propertyNames/enum`."""
-    return frozenset(record_schema()["$defs"]["elements"]["propertyNames"]["enum"])
-
-
 @dataclass(frozen=True)
 class RecordOutcome:
     """D2's result for one record: the normalised identity projection (`record`, without
