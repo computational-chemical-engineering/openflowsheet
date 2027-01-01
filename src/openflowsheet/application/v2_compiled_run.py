@@ -1025,8 +1025,8 @@ def _raw_reads(compiled: CompiledUnitsV2) -> tuple[tuple[str, frozenset[RawRead]
 
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
-    nominals and row tolerances from the policy (module docstring), lower bounds 0 on every
-    carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
+    nominals and row tolerances from the policy (module docstring) or a row's own
+    (`_own_tolerances`), lower bounds 0 on every carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
     (instance, form) in plan order and `phase_routing` per routed instance (module docstring)."""
 
     def __init__(
@@ -1052,8 +1052,9 @@ class V2Problem:
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
         self.row_nominal = {r: _nominal(policy, k) for r, k in row_kinds.items()}
         self.column_nominal = {v: _nominal(policy, topology.kinds[v]) for v in self.variable_ids}
-        self.scaling = Scaling(column=self.column_nominal, row=self.row_nominal)
         self.row_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        row_scale = self._own_tolerances(compiled)
+        self.scaling = Scaling(column=self.column_nominal, row=row_scale)
         self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
         #: The opened forms' label rows by the index of the row each replaces (module docstring).
         self._swap: dict[int, zero_flow.LabelRow] = {}
@@ -1098,6 +1099,19 @@ class V2Problem:
         self.trial_map: TrialMap | None = self._trial if cyclic else None
         #: W3 rulings §22.5 (S4-a′): the columns K03 §5.3 (e) may pin.
         self.exact_columns = _exact_columns(topology.specifications)
+
+    def _own_tolerances(self, compiled: CompiledUnitsV2) -> dict[str, float]:
+        """Each row's own tolerance (`RowSpecV2.tolerance`) written over its kind's, and the
+        solver's row scales: the kind's nominal, times own over kind's tolerance for such a row, so
+        that noise the tolerance allows does not decide the line search (X27 design section 5.3).
+        The verifier's nominal stays the kind's (`declared_nominal`)."""
+        scale = dict(self.row_nominal)
+        for row in self.row_ids:
+            own = compiled.rows[row].tolerance
+            if own is not None:
+                scale[row] *= own / self.row_tolerance[row]
+                self.row_tolerance[row] = own
+        return scale
 
     @property
     def declared_tolerance(self) -> Mapping[str, float]:
@@ -1296,7 +1310,10 @@ class V2Problem:
             **{r: v for r, v in tolerance.items() if r not in swapped},
             **{r: _tolerance(self.policy, k) for r, k in added.items()},
         }
-        self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
+        kept = {r: v for r, v in scaling.row.items() if r not in swapped}
+        self.scaling = Scaling(
+            column=scaling.column, row={**kept, **{r: self.row_nominal[r] for r in added}}
+        )
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
         """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring)."""

@@ -175,6 +175,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/units_v2/routing.py",
     "openflowsheet/units_v2/signals.py",
     "openflowsheet/units_v2/types.py",
+    "openflowsheet/units_v2/unit_blocks.py",
 )
 
 #: The v2 revision's members that are identity or prose, not configuration.

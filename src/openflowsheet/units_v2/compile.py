@@ -50,6 +50,9 @@ sunk parameter id as its signal's symbol, and the sunk ids leave the parameters.
 that is not a variable of the problem is `specification_target_unknown(<c>)`, one of another kind
 `signal_kind_mismatch(<c>)`.
 
+**A unit's own blocks** (`units_v2.unit_blocks`) follow the material model's, in the units' order,
+with their refusals.
+
 Mode is per instance (ADR 0066 A-3). A unit bound in dynamic mode pairs its differential rows with
 its holdup and rate-state columns; `units_v2.holdups` lowers the pairs to the problem's
 differential map, a member of the spec and of the structure document (none for a steady problem).
@@ -106,7 +109,6 @@ from openflowsheet.material.model import (
     Composition,
     Extent,
     MaterialModel,
-    MethodBlock,
     OutputRequest,
     PhasePolicy,
     StateInputs,
@@ -117,7 +119,7 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
-from openflowsheet.units_v2 import holdups
+from openflowsheet.units_v2 import holdups, unit_blocks
 from openflowsheet.units_v2.energy import (
     EnergyConnection,
     connected,
@@ -727,9 +729,11 @@ def _routed_rows(bound_unit: _BoundUnit) -> tuple[RoutedPoint | None, list[RowSp
     return RoutedPoint(routing, point_id(decl.instance, routing.point), tuple(ports)), rows
 
 
-def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
+def _lowered(
+    build: RowBuilder, points: Mapping[str, BoundPoint], own: Mapping[str, str] | None = None
+) -> RowBuilder:
     def lowered(symbols, outputs, parameters, algebra):  # type: ignore[no-untyped-def]
-        return build(symbols, PointOutputs(outputs, symbols, points), parameters, algebra)
+        return build(symbols, PointOutputs(outputs, symbols, points, own=own), parameters, algebra)
 
     return lowered
 
@@ -757,11 +761,12 @@ def _unit_rows(bound: _BoundUnit, reading: _Reading) -> _UnitRows:
     given += [(row, row.equation.origin) for row in framework]
     rows: dict[str, RowSpecV2] = {}
     equations: list[EquationSpec] = []
+    own = unit_blocks.names(bound.contribution)
     for row, origin in given:
         equation = row.equation
         compiled = row_id(instance, equation.equation_id)
         rows[compiled] = replace(row, raw_reads=reading.raw(equation.build, points))
-        build = _lowered(equation.build, points)
+        build = _lowered(equation.build, points, own)
         equations.append(EquationSpec(compiled, build, equation.accumulation, origin=origin))
     recorded = [(compiled, row.raw_reads) for compiled, row in rows.items()]
     return _UnitRows(routed, rows, equations, opening_refusals(recorded, _inactive(points)))
@@ -1271,11 +1276,14 @@ def compile_units(
     columns += [(e.variable, e.kind) for e in energies]
     columns += stated.columns
     kinds = dict(columns)
+    blocks = (*material.blocks(), *(block for b in bound for block in b.contribution.blocks))
     reading = _Reading(
         tuple(vid for vid, _ in columns),
-        tuple(name for block in material.blocks() for name in _outputs_of(block)),
+        tuple(name for block in blocks for name in unit_blocks.outputs_of(block)),
         tuple(pid for b in bound for pid, _ in b.contribution.parameters),
     )
+    brought = [(b.declaration.instance, b.contribution) for b in bound]
+    refusals += unit_blocks.refusals(brought, kinds, frozenset(reading.outputs))
     pins = stated.pins
     labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
     routed: dict[str, RoutedPoint] = {}
@@ -1307,8 +1315,9 @@ def compile_units(
         equations=tuple(equations),
         parameter_ids=tuple(pid for pid, _ in parameters),
         parameters=dict(parameters),
-        blocks=material.blocks(),
-        block_inputs=material.block_inputs(),
+        blocks=blocks,
+        block_inputs=material.block_inputs()
+        | {key: fed for _, c in brought for key, fed in c.block_inputs.items()},
         structure_sources=_sources(
             configuration_sha256, data_lock_sha256, templates, connections, declarations
         ),
@@ -1360,7 +1369,3 @@ def _with_differential_map(
     if spec.differential_map is None and any(decl.mode == "dynamic" for decl, _ in units):
         raise CompileRefusedError([Coded("mode_unsupported", {"mode": "dynamic"})])
     return spec
-
-
-def _outputs_of(block: MethodBlock) -> tuple[str, ...]:
-    return tuple(f"{block.block_id}.{name}" for name in block.output_ids)

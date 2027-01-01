@@ -14,6 +14,7 @@ F5 contract and F6-WO4).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -277,23 +278,36 @@ class RawRead:
 @dataclass(frozen=True)
 class RowSpecV2:
     """D1: an `EquationSpec` with its quantity kind, dimension (ADR 0001 D1.2's exponent vector)
-    and the build-time raw-read set (D6; row metadata, in no identity document)."""
+    and the build-time raw-read set (D6; row metadata, in no identity document).
+
+    `tolerance` is the row's own residual tolerance in the kind's unit, for the solver and the
+    verifier alike, in place of the policy's for the kind (`None`; X27 design section 5.3)."""
 
     equation: EquationSpec
     quantity_kind: str
     dimension: tuple[int, ...]
     raw_reads: frozenset[RawRead] = frozenset()
+    tolerance: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.tolerance is not None and not 0.0 < self.tolerance < math.inf:
+            raise ValueError(f"{self.equation.equation_id}: row tolerance {self.tolerance!r}")
 
 
 def algebraic_row(
-    row: str, build: Any, quantity_kind: str, dimension: tuple[int, ...]
+    row: str,
+    build: Any,
+    quantity_kind: str,
+    dimension: tuple[int, ...],
+    tolerance: float | None = None,
 ) -> RowSpecV2:
     """A steady algebraic `RowSpecV2` over `EquationSpec(row, build, "algebraic")`: the one
     constructor a unit module needs (ADR 0065 D16's import rule keeps `compile.spec` out of
     `std.*`)."""
     from openflowsheet.compile.spec import EquationSpec
 
-    return RowSpecV2(EquationSpec(row, build, "algebraic"), quantity_kind, dimension)
+    equation = EquationSpec(row, build, "algebraic")
+    return RowSpecV2(equation, quantity_kind, dimension, tolerance=tolerance)
 
 
 @dataclass(frozen=True)
@@ -403,7 +417,8 @@ class EventFunctional:
 @dataclass(frozen=True)
 class ContributionV2:
     """D1: what one instance adds in its mode. `parameters` are (parameter id, value) in
-    declaration order; `blocks` are opaque unit blocks (D14 only); `routing` the manifest's
+    declaration order; `blocks` are the unit's own opaque blocks and `block_inputs` the variable
+    ids feeding each, by block id (`units_v2.unit_blocks`); `routing` the manifest's
     `phase_routing` entries (D9): the compiler adds each routed port's per-component amount rows,
     so the unit's rows hold none (DECISION F6-W4b2b-3).
 
@@ -423,6 +438,10 @@ class ContributionV2:
     transfers: tuple[TransferDecl, ...] = ()
     discrete_states: tuple[DiscreteState, ...] = ()
     event_functionals: tuple[EventFunctional, ...] = ()
+    block_inputs: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "block_inputs", _frozen(self.block_inputs))
 
 
 @dataclass(frozen=True)

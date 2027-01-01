@@ -68,7 +68,8 @@ class BoundPoint:
 
 class PointOutputs(Mapping[str, Expr]):
     """The block outputs a lowered row receives, with the handles of its instance's points.
-    `recorder`, when given, collects the `raw` reads made through these handles."""
+    `recorder`, when given, collects the `raw` reads made through these handles; `own` is the
+    instance's names of its own blocks' outputs (`unit_blocks.names`)."""
 
     def __init__(
         self,
@@ -76,14 +77,16 @@ class PointOutputs(Mapping[str, Expr]):
         symbols: Mapping[str, Expr],
         points: Mapping[str, BoundPoint],
         recorder: set[RawRead] | None = None,
+        own: Mapping[str, str] | None = None,
     ) -> None:
+        self._own = own or {}
         self._outputs = outputs
         self._symbols = symbols
         self._points = points
         self._recorder = recorder
 
     def __getitem__(self, key: str) -> Expr:
-        return self._outputs[key]
+        return self._outputs[self._own.get(key, key)]
 
     def __iter__(self) -> Iterator[str]:
         return iter(self._outputs)

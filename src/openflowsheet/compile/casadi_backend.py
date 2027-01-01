@@ -118,6 +118,13 @@ def _evaluated(counters: _Counters, function: ca.Function, *arguments: Any) -> c
     return result
 
 
+def _function_name(block_id: str) -> str:
+    """CasADi's name of a block's callback: its id, or the nearest valid name of an id that CasADi
+    does not take (`<instance>#ext`). Only CasADi's own messages show it; no id is read from it."""
+    valid: bool = ca.Function.check_name(block_id)
+    return block_id if valid else str(ca.Function.fix_name(block_id))
+
+
 def _sparsity_of(block: PropertyBlock) -> ca.Sparsity:
     pattern = block.jacobian_pattern()
     sparsity = ca.Sparsity(len(block.output_ids), len(block.input_ids))
@@ -229,7 +236,7 @@ class _BlockCallback(ca.Callback):  # type: ignore[misc]
         # boundary prefers it over the wrapper.
         self.block_error: str | None = None
         self._jacobian: _JacobianCallback | None = None
-        self.construct(block.block_id, {"enable_fd": False})
+        self.construct(_function_name(block.block_id), {"enable_fd": False})
 
     def get_n_in(self) -> int:
         return 1
