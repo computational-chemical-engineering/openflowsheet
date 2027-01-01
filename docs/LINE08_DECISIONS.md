@@ -714,3 +714,5 @@
 - 2027-01-01 23:00Z wp/CENSUS merged and pushed (CI 53184058077 green on all legs; F0 PASS on main; 62 tests), R-1469. wp/X28F has R-1469 and R-1470 for WO1 and WO2: they become R-1470 and R-1471 at its merge. Next in the order: wp/CMP-R12 (CI 53202814746).
 - 2027-01-01 23:12Z X27-FIX3 (`opus-engineer`, 363k, above the hard stop of 350k) judged pass: 2 must fix and 7 should fix repaired, 20 of 20 mutants caught; wide run 29805 passed, 2 failed (two lists of sites without the new files, added ddcd71e91). S2 by the exact element balance: confirmed. Pushed 7509c749c.
 - 2027-01-01 23:12Z X27-WO3 launched on wp/X27-WO3.
+- 2027-01-01 23:49Z X27-WO3 (`opus-engineer`, 307k) judged pass with one fault of the note: a trace of 1e-17 mol/s that alone closes the rows gets p < 0, 14 of 40 solves `BOUND_BLOCKED`. Remedy w = 1 where |q| >= F goes to X27-DC3 before it is built.
+- 2027-01-01 23:49Z DECISION: the design review of WO3's code is folded into the one of WO5, which builds on it -> the code is bit-identical to the checked prototype in 3110 cases and DC3 covers the one change. Alternative: a review of WO3 alone. Reversible by: asking for it before WO5 starts.
