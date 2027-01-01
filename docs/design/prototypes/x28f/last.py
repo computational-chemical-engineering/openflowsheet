@@ -6,7 +6,9 @@ Newton step from it is small. A patch on `numerics.newton` from outside, on top 
 Where the rows pass at a state that a held step reached, the direction d' there (K03 5.3 with its
 release, and the hold again) is judged: |d'_j| <= tolerance(j) for every variable j, and the solve
 closes `CONVERGED`; else the iteration goes on as from any state that has not converged. `which`:
-`all` (the rule), `held` (only the variables that the last step held) or `off` (`hold.py` alone).
+`after` (the rule of Revision 3: once a state was refused, every later state that passes is judged
+too), `all` (Revision 2: only the state right after a held step), `held` (only the variables that
+the last step held) or `off` (`hold.py` alone).
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ def full_last(tolerance=by_id, which="all", rule="hold"):
     SEEN.update(asked=0, again=0)
     LOG.clear()
     with hold.held(rule):
-        step, last = newton._bound_aware_step, {"out": None}
+        step, last = newton._bound_aware_step, {"out": None, "refused": False}
 
         def noted(x, direction, lower, **more):
             before = hold.SEEN["held"]
@@ -49,8 +51,10 @@ def full_last(tolerance=by_id, which="all", rule="hold"):
 
         def closing(self, iteration, array):
             if iteration == 0:
-                last["out"] = None
+                last.update(out=None, refused=False)
             out = last["out"]
+            if out is None and which == "after" and last["refused"]:
+                out = np.zeros(self.x.shape, dtype=bool)
             if which == "off" or out is None or not np.all(np.abs(array) <= self.tolerance):
                 return CLOSING(self, iteration, array)
             SEEN["asked"] += 1
@@ -76,6 +80,7 @@ def full_last(tolerance=by_id, which="all", rule="hold"):
             if ratio[worst] <= 1.0:
                 return CLOSING(self, iteration, array)
             SEEN["again"] += 1
+            last["refused"] = True
             if iteration == self.policy.max_iterations_per_attempt:
                 return self.finish("BUDGET_EXHAUSTED", self.values, budget="newton_iterations",
                                    iterations=iteration, accepted_any=True)  # fmt: skip

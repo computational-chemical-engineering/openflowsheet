@@ -130,7 +130,7 @@ def alone(document):
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("rule", choices=("off", "all", "alone"))
+    ask.add_argument("rule", choices=("off", "all", "after", "alone"))
     ask.add_argument("words", nargs="+")
     ask.add_argument("--split", type=float, default=0.5)
     ask.add_argument("--hot", action="store_true")

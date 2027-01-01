@@ -27,7 +27,7 @@ sys.path[:0] = [str(HERE), str(HERE / "check"), *sys.argv[1:2]]
 import hold_step as small  # noqa: E402
 from last import SEEN, full_last  # noqa: E402
 
-RULES = ("off", "held", "all")
+RULES = ("off", "held", "all", "after")
 
 
 def tolerance(name: str) -> float:
@@ -113,7 +113,7 @@ def rough(steep, target):
         found, _, _ = steep.fix1.from_state(problem, z)
         today += found.converged
         if not found.converged:
-            with full_last(tolerance, "all"):
+            with full_last(tolerance, "after"):
                 found, _, _ = steep.fix1.from_state(problem, z)
             if found.converged:
                 new.append(seed)
@@ -132,6 +132,6 @@ if __name__ == "__main__":
     else:
         import steep as harness
 
-        for word in ("off", "all"):
+        for word in ("off", "all", "after"):
             steps(harness, word)
         rough(harness, sys.argv[2] if len(sys.argv) > 2 else None)
