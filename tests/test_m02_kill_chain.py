@@ -475,6 +475,9 @@ def test_g3f_the_self_deadline_exits_71(
     record_property("g3f_spawn_to_exit_s", result.wall_s)
     assert result.wall_s is not None
     _assert_g3f(armed_to_exit)
+    # A4: the registered criterion, kept until the user accepts the amendment; then this goes.
+    if sys.platform == "linux":
+        assert result.wall_s <= 3.0, result.wall_s
     MEASURED["f_exit71_after_spawn"] = round(result.wall_s, 3)
 
 
