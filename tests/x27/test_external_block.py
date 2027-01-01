@@ -68,14 +68,13 @@ def linear(model: Any = None, **options: Any) -> ExternalBlock:
     """Inputs: a.n, a.T, a.P, b.n, b.T, two.P, Q, s; `b` and `one` return their pressures."""
     given: dict[str, Any] = {
         "unit": "R1",
-        "components": AIR,
         "ports": (
             ExternalPort("a", True, 2.0),
             ExternalPort("one", False, 2.0, pressure_given=False),
             ExternalPort("b", True, 5.0, pressure_given=False),
             ExternalPort("two", False, 2.0),
         ),
-        "conserved": conserved([[1, 0], [0, 1]], "ON"),
+        "conserved": conserved([[1, 0], [0, 1]], AIR, "ON"),
         "parameters": (Movable("s", 0.25, 0.0, 1.0),),
         "duty": True,
         "linearizes": False,
@@ -371,9 +370,8 @@ def _table(flows: Any, rows: str, components: tuple[str, ...], defect: float) ->
     outlets = (ExternalPort(f"out{j + 1}", False, 1.0, False) for j in range(len(flows)))
     interface = ExternalInterface(
         unit="R1",
-        components=components,
         ports=(ExternalPort("feed", True, 1.0), *outlets),
-        conserved=conserved(SETS[rows]),
+        conserved=conserved(SETS[rows], components),
         defect=defect,
     )
     return ExternalBlock("R1#ext", interface, ExternalCalls(lambda q, p: ExternalAnswer("ok", y)))
@@ -479,7 +477,7 @@ def test_a_row_that_is_zero_in_the_feed() -> None:
 def test_what_the_projection_cannot_close() -> None:
     """A component that the model makes vanish, above the dust: the row stays open. A defect bound
     of 1 lets it reach the third test."""
-    interface_rows = conserved([[1, 0], [0, 1]], "ON")
+    interface_rows = conserved([[1, 0], [0, 1]], AIR, "ON")
     block = linear(_answer(y1=0.0, y4=0.0), conserved=interface_rows, defect=1.0)
     coded = refusal(block, U).coded
     assert coded is not None
@@ -641,12 +639,16 @@ def test_replaced_columns_are_named() -> None:
 @pytest.mark.parametrize(
     ("options", "words"),
     [
-        ({"conserved": conserved([[1, 0, 0]], "O")}, "the conserved rows"),
         ({"ports": (ExternalPort("a", True, 1.0),)}, "an inlet and an outlet"),
         ({"parameters": (Movable("s", None, 1.0, 1.0),)}, "no typical value above 0 for s"),
         ({"typical": {"a.T": 0.0}}, "no typical value above 0 for a.T"),
     ],
 )
-def test_an_interface_that_is_none(options: dict[str, Any], words: str) -> None:
+def test_an_interface_that_is_not_one(options: dict[str, Any], words: str) -> None:
     with pytest.raises(ValueError, match=words):
         linear(**options)
+
+
+def test_rows_that_do_not_fit_the_components() -> None:
+    with pytest.raises(ValueError, match="the conserved rows are not 1 by 2"):
+        conserved([[1, 0, 0]], AIR, "O")

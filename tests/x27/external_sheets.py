@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -55,13 +55,13 @@ CUT: Final = np.array([0, 0, 0.1, 0.8, 0.02, 0.0])  # the share of a component t
 POLICY: Final = SolvePolicy(policy_id="x27-wo3", residual_tolerances={}, scales={})
 
 
-def conserved(rows: Any, names: str = "CHONS") -> Conserved:
-    return Conserved(tuple(names[: len(rows)]), np.array(rows, dtype=float))
+def conserved(rows: Any, components: Sequence[str], names: str = "CHONS") -> Conserved:
+    return Conserved(tuple(names[: len(rows)]), tuple(components), np.array(rows, dtype=float))
 
 
 #: `SETS` as the block takes them, and the gases' elements.
-ROWS: Final = {name: conserved(rows, "12345") for name, rows in SETS.items()}
-ELEMENTS: Final = conserved(SETS["CHONS: CO H2O CO2 H2 N2 H2S"])
+ROWS: Final = {n: conserved(rows, n.split(": ")[1].split(), "12345") for n, rows in SETS.items()}
+ELEMENTS: Final = conserved(SETS["CHONS: CO H2O CO2 H2 N2 H2S"], GASES)
 
 
 def reactor(n: Any, rate: float = 3.0, cut: Any = CUT) -> Any:
@@ -112,7 +112,6 @@ class Shift:
 def shift_block(model: Any, **options: Any) -> ExternalBlock:
     interface = ExternalInterface(
         unit="R1",
-        components=GASES,
         ports=(
             ExternalPort("feed", True, NOMINAL),
             ExternalPort("one", False, NOMINAL, pressure_given=False),
@@ -223,12 +222,11 @@ def heated(k0: float, rise: float) -> tuple[str, list[float]]:
 
     interface = ExternalInterface(
         unit="R1",
-        components=("A", "B"),
         ports=(
             ExternalPort("feed", True, 1.0),
             ExternalPort("one", False, 1.0, pressure_given=False),
         ),
-        conserved=conserved([[1, 1]]),
+        conserved=conserved([[1, 1]], "AB"),
     )
     block = ExternalBlock("R1#ext", interface, ExternalCalls(model))
 

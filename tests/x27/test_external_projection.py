@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from external_sheets import CUT, ELEMENTS, FEED, GASES, ROWS, SETS, SHIFT, filled, reactor
+from external_sheets import CUT, ELEMENTS, FEED, ROWS, SETS, SHIFT, filled, reactor
 
 from openflowsheet.units_v2.external_block import (
     OPEN_FLOW,
@@ -23,6 +23,7 @@ from openflowsheet.units_v2.external_block import (
     ExternalCalls,
     ExternalInterface,
     ExternalPort,
+    Inputs,
     Movable,
     judge,
     project,
@@ -106,9 +107,7 @@ def test_claim_1_against_rationals() -> None:
                 ROWS[name],
                 got,
                 np.array(df, float)[:, :, None],
-                np.array(dn, float).T,
-                np.array([False]),
-                np.ones(1),
+                Inputs(np.array(dn, float).T, np.array([False]), np.ones(1)),
             )
             assert replaced == ()
             values = max(values, np.abs(got.closed - np.array(exact, float)).max())
@@ -154,7 +153,7 @@ def test_claim_2_for_any_derivative(scale: float, tiny: bool) -> None:
                 continue
             f, n, df, dn, zero, typical = case
             got = project(conserved, f, n)
-            dp, changed = project_derivative(conserved, got, df, dn, zero, typical)
+            dp, changed = project_derivative(conserved, got, df, Inputs(dn, zero, typical))
             gap = np.abs(a @ (dp.sum(0) - dn)).max(0)
             gaps.append(gap[: 2 * c])
             other = max(other, (gap * typical)[2 * c :].max() / scale)
@@ -192,7 +191,7 @@ def test_claim_3_against_a_quotient() -> None:
             if np.abs(a @ (got.closed.sum(0) - n)).max() > OPEN_FLOW:
                 continue
             dp, _ = project_derivative(
-                conserved, got, df[:, :, None], dn[:, None], np.array([True]), np.ones(1)
+                conserved, got, df[:, :, None], Inputs(dn[:, None], np.array([True]), np.ones(1))
             )
             after = project(conserved, f + h * df, n + h * dn).closed
             gaps.append(np.abs(dp[:, :, 0] - (after - got.closed) / h).max())
@@ -247,9 +246,7 @@ def test_claim_3_against_rationals(trace: float, bound: float) -> None:
                 conserved,
                 got,
                 df[:, :, None],
-                np.array(step, float).T,
-                np.array([True]),
-                np.array([0.1 * flow.sum()]),
+                Inputs(np.array(step, float).T, np.array([True]), np.array([0.1 * flow.sum()])),
             )
             values = max(values, np.abs(got.closed - np.array(before, float)).max())
             slopes, count = max(slopes, np.abs(dp[:, :, 0] - true).max()), count + 1
@@ -260,11 +257,11 @@ def test_claim_3_against_rationals(trace: float, bound: float) -> None:
 
 def test_an_absent_inert_enters() -> None:
     """G4, DC1's case: its derivative is 1 to 1e-12, though the model's is off by 1e-3."""
-    two, n = Conserved(("1", "2"), np.eye(2)), np.array([1.0, 0.0])
+    two, n = Conserved(("1", "2"), ("A", "B"), np.eye(2)), np.array([1.0, 0.0])
     got = project(two, n[None], n)
     df = np.array([[[1.0, 0.0], [0.0, 1.001]]])
     dp, replaced = project_derivative(
-        two, got, df, np.eye(2), np.array([False, True]), np.full(2, 0.1)
+        two, got, df, Inputs(np.eye(2), np.array([False, True]), np.full(2, 0.1))
     )
     assert abs(dp[0, 1, 1] - 1.0) <= 1e-12
     assert replaced == ()
@@ -277,7 +274,7 @@ def test_an_entering_component_stays_in_its_outlet(typical: float) -> None:
     got, df = project(conserved, np.array([n, 0 * n]), n), np.zeros((2, 5, 1))
     df[1, 1, 0] = 1.001
     dp, replaced = project_derivative(
-        conserved, got, df, np.eye(5)[:, [1]], np.array([True]), np.array([typical])
+        conserved, got, df, Inputs(np.eye(5)[:, [1]], np.array([True]), np.array([typical]))
     )
     assert dp[:, 1, 0] == pytest.approx([0.0, 1.0], abs=1e-12)
     assert replaced == ()
@@ -292,7 +289,7 @@ def test_a_component_that_the_model_keeps_passes_to_the_largest_outlet() -> None
     dn = np.zeros((5, 2))
     dn[1, 0] = 1.0
     dp, replaced = project_derivative(
-        conserved, got, df, dn, np.array([True, True]), np.array([0.1, 1.0])
+        conserved, got, df, Inputs(dn, np.array([True, True]), np.array([0.1, 1.0]))
     )
     assert replaced == (0,)
     assert dp[1, :, 0].tolist() == dn[:, 0].tolist()
@@ -314,7 +311,7 @@ def test_a_component_of_which_nothing_is_left_passes() -> None:
         assert got.flows[:, 0].tolist() == [0.0, n[0] if passes else 0.0]
         dn = np.eye(5)[:, [0]]
         dp, replaced = project_derivative(
-            conserved, got, np.full((2, 5, 1), 0.0), dn, np.array([False]), np.array([0.1])
+            conserved, got, np.full((2, 5, 1), 0.0), Inputs(dn, np.array([False]), np.array([0.1]))
         )
         assert dp[:, 0, 0] == pytest.approx([0.0, 1.0], abs=1e-12)
         assert replaced == (() if passes else (0,))
@@ -371,7 +368,6 @@ def test_the_derivative_against_60_digits(inert: float, linearizes: bool) -> Non
     own curvature times the step; it is shown here to be of that size, no more."""
     interface = ExternalInterface(
         unit="R1",
-        components=GASES,
         ports=(
             ExternalPort("a", True, 4.0),
             ExternalPort("b", True, 1.0),
@@ -424,7 +420,7 @@ def test_an_exact_model_is_never_refused(reacts: bool) -> None:
             s = 10.0 ** rng.uniform(-8, 0, c)
             f, count = np.array([out * (1 - s), out * s]), count + 1
             got = project(conserved, f, n)
-            tests = judge(conserved, [str(k) for k in range(c)], f, n, got, 1e-5)
+            tests = judge(conserved, f, n, got, 1e-5)
             limited = (tests.defect, tests.correction, tests.left_open)
             told += [t for t in limited if t is not None and not t.passes] + [*tests.noticed]
     assert count == 10000
@@ -440,7 +436,7 @@ def test_the_allowance_is_what_step_0_removes() -> None:
     assert got.flows[1, 4] == 0.0 < f[1, 4]
     assert got.correction[4] == pytest.approx(got.own[4], rel=1e-3)
     assert got.correction[4] == pytest.approx(0.15 * 2e-12, rel=1e-3)
-    tests = judge(ELEMENTS, GASES, f, n, got, 1e-5)
+    tests = judge(ELEMENTS, f, n, got, 1e-5)
     assert tests.correction is not None
     assert tests.correction.passes
     assert tests.noticed == ()

@@ -50,6 +50,7 @@ __all__ = [
     "ExternalModel",
     "ExternalPort",
     "ExternalRefusal",
+    "Inputs",
     "Movable",
     "Projected",
     "Range",
@@ -110,7 +111,13 @@ class Conserved:
     """The conserved rows A, of full row rank on the unit's components: `matrix[e, c]`."""
 
     rows: tuple[str, ...]
+    components: tuple[str, ...]
     matrix: Array
+
+    def __post_init__(self) -> None:
+        shape = (len(self.rows), len(self.components))
+        if self.matrix.shape != shape:
+            raise ValueError(f"the conserved rows are not {shape[0]} by {shape[1]}")
 
     @cached_property
     def size(self) -> Array:
@@ -130,6 +137,15 @@ class Conserved:
         )
         largest: Array = ratio.max(0)
         return largest
+
+
+class Inputs(NamedTuple):
+    """What the projection knows of the k inputs. `feed` (C, k): the change dn of the inlet flows
+    with each; `absent` (k): it is a component flow that is 0 now; `typical` (k) > 0."""
+
+    feed: Array
+    absent: Mask
+    typical: Array
 
 
 class Projected(NamedTuple):
@@ -182,13 +198,13 @@ def project(conserved: Conserved, answer: Array, feed: Array) -> Projected:
     return Projected(flows * factor, factor, flows, correction, own, passed, total, outlet)
 
 
-def _cleaned(got: Projected, change: Array, feed: Array, absent: Mask, typical: Array) -> Array:
+def _cleaned(got: Projected, change: Array, inputs: Inputs) -> Array:
     """Step 0 (b) and (c) for df: 0 for a flow that is 0, unless an absent input lets it enter;
     a component that passes has the derivative of its inlet flow."""
-    enters = absent & (change * typical > ROUNDOFF * got.total)
+    enters = inputs.absent & (change * inputs.typical > ROUNDOFF * got.total)
     kept = np.where((got.flows == 0)[:, :, None] & ~enters, 0.0, change)
     kept[:, got.passed] = 0.0
-    kept[got.outlet, got.passed] = feed[got.passed]
+    kept[got.outlet, got.passed] = inputs.feed[got.passed]
     return kept
 
 
@@ -209,20 +225,17 @@ def project_derivative(
     conserved: Conserved,
     got: Projected,
     change: Array,
-    feed: Array,
-    absent: Mask,
-    typical: Array,
+    inputs: Inputs,
 ) -> tuple[Array, tuple[int, ...]]:
     """dp (m, C, k) for the model's df `change` (m, C, k), and the inputs that step 3
-    replaced. `feed` (C, k): the change dn of the inlet flows with each input; `absent` (k): the
-    input is a component flow that is 0 now; `typical` (k) > 0."""
+    replaced."""
     matrix, flow = conserved.matrix, got.flows.sum(0)
     there = flow > 0
-    change = _cleaned(got, change, feed, absent, typical)
+    change = _cleaned(got, change, inputs)
     size = np.abs(change).sum(0)
-    target = matrix @ feed
+    target = matrix @ inputs.feed
     right = target - matrix @ (got.factor[:, None] * change.sum(0))
-    entering = np.where(there[:, None], 0.0, ROUNDOFF * typical * size)
+    entering = np.where(there[:, None], 0.0, ROUNDOFF * inputs.typical * size)
     correction = _corrections(conserved, flow, entering, right)
     share = np.where(
         there[None, :, None], _ratio(got.flows, flow)[:, :, None], _ratio(np.abs(change), size)
@@ -231,7 +244,7 @@ def project_derivative(
     gap = np.abs(matrix @ closed.sum(0) - target).max(0)
     replaced = np.flatnonzero(gap > OPEN_COLUMN * (1.0 + conserved.row_size.max() * size.max(0)))
     closed[:, :, replaced] = 0.0
-    closed[got.outlet][:, replaced] = feed[:, replaced]
+    closed[got.outlet][:, replaced] = inputs.feed[:, replaced]
     return closed, tuple(int(i) for i in replaced)
 
 
@@ -267,7 +280,6 @@ def _worst(names: Sequence[str], value: Array, limit: Array) -> BalanceTest:
 
 def judge(
     conserved: Conserved,
-    components: Sequence[str],
     answer: Array,
     feed: Array,
     got: Projected,
@@ -275,7 +287,7 @@ def judge(
 ) -> BalanceTests:
     """The three tests of the answer f `answer` (m, C) with the model's bound delta `defect`; each
     limit has the allowance for what step 0 can have removed."""
-    matrix, size = conserved.matrix, conserved.size
+    matrix, size, components = conserved.matrix, conserved.size, conserved.components
     carried = np.maximum(size @ feed, size @ np.abs(answer).sum(0))
     dust = len(answer) * ROUNDOFF * got.total
     allowed = dust * conserved.row_size
@@ -353,7 +365,6 @@ class ExternalInterface:
     `repeatability`: epsilon; `defect`: delta; `linearizes`: the model gives derivatives."""
 
     unit: str
-    components: tuple[str, ...]
     ports: tuple[ExternalPort, ...]
     conserved: Conserved
     parameters: tuple[Movable, ...] = ()
@@ -366,9 +377,6 @@ class ExternalInterface:
     linearizes: bool = True
 
     def __post_init__(self) -> None:
-        shape = (len(self.conserved.rows), len(self.components))
-        if self.conserved.matrix.shape != shape:
-            raise ValueError(f"{self.unit}: the conserved rows are not {shape[0]} by {shape[1]}")
         if not self.inlets or not self.outlets:
             raise ValueError(f"{self.unit}: an external unit has an inlet and an outlet")
         if not any(port.pressure_given for port in self.ports):
@@ -376,6 +384,10 @@ class ExternalInterface:
         low = [name for name, value in self.fixed_typical.items() if not value > 0]
         if low:
             raise ValueError(f"{self.unit}: no typical value above 0 for {', '.join(low)}")
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        return self.conserved.components
 
     @cached_property
     def inlets(self) -> tuple[ExternalPort, ...]:
@@ -728,7 +740,7 @@ class ExternalBlock:
             self._refuse_negative(answer)
             inlet = self._at.feeds(question).sum(0)
             got = project(unit.conserved, answer, inlet)
-            tests = judge(unit.conserved, unit.components, answer, inlet, got, unit.defect)
+            tests = judge(unit.conserved, answer, inlet, got, unit.defect)
             self._checked[question] = Checked(y, got, tests)
         return self._checked[question]
 
@@ -799,9 +811,7 @@ class ExternalBlock:
             self.interface.conserved,
             got.projected,
             slope[at.product],
-            at.feed_change,
-            at.is_flow & (u == 0),
-            typical,
+            Inputs(at.feed_change, at.is_flow & (u == 0), typical),
         )
         for row, column in self._borrowed(question, got):
             slope[row] = 0.0
