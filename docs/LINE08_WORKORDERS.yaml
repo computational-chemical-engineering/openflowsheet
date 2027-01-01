@@ -2468,12 +2468,12 @@ workorders:
     source: 'docs/derivations/release-procedure.md section 13 (1)'
     closes: ['release/lines/0.8.json, design-lane fields; note docs/briefs/REL080-line-0.8.md']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 292
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-L1.md'
     judgment: 'docs/LINE08_DECISIONS.md:557'
-    merge: null
+    merge: 'ce08b42d'
     note: 'preparation only; the cut waits for card ofs-08-x11-rest'
   - id: 'REL080-WA'
     aliases: []
@@ -2481,12 +2481,12 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-1, W-2, W-3: the typed refusal, the reactor records, the item WHEEL-L08']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 293
     branch: 'wp/REL080-WA'
     brief: 'docs/briefs/REL080-WA.md'
     judgment: 'docs/LINE08_DECISIONS.md:575'
-    merge: null
+    merge: 'e4e5ccee'
     note: 'launched 2026-12-31, after REL080-WB'
   - id: 'REL080-WB'
     aliases: []
@@ -2494,12 +2494,12 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-4 to W-6 and the stale texts']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 294
     branch: 'wp/REL080-WB'
     brief: 'docs/briefs/REL080-WB.md'
     judgment: 'docs/LINE08_DECISIONS.md:568'
-    merge: null
+    merge: '864772de'
     note: 'launched 2026-12-31 02:33 CET'
   - id: 'REL080-WC'
     aliases: []
@@ -2507,12 +2507,12 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['W-7: the draft of the release notes']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 295
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-WC.md'
     judgment: 'docs/LINE08_DECISIONS.md:577'
-    merge: null
+    merge: '65eef22e'
     note: 'launched 2026-12-31'
   - id: 'REL080-WD'
     aliases: []
@@ -2520,12 +2520,12 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['the audit of the user pages against the code']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 296
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-WD.md'
     judgment: 'docs/LINE08_DECISIONS.md:581'
-    merge: null
+    merge: '98e4b5c0'
     note: 'launched 2026-12-31, after REL080-WC'
   - id: 'REL080-REV'
     aliases: []
@@ -2533,12 +2533,12 @@ workorders:
     source: 'docs/briefs/REL080-line-0.8.md section 7'
     closes: ['the reviewer pass over the preparation of 0.8.0']
     lane: reviewer
-    status: judged-pass
+    status: merged
     order: 297
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-REV.md'
     judgment: 'docs/LINE08_DECISIONS.md:584'
-    merge: null
+    merge: 'aa1f6a07'
     note: 'launched 2026-12-31, after REL080-WD'
   - id: 'REL080-FIX'
     aliases: []
@@ -2546,12 +2546,12 @@ workorders:
     source: 'docs/reviews/REL080-prep-review.md'
     closes: ['S-1 to S-7 of the review of the preparation']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 298
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-FIX.md'
     judgment: 'docs/LINE08_DECISIONS.md:587'
-    merge: null
+    merge: 'c4eb6896'
     note: 'launched 2026-12-31, after REL080-REV'
   - id: 'REL080-K3'
     aliases: []
@@ -2559,12 +2559,12 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['harvest, the cut commit K3 and the checks at K3']
     lane: Opus
-    status: judged-pass
+    status: merged
     order: 299
     branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-K3.md'
     judgment: 'docs/LINE08_DECISIONS.md:592'
-    merge: null
+    merge: '4bbcd989'
     note: 'launched 2026-12-31, reactor run 52908924634 green'
   - id: 'REL080-J'
     aliases: []
@@ -2572,38 +2572,103 @@ workorders:
     source: 'docs/derivations/release-procedure.md'
     closes: ['the re-takes at K3 (J) and the journey at J (the proposed C)']
     lane: Opus
-    status: briefed
+    status: merged
     order: 299
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-J.md'
-    judgment: null
-    merge: null
-    note: 'launch from 2026-12-31 13:00 CET'
+    judgment: 'docs/LINE08_DECISIONS.md:603'
+    merge: '87668a307'
+    note: 'launched 2026-12-31 12:01Z'
   - id: 'REL080-RC'
     aliases: ['K4']
     package: 'LINE08'
     source: 'docs/derivations/release-procedure.md'
     closes: ['the RC job at C, its records and the lapse report']
     lane: Sonnet
-    status: briefed
+    status: merged
     order: 300
-    branch: null
+    branch: 'wp/REL080'
     brief: 'docs/briefs/REL080-RC.md'
-    judgment: null
+    judgment: 'docs/LINE08_DECISIONS.md:616'
+    merge: '87668a307'
+    note: 'part 1 stopped at C a354224b3 (a test setup on Windows); passed at C3 98d311126; part 2 done'
+  - id: 'REL080-VERDICT'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['the verdicts at C']
+    lane: verdict
+    status: merged
+    order: 301
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-VERDICT.md'
+    judgment: 'docs/LINE08_DECISIONS.md:619'
+    merge: '87668a307'
+    note: '15 PASS; V14 (b) and X31 (c) FAIL as at 0.7.1; no new C; over its hard stop (290,611 tokens)'
+  - id: 'REL080-H'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/derivations/release-procedure.md'
+    closes: ['ledger, notes, manifest and step 18']
+    lane: Sonnet
+    status: merged
+    order: 302
+    branch: 'wp/REL080'
+    brief: 'docs/briefs/REL080-H.md'
+    judgment: 'docs/LINE08_DECISIONS.md:629'
+    merge: '87668a307'
+    note: 'parts A and B judged PASS; step 18 YES at fb2aa630f'
+  - id: 'POST080-BUILD'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/REL080-verdicts.md'
+    closes: ['F-3 and F-8 of the verdicts at C']
+    lane: Sonnet
+    status: judged-pass
+    order: 305
+    branch: 'wp/POST080-BUILD'
+    brief: 'docs/briefs/POST080-BUILD.md'
+    judgment: 'docs/LINE08_DECISIONS.md:637'
     merge: null
-    note: 'after REL080-J; part 1 by the orchestrator, part 2 by the engineer'
+    note: 'merges after the publication of 0.8.0'
+  - id: 'POST080-RULE'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/REL080-verdicts.md'
+    closes: ['rulings on F-2, F-4 and F-7']
+    lane: specifier
+    status: judged-pass
+    order: 306
+    branch: 'wp/POST080-RULE'
+    brief: 'docs/briefs/POST080-RULE.md'
+    judgment: 'docs/LINE08_DECISIONS.md:639'
+    merge: null
+    note: 'merges after the publication of 0.8.0'
+  - id: 'POST080-KILL'
+    aliases: []
+    package: 'LINE08'
+    source: 'docs/reviews/REL080-verdicts.md'
+    closes: ['rulings 1 and 2 built']
+    lane: Sonnet
+    status: judged-pass
+    order: 307
+    branch: 'wp/POST080-BUILD'
+    brief: 'docs/briefs/POST080-KILL.md'
+    judgment: 'docs/LINE08_DECISIONS.md:643'
+    merge: null
+    note: 'merges after the publication of 0.8.0'
   - id: 'REL080'
     aliases: []
     package: 'LINE08'
     source: 'docs/derivations/release-procedure.md'
     closes: ['0.8.0']
     lane: Opus
-    status: open
-    order: 301
+    status: merged
+    order: 303
     branch: null
     brief: null
     judgment: null
-    merge: null
+    merge: '87668a307'
     note: ''
 
 exits:

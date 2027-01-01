@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v0.8.0 — unreleased
+## v0.8.0 — released 2027-01-01
 
 *Notes at the release candidate C = `98d31112676514219dce7cabbb192b019e14a1b2` (RP §9.2 step 3; line `0.8`, gate set
 `v0.8-gate-v1`, envelope `v0.8-envelope-1`, evidence package REL080). Nothing below is released until the tag; the tag
