@@ -320,8 +320,13 @@ LOWER = "src/openflowsheet/revision_v2/lower.py"
 ADMISSION = "src/openflowsheet/units_v2/admission.py"
 BINDING = "src/openflowsheet/units_v2/binding.py"
 #: Where the role is a declared name, never read from an instance (ADR 0065 D15, the restated
-#: A31 (a)): the manifest member `semantic_roles` and the F1 kind `semantic_role`.
-DECLARING = ("src/openflowsheet/units_v2/manifest.py", "src/openflowsheet/registry/descriptor.py")
+#: A31 (a)): the manifest member `semantic_roles` and the F1 kind `semantic_role`; the manifest
+#: that `registry/external.py` writes for an external model (ADR 0084) declares the former.
+DECLARING = (
+    "src/openflowsheet/units_v2/manifest.py",
+    "src/openflowsheet/registry/descriptor.py",
+    "src/openflowsheet/registry/external.py",
+)
 STD = "src/openflowsheet/std/"
 #: The packages that contain the text nowhere (the restated A31 (a)).
 FORBIDDEN = ("compile", "numerics", "phase", "material", "orchestrator", "verify", "run")
