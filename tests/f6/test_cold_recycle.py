@@ -19,6 +19,7 @@ import probe_cold_recycle as probe
 import pytest
 from probe_cold_recycle import FEED, cold, doc, document
 
+from openflowsheet.application import v2_compiled_run
 from openflowsheet.application.revision_replay import reproduce_bundle
 from openflowsheet.application.revision_run import run_v2_compiled_session
 from openflowsheet.application.v2_compiled_run import V2Compilation, run_v2_compiled
@@ -180,8 +181,8 @@ def test_f1_the_empty_tears_come_last(duty: float, later: int, monkeypatch: Any)
     """Control: a run that converges at its first or its second start makes no empty pass."""
     made, again = [], V2Compilation.again
 
-    def composed(self: V2Compilation, settling: dict[str, str]) -> Any:
-        found = again(self, settling)
+    def composed(self: V2Compilation, settling: dict[str, str], **more: Any) -> Any:
+        found = again(self, settling, **more)
         made.append(found[1])
         return found
 
@@ -189,6 +190,35 @@ def test_f1_the_empty_tears_come_last(duty: float, later: int, monkeypatch: Any)
     run = run_v2_compiled(document(duty), doc.stack({}), F6_COMPILED_V1)
     assert run.result.converged
     assert [problem.refilling for problem in made] == [False, True][:later]
+
+
+def test_f1_the_last_start_alone_finds_the_vanished_liquid(monkeypatch: Any) -> None:
+    """The held blockers by themselves (ADR 0065 Amendment 15), without the starts before them."""
+    given = v2_compiled_run.repropagated
+
+    def only_the_last(first: Any, composed: Any, start: Any, solved: Any, _: Any, last: Any) -> Any:
+        return given((*first[:2], {}), composed, start, solved, None, last)
+
+    monkeypatch.setattr(v2_compiled_run, "repropagated", only_the_last)
+    found = cold(3.75e5)
+    assert _verified(found) == ("CONVERGED", "VERIFIED"), found
+    assert found["notices"] == ["last_start_used"]
+    assert found["vapour"] == pytest.approx(PRODUCTS[375], rel=0, abs=1e-8)
+
+
+def test_f1_control_held_from_the_first_start_a_converged_run_moves(monkeypatch: Any) -> None:
+    """Why the rule stands behind a gate: 320 kW converges at the second start, and with blockers
+    held from the first start on it would end there."""
+
+    def attempts() -> list[int]:
+        found = run_v2_compiled(document(3.2e5), doc.stack({}), F6_COMPILED_V1).result
+        assert found.converged
+        return [a.iterations for a in found.attempts]
+
+    today = attempts()
+    always = property(lambda _: True, lambda *_: None)
+    monkeypatch.setattr(v2_compiled_run.V2Problem, "last_start", always, raising=False)
+    assert attempts() != today
 
 
 @pytest.mark.xfail(

@@ -227,6 +227,7 @@ from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedEr
 from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
+from openflowsheet.models.lifted_tolerance import KIND_TOLERANCE
 from openflowsheet.numerics.newton import TrialMap
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import Counters, SolvePolicy, Trace
@@ -1094,6 +1095,8 @@ class V2Problem:
         self.settling: dict[str, str] | None = None
         #: Whether `_start` is the third start's propagation, from empty tears (`_refilled`).
         self.refilling = False
+        #: Whether this is the problem of the last start (`v2_repropagation`): `hold_blocked` is on.
+        self.last_start = False
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1101,6 +1104,17 @@ class V2Problem:
         self.trial_map: TrialMap | None = self._trial if cyclic else None
         #: W3 rulings §22.5 (S4-a′): the columns K03 §5.3 (e) may pin.
         self.exact_columns = _exact_columns(topology.specifications)
+
+    @property
+    def hold_blocked(self) -> Mapping[str, float] | None:
+        """K03 §5.3 (f) and (g), in the last start only: the tolerance of every variable whose kind
+        has one in `KIND_TOLERANCE`."""
+        if not self.last_start:
+            return None
+        kinds = self.topology.kinds
+        return {
+            v: KIND_TOLERANCE[kinds[v]] for v in self.variable_ids if kinds[v] in KIND_TOLERANCE
+        }
 
     @property
     def declared_tolerance(self) -> Mapping[str, float]:
@@ -2542,14 +2556,17 @@ class V2Compilation:
     boundary_keys: Mapping[str, tuple[str, str]]
     boundaries: tuple[BoundaryReport, ...]
 
-    def again(self, settling: dict[str, str]) -> tuple[V2Compilation, V2Problem]:
-        """This compilation on another fresh composition with its problem: a second or a third
-        start's (`repropagated`), which tells `settling` how each tank's start-up ends."""
+    def again(
+        self, settling: dict[str, str], *, last: bool = False
+    ) -> tuple[V2Compilation, V2Problem]:
+        """This compilation on another fresh composition with its problem: a later start's
+        (`repropagated`), which tells `settling` how each tank's start-up ends. `last`: the last
+        start's, which makes no start-up."""
         made = self.material.fresh()
         lock_sha = self.data_lock_sha256
         compiled = _compile(self.parsed, self.topology, made, lock_sha, self.templates)
         problem = V2Problem(compiled, made[0], self.topology, self.policy)
-        problem.settling = settling
+        problem.settling, problem.last_start = settling, last
         return replace(self, provider=made[1], problem=problem), problem
 
 
@@ -2685,6 +2702,7 @@ def run_v2_compiled(
             _start,
             _solved_from,
             _refilled if problem.discarded or settles else None,
+            lambda: compilation.again(settling, last=True),
         )
         if again is not None:
             compilation, problem, result = again

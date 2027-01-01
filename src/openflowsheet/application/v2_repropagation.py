@@ -9,18 +9,21 @@ budget. Where that gave no converged result there is a third start: one propagat
 empty, after which each tear takes the state that its source gave in this same propagation
 (X13-rulings 12; ADR 0065 Amendment 15). When the phase that a recycle carries leaves, its flow is
 0 at the answer, and this start is the answer. A splitter gives each branch its part there
-(`parted_states`; X13-rulings 14). A later result is used only when it converged; otherwise the run
-reports the first, unchanged. A run whose first solve converges never comes here.
+(`parted_states`; X13-rulings 14). Where nothing converged and the first solve ended
+`BOUND_BLOCKED`, there is a last start: the first start's state again, no propagation, on a fresh
+problem whose blocked steps hold the blockers at their bound (`V2Problem.last_start`; K03 5.3 (f)
+and (g)). A later result is used only when it converged; otherwise the run reports the first,
+unchanged. A run whose first solve converges never comes here.
 
 A problem with a `std.cstr` gets the second pass without a tear too: each tank starts there at the
 end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2), in the third start on
 what the feeds bring.
 
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
-`merged`'s, whose attempts are the first solve's, then the second's (and the third's), the first
-record of each later solve opened by that source; `initializer` otherwise. The value is a
-v2-compiled `AttemptRecord`'s only: no certificate, state or bundle member carries it. That a
-converged result came from the third start is told by a notice (`v2_run_report.start_notices`).
+`merged`'s, whose attempts are the first solve's, then those of each later solve, the first record
+of each opened by that source; `initializer` otherwise. The value is a v2-compiled
+`AttemptRecord`'s only: no certificate, state or bundle member carries it. That a converged result
+came from the third start or from the last is told by a notice (`v2_run_report.start_notices`).
 """
 
 from __future__ import annotations
@@ -54,7 +57,7 @@ __all__ = [
 #: Where the accepted solve of a run started.
 type StartSource = Literal["initializer", "initializer_repropagated"]
 
-#: The opening source of the first attempt of a second or a third solve.
+#: The opening source of the first attempt of each later solve.
 REPROPAGATED: Final = "initializer_repropagated"
 
 #: The outcomes of a first solve that a better start can cure. The phase decisions'
@@ -83,22 +86,27 @@ def repropagated[Made, Problem](
     start: Start[Problem],
     solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult],
     refilled: Start[Problem] | None = None,
+    last: Callable[[], tuple[Made, Problem]] | None = None,
 ) -> tuple[Made, Problem, ContractResult] | None:
     """The later starts of a run whose `first` solve (its start, its result, the states that
     start discarded) failed: one more `start` pass from those states on a freshly `composed`
     problem, and one solve (`solved`). `refilled`, given for a problem with a discarded state or a
     unit that settles, is the pass from empty tears: the third start, on another fresh problem,
-    where there are tears and the second start gave no converged result. `None`, the first result to
-    be reported, without a failure of `RETRY`, without a discarded state or a unit that settles, and
-    when no start gave a converged result: a pass moves nothing, or it or its solve is refused or
-    fails."""
+    where there are tears and the second start gave no converged result. `last` composes the problem
+    of the last start, which is solved from the first start's state when nothing converged and the
+    first solve ended `BOUND_BLOCKED`. `None`, the first result to be reported, without a failure of
+    `RETRY` and when no start gave a converged result: there is none, a pass moves nothing, or it or
+    its solve is refused or fails."""
     x0, result, discarded = first
-    if result.outcome not in RETRY or not (discarded or refilled):
+    if result.outcome not in RETRY:
         return None
-    later = _Later(composed, solved, result, {x0.tobytes()})
-    found = later.tried(start, discarded)
+    later, found = _Later(composed, solved, result, {x0.tobytes()}), None
+    if discarded or refilled is not None:
+        found = later.tried(start, discarded)
     if found is None and refilled is not None and discarded:
         found = later.tried(refilled, emptied(discarded))
+    if found is None and last is not None and result.outcome == "BOUND_BLOCKED":
+        found = later.ended(*last(), lambda _: x0.copy())
     return found
 
 
@@ -115,13 +123,27 @@ class _Later[Made, Problem]:
     def tried(
         self, start: Start[Problem], tears: TearStates
     ) -> tuple[Made, Problem, ContractResult] | None:
-        """The converged solve of a fresh problem from `start` at `tears`, else `None`."""
-        made, problem = self.composed()
-        try:
+        """The converged solve of a fresh problem from `start` at `tears`, else `None`; a state
+        that was solved from already is not solved from again."""
+
+        def fresh(problem: Problem) -> npt.NDArray[np.float64] | None:
             x = start(problem, tears)
             if x.tobytes() in self.starts:
                 return None
             self.starts.add(x.tobytes())
+            return x
+
+        return self.ended(*self.composed(), fresh)
+
+    def ended(
+        self, made: Made, problem: Problem, at: Callable[[Problem], npt.NDArray[np.float64] | None]
+    ) -> tuple[Made, Problem, ContractResult] | None:
+        """The converged solve of `problem` from the state `at` gives for it, its attempts after
+        those so far, else `None`; also where `at` gives none or something is refused."""
+        try:
+            x = at(problem)
+            if x is None:
+                return None
             found = self.solved(problem, x)
         except (StatePointRefusedError, ValueError, ArithmeticError):
             # `ValueError`: `DomainError`, `V2RunRefusedError`, `PolicyScalesError`

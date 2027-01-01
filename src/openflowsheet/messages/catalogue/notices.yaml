@@ -402,6 +402,18 @@ entries:
     examples:
       - params: {}
 
+  # ADR 0065 Amendment 15 (X28F-WO3). Emitter: `application/v2_run_report.py`.
+  - code: last_start_used
+    family: notice
+    kind: notice
+    complete: true
+    title: The result was found at the last attempt, with another way of stepping
+    summary: "The calculation did not succeed from any of its usual starts. It was solved from the first start again, with the flows that blocked it kept at zero for a step."
+    why: "In the first calculation a flow reached zero and the next step would have made it negative, so the calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards. This helps where a flow falls steeply, for example a reactant that is almost used up. The result is checked as every other."
+    action: "Nothing is needed. To make the calculation shorter, give starting values that are nearer to this result."
+    examples:
+      - params: {}
+
   - code: steady_state_not_unique_checked
     family: notice
     kind: notice

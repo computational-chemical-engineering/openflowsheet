@@ -363,3 +363,64 @@ def test_no_third_start_after_a_converged_second_or_without_a_tear() -> None:
 def test_a_third_start_that_fails_reports_the_first(third: Callable[..., Any]) -> None:
     found, given = _thrice(lambda: FAILED, third)
     assert found is None and len(given) == 2
+
+
+# --- the last start, from the first start's state (ADR 0065 Amendment 15) ---
+
+
+BLOCKED: Final = replace(FIRST, outcome="BOUND_BLOCKED")
+
+
+def _with_a_last(
+    first: ContractResult = BLOCKED,
+    tears: Any = TEAR,
+    ends: tuple[ContractResult, ...] = (FAILED, FAILED, SECOND),
+) -> tuple[Any, list[tuple[str, Any]]]:
+    """`repropagated` with every start given; the problem and the state of each solve."""
+    given: list[tuple[str, Any]] = []
+
+    def solved(problem: str, x: Any) -> ContractResult:
+        given.append((problem, x))
+        return ends[len(given) - 1]
+
+    found = repropagated(
+        (X, first, tears),
+        lambda: ("made", "fresh"),
+        lambda *_: X + 1.0,
+        solved,
+        (lambda *_: X + 2.0) if tears else None,
+        lambda: ("made last", "last"),
+    )
+    return found, given
+
+
+def test_a_last_start_has_the_first_ones_state_and_the_attempts_of_all() -> None:
+    found, given = _with_a_last()
+    assert [(problem, x.tolist()) for problem, x in given] == [
+        ("fresh", [2.0, 3.0]),
+        ("fresh", [3.0, 4.0]),
+        ("last", [1.0, 2.0]),
+    ]
+    assert given[-1][1] is not X
+    assert found[:2] == ("made last", "last")
+    assert [a.attempt for a in found[2].attempts] == list(range(8))
+    assert [a.opening_source for a in found[2].attempts].count(REPROPAGATED) == 3
+
+
+def test_a_last_start_without_a_tear_follows_the_first() -> None:
+    found, given = _with_a_last(tears={}, ends=(SECOND,))
+    assert [problem for problem, _ in given] == ["last"]
+    assert found[2].converged
+
+
+@pytest.mark.parametrize("outcome", sorted(RETRY - {"BOUND_BLOCKED"}))
+def test_only_a_blocked_first_solve_gets_a_last_start(outcome: Any) -> None:
+    found, given = _with_a_last(replace(FIRST, outcome=outcome))
+    assert found is None
+    assert len(given) == 2
+
+
+def test_a_last_start_comes_after_the_others_and_may_fail() -> None:
+    assert len(_with_a_last(ends=(SECOND,))[1]) == 1
+    assert len(_with_a_last(ends=(FAILED, SECOND))[1]) == 2
+    assert _with_a_last(ends=(FAILED, FAILED, FAILED))[0] is None
