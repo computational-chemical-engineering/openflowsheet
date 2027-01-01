@@ -2400,6 +2400,401 @@ The rerun used the property_method pr-c1, which the bundle's list of extensions 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#extension_use_undeclared
 ```
 
+<a id="external_balance_defect"></a>
+
+## `external_balance_defect`: The external model does not close a balance
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The external model of unit &lt;unit&gt; leaves the balance of &lt;row&gt; open by &lt;value&gt;.
+- **Why:** A model's outlets may differ from its inlets in a conserved sum only within the declared bound, and what cannot be closed by a small correction is refused.
+- **Do:** Repair the balance in the model, or check the declared `element_defect`.
+- **Parameters:** `unit` (unit), `row` (text), `value` (text)
+
+Example:
+
+```text
+The external model of unit 'R1' leaves the balance of H open by 2e-4 mol/s.
+  Why:     A model's outlets may differ from its inlets in a conserved sum only within the declared bound, and what cannot be closed by a small correction is refused.
+  Do:      Repair the balance in the model, or check the declared `element_defect`.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    external_balance_defect (openflowsheet explain external_balance_defect)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_balance_defect
+```
+
+<a id="external_balance_open"></a>
+
+## `external_balance_open`: A balance of an external unit is open at the solution
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** At the solution, the balance of &lt;row&gt; over unit &lt;unit&gt; is open by &lt;mol_s&gt; mol/s, so no certificate is given.
+- **Why:** The flowsheet's equations for an external unit carry no balance row; the certificate checks the balance at the ordinary tolerance instead.
+- **Do:** Report it with the bundle.
+- **Parameters:** `unit` (unit), `row` (text), `mol_s` (text)
+
+Example:
+
+```text
+At the solution, the balance of C over unit 'R1' is open by 2e-6 mol/s, so no certificate is given.
+  Why:     The flowsheet's equations for an external unit carry no balance row; the certificate checks the balance at the ordinary tolerance instead.
+  Do:      Report it with the bundle.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    external_balance_open (openflowsheet explain external_balance_open)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_balance_open
+```
+
+<a id="external_component_unknown"></a>
+
+## `external_component_unknown`: A flowing component is not known to the external model
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Component &lt;c&gt; flows into unit &lt;unit&gt;, but its external model does not know it.
+- **Why:** The instance's `component_map` maps the flowsheet's components to those that the model knows.
+- **Do:** Map &lt;c&gt; to a component of the model, or keep it out of the unit.
+- **Parameters:** `unit` (unit), `c` (element)
+
+Example:
+
+```text
+Component 'Ar' flows into unit 'R1', but its external model does not know it.
+  Why:     The instance's `component_map` maps the flowsheet's components to those that the model knows.
+  Do:      Map 'Ar' to a component of the model, or keep it out of the unit.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_component_unknown (openflowsheet explain external_component_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_component_unknown
+```
+
+<a id="external_correction_limit"></a>
+
+## `external_correction_limit`: Closing a balance would change a flow too much
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** To close the balance of unit &lt;unit&gt;, the flow of &lt;component&gt; would have to change by &lt;value&gt;, which is above a tenth of it.
+- **Why:** The flowsheet closes the balances by a relative correction of the model's flows. A large correction would change the result the model gave.
+- **Do:** Repair the model's balance, so that &lt;component&gt; is not needed to close it.
+- **Parameters:** `unit` (unit), `component` (element), `value` (text)
+
+Example:
+
+```text
+To close the balance of unit 'R1', the flow of 'H2' would have to change by 0.054 mol/s, which is above a tenth of it.
+  Why:     The flowsheet closes the balances by a relative correction of the model's flows. A large correction would change the result the model gave.
+  Do:      Repair the model's balance, so that 'H2' is not needed to close it.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    external_correction_limit (openflowsheet explain external_correction_limit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_correction_limit
+```
+
+<a id="external_crashed"></a>
+
+## `external_crashed`: The external model stopped
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The process of the external model of unit &lt;unit&gt; stopped, so the run ended.
+- **Why:** A model runs as a child process. When it ends during a run, its answers are lost.
+- **Do:** Read the model's own error output and repair the model.
+- **Parameters:** `unit` (unit)
+
+Example:
+
+```text
+The process of the external model of unit 'R1' stopped, so the run ended.
+  Why:     A model runs as a child process. When it ends during a run, its answers are lost.
+  Do:      Read the model's own error output and repair the model.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    external_crashed (openflowsheet explain external_crashed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_crashed
+```
+
+<a id="external_description_invalid"></a>
+
+## `external_description_invalid`: The description of an external model is not valid
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The description of the external model is not valid at "&lt;pointer&gt;".
+- **Why:** A description (`external-unit.json`) is a JSON object of the format `external-unit-v1`. A member that is unknown, missing or out of range, or a file that is not JSON, is refused.
+- **Do:** Correct the member named; the schema `external-unit.schema.json` lists what each may hold.
+- **Parameters:** `pointer` (text)
+
+Example:
+
+```text
+The description of the external model is not valid at "/repeatability".
+  Why:     A description (`external-unit.json`) is a JSON object of the format `external-unit-v1`. A member that is unknown, missing or out of range, or a file that is not JSON, is refused.
+  Do:      Correct the member named; the schema `external-unit.schema.json` lists what each may hold.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_description_invalid (openflowsheet explain external_description_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_description_invalid
+```
+
+<a id="external_environment_changed"></a>
+
+## `external_environment_changed`: The external model is not the one that was registered
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model answered with another description or protocol than was registered.
+- **Why:** Each run checks that the process it started speaks the protocol and reads the same description as the registration.
+- **Do:** Register the model again after a change, or restore the registered files.
+
+Example:
+
+```text
+The external model answered with another description or protocol than was registered.
+  Why:     Each run checks that the process it started speaks the protocol and reads the same description as the registration.
+  Do:      Register the model again after a change, or restore the registered files.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_environment_changed (openflowsheet explain external_environment_changed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_environment_changed
+```
+
+<a id="external_file_missing"></a>
+
+## `external_file_missing`: A file of an external model is missing
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The file &lt;path&gt; of the external model cannot be read.
+- **Why:** Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+- **Do:** Put the file in the package, or remove it from `files`.
+- **Parameters:** `path` (text)
+
+Example:
+
+```text
+The file model.py of the external model cannot be read.
+  Why:     Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+  Do:      Put the file in the package, or remove it from `files`.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_file_missing (openflowsheet explain external_file_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_file_missing
+```
+
+<a id="external_formula_missing"></a>
+
+## `external_formula_missing`: The element balance needs a formula for each component
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model conserves elements, but component &lt;component&gt; has no formula.
+- **Why:** The element balance is formed from the formula of each component.
+- **Do:** Give the formula, or conserve `components`, reactions or `mass`.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+The external model conserves elements, but component tar has no formula.
+  Why:     The element balance is formed from the formula of each component.
+  Do:      Give the formula, or conserve `components`, reactions or `mass`.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_formula_missing (openflowsheet explain external_formula_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_formula_missing
+```
+
+<a id="external_mass_conservation"></a>
+
+## `external_mass_conservation`: Only the mass balance is asked for a component with a formula
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model asks to conserve mass only, but component &lt;component&gt; has a formula.
+- **Why:** `mass` is for components without a formula. A component with a formula has elements, which are conserved more strictly.
+- **Do:** Use `elements`, `components` or reactions, or remove the formula if the component has none.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+The external model asks to conserve mass only, but component CO has a formula.
+  Why:     `mass` is for components without a formula. A component with a formula has elements, which are conserved more strictly.
+  Do:      Use `elements`, `components` or reactions, or remove the formula if the component has none.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_mass_conservation (openflowsheet explain external_mass_conservation)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_mass_conservation
+```
+
+<a id="external_name_repeated"></a>
+
+## `external_name_repeated`: A description uses a name twice
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The name &lt;name&gt; is used twice, the second time at "&lt;pointer&gt;".
+- **Why:** Components, ports, parameters and constant sets are each referred to by name.
+- **Do:** Give each one its own name.
+- **Parameters:** `pointer` (text), `name` (text)
+
+Example:
+
+```text
+The name feed is used twice, the second time at "/ports/1/name".
+  Why:     Components, ports, parameters and constant sets are each referred to by name.
+  Do:      Give each one its own name.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_name_repeated (openflowsheet explain external_name_repeated)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_name_repeated
+```
+
+<a id="external_name_unknown"></a>
+
+## `external_name_unknown`: A description refers to a name that does not exist
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The description refers at "&lt;pointer&gt;" to &lt;name&gt;, which it does not declare.
+- **Why:** Ranges, nominal values, derivatives, reactions and constant sets refer to ports, components, parameters, inputs and files of the same description.
+- **Do:** Correct the name, or declare what it refers to.
+- **Parameters:** `pointer` (text), `name` (text)
+
+Example:
+
+```text
+The description refers at "/derivatives/inputs/0" to feed.n.XY, which it does not declare.
+  Why:     Ranges, nominal values, derivatives, reactions and constant sets refer to ports, components, parameters, inputs and files of the same description.
+  Do:      Correct the name, or declare what it refers to.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_name_unknown (openflowsheet explain external_name_unknown)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_name_unknown
+```
+
+<a id="external_negative_flow"></a>
+
+## `external_negative_flow`: The external model returned a negative flow
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The external model of unit &lt;unit&gt; returned a negative flow of &lt;component&gt; at outlet &lt;outlet&gt;: &lt;value&gt; mol/s.
+- **Why:** An outlet flow is zero or positive. Only a difference of the size of roundoff is set to zero.
+- **Do:** Report it to the author of the model with the inputs in the record.
+- **Parameters:** `unit` (unit), `outlet` (text), `component` (element), `value` (text)
+
+Example:
+
+```text
+The external model of unit 'R1' returned a negative flow of 'CO' at outlet permeate: -1e-3 mol/s.
+  Why:     An outlet flow is zero or positive. Only a difference of the size of roundoff is set to zero.
+  Do:      Report it to the author of the model with the inputs in the record.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    external_negative_flow (openflowsheet explain external_negative_flow)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_negative_flow
+```
+
+<a id="external_nominal_missing"></a>
+
+## `external_nominal_missing`: A port of an external model has no nominal flow
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model gives no nominal total flow for its port &lt;port&gt;.
+- **Why:** The nominal flow of each material port sets the tolerance of the unit and the step of differences.
+- **Do:** Add the port to `nominal.n_total`.
+- **Parameters:** `port` (text)
+
+Example:
+
+```text
+The external model gives no nominal total flow for its port feed.
+  Why:     The nominal flow of each material port sets the tolerance of the unit and the step of differences.
+  Do:      Add the port to `nominal.n_total`.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_nominal_missing (openflowsheet explain external_nominal_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_nominal_missing
+```
+
+<a id="external_path_outside_package"></a>
+
+## `external_path_outside_package`: A file of an external model is outside its package
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The path &lt;path&gt; is not inside the package of the external model.
+- **Why:** A description names files by their path below its own directory, without `.` or `..` parts. Nothing outside that directory belongs to the model.
+- **Do:** Move the file into the package and list it by its path below the description's directory.
+- **Parameters:** `path` (text)
+
+Example:
+
+```text
+The path ../model.py is not inside the package of the external model.
+  Why:     A description names files by their path below its own directory, without `.` or `..` parts. Nothing outside that directory belongs to the model.
+  Do:      Move the file into the package and list it by its path below the description's directory.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_path_outside_package (openflowsheet explain external_path_outside_package)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_path_outside_package
+```
+
+<a id="external_pressure_count"></a>
+
+## `external_pressure_count`: An external model returns the wrong number of pressures
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model &lt;unit&gt; does not return as many pressures as it has outlets.
+- **Why:** Each material port gives or returns its pressure, and the number of returned pressures equals the number of outlets. This also holds with an optional port left out: an optional outlet returns its pressure and an optional inlet takes one.
+- **Do:** Change `pressure` of the ports so that the counts agree.
+- **Parameters:** `unit` (text)
+
+Example:
+
+```text
+The external model lab.reactor does not return as many pressures as it has outlets.
+  Why:     Each material port gives or returns its pressure, and the number of returned pressures equals the number of outlets. This also holds with an optional port left out: an optional outlet returns its pressure and an optional inlet takes one.
+  Do:      Change `pressure` of the ports so that the counts agree.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_pressure_count (openflowsheet explain external_pressure_count)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_pressure_count
+```
+
+<a id="external_range_empty"></a>
+
+## `external_range_empty`: A range of an external model is empty
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The range at "&lt;pointer&gt;" has its smallest value above its largest.
+- **Why:** A range says between which values the model has data or may be called.
+- **Do:** Exchange `min` and `max`, or correct them.
+- **Parameters:** `pointer` (text)
+
+Example:
+
+```text
+The range at "/ranges/call/0" has its smallest value above its largest.
+  Why:     A range says between which values the model has data or may be called.
+  Do:      Exchange `min` and `max`, or correct them.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_range_empty (openflowsheet explain external_range_empty)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_range_empty
+```
+
+<a id="external_record_diverged"></a>
+
+## `external_record_diverged`: A replay does not follow the recorded calls
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The replay asked the external model another question at call &lt;n&gt; than the record holds.
+- **Why:** A replay answers each call from the record, in order, when its inputs agree with the recorded ones.
+- **Do:** Check that the replay uses the same platform; otherwise report it with the bundle.
+- **Parameters:** `n` (text)
+
+Example:
+
+```text
+The replay asked the external model another question at call 3 than the record holds.
+  Why:     A replay answers each call from the record, in order, when its inputs agree with the recorded ones.
+  Do:      Check that the replay uses the same platform; otherwise report it with the bundle.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    external_record_diverged (openflowsheet explain external_record_diverged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_record_diverged
+```
+
 <a id="external_refused"></a>
 
 ## `external_refused`: External refused
@@ -2424,11 +2819,45 @@ The rerun used the property_method pr-c1, which the bundle's list of extensions 
 
 ## `external_results_replayed_from_record`: External results replayed from record
 
+**Kind:** Notice: not a failure.
+
+- **Summary:** The replay used &lt;n&gt; recorded results of the external model and did not run it.
+- **Why:** It shows that the flowsheet follows from the recorded answers, not that the model gives them.
+- **Do:** Run the flowsheet again where the model is installed to check the model's answers.
+- **Parameters:** `n` (text)
+
+Example:
+
+```text
+The replay used 12 recorded results of the external model and did not run it.
+  Why:     It shows that the flowsheet follows from the recorded answers, not that the model gives them.
+  Do:      Run the flowsheet again where the model is installed to check the model's answers.
+  Kind:    Notice: not a failure.
+  Code:    external_results_replayed_from_record (openflowsheet explain external_results_replayed_from_record)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_results_replayed_from_record
+```
+
+<a id="external_ring"></a>
+
+## `external_ring`: External units are connected in a closed ring
+
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-*No plain-language explanation is written yet; the summary is the technical one.*
+- **Summary:** Unit &lt;unit&gt; is in a ring of external units that feed each other directly: &lt;connections&gt;.
+- **Why:** Every start sets the outlets of the external units one after another, each after its sources, and a ring has no first unit.
+- **Do:** Put a mixer on one of these connections.
+- **Parameters:** `unit` (unit), `connections` (list)
 
-- **Summary:** Refused: external results replayed from record.
+Example:
+
+```text
+Unit 'R1' is in a ring of external units that feed each other directly: S1, S2.
+  Why:     Every start sets the outlets of the external units one after another, each after its sources, and a ring has no first unit.
+  Do:      Put a mixer on one of these connections.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_ring (openflowsheet explain external_ring)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_ring
+```
 
 <a id="external_runner_unavailable"></a>
 
@@ -2439,6 +2868,50 @@ The rerun used the property_method pr-c1, which the bundle's list of extensions 
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: external runner unavailable.
+
+<a id="external_stream_unsupported"></a>
+
+## `external_stream_unsupported`: An external model does not take this kind of stream
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The stream on port &lt;port&gt; of unit &lt;unit&gt; is of a kind that an external model does not take.
+- **Why:** Version 1 takes a stream with one mixed substream, the true basis, every component on a molar basis, and no attribute.
+- **Do:** Connect a plain material stream to this port.
+- **Parameters:** `unit` (unit), `port` (text)
+
+Example:
+
+```text
+The stream on port feed of unit 'R1' is of a kind that an external model does not take.
+  Why:     Version 1 takes a stream with one mixed substream, the true basis, every component on a molar basis, and no attribute.
+  Do:      Connect a plain material stream to this port.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    external_stream_unsupported (openflowsheet explain external_stream_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_stream_unsupported
+```
+
+<a id="external_timeout"></a>
+
+## `external_timeout`: The external model did not answer in time
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The external model of unit &lt;unit&gt; did not answer within its time limit, so the run ended.
+- **Why:** A call that passes the model's time limit ends the run, because a clock must not decide the path of the solution.
+- **Do:** Make the model faster, or raise `time.limit_s` in its description.
+- **Parameters:** `unit` (unit)
+
+Example:
+
+```text
+The external model of unit 'R1' did not answer within its time limit, so the run ended.
+  Why:     A call that passes the model's time limit ends the run, because a clock must not decide the path of the solution.
+  Do:      Make the model faster, or raise `time.limit_s` in its description.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    external_timeout (openflowsheet explain external_timeout)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_timeout
+```
 
 <a id="factory_unavailable"></a>
 

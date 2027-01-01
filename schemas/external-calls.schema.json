@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/external-calls.schema.json",
+  "title": "ExternalCallsLine",
+  "description": "ADR 0084 D7 (X27-WO1), design note X27 section 9 'Record': one line of `external-calls.jsonl`. A `unit` line heads each external unit; one `call` line per distinct call follows, in order. `y` and `J` are the model's own answer, never the projected one. Closed objects. No line is written until WO6.",
+  "oneOf": [{"$ref": "#/$defs/unit_line"}, {"$ref": "#/$defs/call_line"}],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "number_or_null": {"type": ["number", "null"]},
+    "unit_line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "line", "unit", "description", "description_sha256", "files", "fingerprint", "platform",
+        "settings", "constants"
+      ],
+      "properties": {
+        "line": {"const": "unit"},
+        "unit": {"type": "string", "minLength": 1},
+        "description": {"type": "object"},
+        "description_sha256": {"$ref": "#/$defs/sha256"},
+        "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha256"}},
+        "fingerprint": {"type": "object", "additionalProperties": {"type": "string"}},
+        "platform": {"type": "string", "minLength": 1},
+        "settings": {"type": "object", "additionalProperties": {"type": "number"}},
+        "constants": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "misfit"],
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "misfit": {"type": "object"}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "call_line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "line", "unit", "n", "purpose", "u", "status", "y", "J", "defect", "correction",
+        "left_open", "reports", "seconds"
+      ],
+      "properties": {
+        "line": {"const": "call"},
+        "unit": {"type": "string", "minLength": 1},
+        "n": {"type": "integer", "minimum": 1},
+        "purpose": {"enum": ["start", "trial", "difference", "jacobian", "verifier"]},
+        "u": {"type": "array", "items": {"$ref": "#/$defs/number_or_null"}},
+        "status": {"enum": ["ok", "out_of_range", "not_converged", "failed"]},
+        "y": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/number_or_null"}}]},
+        "J": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/number_or_null"}}}
+          ]
+        },
+        "defect": {"$ref": "#/$defs/number_or_null"},
+        "correction": {"$ref": "#/$defs/number_or_null"},
+        "left_open": {"$ref": "#/$defs/number_or_null"},
+        "reports": {"type": "object", "additionalProperties": {"$ref": "#/$defs/number_or_null"}},
+        "seconds": {"type": "number", "minimum": 0},
+        "quantity": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "ok"}}, "required": ["status"]},
+          "then": {"properties": {"y": {"type": "array"}}},
+          "else": {"properties": {"y": {"type": "null"}, "J": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "out_of_range"}}, "required": ["status"]},
+          "then": {"required": ["quantity"]},
+          "else": {"not": {"required": ["quantity"]}}
+        },
+        {
+          "if": {"properties": {"status": {"enum": ["not_converged", "failed"]}}, "required": ["status"]},
+          "then": {"required": ["message"]},
+          "else": {"not": {"required": ["message"]}}
+        }
+      ]
+    }
+  }
+}

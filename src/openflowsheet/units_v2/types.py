@@ -180,7 +180,8 @@ class Label(NamedTuple):
 class ZeroFlowFormInstance:
     """A declared zero-flow form for this instance (D7): its trigger (`("port", <port>)` or
     `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows, each a `Label`
-    or its members `(row, field, label)`."""
+    or its members `(row, field, label)`. A manifest's `{ports: [...]}` trigger (ADR 0084) has no
+    form here yet: `binding.admit` refuses its unit (X27-WO5)."""
 
     id: str
     trigger: tuple[str, ...]

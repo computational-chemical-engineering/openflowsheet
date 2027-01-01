@@ -549,3 +549,192 @@ entries:
     see_also: [event_location_failed]
     examples:
       - params: {event: relief_opens, after: "12", until: "12.0187"}
+
+  # X27 (ADR 0084; X27-WO1): external units. Emitters: `registry/external.py`, `units_v2/binding.py`, WO3 to WO7.
+  - code: external_data_range_left
+    family: notice
+    kind: notice
+    complete: true
+    title: An external model was used outside its data
+    args:
+    - unit
+    - quantity
+    - value
+    - limit
+    params:
+      unit:
+        type: unit
+        label: unit
+      quantity:
+        type: text
+        label: quantity
+      value:
+        type: text
+        label: value
+      limit:
+        type: text
+        label: limit
+    summary: At the solution, {quantity!raw} of unit {unit} is {value!raw}, outside the data of its model (limit {limit!raw}).
+    why: Inside the `call` range the model is called; outside the `data` range nothing supports its answer.
+    action: Treat the result of this unit with care, or change the conditions.
+    examples:
+    - params:
+        unit: R1
+        quantity: feed.T
+        value: '710'
+        limit: '700'
+
+  - code: external_trace_corrected
+    family: notice
+    kind: notice
+    complete: true
+    title: A small flow of an external unit was corrected
+    args:
+    - unit
+    - component
+    - relative
+    - mol_s
+    params:
+      unit:
+        type: unit
+        label: unit
+      component:
+        type: element
+        label: component
+      relative:
+        type: text
+        label: relative change
+      mol_s:
+        type: text
+        label: open amount
+      element:
+        type: text
+        label: element
+        optional: true
+    summary: The model's balance[ of {element!raw}] is open by {mol_s!raw} mol/s. To close it, the flow of {component} was changed by {relative!raw}. Do not trust this flow to better than that.
+    why: The flowsheet closes the balances of unit {unit} by a relative correction of the model's flows; a trace can take much of it.
+    action: Use this flow only to that accuracy, or repair the model's balance.
+    examples:
+    - params:
+        unit: R1
+        component: H2
+        relative: 3.6 %
+        mol_s: '7.0e-6'
+        element: H
+
+  - code: external_tolerance_coarse
+    family: notice
+    kind: notice
+    complete: true
+    title: The tolerance of an external unit is coarse for this plant
+    args:
+    - unit
+    params:
+      unit:
+        type: unit
+        label: unit
+    summary: The tolerance of unit {unit} is more than a thousandth of its flow, so the nominal flow of its model is wrong for this plant.
+    why: The tolerance of a model's rows follows its repeatability and its nominal total flow.
+    action: Give the model a nominal flow that matches the plant.
+    examples:
+    - params:
+        unit: R1
+
+  - code: external_flow_coarse
+    family: notice
+    kind: notice
+    complete: true
+    title: A small flow of an external unit is not known well
+    args:
+    - unit
+    - outlet
+    - component
+    - relative
+    params:
+      unit:
+        type: unit
+        label: unit
+      outlet:
+        type: text
+        label: outlet
+      component:
+        type: element
+        label: component
+      relative:
+        type: text
+        label: relative size
+    summary: The flow of {component} at outlet {outlet!raw} of unit {unit} is off by {relative!raw} of itself.
+    why: The tolerance is one number per unit, so a flow near it passes the test while it is not known well.
+    action: Do not trust this flow to better than that.
+    examples:
+    - params:
+        unit: R1
+        outlet: permeate
+        component: CO
+        relative: 4 %
+
+  - code: external_range_limits
+    family: notice
+    kind: notice
+    complete: true
+    title: A range of an external model stopped the search
+    args:
+    - unit
+    - quantity
+    - limit
+    - refused_trials
+    params:
+      unit:
+        type: unit
+        label: unit
+      quantity:
+        type: text
+        label: quantity
+      limit:
+        type: text
+        label: limit
+      refused_trials:
+        type: text
+        label: refused trials
+    summary: 'The solver was held back by the range of unit {unit}: {quantity!raw} may not pass {limit!raw} ({refused_trials!raw} trial states were refused).'
+    why: Outside the `call` range the model is not called, so a solution there cannot be reached.
+    action: Change the specifications so that the solution lies inside the range, or widen the model's `call` range if it is valid beyond it.
+    examples:
+    - params:
+        unit: R1
+        quantity: feed.T
+        limit: '700'
+        refused_trials: '12'
+
+  - code: external_model
+    family: notice
+    kind: notice
+    complete: true
+    title: The equations inside an external model were not checked
+    args:
+    - unit
+    - description_sha
+    - constant_set
+    params:
+      unit:
+        type: unit
+        label: unit
+      description_sha:
+        type: text
+        label: description
+      constant_set:
+        type: text
+        label: constant set
+      grid_error:
+        type: text
+        label: grid error as stated
+        optional: true
+    summary: 'The flowsheet''s equations hold with the answer that this model gave at this state. The equations inside the model, its grid error[ (as stated: {grid_error!raw})] and its fit to data were not checked.'
+    why: Unit {unit} is an external model (description {description_sha!raw}, constant set {constant_set!raw}). It is solved inside the flowsheet as a black box.
+    action: Check the model's own validation before relying on its numbers.
+    examples:
+    - params:
+        unit: R1
+        description_sha: ab12
+        constant_set: none
+        grid_error: 2 %

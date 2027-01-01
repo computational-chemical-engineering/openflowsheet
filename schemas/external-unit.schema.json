@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/external-unit.schema.json",
+  "title": "ExternalUnit",
+  "description": "ADR 0084 D1 (X27-WO1), design note X27 section 4.1: `external-unit-v1`, the description of a detailed model written in any tool, `external-unit.json`. Closed objects. Version 1 takes a stream with one `mixed` substream, the true basis, every component on `mol`, and no attribute; any other is refused `external_stream_unsupported(<unit>, <port>)`. The names of the model's inputs and outputs are `<port>.n.<component>`, `<port>.T`, `<port>.P`; the character `@` is kept for a substream (`<port>@<substream>.n.<component>.<class>`), which no version 1 name can hold. A host that speaks two versions chooses by the `format` of the description and `hello` confirms it, so a version 1 model keeps working beside a later version 2. Rules a JSON Schema cannot state (the count of returned pressures, names that refer to a port, component, parameter or input, `mass` with a formula, ordered ranges, files inside the package) are `openflowsheet.registry.external`'s.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format", "id", "version", "title", "level", "command", "files", "components", "ports",
+    "thermal", "conserves", "parameters", "ranges", "nominal", "repeatability", "derivatives",
+    "grid_error"
+  ],
+  "properties": {
+    "format": {
+      "const": "external-unit-v1",
+      "description": "A host that speaks two versions chooses by this member; `hello` confirms it."
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)+$"
+    },
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 80},
+    "level": {"enum": ["connects", "efficient", "optimisation"]},
+    "command": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "formula"],
+        "properties": {
+          "name": {"$ref": "#/$defs/component"},
+          "formula": {"type": ["string", "null"], "minLength": 1}
+        }
+      }
+    },
+    "ports": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/port"},
+      "allOf": [
+        {"contains": {"$ref": "#/$defs/material_inlet"}},
+        {"contains": {"$ref": "#/$defs/material_outlet"}},
+        {"contains": {"$ref": "#/$defs/energy_port"}, "minContains": 0, "maxContains": 1}
+      ]
+    },
+    "thermal": {"enum": ["temperature", "duty"]},
+    "duty_input": {"type": "boolean"},
+    "conserves": {
+      "oneOf": [
+        {"enum": ["elements", "components", "mass"]},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reactions"],
+          "properties": {
+            "reactions": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "minProperties": 2,
+                "propertyNames": {"$ref": "#/$defs/component"},
+                "additionalProperties": {"type": "number", "not": {"const": 0}}
+              }
+            }
+          }
+        }
+      ]
+    },
+    "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}},
+    "constant_sets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "note", "misfit", "file"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "note": {"type": "string"},
+          "misfit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["measure", "value", "unit", "data"],
+            "properties": {
+              "measure": {"type": "string", "minLength": 1},
+              "value": {"type": "number", "minimum": 0},
+              "unit": {"type": "string", "minLength": 1},
+              "data": {"type": "string", "minLength": 1}
+            }
+          },
+          "file": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "ranges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data", "call"],
+      "properties": {
+        "data": {"type": "array", "items": {"$ref": "#/$defs/range"}},
+        "call": {"type": "array", "items": {"$ref": "#/$defs/range"}}
+      }
+    },
+    "nominal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n_total"],
+      "properties": {
+        "n_total": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
+        "typical": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}}
+      }
+    },
+    "repeatability": {"type": "number", "minimum": 0, "maximum": 0.0001},
+    "element_defect": {"type": "number", "minimum": 0, "maximum": 0.0001, "default": 0.00001},
+    "derivatives": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": {"enum": ["exact", "approximate", "none"]},
+        "inputs": {
+          "oneOf": [
+            {"const": "all"},
+            {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+          ]
+        }
+      },
+      "if": {"properties": {"method": {"const": "none"}}},
+      "then": {"not": {"required": ["inputs"]}},
+      "else": {"required": ["inputs"]}
+    },
+    "grid_error": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["quantity", "value", "unit", "how"],
+          "properties": {
+            "quantity": {"type": "string", "minLength": 1},
+            "value": {"type": "number", "minimum": 0},
+            "unit": {"type": "string", "minLength": 1},
+            "how": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "typical_s": {"type": "number", "exclusiveMinimum": 0},
+        "limit_s": {"type": "number", "exclusiveMinimum": 0, "default": 60}
+      }
+    },
+    "reports": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}}
+  },
+  "allOf": [
+    {
+      "if": {"required": ["duty_input"]},
+      "then": {"properties": {"thermal": {"const": "duty"}}}
+    },
+    {
+      "if": {"properties": {"level": {"enum": ["efficient", "optimisation"]}}, "required": ["level"]},
+      "then": {"properties": {"grid_error": {"type": "object"}}}
+    }
+  ],
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "component": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "direction", "presence"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["material", "energy"]},
+        "direction": {"enum": ["inlet", "outlet"]},
+        "presence": {"enum": ["required", "optional"]},
+        "zero_flow": {"enum": ["accepted", "refused"]},
+        "pressure": {"enum": ["given", "returned"]}
+      },
+      "if": {"properties": {"kind": {"const": "material"}}},
+      "then": {"required": ["zero_flow", "pressure"]},
+      "else": {"not": {"anyOf": [{"required": ["zero_flow"]}, {"required": ["pressure"]}]}}
+    },
+    "material_inlet": {
+      "properties": {"kind": {"const": "material"}, "direction": {"const": "inlet"}},
+      "required": ["kind", "direction"]
+    },
+    "material_outlet": {
+      "properties": {"kind": {"const": "material"}, "direction": {"const": "outlet"}},
+      "required": ["kind", "direction"]
+    },
+    "energy_port": {"properties": {"kind": {"const": "energy"}}, "required": ["kind"]},
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {"min": {"type": "number"}, "max": {"type": "number"}}
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quantity", "min", "max"],
+      "properties": {
+        "quantity": {"type": "string", "minLength": 1},
+        "min": {"type": "number"},
+        "max": {"type": "number"}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "quantity_kind", "default", "movable", "integer", "data_range", "call_range"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "quantity_kind": {"type": "string", "minLength": 1},
+        "default": {"type": ["number", "null"]},
+        "movable": {"type": "boolean"},
+        "integer": {"type": "boolean"},
+        "data_range": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/bounds"}]},
+        "call_range": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/bounds"}]}
+      },
+      "if": {"properties": {"movable": {"const": true}}},
+      "then": {"properties": {"integer": {"const": false}, "call_range": {"type": "object"}}}
+    }
+  }
+}

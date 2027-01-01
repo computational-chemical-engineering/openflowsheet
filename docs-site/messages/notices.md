@@ -337,6 +337,138 @@ The extension acme.slurry-mixer (installed) has not been reviewed.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#extension_unreviewed
 ```
 
+<a id="external_data_range_left"></a>
+
+## `external_data_range_left`: An external model was used outside its data
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At the solution, &lt;quantity&gt; of unit &lt;unit&gt; is &lt;value&gt;, outside the data of its model (limit &lt;limit&gt;).
+- **Why:** Inside the `call` range the model is called; outside the `data` range nothing supports its answer.
+- **Do:** Treat the result of this unit with care, or change the conditions.
+- **Parameters:** `unit` (unit), `quantity` (text), `value` (text), `limit` (text)
+
+Example:
+
+```text
+At the solution, feed.T of unit 'R1' is 710, outside the data of its model (limit 700).
+  Why:     Inside the `call` range the model is called; outside the `data` range nothing supports its answer.
+  Do:      Treat the result of this unit with care, or change the conditions.
+  Kind:    Notice: not a failure.
+  Code:    external_data_range_left (openflowsheet explain external_data_range_left)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_data_range_left
+```
+
+<a id="external_flow_coarse"></a>
+
+## `external_flow_coarse`: A small flow of an external unit is not known well
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The flow of &lt;component&gt; at outlet &lt;outlet&gt; of unit &lt;unit&gt; is off by &lt;relative&gt; of itself.
+- **Why:** The tolerance is one number per unit, so a flow near it passes the test while it is not known well.
+- **Do:** Do not trust this flow to better than that.
+- **Parameters:** `unit` (unit), `outlet` (text), `component` (element), `relative` (text)
+
+Example:
+
+```text
+The flow of 'CO' at outlet permeate of unit 'R1' is off by 4 % of itself.
+  Why:     The tolerance is one number per unit, so a flow near it passes the test while it is not known well.
+  Do:      Do not trust this flow to better than that.
+  Kind:    Notice: not a failure.
+  Code:    external_flow_coarse (openflowsheet explain external_flow_coarse)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_flow_coarse
+```
+
+<a id="external_model"></a>
+
+## `external_model`: The equations inside an external model were not checked
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The flowsheet's equations hold with the answer that this model gave at this state. The equations inside the model, its grid error (as stated: &lt;grid_error&gt;) and its fit to data were not checked.
+- **Why:** Unit &lt;unit&gt; is an external model (description &lt;description_sha&gt;, constant set &lt;constant_set&gt;). It is solved inside the flowsheet as a black box.
+- **Do:** Check the model's own validation before relying on its numbers.
+- **Parameters:** `unit` (unit), `description_sha` (text), `constant_set` (text), `grid_error` (text, optional)
+
+Example:
+
+```text
+The flowsheet's equations hold with the answer that this model gave at this state. The equations inside the model, its grid error (as stated: 2 %) and its fit to data were not checked.
+  Why:     Unit 'R1' is an external model (description ab12, constant set none). It is solved inside the flowsheet as a black box.
+  Do:      Check the model's own validation before relying on its numbers.
+  Kind:    Notice: not a failure.
+  Code:    external_model (openflowsheet explain external_model)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_model
+```
+
+<a id="external_range_limits"></a>
+
+## `external_range_limits`: A range of an external model stopped the search
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The solver was held back by the range of unit &lt;unit&gt;: &lt;quantity&gt; may not pass &lt;limit&gt; (&lt;refused_trials&gt; trial states were refused).
+- **Why:** Outside the `call` range the model is not called, so a solution there cannot be reached.
+- **Do:** Change the specifications so that the solution lies inside the range, or widen the model's `call` range if it is valid beyond it.
+- **Parameters:** `unit` (unit), `quantity` (text), `limit` (text), `refused_trials` (text)
+
+Example:
+
+```text
+The solver was held back by the range of unit 'R1': feed.T may not pass 700 (12 trial states were refused).
+  Why:     Outside the `call` range the model is not called, so a solution there cannot be reached.
+  Do:      Change the specifications so that the solution lies inside the range, or widen the model's `call` range if it is valid beyond it.
+  Kind:    Notice: not a failure.
+  Code:    external_range_limits (openflowsheet explain external_range_limits)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_range_limits
+```
+
+<a id="external_tolerance_coarse"></a>
+
+## `external_tolerance_coarse`: The tolerance of an external unit is coarse for this plant
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The tolerance of unit &lt;unit&gt; is more than a thousandth of its flow, so the nominal flow of its model is wrong for this plant.
+- **Why:** The tolerance of a model's rows follows its repeatability and its nominal total flow.
+- **Do:** Give the model a nominal flow that matches the plant.
+- **Parameters:** `unit` (unit)
+
+Example:
+
+```text
+The tolerance of unit 'R1' is more than a thousandth of its flow, so the nominal flow of its model is wrong for this plant.
+  Why:     The tolerance of a model's rows follows its repeatability and its nominal total flow.
+  Do:      Give the model a nominal flow that matches the plant.
+  Kind:    Notice: not a failure.
+  Code:    external_tolerance_coarse (openflowsheet explain external_tolerance_coarse)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_tolerance_coarse
+```
+
+<a id="external_trace_corrected"></a>
+
+## `external_trace_corrected`: A small flow of an external unit was corrected
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The model's balance of &lt;element&gt; is open by &lt;mol_s&gt; mol/s. To close it, the flow of &lt;component&gt; was changed by &lt;relative&gt;. Do not trust this flow to better than that.
+- **Why:** The flowsheet closes the balances of unit &lt;unit&gt; by a relative correction of the model's flows; a trace can take much of it.
+- **Do:** Use this flow only to that accuracy, or repair the model's balance.
+- **Parameters:** `unit` (unit), `component` (element), `relative` (text), `mol_s` (text), `element` (text, optional)
+
+Example:
+
+```text
+The model's balance of H is open by 7.0e-6 mol/s. To close it, the flow of 'H2' was changed by 3.6 %. Do not trust this flow to better than that.
+  Why:     The flowsheet closes the balances of unit 'R1' by a relative correction of the model's flows; a trace can take much of it.
+  Do:      Use this flow only to that accuracy, or repair the model's balance.
+  Kind:    Notice: not a failure.
+  Code:    external_trace_corrected (openflowsheet explain external_trace_corrected)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#external_trace_corrected
+```
+
 <a id="fit_inputs_unhashed"></a>
 
 ## `fit_inputs_unhashed`: A fitted value does not identify the data it was fitted to

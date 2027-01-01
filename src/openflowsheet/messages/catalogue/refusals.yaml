@@ -657,11 +657,21 @@ entries:
     review: true
   - code: external_results_replayed_from_record
     family: refusal
-    kind: input
-    complete: false
+    kind: notice
+    complete: true
     title: External results replayed from record
-    summary: 'Refused: external results replayed from record.'
-    review: true
+    args:
+    - n
+    params:
+      n:
+        type: text
+        label: results replayed
+    summary: The replay used {n!raw} recorded results of the external model and did not run it.
+    why: It shows that the flowsheet follows from the recorded answers, not that the model gives them.
+    action: Run the flowsheet again where the model is installed to check the model's answers.
+    examples:
+    - params:
+        n: '12'
   - code: external_runner_unavailable
     family: refusal
     kind: input
@@ -3829,3 +3839,450 @@ entries:
     see_also: [model_unsupported]
     examples:
       - params: {route: loa, package: X24}
+
+  # X27 (ADR 0084; X27-WO1): external units. Emitters: `registry/external.py`, `units_v2/binding.py`, WO3 to WO7.
+  - code: external_description_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: The description of an external model is not valid
+    args:
+    - pointer
+    params:
+      pointer:
+        type: text
+        label: place in the description
+    summary: The description of the external model is not valid[ at "{pointer!raw}"].
+    why: A description (`external-unit.json`) is a JSON object of the format `external-unit-v1`. A member that is unknown, missing or out of range, or a file that is not JSON, is refused.
+    action: Correct the member named; the schema `external-unit.schema.json` lists what each may hold.
+    examples:
+    - params:
+        pointer: /repeatability
+
+  - code: external_file_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: A file of an external model is missing
+    args:
+    - path
+    params:
+      path:
+        type: text
+        label: file
+    summary: The file {path!raw} of the external model cannot be read.
+    why: Every file that a description lists is hashed, so that a change of the model is seen. A file that is absent or unreadable cannot be hashed.
+    action: Put the file in the package, or remove it from `files`.
+    examples:
+    - params:
+        path: model.py
+
+  - code: external_path_outside_package
+    family: refusal
+    kind: input
+    complete: true
+    title: A file of an external model is outside its package
+    args:
+    - path
+    params:
+      path:
+        type: text
+        label: file
+    summary: The path {path!raw} is not inside the package of the external model.
+    why: A description names files by their path below its own directory, without `.` or `..` parts. Nothing outside that directory belongs to the model.
+    action: Move the file into the package and list it by its path below the description's directory.
+    examples:
+    - params:
+        path: ../model.py
+
+  - code: external_name_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A description refers to a name that does not exist
+    args:
+    - pointer
+    - name
+    params:
+      pointer:
+        type: text
+        label: place in the description
+      name:
+        type: text
+        label: name
+    summary: The description refers at "{pointer!raw}" to {name!raw}, which it does not declare.
+    why: Ranges, nominal values, derivatives, reactions and constant sets refer to ports, components, parameters, inputs and files of the same description.
+    action: Correct the name, or declare what it refers to.
+    examples:
+    - params:
+        pointer: /derivatives/inputs/0
+        name: feed.n.XY
+
+  - code: external_name_repeated
+    family: refusal
+    kind: input
+    complete: true
+    title: A description uses a name twice
+    args:
+    - pointer
+    - name
+    params:
+      pointer:
+        type: text
+        label: place in the description
+      name:
+        type: text
+        label: name
+    summary: The name {name!raw} is used twice, the second time at "{pointer!raw}".
+    why: Components, ports, parameters and constant sets are each referred to by name.
+    action: Give each one its own name.
+    examples:
+    - params:
+        pointer: /ports/1/name
+        name: feed
+
+  - code: external_pressure_count
+    family: refusal
+    kind: input
+    complete: true
+    title: An external model returns the wrong number of pressures
+    args:
+    - unit
+    params:
+      unit:
+        type: text
+        label: model
+    summary: The external model {unit!raw} does not return as many pressures as it has outlets.
+    why: 'Each material port gives or returns its pressure, and the number of returned pressures equals the number of outlets. This also holds with an optional port left out: an optional outlet returns its pressure and an optional inlet takes one.'
+    action: Change `pressure` of the ports so that the counts agree.
+    examples:
+    - params:
+        unit: lab.reactor
+
+  - code: external_mass_conservation
+    family: refusal
+    kind: input
+    complete: true
+    title: Only the mass balance is asked for a component with a formula
+    args:
+    - component
+    params:
+      component:
+        type: text
+        label: component
+    summary: The external model asks to conserve mass only, but component {component!raw} has a formula.
+    why: '`mass` is for components without a formula. A component with a formula has elements, which are conserved more strictly.'
+    action: Use `elements`, `components` or reactions, or remove the formula if the component has none.
+    examples:
+    - params:
+        component: CO
+
+  - code: external_formula_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: The element balance needs a formula for each component
+    args:
+    - component
+    params:
+      component:
+        type: text
+        label: component
+    summary: The external model conserves elements, but component {component!raw} has no formula.
+    why: The element balance is formed from the formula of each component.
+    action: Give the formula, or conserve `components`, reactions or `mass`.
+    examples:
+    - params:
+        component: tar
+
+  - code: external_range_empty
+    family: refusal
+    kind: input
+    complete: true
+    title: A range of an external model is empty
+    args:
+    - pointer
+    params:
+      pointer:
+        type: text
+        label: place in the description
+    summary: The range at "{pointer!raw}" has its smallest value above its largest.
+    why: A range says between which values the model has data or may be called.
+    action: Exchange `min` and `max`, or correct them.
+    examples:
+    - params:
+        pointer: /ranges/call/0
+
+  - code: external_nominal_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: A port of an external model has no nominal flow
+    args:
+    - port
+    params:
+      port:
+        type: text
+        label: port
+    summary: The external model gives no nominal total flow for its port {port!raw}.
+    why: The nominal flow of each material port sets the tolerance of the unit and the step of differences.
+    action: Add the port to `nominal.n_total`.
+    examples:
+    - params:
+        port: feed
+
+  - code: external_stream_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: An external model does not take this kind of stream
+    args:
+    - unit
+    - port
+    params:
+      unit:
+        type: unit
+        label: unit
+      port:
+        type: text
+        label: port
+    summary: The stream on port {port!raw} of unit {unit} is of a kind that an external model does not take.
+    why: Version 1 takes a stream with one mixed substream, the true basis, every component on a molar basis, and no attribute.
+    action: Connect a plain material stream to this port.
+    gap: {limitation: null, capability: a stream of another kind at an external model}
+    examples:
+    - params:
+        unit: R1
+        port: feed
+
+  - code: external_component_unknown
+    family: refusal
+    kind: input
+    complete: true
+    title: A flowing component is not known to the external model
+    args:
+    - unit
+    - c
+    params:
+      unit:
+        type: unit
+        label: unit
+      c:
+        type: element
+        label: component
+    summary: Component {c} flows into unit {unit}, but its external model does not know it.
+    why: The instance's `component_map` maps the flowsheet's components to those that the model knows.
+    action: Map {c} to a component of the model, or keep it out of the unit.
+    examples:
+    - params:
+        unit: R1
+        c: Ar
+
+  - code: external_ring
+    family: refusal
+    kind: input
+    complete: true
+    title: External units are connected in a closed ring
+    args:
+    - unit
+    - connections
+    params:
+      unit:
+        type: unit
+        label: unit
+      connections:
+        type: list
+        label: connections
+    summary: 'Unit {unit} is in a ring of external units that feed each other directly: {connections}.'
+    why: Every start sets the outlets of the external units one after another, each after its sources, and a ring has no first unit.
+    action: Put a mixer on one of these connections.
+    examples:
+    - params:
+        unit: R1
+        connections:
+        - S1
+        - S2
+
+  - code: external_negative_flow
+    family: refusal
+    kind: bug
+    complete: true
+    title: The external model returned a negative flow
+    args:
+    - unit
+    - outlet
+    - component
+    - value
+    params:
+      unit:
+        type: unit
+        label: unit
+      outlet:
+        type: text
+        label: outlet
+      component:
+        type: element
+        label: component
+      value:
+        type: text
+        label: flow
+    summary: 'The external model of unit {unit} returned a negative flow of {component} at outlet {outlet!raw}: {value!raw} mol/s.'
+    why: An outlet flow is zero or positive. Only a difference of the size of roundoff is set to zero.
+    action: Report it to the author of the model with the inputs in the record.
+    examples:
+    - params:
+        unit: R1
+        outlet: permeate
+        component: CO
+        value: -1e-3
+
+  - code: external_balance_defect
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The external model does not close a balance
+    args:
+    - unit
+    - row
+    - value
+    params:
+      unit:
+        type: unit
+        label: unit
+      row:
+        type: text
+        label: balance
+      value:
+        type: text
+        label: defect
+    summary: The external model of unit {unit} leaves the balance of {row!raw} open by {value!raw}.
+    why: A model's outlets may differ from its inlets in a conserved sum only within the declared bound, and what cannot be closed by a small correction is refused.
+    action: Repair the balance in the model, or check the declared `element_defect`.
+    examples:
+    - params:
+        unit: R1
+        row: H
+        value: 2e-4 mol/s
+
+  - code: external_correction_limit
+    family: refusal
+    kind: numerical
+    complete: true
+    title: Closing a balance would change a flow too much
+    args:
+    - unit
+    - component
+    - value
+    params:
+      unit:
+        type: unit
+        label: unit
+      component:
+        type: element
+        label: component
+      value:
+        type: text
+        label: change
+    summary: To close the balance of unit {unit}, the flow of {component} would have to change by {value!raw}, which is above a tenth of it.
+    why: The flowsheet closes the balances by a relative correction of the model's flows. A large correction would change the result the model gave.
+    action: Repair the model's balance, so that {component} is not needed to close it.
+    examples:
+    - params:
+        unit: R1
+        component: H2
+        value: 0.054 mol/s
+
+  - code: external_balance_open
+    family: refusal
+    kind: bug
+    complete: true
+    title: A balance of an external unit is open at the solution
+    args:
+    - unit
+    - row
+    - mol_s
+    params:
+      unit:
+        type: unit
+        label: unit
+      row:
+        type: text
+        label: balance
+      mol_s:
+        type: text
+        label: open amount
+    summary: At the solution, the balance of {row!raw} over unit {unit} is open by {mol_s!raw} mol/s, so no certificate is given.
+    why: The flowsheet's equations for an external unit carry no balance row; the certificate checks the balance at the ordinary tolerance instead.
+    action: Report it with the bundle.
+    examples:
+    - params:
+        unit: R1
+        row: C
+        mol_s: 2e-6
+
+  - code: external_environment_changed
+    family: refusal
+    kind: input
+    complete: true
+    title: The external model is not the one that was registered
+    args: []
+    params: {}
+    summary: The external model answered with another description or protocol than was registered.
+    why: Each run checks that the process it started speaks the protocol and reads the same description as the registration.
+    action: Register the model again after a change, or restore the registered files.
+    examples:
+    - params: {}
+
+  - code: external_record_diverged
+    family: refusal
+    kind: bug
+    complete: true
+    title: A replay does not follow the recorded calls
+    args:
+    - n
+    params:
+      n:
+        type: text
+        label: call number
+    summary: The replay asked the external model another question at call {n!raw} than the record holds.
+    why: A replay answers each call from the record, in order, when its inputs agree with the recorded ones.
+    action: Check that the replay uses the same platform; otherwise report it with the bundle.
+    examples:
+    - params:
+        n: '3'
+
+  - code: external_timeout
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The external model did not answer in time
+    args:
+    - unit
+    params:
+      unit:
+        type: unit
+        label: unit
+    summary: The external model of unit {unit} did not answer within its time limit, so the run ended.
+    why: A call that passes the model's time limit ends the run, because a clock must not decide the path of the solution.
+    action: Make the model faster, or raise `time.limit_s` in its description.
+    examples:
+    - params:
+        unit: R1
+
+  - code: external_crashed
+    family: refusal
+    kind: bug
+    complete: true
+    title: The external model stopped
+    args:
+    - unit
+    params:
+      unit:
+        type: unit
+        label: unit
+    summary: The process of the external model of unit {unit} stopped, so the run ended.
+    why: A model runs as a child process. When it ends during a run, its answers are lost.
+    action: Read the model's own error output and repair the model.
+    examples:
+    - params:
+        unit: R1

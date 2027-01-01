@@ -1,0 +1,552 @@
+"""X27-WO1 (ADR 0084; design note X27 sections 4.1, 5.4, 9): `external-unit-v1`,
+`external-calls.jsonl` lines, `external_descriptor`, the manifest constructs `multiplicity:
+"optional"` and a trigger of several ports, and the message entries.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import REPO_ROOT
+from f1_harness import FakeSite
+
+import openflowsheet.registry as registry_module
+from openflowsheet.messages.catalogue import CATALOGUE
+from openflowsheet.registry import Registry, discovery
+from openflowsheet.registry.descriptor import descriptor_problem
+from openflowsheet.registry.external import (
+    ExternalDescriptionError,
+    external_descriptor,
+    input_names,
+    read_description,
+)
+from openflowsheet.schema_check import schema_errors
+from openflowsheet.units_v2.binding import (
+    _external_refusals,
+    _multiplicity_refusals,
+    external_stream_refusals,
+)
+from openflowsheet.units_v2.manifest import manifest_problem
+
+Edit = Callable[[dict[str, Any]], object]
+PORT = {"kind": "material", "presence": "required", "zero_flow": "refused"}
+BASE: dict[str, Any] = {
+    "format": "external-unit-v1",
+    "id": "lab.reactor",
+    "version": "1.0.0",
+    "title": "Shift reactor",
+    "level": "connects",
+    "command": ["{python}", "model.py"],
+    "files": ["model.py", "fit.json"],
+    "components": [{"name": "CO", "formula": "CO"}, {"name": "H2", "formula": "H2"}],
+    "ports": [
+        {**PORT, "name": "feed", "direction": "inlet", "pressure": "given"},
+        {**PORT, "name": "outlet", "direction": "outlet", "pressure": "returned"},
+    ],
+    "thermal": "temperature",
+    "conserves": "elements",
+    "parameters": [
+        {
+            "name": "volume",
+            "quantity_kind": "volume",
+            "default": 1.0,
+            "movable": True,
+            "integer": False,
+            "data_range": None,
+            "call_range": {"min": 0.1, "max": 10.0},
+        }
+    ],
+    "ranges": {"data": [], "call": [{"quantity": "feed.T", "min": 300, "max": 700}]},
+    "nominal": {"n_total": {"feed": 4.0, "outlet": 4.0}},
+    "repeatability": 1e-6,
+    "derivatives": {"method": "none"},
+    "grid_error": None,
+}
+
+
+def _port(name: str, direction: str, pressure: str, **members: Any) -> dict[str, Any]:
+    return {**PORT, "name": name, "direction": direction, "pressure": pressure, **members}
+
+
+def _parameter(**members: Any) -> dict[str, Any]:
+    return {**copy.deepcopy(BASE["parameters"][0]), **members}
+
+
+def _membrane(document: dict[str, Any]) -> None:
+    document["ports"] = [
+        _port("feed", "inlet", "given"),
+        _port("sweep", "inlet", "given", presence="optional", zero_flow="accepted"),
+        _port("retentate", "outlet", "returned"),
+        _port("permeate", "outlet", "returned"),
+    ]
+    document["nominal"] = {"n_total": dict.fromkeys(("feed", "sweep", "retentate", "permeate"), 1)}
+
+
+def _sets(document: dict[str, Any], *ids: str) -> None:
+    document["constant_sets"] = [
+        {
+            "id": identifier,
+            "note": "",
+            "misfit": {"measure": "rmse", "value": 0.1, "unit": "1", "data": "d"},
+            "file": "fit.json",
+        }
+        for identifier in ids
+    ]
+
+
+def _exact(document: dict[str, Any]) -> None:
+    document["derivatives"] = {"method": "exact", "inputs": "all"}
+    document["grid_error"] = {"quantity": "outlet.T", "value": 0.1, "unit": "K", "how": "2x"}
+    document["level"] = "efficient"
+
+
+VALID: dict[str, Edit] = {
+    "base": lambda d: None,
+    "membrane with an optional sweep": _membrane,
+    "duty input": lambda d: d.update(thermal="duty", duty_input=True),
+    "energy port": lambda d: d["ports"].append(
+        {"name": "duty", "kind": "energy", "direction": "inlet", "presence": "optional"}
+    ),
+    "components conserved": lambda d: d.update(conserves="components"),
+    "reactions conserved": lambda d: d.update(conserves={"reactions": [{"CO": -1, "H2": 1}]}),
+    "mass without formulas": lambda d: d.update(
+        conserves="mass",
+        components=[{"name": "CO", "formula": None}, {"name": "H2", "formula": None}],
+    ),
+    "exact derivatives at level efficient": _exact,
+    "listed derivatives": lambda d: d.update(
+        derivatives={"method": "approximate", "inputs": ["feed.n.CO", "feed.T", "volume"]}
+    ),
+    "constant sets": lambda d: _sets(d, "a", "b"),
+    "ratio, x and n_total ranges": lambda d: d["ranges"]["data"].extend(
+        {"quantity": q, "min": 0, "max": 5}
+        for q in ("feed.n.CO/feed.n.H2", "outlet.x.CO", "feed.n_total", "volume")
+    ),
+    "a setting and the optional members": lambda d: d.update(
+        parameters=[_parameter(movable=False, integer=True, call_range=None)],
+        element_defect=1e-4,
+        time={"typical_s": 1, "limit_s": 5},
+        reports=["peak_temperature"],
+        nominal={"n_total": {"feed": 1, "outlet": 1}, "typical": {"feed.T": 500}},
+    ),
+}
+
+#: (edit, code, one param the refusal carries)
+REFUSED: dict[str, tuple[Edit, str, str]] = {
+    "unknown member": (lambda d: d.update(extra=1), "external_description_invalid", ""),
+    "a later format": (
+        lambda d: d.update(format="external-unit-v2"),
+        "external_description_invalid",
+        "/format",
+    ),
+    "repeatability above 1e-4": (
+        lambda d: d.update(repeatability=2e-4),
+        "external_description_invalid",
+        "/repeatability",
+    ),
+    "element defect above 1e-4": (
+        lambda d: d.update(element_defect=2e-4),
+        "external_description_invalid",
+        "/element_defect",
+    ),
+    "time limit of zero": (
+        lambda d: d.update(time={"limit_s": 0}),
+        "external_description_invalid",
+        "/time/limit_s",
+    ),
+    "level efficient without a grid error": (
+        lambda d: d.update(level="efficient"),
+        "external_description_invalid",
+        "/grid_error",
+    ),
+    "duty input in mode temperature": (
+        lambda d: d.update(duty_input=True),
+        "external_description_invalid",
+        "/thermal",
+    ),
+    "movable without a call range": (
+        lambda d: d.update(parameters=[_parameter(call_range=None)]),
+        "external_description_invalid",
+        "/parameters/0/call_range",
+    ),
+    "no material outlet": (
+        lambda d: d.update(ports=d["ports"][:1]),
+        "external_description_invalid",
+        "/ports",
+    ),
+    "two energy ports": (
+        lambda d: d["ports"].extend(
+            {"name": n, "kind": "energy", "direction": "inlet", "presence": "required"}
+            for n in ("q1", "q2")
+        ),
+        "external_description_invalid",
+        "/ports",
+    ),
+    "no returned pressure": (
+        lambda d: d["ports"][1].update(pressure="given"),
+        "external_pressure_count",
+        "lab.reactor",
+    ),
+    "optional port that unbalances the pressures": (
+        lambda d: (
+            d["ports"][0].update(presence="optional", pressure="returned"),
+            d["ports"][1].update(pressure="given"),
+        ),
+        "external_pressure_count",
+        "lab.reactor",
+    ),
+    "a port name twice": (
+        lambda d: d["ports"][1].update(name="feed"),
+        "external_name_repeated",
+        "/ports/1/name",
+    ),
+    "nominal of no port": (
+        lambda d: d["nominal"]["n_total"].update(bypass=1),
+        "external_name_unknown",
+        "/nominal/n_total/bypass",
+    ),
+    "range of no port": (
+        lambda d: d["ranges"]["call"].append({"quantity": "bypass.T", "min": 0, "max": 1}),
+        "external_name_unknown",
+        "/ranges/call/1/quantity",
+    ),
+    "ratio over two ports": (
+        lambda d: d["ranges"]["data"].append(
+            {"quantity": "feed.n.CO/outlet.n.H2", "min": 0, "max": 1}
+        ),
+        "external_name_unknown",
+        "/ranges/data/0/quantity",
+    ),
+    "reaction of no component": (
+        lambda d: d.update(conserves={"reactions": [{"CO": -1, "Ar": 1}]}),
+        "external_name_unknown",
+        "/conserves/reactions/0",
+    ),
+    "derivative of no input": (
+        lambda d: d.update(derivatives={"method": "exact", "inputs": ["feed.n.Ar"]}),
+        "external_name_unknown",
+        "/derivatives/inputs/0",
+    ),
+    # `@` is kept for a substream: no version 1 name holds it (format check FIT)
+    "a substream name in version 1": (
+        lambda d: d.update(derivatives={"method": "exact", "inputs": ["feed@s.n.CO.c"]}),
+        "external_name_unknown",
+        "feed@s.n.CO.c",
+    ),
+    "constant set of an unlisted file": (
+        lambda d: (_sets(d, "a"), d["constant_sets"][0].update(file="other.json")),
+        "external_name_unknown",
+        "/constant_sets/0/file",
+    ),
+    "unknown quantity kind": (
+        lambda d: d.update(parameters=[_parameter(quantity_kind="furlong")]),
+        "external_name_unknown",
+        "/parameters/0/quantity_kind",
+    ),
+    "mass with a formula": (
+        lambda d: d.update(conserves="mass"),
+        "external_mass_conservation",
+        "CO",
+    ),
+    "elements without a formula": (
+        lambda d: d["components"][0].update(formula=None),
+        "external_formula_missing",
+        "CO",
+    ),
+    "empty range": (
+        lambda d: d["ranges"]["call"][0].update(min=800),
+        "external_range_empty",
+        "/ranges/call/0",
+    ),
+    "a port without a nominal flow": (
+        lambda d: d["nominal"]["n_total"].pop("outlet"),
+        "external_nominal_missing",
+        "outlet",
+    ),
+    "a missing file": (
+        lambda d: d["files"].append("absent.py"),
+        "external_file_missing",
+        "absent.py",
+    ),
+    "a path outside the package": (
+        lambda d: d["files"].append("../outside.py"),
+        "external_path_outside_package",
+        "../outside.py",
+    ),
+}
+
+
+def _write(root: Path, document: dict[str, Any]) -> Path:
+    package = root / "package"
+    package.mkdir(exist_ok=True)
+    (package / "model.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (package / "fit.json").write_text("{}\n", encoding="utf-8")
+    (root / "outside.py").write_text("\n", encoding="utf-8")
+    path = package / "external-unit.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+def _edited(edit: Edit) -> dict[str, Any]:
+    document = copy.deepcopy(BASE)
+    edit(document)
+    return document
+
+
+@pytest.mark.parametrize("name", VALID)
+def test_a_valid_description_gives_a_descriptor_the_registry_accepts(
+    name: str, tmp_path: Path
+) -> None:
+    document = _edited(VALID[name])
+    assert schema_errors("external-unit.schema.json", document) == []
+    found = external_descriptor(_write(tmp_path, document), tmp_path)
+    assert descriptor_problem(found) is None
+    assert manifest_problem(found["payload"]) is None
+    assert found["implementation"]["modules"] == [
+        "package/external-unit.json",
+        "package/fit.json",
+        "package/model.py",
+    ]
+    assert found["payload"]["execution"]["class"] == "external_process"
+
+
+@pytest.mark.parametrize("name", REFUSED)
+def test_a_description_is_refused_for_its_reason(name: str, tmp_path: Path) -> None:
+    edit, code, param = REFUSED[name]
+    with pytest.raises(ExternalDescriptionError) as refused:
+        read_description(_write(tmp_path, _edited(edit)), tmp_path)
+    assert refused.value.coded.code == code
+    assert param in (*refused.value.coded.params.values(), "")
+    assert CATALOGUE.entry(code) is not None
+
+
+@pytest.mark.parametrize("text", ["format: external-unit-v1\n", '{"id": 1, "id": 2}', "{"])
+def test_a_file_that_is_not_a_json_object_is_refused(text: str, tmp_path: Path) -> None:
+    path = _write(tmp_path, BASE)
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ExternalDescriptionError) as refused:
+        read_description(path, tmp_path)
+    assert refused.value.coded.code == "external_description_invalid"
+
+
+def test_the_inputs_are_named_in_the_order_of_u() -> None:
+    assert input_names(_edited(lambda d: d.update(thermal="duty", duty_input=True))) == [
+        "feed.n.CO",
+        "feed.n.H2",
+        "feed.T",
+        "feed.P",
+        "Q",
+        "volume",
+    ]
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Iterator[FakeSite]:
+    registry_module.default_registry()  # built before any fake site is on `sys.path`
+    fake = FakeSite(tmp_path)
+    try:
+        yield fake
+    finally:
+        fake.close()
+
+
+def _registered(site: FakeSite, root: Path, model: str) -> registry_module.Registered:
+    """`lab.reactor` of a plugin whose package holds the description and `model.py`."""
+    module = site.module_name("lab")
+    files = {
+        "external-unit.json": json.dumps(BASE),
+        "model.py": model,
+        "fit.json": "{}\n",
+    }
+    package = root / module
+    package.mkdir(parents=True)
+    for name, text in files.items():
+        (package / name).write_text(text, encoding="utf-8")
+    found = external_descriptor(package / "external-unit.json", root)
+    site.add("lab-dist", "lab", [found], files=files, module=module)
+    registry = Registry.build(
+        builtin_tables=discovery.builtin_tables(), entry_points=site.entry_points()
+    )
+    assert not registry.quarantined
+    return registry.resolve("unit_model", "lab.reactor")
+
+
+def test_one_byte_of_a_listed_file_moves_the_digest(tmp_path: Path) -> None:
+    path = _write(tmp_path, BASE)
+    first = read_description(path, tmp_path)
+    (path.parent / "model.py").write_text("VALUE = 2\n", encoding="utf-8")
+    second = read_description(path, tmp_path)
+    assert first.files["model.py"] != second.files["model.py"]
+    assert (first.sha256, first.files["fit.json"]) == (second.sha256, second.files["fit.json"])
+
+
+def test_one_byte_of_a_listed_file_moves_the_registered_identity(
+    site: FakeSite, tmp_path: Path
+) -> None:
+    first = _registered(site, tmp_path / "first", "VALUE = 1\n")
+    site.close()
+    other = FakeSite(tmp_path / "other")
+    try:
+        second = _registered(other, tmp_path / "second", "VALUE = 2\n")
+    finally:
+        other.close()
+    assert first.self_sha256 != second.self_sha256
+
+
+def test_an_external_unit_and_its_optional_port_are_refused_by_the_compiler(
+    tmp_path: Path,
+) -> None:
+    manifest = external_descriptor(_write(tmp_path, _edited(_membrane)), tmp_path)["payload"]
+    manifest["zero_flow_forms"] = [
+        {"id": "unit_dormant", "trigger": {"ports": ["retentate"]}, "swap": [], "labels": []}
+    ]
+    assert manifest_problem(manifest) is None
+    assert json.loads(json.dumps(manifest)) == manifest
+    empty = {"materials": {"definitions": []}, "connections": []}
+    found = _external_refusals(empty, "R1", manifest)
+    assert [(c.code, c.params["construct"]) for c in found] == [
+        ("construct_unavailable", construct)
+        for construct in ("external_unit", "optional_port", "trigger_of_ports")
+    ]
+
+
+def test_an_optional_port_takes_one_connection() -> None:
+    manifest = {"ports": [{"name": "sweep", "kind": "material", "multiplicity": "optional"}]}
+
+    class Entry:
+        document = {"payload": manifest}
+
+    document = {
+        "instances": [{"id": "R1", "model": {"id": "lab.reactor", "version": "1.0.0"}}],
+        "connections": [
+            {"id": c, "kind": "material", "from": {}, "to": {"instance": "R1", "port": "sweep"}}
+            for c in ("S1", "S2")
+        ],
+    }
+    found = _multiplicity_refusals(document, {("lab.reactor", "1.0.0"): Entry()})  # type: ignore[dict-item]
+    assert [(c.code, c.params["connection"]) for c in found] == [
+        ("port_multiplicity_unsupported", "S2")
+    ]
+
+
+def _stream(**members: Any) -> dict[str, Any]:
+    substream = {
+        "kind": "mixed",
+        "components": ["CO"],
+        "conserved_basis": {"preset": "true"},
+        "attributes": [],
+        **members,
+    }
+    return {
+        "materials": {"definitions": [{"id": "m", "substreams": [substream]}]},
+        "connections": [
+            {"id": "S1", "kind": "material", "definition": "m"}
+            | {
+                "from": {"instance": "F", "port": "outlet"},
+                "to": {"instance": "R1", "port": "feed"},
+            }
+        ],
+    }
+
+
+def test_a_plain_stream_is_taken() -> None:
+    assert external_stream_refusals(_stream(), "R1", {"CO": "mol"}) == []
+
+
+@pytest.mark.parametrize(
+    ("document", "bases"),
+    [
+        (_stream(kind="solid"), {}),
+        (_stream(conserved_basis={"preset": "apparent"}), {}),
+        (_stream(attributes=[{"kind": "size"}]), {}),
+        (_stream(), {"CO": "kg"}),
+    ],
+    ids=["solid", "group basis", "attribute", "kg component"],
+)
+def test_another_stream_is_refused(document: dict[str, Any], bases: dict[str, str]) -> None:
+    found = external_stream_refusals(document, "R1", bases)
+    assert [(c.code, dict(c.params)) for c in found] == [
+        ("external_stream_unsupported", {"unit": "R1", "port": "feed"})
+    ]
+
+
+def test_two_substreams_are_refused() -> None:
+    document = _stream()
+    substreams = document["materials"]["definitions"][0]["substreams"]
+    substreams.append(substreams[0])
+    assert len(external_stream_refusals(document, "R1")) == 1
+
+
+# ---------------------------------------------------------------------------------------------
+# external-calls.jsonl
+
+SHA = "a" * 64
+UNIT_LINE: dict[str, Any] = {
+    "line": "unit",
+    "unit": "R1",
+    "description": {},
+    "description_sha256": SHA,
+    "files": {"model.py": SHA},
+    "fingerprint": {"python": "3.13"},
+    "platform": "linux-x86_64",
+    "settings": {"tubes": 4},
+    "constants": {"id": "a", "misfit": {}},
+}
+CALL: dict[str, Any] = {
+    "line": "call",
+    "unit": "R1",
+    "n": 1,
+    "purpose": "trial",
+    "u": [1.0, None],
+    "status": "ok",
+    "y": [0.5, None],
+    "J": [[1.0, None]],
+    "defect": 1e-7,
+    "correction": 0.0,
+    "left_open": None,
+    "reports": {"peak_temperature": 600},
+    "seconds": 0.1,
+}
+REFUSED_CALL = {**CALL, "status": "failed", "y": None, "J": None, "message": "diverged"}
+OUT = {**CALL, "status": "out_of_range", "y": None, "J": None, "quantity": "feed.T"}
+
+
+@pytest.mark.parametrize(
+    "line", [UNIT_LINE, {**UNIT_LINE, "constants": None}, CALL, REFUSED_CALL, OUT]
+)
+def test_a_record_line_is_valid(line: dict[str, Any]) -> None:
+    assert schema_errors("external-calls.schema.json", line) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        {**UNIT_LINE, "description_sha256": "abc"},
+        {k: v for k, v in UNIT_LINE.items() if k != "platform"},
+        {**CALL, "purpose": "guess"},
+        {**CALL, "status": "failed"},
+        {**CALL, "y": None},
+        {**OUT, "quantity": None},
+        {**REFUSED_CALL, "y": [1.0]},
+        {**CALL, "p": [0.5]},
+        {**CALL, "n": 0},
+    ],
+)
+def test_a_record_line_is_refused(line: dict[str, Any]) -> None:
+    assert schema_errors("external-calls.schema.json", line) != []
+
+
+def test_every_code_of_the_note_has_a_complete_entry() -> None:
+    note = (REPO_ROOT / "docs" / "design" / "X27-external-models.md").read_text(encoding="utf-8")
+    calls = {"external_descriptor", "external_calls", "external_check", "external_unit"}
+    codes = {code for code, _ in re.findall(r"`(external_[a-z_]+)([(<])", note)} - calls
+    assert len(codes) > 15
+    for code in sorted(codes | {"external_range_limits", "external_stream_unsupported"}):
+        entry = CATALOGUE.entry(code)
+        assert entry is not None and entry.complete, code

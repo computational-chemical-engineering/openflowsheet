@@ -22,6 +22,8 @@
   "experiment.schema.json",
   "expression.schema.json",
   "extension-descriptor.schema.json",
+  "external-calls.schema.json",
+  "external-unit.schema.json",
   "failure-bundle.schema.json",
   "functional-program.schema.json",
   "jacobian-result.schema.json",

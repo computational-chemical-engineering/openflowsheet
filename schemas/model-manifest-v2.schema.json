@@ -623,6 +623,24 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
+                  "ports"
+                ],
+                "properties": {
+                  "ports": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "description": "ADR 0084, which amends ADR 0065 D7: the form is selected when every listed port is dormant."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
                   "phase_inactive"
                 ],
                 "properties": {
@@ -1471,9 +1489,13 @@
               "minimum": 1
             },
             {
-              "const": "many"
+              "enum": [
+                "many",
+                "optional"
+              ]
             }
-          ]
+          ],
+          "description": "A number of connections, `many`, or `optional`: at most one connection (ADR 0084, which amends ADR 0065 D2)."
         },
         "side": {
           "$ref": "#/$defs/name"
