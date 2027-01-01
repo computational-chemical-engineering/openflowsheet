@@ -1248,14 +1248,16 @@ exit tests). It changes no result of an existing unit.
   trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
   and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.
 
-## Amendment 15 (Proposed, 2027-01-01, X28F): the third start
+## Amendment 15 (Proposed, 2027-01-01, X28F): the third start and the last start
 
-**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1, 4.3 and 8; R-1470). It changes no result of a run that converges at its first or its second start.
+**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.3 and 8; R-1470, R-1471). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
 The repair X28F-F4 of the same package (R-1469) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
 
 *Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
-A result is used only when it converged; else the run reports the first, unchanged. A converged result of the third start has the notice `empty_start_used`, unless the flowsheet has a `std.cstr` (these had this start, without a notice, in 0.8.0)."
+A converged result of the third start has the notice `empty_start_used`, unless the flowsheet has a `std.cstr` (these had this start, without a notice, in 0.8.0). When the first solve ended `BOUND_BLOCKED` and no start converged, one last start follows, with or without a tear: the first start's state on a fresh compile, with K03 5.3 (f) and (g).
+A result is used only when it converged, and that of the last start then has the notice `last_start_used`; else the run reports the first, unchanged."
 
 - The outcomes that lead to a later start stay those of Amendment 12. `start_source` keeps its two values.
 - The third start drops the values of the hint. A flowsheet with several steady states may end at another one than the hint meant; only a run that failed before can.
-- The last start with K03 5.3 (f), and the rule on D9, of the same design note are not part of this text: they wait for their own approval.
+- The last start makes no propagation and keeps the hint. (f) and (g) are on in no other start. Card `ofs-09-solver-core`, signed A by the user on 2027-01-01, approves it (X28F-WO3).
+- The last start after a first solve that is refused (`reactivation_seed_unavailable`), and the rule on D9, of the same design note are approved by the same card and not built yet (X28F-WO4): they add their text here.
