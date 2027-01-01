@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 import yaml
-from conftest import HOST_PLATFORM, REPO_ROOT
+from conftest import REPO_ROOT
 from s11_column_support import column_revision
 from t07_jobs_support import commit
 
@@ -41,8 +41,6 @@ NOMINAL = REPO_ROOT / "benchmarks" / "syn001" / "cases" / "SYN-001-nominal.yaml"
 #: REF-08's compared duties carry the tear flowsheet's unit ids; the revision's are these.
 REVISION_IDS = {"U-HEAT.Q": "heater.Q", "U-FLASH.Q": "flash.Q"}
 CENSUS = yaml.safe_load((REPO_ROOT / "benchmarks" / "case-census.yaml").read_text(encoding="utf-8"))
-#: The platform the committed column records were made on: there they are reproduced bit for bit.
-BITWISE = HOST_PLATFORM == ("x86_64", "Linux")
 
 
 @pytest.fixture(scope="module")
@@ -103,15 +101,13 @@ def recorded_agreements(names: tuple[str, ...]) -> set[tuple[str, str]]:
 def test_the_column_states_reproduce_the_committed_records(
     columns: dict[str, dict[str, float]],
 ) -> None:
-    """Bit for bit on x86-64 Linux; elsewhere within S03 §6's ``a_k + 1e-6 |v|``."""
+    """Within S03 §6's ``a_k + 1e-6 |v|`` on every platform (bit for bit where the records were made,
+    `docs/reviews/CENSUS-review.md`; not asked here, since the last digits follow the processor)."""
     twin = s03.load_json(s03.TWIN_PATH)
     assert len(columns) == 17
     for name, quantities in columns.items():
         committed = s03.load_json(s03.RESULTS / f"ours-{name}.json")["quantities"]
         assert set(quantities) == set(committed), name
-        if BITWISE:
-            assert quantities == committed, name
-            continue
         for q, entry in s03.twin_quantities(twin, name).items():
             bound = s03.tolerance(entry["kind"], Decimal(entry["value"]))
             assert abs(s03.dec(quantities[q]) - s03.dec(committed[q])) <= bound, (name, q)
