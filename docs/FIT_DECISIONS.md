@@ -10,6 +10,12 @@
 - **DECISION FIT-1-F6-table:** the second half of F6 ("a table of a run with an adsorbed phase is valid") is tested
   on the `phase_id` member only. Reversible by: a whole-table test once such a run ends.
 
+- **One expectation changed.** `tests/w3/test_w3s1_grammar.py::test_two_substreams_are_construct_unavailable`: its
+  S7 uses a two-substream definition, so F1 refuses it at admission (`substreams:vcm2, X19`) before the compiler is
+  reached. `parameter_index:R.split` is still asserted, on the compiler below admission.
+- **Runs (at `cefdf929e`).** `wide.sh` over f4 to f7, prisma, x13, x17, w3, tx, the ST, F2, F8, T07, T08-W2, surface
+  chain, V03 and schema tests: 9081 passed, 2 failed (the w3 test above, and item 3), F0 PASS with 0 rows moved.
+
 ## Open, for the design review
 
 1. **No public run with an adsorbed phase ends.** The X08 records with the sorbent `S1` in the substream and the
@@ -21,3 +27,8 @@
    (`application/v2_compiled_run.py`) builds the lock's substreams from all definitions. An unused definition that
    adds a substream id is admitted (F5) and `compile_v2` ends with the untyped `ValueError` at `_Material.fresh`,
    as before FIT-1. F1 to F5 do not cover it; changing `_material` was not in the work order.
+3. **The branch was already red in one test.** `tests/test_v03_semantic_roles.py::test_a29_no_corpus_document_fails_
+   the_schema` fails on `docs/design/prototypes/fit/solids.json` (kinds `length` and `velocity`, which the FIT page
+   itself says the schema refuses). The file is from `ef44876fd` and FIT-1 did not change it. It would turn CI red at a
+   merge. Not fixed here: excluding the prototypes from the corpus relaxes a check, and changing the document's kinds
+   changes what it shows.
