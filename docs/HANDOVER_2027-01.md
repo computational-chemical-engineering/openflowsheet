@@ -1,6 +1,6 @@
 # Handover of the development of OpenFlowsheet, January 2027
 
-From session OpenFlowsheet-TR09 to session OpenFlowSheet. **Draft until the last section says "handed over".** The new session only reads until then.
+From session OpenFlowsheet-TR09 to session OpenFlowSheet. **Handed over** (section 8): the new session now writes, the old one does not.
 Position, log and ledger stay in their own files; this page holds what they do not.
 
 ## 1. Where to start
@@ -9,18 +9,18 @@ Position, log and ledger stay in their own files; this page holds what they do n
 2. `docs/LINE08_RULES.md`, with the working rules that until now were only in the old session's memory (its last section).
 3. There is no 0.9 line yet: no state file, no ledger, no skill, no `release/lines/0.9.json`. Making them is the first work of the new session, after the card on the plan of 0.9. Precedent: how 0.8 followed 0.7.
 
-## 2. What the old session still finishes
+## 2. What the old session finished, and what it hands over
 
 | Step | State |
 | --- | --- |
 | 0.8.0: PyPI, GitHub release (run 53113741597) | done, 2027-01-01 13:41Z; nobody needs to watch it any more |
-| The date in `CHANGELOG.md`; the last entry in `docs/REL080_DECISIONS.md`; merge of wp/REL080 into `main`; F0 on `main`; push | merged at 87668a307, F0 PASS; the push run of `main` is watched by the old session |
+| The date in `CHANGELOG.md`; the last entry in `docs/REL080_DECISIONS.md`; merge of wp/REL080 into `main`; F0 on `main`; push | done: merged at 87668a307, F0 PASS. **Handed over:** the push runs of `main`, 53147047108 (f1b962733) and the run of the commit that holds this page; nobody watches them |
 | Ledger at 0 problems (FINDING LEDGER-TAG-GAP) | done |
-| `executed` texts for the cards of 0.8.0 | after the push |
-| wp/POST080-BUILD: CI, merge into `main` | CI now, so that it overlaps the wait; if it is not green when 0.8.0 is closed, it is handed over as it is |
+| `executed` texts for the cards of 0.8.0 | done, through hub |
+| wp/POST080-BUILD: CI, merge into `main` | **handed over, not merged**: pushed at c0653f67c, CI run **53154451145**. See the steps below |
 | The job `reactor` at C | handed over (section 4) |
 
-If the old session ends early, the new one takes the rows that are not done, in this order.
+Steps for wp/POST080-BUILD: when all legs are green at c0653f67c, merge into `main` under the standing approval (`docs/LINE07_RULES.md`, lines 75 to 78), run F0 on `main`, push, and set the ledger rows POST080-BUILD, -RULE and -KILL to `merged` with the merge commit. Checked locally: 34 test files that it changes or that read its documents pass after the merge of `main` into it. The pre-push check ran before that merge: it failed `count-tests` and `wo-ledger-0.8`, both from the old ledger (FINDING LEDGER-TAG-GAP), which the merge repairs; its last step, `generators`, was stopped, so CI is the first full judge of the generator checks. In the CI run, look at the kill-chain times and T07's budget times in the joined junit on Windows, macOS and Arm: they were never measured there.
 
 ## 3. Worktrees and branches
 
@@ -28,9 +28,9 @@ Nothing is deleted in the handover. "May go" means: clean or fully committed els
 
 | Worktree | Branch | Verdict |
 | --- | --- | --- |
-| `.claude/worktrees/d08f7c` | wp/D08-F7-CHECK | keep until its records are on `main`; then it may go |
+| `.claude/worktrees/d08f7c` | wp/D08-F7-CHECK | may go: its records are on `main` |
 | `.claude/worktrees/rel080` | wp/REL080 | may go after the release merge |
-| `.claude/worktrees/post080b` | wp/POST080-BUILD | finish; may go after its merge |
+| `.claude/worktrees/post080b` | wp/POST080-BUILD | handed over; may go after its merge |
 | `.claude/worktrees/post080r` | wp/POST080-RULE | may go: merged into wp/POST080-BUILD |
 | `.claude/worktrees/rc-c-080`, `rel080-gate` | detached, a354224b3 (the stopped candidate) | may go |
 | `.claude/worktrees/rc-c2-080`, `rel080-gate2` | detached, 98d311126 (C) | may go after the release is published |
@@ -61,7 +61,7 @@ No agent, queue job or cron job of this project runs; at the switch no backgroun
 | Card | State |
 | --- | --- |
 | `ofs-08-080-release` A | carried out by the old session |
-| `ofs-09-release-rules` A | carried out on wp/POST080-BUILD; in force on `main` with its merge |
+| `ofs-09-release-rules` A | carried out on wp/POST080-BUILD; in force on `main` only with its merge |
 | `ofs-08-rel080-v17-carry` A, `ofs-08-rel080-standing` A | carried out; their rows were dated again with the release card |
 
 No other signed card waits. **Not filed yet, for the new session:** the plan of 0.9, with the interface for external models and `v17-c4` on it; the card of ADR 0079 (compiled Peng-Robinson).
@@ -74,6 +74,8 @@ Defaults until the user decides: the roadmap's order for 0.9 stands, and nothing
 - OpenFlowsheet gets a **general** way to include detailed external models, attractive to people with any modelling tool, if possible with an interface that follows a common convention or format. Tool-specific models come in through an adapter (the user, 2026-12-31).
 - With it comes a specification of what a model must offer, which can be given to a coding agent that writes one. Derivatives from a converged external model are part of the plan (the user, 2026-12-31).
 - The user agreed to this outline as the direction: a small neutral contract for a unit (material and energy ports, parameters, validate, calculate) with CAPE-OPEN's concepts; FMI import as the first standard format; a CAPE-OPEN bridge later (X15); adapters as separate packages; a test kit; acceptance on at least one model outside the adapter's own tool.
+
+- Development is to go clearly faster. A smaller release is fine if it then comes earlier, and the order of the features is to be chosen so that the final goal is reached in the most efficient way (the user, 2027-01-01). The contents and the order that follow from this are still to be proposed, on the card for the plan of 0.9.
 
 **Proposed, not decided.** The details of that contract and the choice of the standard; its place in 0.9, before or after the other items; the form of the specification (one document, levels "connects", "efficient", "optimisation-ready", a check in the test kit for every requirement); the agent campaign `v17-c4` and its cost.
 
@@ -90,4 +92,4 @@ Defaults until the user decides: the roadmap's order for 0.9 stands, and nothing
 
 ## 8. Status of the handover
 
-2027-01-01: draft. Not handed over.
+2027-01-01 14:51Z: **handed over**, at the user's request the same afternoon, without waiting for the CI run of wp/POST080-BUILD. No agent, watcher or background shell of the old session writes in the repository. The old session answers questions for some days and changes nothing.
