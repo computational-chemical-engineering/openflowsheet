@@ -19,7 +19,7 @@ Authority: `docs/derivations/CMP-R12-registration.md` (R). Work orders: `docs/br
 **All eight pairs end `AGREE`; all nine controls end `DISAGREE` with their registered sizes, seven in the tool, two by substitution.** Q-1 is closed by A1.1.
 C-IF97 for IDAES puts the registered size into the place of ours, so its size is met whenever IDAES is at the expectation: it shows that τ resolves the two formulations (R 6), and no more.
 
-**Next action.** The design-lane `verdict` (and the `reviewer` pass) on `evidence/CMP-R12/comparison.json`; then CI and the merge.
+**Next action.** Reviewed (`docs/reviews/CMP-R12-review.md`, 162f88a8b: 8 of 8 met, no must fix; repairs f6b76864a, bcfa6c84c, 19f87e31b). CI on all legs, then the merge.
 
 ## Part A
 
