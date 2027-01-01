@@ -1,0 +1,122 @@
+{
+ "tool": "TESPy",
+ "version": "0.12.4",
+ "coolprop": "8.0.0",
+ "fingerprint": {
+  "pip_freeze_sha256": "715a8e9a9a7211533502bfdeec9d38e5d1775b8d363cb32ef1bacf5fe6ab4b05"
+ },
+ "case_file_sha256": "7b70f85a3310cf577451591dee386fe4b0c9cd69af9500467cf713a7ee852d8c",
+ "case": "FB-04",
+ "control": "C-IF97",
+ "kind": "turbine",
+ "row": "1",
+ "runs": {
+  "A": {
+   "setting": {
+    "solve": {
+     "mode": "design"
+    }
+   },
+   "fluid": "IF97::water",
+   "start": "TESPy's own starting values",
+   "converged": true,
+   "status": 0,
+   "dof": 0,
+   "residual_history": [
+    0.0
+   ],
+   "quantities": {
+    "W_turbine": -1091861.7522921304,
+    "T_turbine_outlet": 364.90779128713774,
+    "beta_turbine_outlet": 0.9331003655367403
+   },
+   "raw": {
+    "basis": "kg/s, J/kg",
+    "streams": {
+     "turbine.in": {
+      "flow": 1.8015268,
+      "P": 3000000.0,
+      "T": 623.1496698955502,
+      "h": 3116062.179082615,
+      "s": 6744.919126796413,
+      "x": 1.0
+     },
+     "turbine.out": {
+      "flow": 1.8015268,
+      "P": 75000.0,
+      "T": 364.90779128713774,
+      "h": 2509986.4036391797,
+      "s": 7038.046154377919,
+      "x": 0.9331003655367403
+     }
+    },
+    "h_s": {
+     "turbine": 2403031.8550315145
+    },
+    "h_at_given_T": {
+     "steam": 3116062.179082615
+    }
+   }
+  },
+  "B": {
+   "setting": {
+    "solve": {
+     "mode": "design",
+     "min_iter": 10,
+     "block_solve": false,
+     "increment_filter": null,
+     "init_previous": false
+    }
+   },
+   "fluid": "IF97::water",
+   "start": "TESPy's own starting values",
+   "converged": true,
+   "status": 0,
+   "dof": 0,
+   "residual_history": [
+    0.014408525047912773,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "quantities": {
+    "W_turbine": -1091861.7522921304,
+    "T_turbine_outlet": 364.90779128713774,
+    "beta_turbine_outlet": 0.9331003655367403
+   },
+   "raw": {
+    "basis": "kg/s, J/kg",
+    "streams": {
+     "turbine.in": {
+      "flow": 1.8015268,
+      "P": 3000000.0,
+      "T": 623.1496698955502,
+      "h": 3116062.179082615,
+      "s": 6744.919126796413,
+      "x": 1.0
+     },
+     "turbine.out": {
+      "flow": 1.8015268,
+      "P": 75000.0,
+      "T": 364.90779128713774,
+      "h": 2509986.4036391797,
+      "s": 7038.046154377919,
+      "x": 0.9331003655367403
+     }
+    },
+    "h_s": {
+     "turbine": 2403031.8550315145
+    },
+    "h_at_given_T": {
+     "steam": 3116062.179082615
+    }
+   }
+  }
+ }
+}
