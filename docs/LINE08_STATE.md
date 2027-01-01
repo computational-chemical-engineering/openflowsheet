@@ -8,26 +8,31 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2026-12-31 09:42Z; clock `date -u`)
+## Position (2027-01-01 13:45Z; clock `date -u`)
 
-`WO-LEDGER 0.8: wo 199 (merged 161, judged-pass 9, running 0, briefed 2, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
+`WO-LEDGER 0.8: wo 204 (merged 174, judged-pass 4, running 0, briefed 0, open 1, moved 5, dropped 0, judged-miss 20); problems 0`
 
-- 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1466.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
-- Worktrees: d08f7c (records); rel080 (wp/REL080, clean); k0, k1p, codex-review-20261212.
+- 0.8.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
+- **Next free register number: R-1468** (R-1466 and R-1467 are on wp/POST080-BUILD). The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
+- Worktrees and branches, with what may go: `docs/HANDOVER_2027-01.md`, section 3.
 
 ## Next action
 
-**Limit (hub, 12-31 07:33 CET): NO new agent before Thu 12-31 13:00 CET; two at a time from 13:00, without a further word.** No agent and no job runs. K3 = 614eecf6f is judged PASS with one recorded miss (a wall-time test; it must pass in CI and the full gate at C). **NEXT, at 13:00 CET: fast-forward wp/REL080 (worktree rel080) to this branch, launch REL080-J** (Opus, `docs/briefs/REL080-J.md`; give the commit trailers in the launch message), ledger row to `running`. A background timer reports 13:00 (`sleep`, no log; if it is gone, set a new one). K4's brief is written: `docs/briefs/REL080-RC.md` (row REL080-RC); its values wait for J, its drivers are in `~/.cache/line07/rel080-rc/bin` (`retarget.sh`, `rc_t10.sh`).
+**0.8.0 IS RELEASED** (tag v0.8.0 on fb2aa630f; PyPI and GitHub 2027-01-01 13:41Z; release log: `docs/REL080_DECISIONS.md`, "Publication"). wp/REL080 is in `main` at 87668a307, F0 PASS, ledger 0 problems.
+
+   - **Handover:** the development goes to session OpenFlowSheet (hub, 2027-01-01, on the word of the user to another session). `docs/HANDOVER_2027-01.md` says what is finished, by whom, and what is open. This session starts no new work package.
+   - **NEXT, this session:** the push run of `main`; `executed` texts to hub; wp/POST080-BUILD (f5714d0a9): CI green at its head, merge into `main` under the standing approval, F0, push, ledger rows POST080-* `merged`; then the last section of the handover page and the word to hub.
+   - **Then, the new session:** section 4 and 6 of the handover page.
+   - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.
-3. **Now REL080** (preparing). REL080-L1 is judged: `release/lines/0.8.json`, note `docs/briefs/REL080-line-0.8.md` (its section 7 is the work before K3). WA to WD are done and judged. REL080-REV and FIX are judged and merged. The reactor job, CI run 52908924634 on `main` af57e4089, is green on its three legs (05:45Z). K3 is done; now J (re-takes, REAL, journey) and C, as REL071-J and -RC. Cards `ofs-08-rel080-standing` A and `ofs-08-rel080-v17-carry` A (`docs/briefs/REL080-CARDS.md`) are VERIFIED: their four rows are written at the release candidate, **which must exist before 2027-01-06 22:00Z**; verify again then (`~/.cache/line07/desk_check.py`), and write `executed` only after the rows. **No new served-surface link (c_34) before the cut**: the card names 33, the last order of 0.8: `rel050` skill's order, LINE07's release entries as precedent. Before it: the message `messages/catalogue/records.yaml:412` promises other fits for 0.8, to be corrected; the line file needs an `rc_items` entry for job `environments`; the envelope must say that F7 Amendment 2 is Accepted; the points for the release notes from CH08 (log, 12-30 13:22Z). `.venv-nlp` of the root checkout is built again and verified (the old one and its cache end in `.before-0.8`; delete after the release); M03 N1 lapses at the next release candidate.
+3. REL080 is done. Kept for 0.9: no carry of `v17-c3` once more (PROPOSAL V17-C4); `.venv-nlp.before-0.8` of the root checkout may go.
 4. To rule by the design lane, as the budget allows: S7 (a method that refuses gives the end `step_too_short`), FINDING TX-WO14-A, D08-X13-R10. X13-WO1; the trial figures of X13-UNITS to hub.
 
-**Cards.** `ofs-08-x11-rest` A is VERIFIED (12-30): roadmap, ADRs and registrations are written; the user texts are done (REL080-WB, 80339e91f); `executed` is on the card. **Nothing but the work before K3 holds the cut now**; the tag, dispatch and PyPI need their own card. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>", and one sentence why if the debt rises (hub, 12-28; `~/session_communicator/shared/procedures/decision-desk.md` v2). `ofs-08-c1-windows` is executed. To prepare: ADR 0079 for SCALE-C, now in 0.9 (no hurry; the DECISION-REQUEST: the last digits that move, compiled code on four platforms); after 0.8, re-check of old results and resume across versions (ORCH-VER-1), with the replay bundle.
+**Cards.** `ofs-08-x11-rest` A is VERIFIED (12-30): roadmap, ADRs and registrations are written; the user texts are done (REL080-WB, 80339e91f); `executed` is on the card. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>", and one sentence why if the debt rises (hub, 12-28; `~/session_communicator/shared/procedures/decision-desk.md` v2). `ofs-08-c1-windows` is executed. To prepare: ADR 0079 for SCALE-C, now in 0.9 (no hurry; the DECISION-REQUEST: the last digits that move, compiled code on four platforms); after 0.8, re-check of old results and resume across versions (ORCH-VER-1), with the replay bundle.
 
-**After 0.8.0:** the card on the plan of 0.9 also proposes the agent campaign `v17-c4` (PROPOSAL V17-C4 in the log); more focus on pymrm models inside flowsheets (the user, 12-30); details and what is still open in the project memory `ai-for-science-focus`. The roadmap and the release order do not change until the user decides.
+**After 0.8.0:** first a short design note on a general interface for external detailed models, then a model specification with a test kit, on one Desk card with the plan of 0.9 (the user, 12-31; `docs/HANDOVER_2027-01.md`, section 6). Also: the card on the plan of 0.9 also proposes the agent campaign `v17-c4` (PROPOSAL V17-C4 in the log). The roadmap and the release order do not change until the user decides.
 
 **Machine.** The commit hook needs `.venv/bin` of the root checkout first on PATH. Agents run through `~/.cache/line07/light.sh`, wide runs through `wide.sh`.
 

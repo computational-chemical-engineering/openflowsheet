@@ -6,10 +6,10 @@ nothing is run again to pass. **Not started before REL080-J is judged.**
 
 ## Values (filled when J is judged)
 
-- **C = `PENDING(J)`**, J = `PENDING(J)`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/<C, 7 digits>`, C pushed alone (RP 6.2).
-- CI at C: push run `PENDING`; dispatch `PENDING`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
-- Trees, new, detached at C, 0 lines with `--porcelain --ignored`: `.claude/worktrees/rc-c-080` (the RC job only; J removes its own of that name first) and
-  `.claude/worktrees/rel080-gate` (full suite and T10). All else under `~/.cache/line07/rel080-rc/{bin,logs,rc,tools}`.
+- **C = `98d31112676514219dce7cabbb192b019e14a1b2`**, J = `f09ced914c11f995ac44e52634a6bc2205a12a36`, K3 = `614eecf6fb3da96cb621540f7c6e3b764af61797`. Branch `rc/98d3111`, C pushed alone (RP 6.2).
+- CI at C: push run `53012390204`; dispatch `53012389189`, by `gh workflow run ci.yml --ref rc/<C7> -f release_rc=true`.
+- Trees, new, detached at C, 0 lines with `--porcelain --ignored`: `.claude/worktrees/rc-c2-080` (the RC job only; J removes its own of that name first) and
+  `.claude/worktrees/rel080-gate2` (full suite and T10). All else under `~/.cache/line07/rel080-rc2/{bin,logs,rc,tools}`.
 - **The rows of the two signed cards must be written before 2027-01-06 22:00Z.**
 
 ## New against 0.7.1
@@ -33,8 +33,8 @@ nothing is run again to pass. **Not started before REL080-J is judged.**
 2. Background, side by side, beside CI:
    - `bin/ci_wait.sh` (one poll per 300 s);
    - `bin/chain_a.sh`: preflight, then A `2,6,7,8,9,11,13`, 3 cores, about 20 min at 0.7.1;
-   - in `rel080-gate`: `LINE07_PARTS=4 LINE07_EXPECT=9000 bash ~/.cache/line07/wide.sh rel080-c-full tests`, 5 cores. Two parts took 11948 s at K3, so four
-     should take about 1 h 40. Then there, `bash ~/.cache/line07/rel080-rc/bin/rc_t10.sh ~/.cache/line07/rel080-rc/logs/t10.json`.
+   - in `rel080-gate2`: `LINE07_PARTS=4 LINE07_EXPECT=9000 bash ~/.cache/line07/wide.sh rel080-c3-full tests`, 5 cores. Two parts took 11948 s at K3, so four
+     should take about 1 h 40. Then there, `bash ~/.cache/line07/rel080-rc2/bin/rc_t10.sh ~/.cache/line07/rel080-rc2/logs/t10.json`.
 3. `bin/chain_bc.sh`: B `12,10` then C `14,15,16`, 8 cores, about 85 min at 0.7.1. **Alone:** after A and the full suite have ended, since they carry wall
    budgets, and with 8 of the 14 cores free (`jobq`). It need not wait for CI. Ask hub only if another session holds the cores.
 4. With both CI runs `success`: `bin/rc_items.sh` (step 1, `ci`, step 17 with the 21 items), 3 cores.
@@ -59,6 +59,14 @@ You run no step, item or test again; a record that is missing or does not agree 
 - **Lapse report, predicted** (`docs/briefs/REL080-line-0.8.md` section 5): Claim set and X31 (c) stand; V17 carry, M02 N1 and V14 (b) lapse; M03 N1 and the
   licences cannot be evaluated. Any other line: report it verbatim and first.
 - Copy `artifacts/rc` into the `rel080` worktree and compare (`diff -rq`); the orchestrator removes the trees at C.
+- **Facts of part 1** (passed 2026-12-31 21:20Z at the third candidate; C in this brief is it). The first candidate `a354224b3` was stopped by CI (two faults in the
+  setup of one test) and the second, `a977d5f2b`, was never pushed: `docs/REL080_DECISIONS.md` REL080-C2 and REL080-C3. No value may come from `rc-c-080` or
+  `~/.cache/line07/rel080-rc/`, which belong to the stopped one. Everything is in `rel080-rc2/{bin,logs,rc,tools}` and `.claude/worktrees/rc-c2-080/evidence/REL080/<C>/artifacts/rc`.
+  Push run and dispatch `success`, `codehealth` too. Every invocation of the drivers exit 0, porcelain lines at the end 0; times in `logs/rc-driver.txt`,
+  `logs/rc-items-driver.txt`, `rc/summary.txt`, load in `logs/uptime-rc-*.log`. The orchestrator read: preflight PASS; checks of steps 11 to 16, 25 of 25 `pass`;
+  surface 38 of 38; step 17, 21 of 21 items. `step14-nlp-collect-all` shows 226 collected and **15** errors (12 at 0.7.1): all 15 are "No module named 'mpmath'",
+  as designed. Full suite at C 29642 passed, 123 skipped, 0 failed; T10 7 of 7. The budget test passed by name in the junit of all four legs of the push run and in
+  the full suite (no wall time in either record; the cause of K3's 200.2 s is unknown). `ci/job-logs/identity.log` is missing from the fetched set.
 - **Planned 150k tokens, hard stop 200k:** at the stop, commit what is complete and end. Commit trailers as the launch message gives them.
 - Report, at most 20 lines: per step and item the result and count, commits, each lapsed or unsupported line verbatim, any stop.
 
