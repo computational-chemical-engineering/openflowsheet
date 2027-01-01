@@ -7,6 +7,22 @@
   "$defs": {
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "number_or_null": {"type": ["number", "null"]},
+    "test_or_null": {
+      "description": "One of the three tests of section 5.2 at this call: the conserved row (`defect`, `left_open`) or component (`correction`) with the largest value over limit, with both. `null`: not formed. The other rows follow from `u` and `y`.",
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "value", "limit"],
+          "properties": {
+            "at": {"type": "string", "minLength": 1},
+            "value": {"type": "number", "minimum": 0},
+            "limit": {"type": "number", "minimum": 0}
+          }
+        }
+      ]
+    },
     "unit_line": {
       "type": "object",
       "additionalProperties": false,
@@ -44,7 +60,7 @@
       "additionalProperties": false,
       "required": [
         "line", "unit", "n", "purpose", "u", "status", "y", "J", "defect", "correction",
-        "left_open", "reports", "seconds"
+        "left_open", "passed_through", "reports", "seconds"
       ],
       "properties": {
         "line": {"const": "call"},
@@ -60,9 +76,23 @@
             {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/number_or_null"}}}
           ]
         },
-        "defect": {"$ref": "#/$defs/number_or_null"},
-        "correction": {"$ref": "#/$defs/number_or_null"},
-        "left_open": {"$ref": "#/$defs/number_or_null"},
+        "defect": {"$ref": "#/$defs/test_or_null"},
+        "correction": {"$ref": "#/$defs/test_or_null"},
+        "left_open": {"$ref": "#/$defs/test_or_null"},
+        "passed_through": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Step 0 (c) of section 5.2: each component of which the cleaned answer had nothing left, and the outlet that got its inlet flow.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["component", "outlet"],
+            "properties": {
+              "component": {"type": "string", "minLength": 1},
+              "outlet": {"type": "string", "minLength": 1}
+            }
+          }
+        },
         "reports": {"type": "object", "additionalProperties": {"$ref": "#/$defs/number_or_null"}},
         "seconds": {"type": "number", "minimum": 0},
         "quantity": {"type": "string", "minLength": 1},
@@ -72,7 +102,16 @@
         {
           "if": {"properties": {"status": {"const": "ok"}}, "required": ["status"]},
           "then": {"properties": {"y": {"type": "array"}}},
-          "else": {"properties": {"y": {"type": "null"}, "J": {"type": "null"}}}
+          "else": {
+            "properties": {
+              "y": {"type": "null"},
+              "J": {"type": "null"},
+              "defect": {"type": "null"},
+              "correction": {"type": "null"},
+              "left_open": {"type": "null"},
+              "passed_through": {"maxItems": 0}
+            }
+          }
         },
         {
           "if": {"properties": {"status": {"const": "out_of_range"}}, "required": ["status"]},

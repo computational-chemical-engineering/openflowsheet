@@ -621,14 +621,16 @@ CALL: dict[str, Any] = {
     "status": "ok",
     "y": [0.5, None],
     "J": [[1.0, None]],
-    "defect": 1e-7,
-    "correction": 0.0,
+    "defect": {"at": "C", "value": 1e-7, "limit": 4e-5},
+    "correction": {"at": "CO", "value": 0.0, "limit": 0.1},
     "left_open": None,
+    "passed_through": [{"component": "Ar", "outlet": "retentate"}],
     "reports": {"peak_temperature": 600},
     "seconds": 0.1,
 }
-REFUSED_CALL = {**CALL, "status": "failed", "y": None, "J": None, "message": "diverged"}
-OUT = {**CALL, "status": "out_of_range", "y": None, "J": None, "quantity": "feed.T"}
+NO_ANSWER = {**CALL, "y": None, "J": None, "defect": None, "correction": None, "passed_through": []}
+REFUSED_CALL = {**NO_ANSWER, "status": "failed", "message": "diverged"}
+OUT = {**NO_ANSWER, "status": "out_of_range", "quantity": "feed.T"}
 
 
 @pytest.mark.parametrize(
@@ -649,6 +651,14 @@ def test_a_record_line_is_valid(line: dict[str, Any]) -> None:
         {**OUT, "quantity": None},
         {**REFUSED_CALL, "y": [1.0]},
         {**CALL, "p": [0.5]},
+        # S4: a test without the place and the limit says nothing, nor does one without an answer
+        {**CALL, "defect": 1e-7},
+        {**CALL, "correction": {"at": "CO", "value": 0.0}},
+        {**CALL, "left_open": {"value": 0.0, "limit": 1.0}},
+        {k: v for k, v in CALL.items() if k != "passed_through"},
+        {**CALL, "passed_through": ["Ar"]},
+        {**REFUSED_CALL, "defect": CALL["defect"]},
+        {**OUT, "passed_through": CALL["passed_through"]},
         {**CALL, "n": 0},
     ],
 )
