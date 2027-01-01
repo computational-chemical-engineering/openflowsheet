@@ -857,6 +857,14 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for X27-WO2 (`docs/X27_DECISIONS.md` "X27-WO2-PIN"): `model_version` follows
+#: `compiler_sha256` (70343f4a -> 9e2ddf9f), nothing else: with 70343f4a forced every sample keeps
+#: the pin below, x_sha256 equal on all four. F4 unmoved.
+X27_WO2_MOVED: Final = {
+    "F1-cold-1": "481d31d73849afed9790b2175e53ad87dbfe155503312c6708971b46529133e4",
+    "F1-replay-1": "481d31d73849afed9790b2175e53ad87dbfe155503312c6708971b46529133e4",
+    "F5D-cold-1": "2a21bfcfa5174c20de6e778b424de5ddc03454db0659bf7504e2a5262b9d9a0e",
+}
 #: Re-taken for CH08 (`docs/CH08_DECISIONS.md` "CH08-PIN"): `model_version` follows
 #: `compiler_sha256` (7b22066b -> 70343f4a), nothing else: with 7b22066b forced every sample keeps
 #: the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -1107,10 +1115,20 @@ MERGE_F4_F5_MOVED: Final = {
     "F1-replay-1": "1df6680dc375002685effdc9f37a4e2e93fe2a754a369487ad09534b3e2f6ab3",
     "F5D-cold-1": "07788f2d27883aef2fcd0cb1d25d10f58a934d8fa6076ce9beeee8eb08fdab20",
 }
+#: Re-taken for the merge of X27-WO2 into X27 (`docs/X27_DECISIONS.md` "X27-MRG-PIN"):
+#: `model_version` follows `compiler_sha256` (9e2ddf9f and d76c30c6 -> fd2eb9eb), nothing else: with
+#: 9e2ddf9f forced every sample keeps X27-WO2's pin, x_sha256 equal on all four. F4 unmoved.
+X27_MRG_MOVED: Final = {
+    "F1-cold-1": "91e91e96bbe5b3638a7ac29c3274b70a53de7375b4b6763821aee6e59e345110",
+    "F1-replay-1": "91e91e96bbe5b3638a7ac29c3274b70a53de7375b4b6763821aee6e59e345110",
+    "F5D-cold-1": "642c725531a6eefb8e9cb687765887ab7abb920726b5c507e997dff52e7bfd0f",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X27_MRG_MOVED,
     X27_MOVED,
+    X27_WO2_MOVED,
     CH08_MOVED,
     TX_MRG_MOVED,
     SCALE_B2_MOVED,

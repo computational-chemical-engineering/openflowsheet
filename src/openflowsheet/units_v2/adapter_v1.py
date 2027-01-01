@@ -163,8 +163,8 @@ class LegacyAdapter:
         }
         v1 = self._v1(connections, _components(layouts))
         if v1.blocks:
-            # `ContributionV2` carries no block inputs (D14's opaque blocks only): a v1 unit with
-            # property blocks is not delegated until a v2 home for them exists.
+            # A v1 unit's property blocks are the methods', with ids outside a v2 unit's own
+            # (`unit_blocks`): not delegated until a v2 home for them exists.
             raise ValueError(f"{decl.instance}: property blocks are not carried by the adapter")
         return ContributionV2(
             rows=tuple(

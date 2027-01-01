@@ -20,6 +20,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.units_v2.types import BoundConnection, ContributionV2, UnitBinding
+from openflowsheet.units_v2.unit_blocks import connected_blocks
 
 if TYPE_CHECKING:
     from openflowsheet.compile.spec import RowBuilder
@@ -162,15 +163,18 @@ def _reading(build: RowBuilder, reads: PortReads) -> RowBuilder:
 
 
 def connected(contribution: ContributionV2, reads: PortReads) -> ContributionV2:
-    """`contribution` with its rows reading the connections and without the connected port
-    variables; itself when no port is connected."""
+    """`contribution` with its rows and blocks reading the connections and without the connected
+    port variables; itself when no port is connected."""
     if not reads:
         return contribution
     unowned = set(reads) - {v.vid for v in contribution.owned_variables}
     if unowned:
         raise ValueError(f"connected energy ports without a variable: {sorted(unowned)}")
+    blocks, block_inputs = connected_blocks(contribution, reads)
     return replace(
         contribution,
+        blocks=blocks,
+        block_inputs=block_inputs,
         rows=tuple(
             replace(row, equation=replace(row.equation, build=_reading(row.equation.build, reads)))
             for row in contribution.rows
