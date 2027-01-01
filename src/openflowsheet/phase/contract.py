@@ -57,6 +57,8 @@ kernel). Last, at an admissible state, each swapped row the problem tests (the u
 specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that
 fails closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, with no restart (the
 retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._swapped_row_test`).
+A point that refuses its evaluation in the closure (a routing's flash outside the T box) closes the
+solve `EVALUATION_ERROR`, `closure: <point>: <reason>`, as it does at the first opening.
 *Blocked* (W3 rulings §8, R1-4): a `BOUND_BLOCKED` whose blockers are one slot's amounts at a point
 the kernel still holds is read as that slot's disappearance when the kernel at the blocked
 direction's full step, with that slot's outlet set to zero, drops exactly that slot (`blocked`,
@@ -422,10 +424,11 @@ class _Run:
         self.frozen: Signature = ()
         self.signatures: dict[Any, Signature] = {}
         self.closure: tuple[tuple[str, StabilityReport], ...] = ()
-        #: The forms whose swap the problem applies (`open_forms`), and the closure's
-        #: `zero_flow_conflict` row with its value, if any.
+        #: The forms whose swap the problem applies (`open_forms`).
         self.forms: frozenset[str] = frozenset()
-        self.conflict: tuple[str, float] | None = None
+        #: The terminal decision of a closure that ends the solve at a converged attempt: a
+        #: swapped row that fails (`_swapped_row_test`), a point that refuses (`converged`).
+        self.ending: Decision | None = None
         #: Flagged screens by cause (`refused`, `indicator`, `amount`, `zero_flow_form`), over
         #: the whole solve.
         self.flags: dict[str, int] = {}
@@ -611,9 +614,19 @@ class _Run:
     # -- PathOps ----------------------------------------------------------------------------------
 
     def converged(self, result: NewtonResult) -> Conversion | None:
-        """Closure (ADR 0005 D4; module docstring): the zero-flow coordinate's agreement, each
-        point's stability and amounts at the converged state, then the swapped-row test."""
-        self.conflict = None
+        """Closure (ADR 0005 D4; module docstring). A point that refuses its evaluation there is
+        the closure's `ending`, `EVALUATION_ERROR`: no exception leaves it."""
+        self.ending = None
+        try:
+            return self._closed(result)
+        except DomainError as error:
+            self.note_root_absent(str(error))
+            self.ending = Decision("terminal", "EVALUATION_ERROR", f"closure: {error}")
+            return None
+
+    def _closed(self, result: NewtonResult) -> Conversion | None:
+        """`converged`'s tests: the zero-flow coordinate's agreement, each point's stability and
+        amounts at the converged state, then the swapped-row test."""
         moved = self._zero_flow_closure(result.x)
         if moved is not None:
             return moved
@@ -742,9 +755,11 @@ class _Run:
         if not self.forms:
             return
         for row, value, tolerance in self.problem.swapped_rows(x):
-            if not abs(value) <= tolerance:
-                self.conflict = (row, value)
-                return
+            if abs(value) <= tolerance:
+                continue
+            seen, message = {f"swapped_row:{row}": value}, f"zero_flow_conflict({row})"
+            self.ending = Decision("terminal", "SPECIFICATION_CONFLICT", message, observations=seen)
+            return
 
     def blocked(self, result: NewtonResult) -> Conversion | None:
         """W3 rulings §8 (R1-4), the vanishing-slot conversion of a lifted `BOUND_BLOCKED`, read
@@ -1339,19 +1354,6 @@ def _cycling(conversion: Conversion) -> Decision:
     )
 
 
-def _conflicting(run: _Run, decision: Decision) -> Decision:
-    """`decision`, or the terminal one of a converged attempt whose swapped row fails (sheet C5)."""
-    if decision.kind != "converged" or run.conflict is None:
-        return decision
-    row, value = run.conflict
-    return Decision(
-        "terminal",
-        "SPECIFICATION_CONFLICT",
-        f"zero_flow_conflict({row})",
-        observations={f"swapped_row:{row}": value},
-    )
-
-
 def solve(
     problem: CompiledProblem,
     x0: Sequence[float] | npt.NDArray[np.float64],
@@ -1422,7 +1424,9 @@ def solve(
             policy=policy,
             used=used,
         )
-        following, decision = _next_opening(run, _conflicting(run, decision))
+        if decision.kind == "converged" and run.ending is not None:
+            decision = run.ending
+        following, decision = _next_opening(run, decision)
         records.append(_attempt_record(run, attempt, opened, result, decision, pattern))
         if following is None:
             return _final(run, attempt, result, decision, records, nearest)
