@@ -101,8 +101,8 @@ def recorded_agreements(names: tuple[str, ...]) -> set[tuple[str, str]]:
 def test_the_column_states_reproduce_the_committed_records(
     columns: dict[str, dict[str, float]],
 ) -> None:
-    """Within S03 §6's ``a_k + 1e-6 |v|`` on every platform (bit for bit where the records were made,
-    `docs/reviews/CENSUS-review.md`; not asked here, since the last digits follow the processor)."""
+    """Within S03 §6's ``a_k + 1e-6 |v|`` on every platform. They were bit for bit equal where the
+    records were made (`docs/reviews/CENSUS-review.md`); the last digits follow the processor."""
     twin = s03.load_json(s03.TWIN_PATH)
     assert len(columns) == 17
     for name, quantities in columns.items():
