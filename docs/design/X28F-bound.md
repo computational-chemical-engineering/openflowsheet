@@ -129,7 +129,8 @@ It acts at every use of `phase_routing`: re-seed, opening, closure.
 *By construction.* The flag is off in every problem of today's starts, and each new branch stands behind `if problem.hold_blocked`, `if self.last_start`, a later start that has failed, or an exception that today ends the run. `newton.py`, `contract.py` and the route are in no identity hash
 (not in F0's M9 list, not in `COMPILER_MODULES`).
 *Shown on the prototypes* (`ledger.py`: one digest per run over state, attempts, iterations, counters, flags and certificate, with and without the new starts): `tests/f6` `test_repropagated_start` and `test_cycle_start`, `tests/x13` `test_x13_second_start` and `test_x13_recycle`, `tests/w3` `test_w3_start_rules`,
-`test_w3_conversion_state` and `test_conversion_reactor`: 123 runs, **87 converged today, 0 moved**; 36 failed today, all report the same bytes. One test fails, and must: `test_a2_two_failures_report_the_first_unchanged` counts two solves, now there are three.
+`test_w3_conversion_state` and `test_conversion_reactor`, and the first 290 s of `tests/f5/test_boundary_diagnostics`, `tests/f6` `test_route_derived`, `test_controllers_interacting` and `test_coverage_cases`: 208 runs, **164 converged today, 0 moved**; 44 failed today, all end
+with the same bytes. One test fails, and must: `test_a2_two_failures_report_the_first_unchanged` counts two solves, now there are three.
 *Not shown here:* F0 and the full v2 suites on the built code (gates G1 and G2).
 
 ## 7. What is not solved
