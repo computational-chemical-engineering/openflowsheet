@@ -23857,6 +23857,8 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **Rejected.** Hold the blocked flow at its bound, for this cause: 450 and 500 kW end `STAGNATION`. Every variable below its bound to its bound in the restart rule of W3 rulings section 8: not enough alone, and a flash that does not end. Logarithms of flows: an exact zero has none. Clip every flow on its own: every balance row breaks. Restart from the blocked state with the outlets recomputed: an unknown number of starts.
 
+**The result says so** (X28F-WO2b). A converged result of the third start has the notice `empty_start_used`. Not with a `std.cstr`: such a flowsheet had this start in 0.8.0 and keeps its bytes. Rejected: a third value of `start_source`; it would move the attempt records of those flowsheets.
+
 **Known width.** The start drops the hint, so of several steady states the run may find another one than the hint meant. A run that fails costs one more solve. Where a part of the recycle stays, the empty start is only one more start.
 
 **What would reopen it.** A run that converged at 0.8.0 and has other bytes now. Evidence: `tests/f6/test_cold_recycle.py`, `tests/f6/test_repropagated_start.py`, the ledger in `docs/X28F_DECISIONS.md`.

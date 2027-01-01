@@ -389,6 +389,19 @@ entries:
       - params: {instance: "R-101", reason: steps}
       - params: {instance: "R-101", reason: flowsheet}
 
+  # ADR 0065 Amendment 15 (X28F-WO2b). Emitter: `application/v2_run_report.py`.
+  - code: empty_start_used
+    family: notice
+    kind: notice
+    complete: true
+    title: The result was found with the recycle streams empty at the start
+    summary: "The calculation did not succeed from the given starting values. It was solved from empty recycle streams instead."
+    why: "A recycle needs starting values, and from the given ones the run did not converge. It was then started as a plant is started, with no flow in the recycle streams. The flows that you gave as starting values for the recycles were not used. The result is checked as every other, but where a flowsheet has several steady states it can be another one than your starting values meant."
+    action: "If the flowsheet can have several steady states, check that this is the one you want: solve again with an 'initialization_hint' on the recycle that is nearer to that state, and compare."
+    see_also: [steady_state_not_unique_checked]
+    examples:
+      - params: {}
+
   - code: steady_state_not_unique_checked
     family: notice
     kind: notice

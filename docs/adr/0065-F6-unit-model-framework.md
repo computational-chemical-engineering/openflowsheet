@@ -1251,9 +1251,10 @@ exit tests). It changes no result of an existing unit.
 ## Amendment 15 (Proposed, 2027-01-01, X28F): the third start
 
 **Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1, 4.3 and 8; R-1470). It changes no result of a run that converges at its first or its second start.
+The repair X28F-F4 of the same package (R-1469) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
 
 *Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
-A result is used only when it converged; else the run reports the first, unchanged."
+A result is used only when it converged; else the run reports the first, unchanged. A converged result of the third start has the notice `empty_start_used`, unless the flowsheet has a `std.cstr` (these had this start, without a notice, in 0.8.0)."
 
 - The outcomes that lead to a later start stay those of Amendment 12. `start_source` keeps its two values.
 - The third start drops the values of the hint. A flowsheet with several steady states may end at another one than the hint meant; only a run that failed before can.

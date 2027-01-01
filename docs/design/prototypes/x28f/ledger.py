@@ -30,6 +30,7 @@ def line_of(run) -> dict:
     return {
         "outcome": result.outcome,
         "status": run.certificate.verification_status,
+        "notices": [n.code for n in run.notices],
         "iterations": [a.iterations for a in result.attempts],
         "digest": hashlib.sha256(body + certificate.encode()).hexdigest()[:16],
     }
@@ -80,6 +81,8 @@ def compare(before: str, after: str) -> None:
     print(f"{len(old)} runs; converged today {len(good)}, of these moved {len(moved)}")
     for key in moved:
         print("  MOVED", key, old[key], new[key])
+    told = [(k, r["outcome"]) for k, r in new.items() if "empty_start_used" in r.get("notices", ())]
+    print(f"{len(told)} runs with the notice empty_start_used:", *told, sep="\n  ")
     print(f"failed today {len(failed)}; the other end:")
     for key in failed:
         a, b = old[key], new[key]

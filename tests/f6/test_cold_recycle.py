@@ -123,16 +123,24 @@ def test_f5_a_drum_that_starts_outside_the_t_box_is_a_typed_result() -> None:
     assert state["l@mixed~n[VC]"] == state["v@mixed~n[VC]"] == 0.0  # not reached
 
 
+#: The notice of a converged result of the third start (ADR 0065 Amendment 15).
+EMPTY = "empty_start_used"
+
 #: kW and the vapour product, mol/s: part of the feed at 320 kW, all of it from the dew point on.
 PRODUCTS = {320: 9.475064366807675} | dict.fromkeys((340, 360, 375, 400, 450, 500, 520, 700), 10.0)
+
+
+#: kW of the duties that converge at an earlier start.
+EARLIER = (320, 520, 700)
 
 
 @pytest.mark.parametrize(("duty", "vapour"), PRODUCTS.items())
 def test_f1_a_recycled_liquid_that_vanishes(duty: int, vapour: float) -> None:
     """The third start, from empty tears: the recycle is 0 at the answer (before: six of the nine
-    duties `BOUND_BLOCKED`)."""
+    duties `BOUND_BLOCKED`), and the result says so."""
     found = cold(duty * 1e3)
     assert _verified(found) == ("CONVERGED", "VERIFIED"), found
+    assert found["notices"] == ([] if duty in EARLIER else [EMPTY])
     assert found["vapour"] == pytest.approx(vapour, rel=0, abs=1e-8)
 
 
@@ -140,6 +148,7 @@ def test_f1_the_products_do_not_depend_on_the_hint() -> None:
     """A start with little recycle reaches the same answer without a later start."""
     near = cold(3.75e5, recycle=0.01)
     assert _verified(near) == ("CONVERGED", "VERIFIED")
+    assert near["notices"] == []
     assert near["vapour"] == pytest.approx(PRODUCTS[375], rel=0, abs=1e-8)
 
 
@@ -158,6 +167,7 @@ def test_f1_a_recycled_vapour_that_vanishes(duty: float, monkeypatch: Any) -> No
     monkeypatch.setattr(probe, "T_FEED", 450.0)
     run = run_v2_compiled(_gas_document(duty), doc.stack({}), F6_COMPILED_V1)
     assert (run.result.outcome, run.certificate.verification_status) == ("CONVERGED", "VERIFIED")
+    assert [n.code for n in run.notices] == [EMPTY]
     state = run.state()
     liquid, purge, back = (sum(state[f"{c}@mixed~n[{i}]"] for i in FEED) for c in ("v", "b", "r"))
     assert liquid + purge == pytest.approx(sum(FEED.values()), rel=0, abs=1e-8)

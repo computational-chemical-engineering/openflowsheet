@@ -88,12 +88,14 @@ COLD = LOOPS["KC6_fed_at_560_K"]["march_with_2.2_times_the_feed"]
 
 def test_a50_the_recycle_fills_from_empty(monkeypatch: Any) -> None:
     """The third start by itself: the tank marches to the steady state it has on its feed alone,
-    and the solve from there converges."""
+    and the solve from there converges. A flowsheet with a tank has no `empty_start_used`."""
     failed_solves(monkeypatch, 2)
     ends, case = the_ends_of_the_marches(monkeypatch), LOOPS["KC6_fed_at_560_K"]
     found = verified(with_a_recycle(fed_at(560), 0.2, 560.0))
     at_the_state_of(found, case)
     assert (found.start_source, later_solves(found), told(found)) == (REPROPAGATED, 2, [])
+    assert found.problem.refilling
+    assert "empty_start_used" not in {n.code for n in found.notices}
     assert ends == pytest.approx([COLD, float(case["extents"][0])], rel=0, abs=1e-6)
 
 

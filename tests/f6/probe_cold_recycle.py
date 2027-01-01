@@ -78,6 +78,7 @@ def cold(duty: float, recycle: float = 5.0) -> dict[str, Any]:
         "message": run.result.message,
         "certificate": run.certificate.verification_status,
         "vapour": sum(state[f"v@mixed~n[{c}]"] for c in FEED),
+        "notices": [n.code for n in run.notices],
         "seconds": round(time.process_time() - began, 2),
     }
 
