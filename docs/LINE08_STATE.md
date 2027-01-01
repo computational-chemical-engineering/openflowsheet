@@ -1,14 +1,14 @@
 # LINE08 state: the 0.8 line (dynamics: F7, TX, X13, X07b, and the items moved from 0.7)
 
 Rewritten in place, about one screen. History: `docs/LINE08_DECISIONS.md` (append-only). Rules: `docs/LINE08_RULES.md`.
-Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.yaml`. Host SMM-TR09, session OpenFlowsheet-TR09.
+Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.yaml`. Host SMM-TR09, session OpenFlowSheet (Team account; until 2027-01-01 OpenFlowsheet-TR09).
 
 ## Objective
 
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2027-01-01 14:51Z; clock `date -u`)
+## Position (2027-01-01 14:58Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 204 (merged 174, judged-pass 4, running 0, briefed 0, open 1, moved 5, dropped 0, judged-miss 20); problems 0`
 
@@ -20,8 +20,10 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 **0.8.0 IS RELEASED** (tag v0.8.0 on fb2aa630f; PyPI and GitHub 2027-01-01 13:41Z; release log: `docs/REL080_DECISIONS.md`, "Publication"). wp/REL080 is in `main` at 87668a307, F0 PASS, ledger 0 problems.
 
-   - **HANDED OVER to session OpenFlowSheet** (2027-01-01, the user's request). Session OpenFlowsheet-TR09 writes nothing more here.
-   - **NEXT:** `docs/HANDOVER_2027-01.md`, section 2: judge CI run 53154451145 of wp/POST080-BUILD (c0653f67c) and merge it; look at the push runs of `main`. Then sections 4 and 6: the card on the plan of 0.9.
+   - Session OpenFlowSheet has taken over (2027-01-01). hub is reached through `hub-tue`; jobs run with owner `OpenFlowSheet`.
+   - **NEXT:** `docs/HANDOVER_2027-01.md`, section 2. Run 53154451145 (c0653f67c) is red in `default-install` only (log); repaired at 0fe3ec9f9, **CI run 53155185100** judges it: green on all legs, then merge, F0, ledger rows POST080-BUILD, -RULE, -KILL to `merged`, one push. Also open: the push runs of `main`, 53147047108 and 53154642023.
+   - **The order of the work after 0.8.0 waits for card `ofs-road-to-1-0`**; until it is VERIFIED only design work starts, and no feature is built.
+   - **Agents: two at a time** (log, 2027-01-01).
    - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.

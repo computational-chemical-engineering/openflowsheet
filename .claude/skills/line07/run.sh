@@ -23,7 +23,7 @@ if command -v jobrun >/dev/null 2>&1 && command -v jobwait >/dev/null 2>&1; then
   job="line07-$name-$$"
   extra=()
   [ "${LINE07_QUIET:-0}" = 1 ] && extra+=(--quiet)
-  started=$(jobrun --expect "${LINE07_EXPECT:-7200}" --cores "$LINE07_CORES" --owner OpenFlowsheet-TR09 \
+  started=$(jobrun --expect "${LINE07_EXPECT:-7200}" --cores "$LINE07_CORES" --owner OpenFlowSheet \
     "${extra[@]}" "$job" bash -c 'echo $$ >"$0"; l=$1; shift; exec "$@" >"$l" 2>&1 </dev/null' "$pidf" "$log" "$@" 2>&1)
   case "$started" in STARTED*) ;; *) echo "$name rc=125 | jobrun refused: $(echo "$started" | tail -1 | cut -c1-200)"; exit 125;; esac
   rc=
