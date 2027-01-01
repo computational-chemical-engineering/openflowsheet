@@ -1,7 +1,7 @@
-"""CMP-R12: the rules of the registered comparisons, applied to the committed tool records.
+"""CMP-R12: the registered comparisons, recomputed from the committed records alone.
 
-Authority: `docs/derivations/CMP-R12-registration.md`, sections 5 to 7; every tolerance is
-`benchmarks/cmp/r12_registration.json`'s. No tool runs here.
+Authority: `docs/derivations/CMP-R12-registration.md`, sections 5 to 7 with Amendment 1 (section
+15). Every tolerance and every limit is `benchmarks/cmp/r12_registration.json`'s. No tool runs here.
 
     python scripts/cmp_r12_comparison.py --rules [--probes]
 
@@ -9,6 +9,8 @@ Authority: `docs/derivations/CMP-R12-registration.md`, sections 5 to 7; every to
 raw numbers of each record and prints, per case and control, the class so far, the largest
 check of each rule as a fraction of its limit, and the largest |A - B| in tolerances. It computes
 no difference to an expectation or to a value of this project. `--probes` does so for the probes.
+
+`judge_pair` and `judge_control` apply all rules in their order, with our values as a third input.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import argparse
 import json
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -28,17 +30,19 @@ ENVIRONMENTS = ROOT / "docs" / "reference-environments.md"
 TOOL = ROOT / "evidence" / "CMP-R12" / "tool"
 
 R_GAS = 8.31446261815324
-#: Section 7, rules 2c and 2d. A power and the floor are judged in tolerances of the quantity.
-FLOW_RELATIVE = 1e-12
-PRESSURE = 1e-3
-TEMPERATURE = 2e-5
-POWER_IN_TOLERANCES = 0.1
-CONDENSATE = 4e-3
-ADIABATIC = 1e-3
-ENERGY = {"cycle": 1e-3, "turbine": 0.1, "reactor": 1e-3}
-ELEMENT_OF_FEED = 1e-7
-AFFINITY = 1e-7
-FLOOR_IN_TOLERANCES = 0.1
+#: `rule_limits` names the energy limit of each kind of case.
+ENERGY = {
+    "cycle": "energy of the cycle, W",
+    "turbine": "energy of the turbine, W",
+    "reactor": "energy of a reactor, W",
+}
+#: A1.2: the entries that the residual history of TESPy's `B` must have where |A - B| is 0.
+ENTRIES_OF_B = 10
+#: Rule 3: the largest distance of ours to the expectation, in tolerances.
+OURS_IN_TOLERANCES = 0.1
+#: CMP.A9: a control's difference is its registered size within this part of it, or within this
+#: many tolerances, whichever is larger.
+SIZE_RELATIVE, SIZE_IN_TOLERANCES = 0.05, 0.1
 
 #: The lines of `docs/reference-environments.md` that hold each part of a fingerprint.
 FINGERPRINTS = {
@@ -72,6 +76,34 @@ class Check(NamedTuple):
 
 Case = dict[str, Any]
 Run = dict[str, Any]
+
+
+class Rules(NamedTuple):
+    """What the registration fixes for rules 2c and 2d."""
+
+    limits: dict[str, float]
+    first_residual: float
+    #: Case -> input -> d of A1.1, K, for C-IF97 in TESPy.
+    read_back: dict[str, dict[str, float]]
+    #: The component records of the reactors.
+    records: dict[str, Any]
+
+    @classmethod
+    def of(cls, registration: dict[str, Any]) -> Rules:
+        return cls(
+            {name: float(found["limit"]) for name, found in registration["rule_limits"].items()},
+            float(registration["first_residual_of_TESPy_B_above"]),
+            registration["given_temperature_read_back_K_in_C-IF97-TESPy"],
+            registration["records"],
+        )
+
+    def check(self, rule: str, what: str, value: float, limit: str) -> Check:
+        return Check(rule, what, value, self.limits[limit])
+
+
+def on_if97(record: dict[str, Any]) -> bool:
+    """C-IF97 as a run of the tool itself; for IDAES it is a substitution without a record."""
+    return bool(record["control"] == "C-IF97" and record["tool"] == "TESPy")
 
 
 def documented(tool: str) -> dict[str, str | None]:
@@ -123,34 +155,43 @@ def pressures(case: Case) -> dict[str, float]:
     }
 
 
-def water_specifications(case: Case, run: Run, control: str | None) -> Iterator[Check]:
-    """Rule 2c for the cycle and the turbine."""
-    i = {k: float(v) for k, v in case["inputs"].items()}
-    raw, tolerance = run["raw"], case["tolerance"]
-    streams = raw["streams"]
-    flow = i["n"] if raw["basis"].startswith("mol") else float(case["mass_flow_kg_per_s"])
+def water_states(case: Case, run: Run, offset: dict[str, float], rules: Rules) -> Iterator[Check]:
+    """Rule 2c for the flow, the pressures and the given temperatures; `offset` is d of A1.1."""
+    raw, streams = run["raw"], run["raw"]["streams"]
+    molar = raw["basis"].startswith("mol")
+    flow = float(case["inputs"]["n"] if molar else case["mass_flow_kg_per_s"])
     for name, p in pressures(case).items():
-        yield Check("2c", f"flow {name}", relative(streams[name]["flow"], flow), FLOW_RELATIVE)
-        yield Check("2c", f"P {name}", abs(streams[name]["P"] - p), PRESSURE)
+        off = relative(streams[name]["flow"], flow)
+        yield rules.check("2c", f"flow {name}", off, "flow, relative")
+        yield rules.check("2c", f"P {name}", abs(streams[name]["P"] - p), "pressure, Pa")
     single = case["kind"] == "turbine"
     given = {"turbine.in": "T_in"} if single else {"pump.in": "T_feed", "boiler.out": "T_boiler"}
     for name, key in given.items():
-        yield Check("2c", f"T {name}", abs(streams[name]["T"] - i[key]), TEMPERATURE)
-    factor = {"turbine": i["eta"]} if single else {"turbine": i["eta_turbine"]}
+        off = abs(streams[name]["T"] - (float(case["inputs"][key]) + offset.get(key, 0.0)))
+        yield rules.check("2c", f"T {name}", off, "given temperature, K")
+
+
+def water_machines(case: Case, run: Run, control: str | None, rules: Rules) -> Iterator[Check]:
+    """Rule 2c for the machines' powers and the condensate."""
+    i, raw, streams = case["inputs"], run["raw"], run["raw"]["streams"]
+    single = case["kind"] == "turbine"
+    factor = {"turbine": float(i["eta"] if single else i["eta_turbine"])}
     if not single and control != "C-PUMP":  # its planted error would be caught here
-        factor["pump"] = 1 / i["eta_pump"]
+        factor["pump"] = 1 / float(i["eta_pump"])
     for unit, eta in factor.items():
         inlet = streams[f"{unit}.in"]
         work = inlet["flow"] * eta * (raw["h_s"][unit] - inlet["h"])
-        off = abs(run["quantities"][WORK[unit]] - work) / float(tolerance[WORK[unit]])
-        yield Check("2c", f"power {unit}, in tolerances", off, POWER_IN_TOLERANCES)
+        off = abs(run["quantities"][WORK[unit]] - work) / float(case["tolerance"][WORK[unit]])
+        what = f"power {unit}, in tolerances"
+        yield rules.check("2c", what, off, "power of a machine, in tolerances")
     if not single:
         out = streams["condenser.out"]
         off = abs(out["flow"] * (out["h"] - raw["h_liquid_sat"]))
-        yield Check("2c", "saturation of the condensate, W", off, CONDENSATE)
+        limit = "saturation of the condensate, W"
+        yield rules.check("2c", limit, off, limit)
 
 
-def water_balances(case: Case, run: Run) -> Iterator[Check]:
+def water_balances(case: Case, run: Run, rules: Rules) -> Iterator[Check]:
     """Rule 2d: the energy of every unit, and of the whole between its first and last stream."""
     streams, limit = run["raw"]["streams"], ENERGY[case["kind"]]
     units = [name.removesuffix(".in") for name in streams if name.endswith(".in")]
@@ -160,25 +201,28 @@ def water_balances(case: Case, run: Run) -> Iterator[Check]:
         total += received
         a, b = streams[f"{unit}.in"], streams[f"{unit}.out"]
         off = abs(received - a["flow"] * (b["h"] - a["h"]))
-        yield Check("2d", f"energy {unit}, W", off, limit)
+        yield rules.check("2d", f"energy {unit}, W", off, limit)
     first, last = streams[f"{units[0]}.in"], streams[f"{units[-1]}.out"]
     off = abs(total - first["flow"] * (last["h"] - first["h"]))
-    yield Check("2d", "energy of the whole, W", off, limit)
+    yield rules.check("2d", "energy of the whole, W", off, limit)
 
 
-def reactor_specifications(case: Case, run: Run) -> Iterator[Check]:
+def reactor_specifications(case: Case, run: Run, rules: Rules) -> Iterator[Check]:
     """Rule 2c for a reactor."""
     streams = run["raw"]["streams"]
     for c, n in zip(case["species"], case["feed"], strict=True):
         off = relative(streams["in"]["flow"][c], float(n))
-        yield Check("2c", f"feed {c}", off, FLOW_RELATIVE)
+        yield rules.check("2c", f"feed {c}", off, "flow, relative")
     for side in ("in", "out"):
-        yield Check("2c", f"P {side}", abs(streams[side]["P"] - float(case["P"])), PRESSURE)
-    yield Check("2c", "T in", abs(streams["in"]["T"] - float(case["T_in"])), TEMPERATURE)
+        off = abs(streams[side]["P"] - float(case["P"]))
+        yield rules.check("2c", f"P {side}", off, "pressure, Pa")
+    off = abs(streams["in"]["T"] - float(case["T_in"]))
+    yield rules.check("2c", "T in", off, "given temperature, K")
     if case["T_out"] is None:
-        yield Check("2c", "adiabatic Q, W", abs(run["raw"]["Q"]), ADIABATIC)
+        yield rules.check("2c", "adiabatic Q, W", abs(run["raw"]["Q"]), "adiabatic Q, W")
     else:
-        yield Check("2c", "T out", abs(streams["out"]["T"] - float(case["T_out"])), TEMPERATURE)
+        off = abs(streams["out"]["T"] - float(case["T_out"]))
+        yield rules.check("2c", "T out", off, "given temperature, K")
 
 
 def reactions(species: list[str]) -> dict[str, dict[str, int]]:
@@ -186,33 +230,34 @@ def reactions(species: list[str]) -> dict[str, dict[str, int]]:
     return {name: nu for name, nu in known.items() if set(nu) <= set(species)}
 
 
-def reactor_balances(case: Case, run: Run, records: dict[str, Any]) -> Iterator[Check]:
+def reactor_balances(case: Case, run: Run, rules: Rules) -> Iterator[Check]:
     """Rule 2d: energy, elements and the equilibrium of every independent reaction."""
     raw = run["raw"]
     a, b = raw["streams"]["in"], raw["streams"]["out"]
     change = math.fsum(b["flow"].values()) * b["h"] - math.fsum(a["flow"].values()) * a["h"]
-    yield Check("2d", "energy, W", abs(raw["Q"] - change), ENERGY["reactor"])
+    yield rules.check("2d", "energy, W", abs(raw["Q"] - change), ENERGY["reactor"])
     feed = math.fsum(float(n) for n in case["feed"])
-    atoms = {c: records[c]["elements"] for c in case["species"]}
+    atoms = {c: rules.records[c]["elements"] for c in case["species"]}
     for e in sorted({e for found in atoms.values() for e in found}):
         off = math.fsum(
             atoms[c].get(e, 0) * x for c in atoms for x in (b["flow"][c], -a["flow"][c])
         )
-        yield Check("2d", f"element {e}, of the feed", abs(off) / feed, ELEMENT_OF_FEED)
+        what = f"element {e}, of the feed"
+        yield rules.check("2d", what, abs(off) / feed, "element, of the total feed")
     for name, nu in reactions(case["species"]).items():
         affinity = abs(math.fsum(x * raw["g"][c] for c, x in nu.items())) / (R_GAS * b["T"])
-        yield Check("2d", f"equilibrium of {name}", affinity, AFFINITY)
+        yield rules.check("2d", f"equilibrium of {name}", affinity, "affinity over RT")
 
 
-def run_checks(
-    case: Case, run: Run, control: str | None, records: dict[str, Any]
-) -> Iterator[Check]:
+def run_checks(case: Case, run: Run, record: dict[str, Any], rules: Rules) -> Iterator[Check]:
     if case["kind"] == "reactor":
-        yield from reactor_specifications(case, run)
-        yield from reactor_balances(case, run, records)
+        yield from reactor_specifications(case, run, rules)
+        yield from reactor_balances(case, run, rules)
     else:
-        yield from water_specifications(case, run, control)
-        yield from water_balances(case, run)
+        offset = rules.read_back[record["case"]] if on_if97(record) else {}
+        yield from water_states(case, run, offset, rules)
+        yield from water_machines(case, run, record["control"], rules)
+        yield from water_balances(case, run, rules)
 
 
 def floor(case: Case, record: dict[str, Any]) -> dict[str, float]:
@@ -221,21 +266,29 @@ def floor(case: Case, record: dict[str, Any]) -> dict[str, float]:
     return {k: abs(a[k] - b[k]) / float(tau) for k, tau in case["tolerance"].items()}
 
 
-def checks_of(case: Case, record: dict[str, Any], records: dict[str, Any]) -> list[Check]:
+def void_floor(case: Case, record: dict[str, Any], rules: Rules) -> bool:
+    """A1.2: |A - B| is 0 throughout, and TESPy's `B` did not iterate from another state."""
+    if record["tool"] != "TESPy" or any(floor(case, record).values()):
+        return False
+    history = record["runs"]["B"].get("residual_history", [])
+    return len(history) < ENTRIES_OF_B or not history[0] > rules.first_residual
+
+
+def checks_of(case: Case, record: dict[str, Any], rules: Rules) -> list[Check]:
     """Rules 2c and 2d, of both settings."""
     found = [
         check._replace(what=f"{label}: {check.what}")
         for label, run in record["runs"].items()
-        for check in run_checks(case, run, record["control"], records)
+        for check in run_checks(case, run, record, rules)
     ]
     found += [
-        Check("2d", f"|A - B| of {k}, in tolerances", x, FLOOR_IN_TOLERANCES)
+        rules.check("2d", f"|A - B| of {k}, in tolerances", x, "|A - B|, in tolerances")
         for k, x in floor(case, record).items()
     ]
     return found
 
 
-def tool_class(case: Case, record: dict[str, Any], records: dict[str, Any]) -> dict[str, Any]:
+def tool_class(case: Case, record: dict[str, Any], rules: Rules) -> dict[str, Any]:
     """Rules 0 to 2d in their order: the class if one applies, and what was measured."""
     if record.get("cannot_state"):
         return refused("0", f"capability: {record['cannot_state']}")
@@ -244,7 +297,7 @@ def tool_class(case: Case, record: dict[str, Any], records: dict[str, Any]) -> d
     for label, run in record["runs"].items():
         if not solved(record["tool"], run):
             return refused("2", "no_convergence", setting=label)
-    checks = checks_of(case, record, records)
+    checks = checks_of(case, record, rules)
     worst = {
         rule: max((c for c in checks if c.rule == rule), key=lambda c: c.value / c.limit)
         for rule in ("2c", "2d")
@@ -256,11 +309,126 @@ def tool_class(case: Case, record: dict[str, Any], records: dict[str, Any]) -> d
         if broken:
             listed = [{"what": c.what, "value": c.value, "limit": c.limit} for c in broken]
             return refused(rule, f"{reason}: {broken[0].what}", broken=listed, measured=measured)
+    if void_floor(case, record, rules):
+        return refused("2d", "reference_accuracy: void floor", measured=measured)
     return {"class": None, "rule": None, "measured": measured}
 
 
 def refused(rule: str, reason: str, **more: Any) -> dict[str, Any]:
     return {"class": f"NOT_COMPARABLE({reason})", "rule": rule, **more}
+
+
+# -- Rules 3 and 4, with our values ---------------------------------------------------------------
+
+
+def our_class(case: Case, ours: dict[str, Any]) -> dict[str, Any] | None:
+    """Rule 3: ours converged, accepted by its own verifier, and at the expectation."""
+    if (ours["outcome"], ours["verification"]) != ("CONVERGED", "VERIFIED"):
+        return refused("3", "ours_not_verified")
+    away = {
+        k: abs(ours["quantities"][k] - float(x)) / float(case["tolerance"][k])
+        for k, x in case["expected"].items()
+    }
+    far = {k: x for k, x in away.items() if not x <= OURS_IN_TOLERANCES}
+    return refused("3", "ours_not_verified", off_in_tolerances=far) if far else None
+
+
+def table(case: Case, ours: dict[str, float], tool: dict[str, float]) -> dict[str, Any]:
+    """Per quantity of the case: ours, the tool's, the expectation, the tolerance, |ours - tool|."""
+    return {
+        k: {
+            "ours": ours[k],
+            "tool": tool[k],
+            "expected": case["expected"][k],
+            "tolerance": tau,
+            "ours_minus_tool": ours[k] - tool[k],
+            "in_tolerances": abs(ours[k] - tool[k]) / float(tau),
+        }
+        for k, tau in case["tolerance"].items()
+    }
+
+
+def rule_4(rows: dict[str, Any], judged: Iterable[str]) -> dict[str, Any]:
+    """AGREE if every judged quantity is within its tolerance; with the largest |ours - tool|."""
+    sizes = {k: rows[k]["in_tolerances"] for k in judged}
+    largest = max(sizes, key=lambda k: sizes[k])
+    agree = all(x <= 1.0 for x in sizes.values())
+    return {
+        "class": "AGREE" if agree else "DISAGREE",
+        "rule": "4",
+        "largest": {"quantity": largest, "in_tolerances": sizes[largest]},
+    }
+
+
+def judge_pair(
+    case: Case,
+    record: dict[str, Any],
+    ours: dict[str, Any],
+    controls: Iterable[dict[str, Any]],
+    rules: Rules,
+) -> dict[str, Any]:
+    """The class of a pair. `controls` are the tool's records of the same case's controls: one
+    that fails rules 0 to 2d takes the pair with it (section 6)."""
+    found = tool_class(case, record, rules)
+    if found["class"]:
+        return found
+    measured = {"measured": found["measured"]}
+    for control in controls:
+        if tool_class(case, control, rules)["class"]:
+            return refused("control", "control", control=control["control"], **measured)
+    rows = table(case, ours["quantities"], record["runs"]["A"]["quantities"])
+    decided = our_class(case, ours) or rule_4(rows, rows)
+    return {**decided, **measured, "quantities": rows}
+
+
+def sizes_met(
+    case: Case, registered: dict[str, Any], tool: dict[str, float], sign: int
+) -> dict[str, Any]:
+    """CMP.A9: each registered difference, tool minus expectation, against the one found. Where
+    the IF97 numbers stand in the place of ours (`sign` -1) it is tool minus those numbers."""
+    met = {}
+    for k, size in registered.items():
+        expected, tau = sign * size["difference"], float(case["tolerance"][k])
+        reference = float(case["expected"][k]) + (size["difference"] if sign < 0 else 0.0)
+        found = tool[k] - reference
+        allowed = max(SIZE_RELATIVE * abs(expected), SIZE_IN_TOLERANCES * tau)
+        met[k] = {
+            "registered": expected,
+            "found": found,
+            "allowed_error": allowed,
+            "met": abs(found - expected) <= allowed,
+        }
+    return met
+
+
+def judge_control(
+    case: Case,
+    record: dict[str, Any],
+    ours: dict[str, Any],
+    registered: dict[str, Any],
+    rules: Rules,
+) -> dict[str, Any]:
+    """The class of a control, with its registered sizes. A record without a control is C-IF97
+    for IDAES: the IF97 numbers stand in the place of ours, and rule 3 is left out (section 7).
+    C-IF97 in TESPy is judged on its registered quantities only (A1.1)."""
+    found = tool_class(case, record, rules)
+    if found["class"]:
+        return found
+    tool = record["runs"]["A"]["quantities"]
+    substituted = record["control"] is None
+    values = ours["quantities"]
+    if substituted:
+        values = {k: float(x) + registered[k]["difference"] for k, x in case["expected"].items()}
+    rows = table(case, values, tool)
+    judged = registered if on_if97(record) else rows
+    decided = None if substituted else our_class(case, ours)
+    return {
+        **(decided or rule_4(rows, judged)),
+        "judged": list(judged),
+        "sizes": sizes_met(case, registered, tool, -1 if substituted else 1),
+        "measured": found["measured"],
+        "quantities": rows,
+    }
 
 
 def report(name: str, found: dict[str, Any]) -> None:
@@ -277,6 +445,7 @@ def report(name: str, found: dict[str, Any]) -> None:
 
 def rules(probes: bool) -> int:
     registration = json.loads(REGISTRATION.read_text(encoding="utf-8"))
+    limits = Rules.of(registration)
     for tool in ("idaes", "tespy"):
         if probes:
             cases = json.loads(PROBES.read_text(encoding="utf-8"))["probes"]
@@ -288,7 +457,7 @@ def rules(probes: bool) -> int:
             found = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in paths}
             del found["probes"]
         for name, record in found.items():
-            result = tool_class(cases[record["case"]], record, registration["records"])
+            result = tool_class(cases[record["case"]], record, limits)
             report(f"{record['tool']} {name}", result)
     return 0
 

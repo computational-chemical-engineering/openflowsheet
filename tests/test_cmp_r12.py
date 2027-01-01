@@ -1,0 +1,373 @@
+"""CMP-R12: the registered comparisons of a steam cycle and of equilibrium reactors
+(`docs/derivations/CMP-R12-registration.md`, section 10 with Amendment 1). Each test names its
+assertion. No test runs a tool."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import math
+import re
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[1]
+SCRIPTS: Final = ("cmp_r12_idaes.py", "cmp_r12_tespy.py", "cmp_r12_tool_common.py")
+
+
+def _comparison() -> Any:
+    path = ROOT / "scripts" / "cmp_r12_comparison.py"
+    spec = importlib.util.spec_from_file_location("cmp_r12_comparison", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+CMP: Final = _comparison()
+REGISTRATION: Final = json.loads(CMP.REGISTRATION.read_text(encoding="utf-8"))
+RULES: Final = CMP.Rules.of(REGISTRATION)
+LIMITS: Final = RULES.limits
+R_GAS: Final = 8.31446261815324
+
+
+def _record(tool: str, name: str) -> dict[str, Any]:
+    found: dict[str, Any] = json.loads((CMP.TOOL / tool / f"{name}.json").read_text("utf-8"))
+    return found
+
+
+def _case(record: dict[str, Any]) -> dict[str, Any]:
+    found: dict[str, Any] = copy.deepcopy(REGISTRATION["cases"][record["case"]])
+    return found
+
+
+REGISTERED: Final = tuple(
+    (tool, path.stem)
+    for tool in ("idaes", "tespy")
+    for path in sorted((CMP.TOOL / tool).glob("*.json"))
+    if path.stem != "probes"
+)
+
+
+# -- CMP.A2 ----------------------------------------------------------------------------------------
+
+
+#: The two case files, and what the scripts write.
+MAY_NAME: Final = {"r12_inputs.json", "r12_probes.json", "probes.json", "{key}.json"}
+
+
+def _reads_an_expectation(text: str) -> list[str]:
+    forbidden = ("r12_registration", "x13_reference", "thermal_reference", "fb04/reference")
+    found = [word for word in forbidden if word in text]
+    imports = re.findall(r"^\s*(?:from|import)\s+(openflowsheet)\b", text, re.MULTILINE)
+    files = set(re.findall(r'"([^"/]+\.(?:json|yaml))"', text))
+    return found + imports + sorted(files - MAY_NAME)
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_a2_a_tool_script_sees_no_expectation(name: str) -> None:
+    text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+    assert _reads_an_expectation(text) == []
+    for planted in (
+        'X = ROOT / "r12_registration.json"',
+        "from openflowsheet.thermo import iapws95",
+        'X = ROOT / "ours.json"',
+    ):
+        assert _reads_an_expectation(f"{text}\n{planted}\n"), planted
+
+
+# -- CMP.A6 ----------------------------------------------------------------------------------------
+
+
+def test_a6_every_registered_record_is_there() -> None:
+    water, reactors = ("TH-C1", "FB-04"), ("EQ3", "AD2", "AD1", "EQ4")
+    idaes = {*water, *reactors, "C-PUMP-TH-C1", *(f"C-PHI-{name}" for name in reactors)}
+    tespy = {*water, *(f"C-IF97-{name}" for name in water)}
+    assert set(REGISTERED) == {("idaes", n) for n in idaes} | {("tespy", n) for n in tespy}
+
+
+@pytest.mark.parametrize(("tool", "name"), REGISTERED)
+def test_a6_every_registered_record_passes_rules_0_to_2d(tool: str, name: str) -> None:
+    record = _record(tool, name)
+    found = CMP.tool_class(_case(record), record, RULES)
+    assert (found["class"], found["rule"]) == (None, None)
+
+
+def _raw_of(run: dict[str, Any], quantity: str) -> float | None:
+    """The raw number that a compared quantity repeats, if the record has it."""
+    raw, streams = run["raw"], run["raw"]["streams"]
+    if quantity == "Q":
+        return float(raw["Q"])
+    if quantity.startswith("n_"):
+        return float(streams["out"]["flow"][quantity.removeprefix("n_")])
+    if quantity.startswith("T_"):
+        unit = quantity.removeprefix("T_").removesuffix("_outlet")
+        return float(streams["out" if quantity == "T_outlet" else f"{unit}.out"]["T"])
+    return None
+
+
+@pytest.mark.parametrize(("tool", "name"), REGISTERED)
+def test_the_compared_quantities_are_those_of_the_checked_streams(tool: str, name: str) -> None:
+    """Rules 2c and 2d read the streams, rule 4 the quantities: one and the same number."""
+    record = _record(tool, name)
+    for run in record["runs"].values():
+        assert set(run["quantities"]) == set(_case(record)["tolerance"])
+        for k, x in run["quantities"].items():
+            assert _raw_of(run, k) in (None, x), k
+
+
+# -- CMP.A10: each limit at 0.5 and 2 times itself on mutated copies -------------------------------
+
+Mutation = Callable[[dict[str, Any], dict[str, Any], float], None]
+
+
+def _run(record: dict[str, Any]) -> dict[str, Any]:
+    found: dict[str, Any] = record["runs"]["A"]
+    return found
+
+
+def _flow(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    _run(record)["raw"]["streams"]["turbine.in"]["flow"] *= 1 + off
+
+
+def _pressure(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    _run(record)["raw"]["streams"]["turbine.in"]["P"] += off
+
+
+def _temperature(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    streams = _run(record)["raw"]["streams"]
+    streams["in" if case["kind"] == "reactor" else "turbine.in"]["T"] += off
+
+
+def _h_s(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    """The isentropic enthalpy enters nothing but the power recomputed from it."""
+    raw = _run(record)["raw"]
+    watt = off * float(case["tolerance"]["W_turbine"])
+    eta = float(case["inputs"].get("eta", case["inputs"].get("eta_turbine")))
+    raw["h_s"]["turbine"] += watt / (raw["streams"]["turbine.in"]["flow"] * eta)
+
+
+def _condensate(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    raw = _run(record)["raw"]
+    raw["h_liquid_sat"] += off / raw["streams"]["condenser.out"]["flow"]
+
+
+def _duty(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    _run(record)["raw"]["Q"] += off
+
+
+def _boiler(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    _run(record)["quantities"]["Q_boiler"] += off
+
+
+def _outlet(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    outlet = _run(record)["raw"]["streams"]["turbine.out"]
+    outlet["h"] += off / outlet["flow"]
+
+
+def _argon(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    feed = math.fsum(map(float, case["feed"]))
+    _run(record)["raw"]["streams"]["out"]["flow"]["Ar"] += off * feed
+
+
+def _chemical_potential(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    raw = _run(record)["raw"]
+    raw["g"]["CO"] += off * R_GAS * raw["streams"]["out"]["T"]
+
+
+def _setting_b(record: dict[str, Any], case: dict[str, Any], off: float) -> None:
+    k, tau = next((k, tau) for k, tau in case["tolerance"].items() if k.startswith("T_"))
+    record["runs"]["B"]["quantities"][k] = _run(record)["quantities"][k] + off * float(tau)
+
+
+#: Limit -> the records that carry its mutation, the mutation, the rule, and the check's name.
+MUTATIONS: Final[dict[str, tuple[tuple[tuple[str, str], ...], Mutation, str, str]]] = {
+    "flow, relative": (
+        (("idaes", "TH-C1"), ("tespy", "FB-04")), _flow, "2c", "flow turbine.in",
+    ),
+    "pressure, Pa": ((("idaes", "TH-C1"), ("tespy", "FB-04")), _pressure, "2c", "P turbine.in"),
+    "given temperature, K": (
+        (("idaes", "FB-04"), ("tespy", "FB-04"), ("tespy", "C-IF97-FB-04"), ("idaes", "EQ4")),
+        _temperature, "2c", "T ",
+    ),
+    "power of a machine, in tolerances": (
+        (("idaes", "TH-C1"), ("tespy", "TH-C1"), ("tespy", "FB-04")), _h_s, "2c", "power turbine",
+    ),
+    "saturation of the condensate, W": (
+        (("idaes", "TH-C1"), ("tespy", "TH-C1")), _condensate, "2c", "saturation",
+    ),
+    "adiabatic Q, W": ((("idaes", "AD1"), ("idaes", "AD2")), _duty, "2c", "adiabatic Q"),
+    "energy of the cycle, W": (
+        (("idaes", "TH-C1"), ("tespy", "TH-C1")), _boiler, "2d", "energy boiler",
+    ),
+    "energy of the turbine, W": (
+        (("idaes", "FB-04"), ("tespy", "FB-04")), _outlet, "2d", "energy turbine",
+    ),
+    "energy of a reactor, W": ((("idaes", "EQ3"), ("idaes", "EQ4")), _duty, "2d", "energy, W"),
+    "element, of the total feed": ((("idaes", "EQ4"),), _argon, "2d", "element Ar"),
+    "affinity over RT": (
+        (("idaes", "EQ3"), ("idaes", "AD1")), _chemical_potential, "2d", "equilibrium of",
+    ),
+    "|A - B|, in tolerances": (
+        (("idaes", "TH-C1"), ("tespy", "TH-C1"), ("idaes", "AD2")), _setting_b, "2d", "|A - B| of",
+    ),
+}  # fmt: skip
+
+
+def test_a10_every_limit_has_a_mutated_copy() -> None:
+    assert set(MUTATIONS) == set(LIMITS)
+
+
+@pytest.mark.parametrize(
+    ("limit", "tool", "name"),
+    [(limit, *where) for limit, found in MUTATIONS.items() for where in found[0]],
+)
+def test_a10_rules_2c_and_2d_at_half_and_twice_the_limit(limit: str, tool: str, name: str) -> None:
+    _, mutate, rule, what = MUTATIONS[limit]
+    below, above = _record(tool, name), _record(tool, name)
+    case = _case(below)
+    mutate(below, case, 0.5 * LIMITS[limit])
+    assert CMP.tool_class(case, below, RULES)["class"] is None
+    mutate(above, case, 2 * LIMITS[limit])
+    found = CMP.tool_class(case, above, RULES)
+    reason = {"2c": "semantics", "2d": "reference_accuracy"}[rule]
+    assert found["rule"] == rule and found["class"].startswith(f"NOT_COMPARABLE({reason}: ")
+    assert any(what in item["what"] for item in found["broken"])
+
+
+@pytest.mark.parametrize("name", ["C-IF97-TH-C1", "C-IF97-FB-04"])
+def test_a10_if97_read_back_at_the_given_temperature_is_refused(name: str) -> None:
+    """A1.1: a control that ran on `water` by mistake has T_record = T_given."""
+    record = _record("tespy", name)
+    case = _case(record)
+    given = {"turbine.in": "T_in", "pump.in": "T_feed", "boiler.out": "T_boiler"}
+    for run in record["runs"].values():
+        for stream, key in given.items():
+            if key in case["inputs"]:
+                run["raw"]["streams"][stream]["T"] = float(case["inputs"][key])
+    found = CMP.tool_class(case, record, RULES)
+    assert found["rule"] == "2c" and found["class"].startswith("NOT_COMPARABLE(semantics: A: T ")
+    assert all(item["value"] > 20 * item["limit"] for item in found["broken"])
+
+
+def _history(record: dict[str, Any], first: float, entries: int) -> dict[str, Any]:
+    record["runs"]["B"]["residual_history"] = [first, *[0.0] * (entries - 1)]
+    return record
+
+
+@pytest.mark.parametrize("name", ["TH-C1", "FB-04"])
+def test_a10_a_floor_that_did_not_iterate_is_void(name: str) -> None:
+    """A1.2: |A - B| = 0 counts only if `B` began away from the solution and went on."""
+    record = _record("tespy", name)
+    case, first = _case(record), RULES.first_residual
+    assert not any(CMP.floor(case, record).values())
+    for begin, entries, void in (
+        (0.0, 10, True), (0.5 * first, 10, True), (2 * first, 9, True), (2 * first, 10, False),
+        (math.nan, 10, True),
+    ):  # fmt: skip
+        found = CMP.tool_class(case, _history(record, begin, entries), RULES)
+        expected = "NOT_COMPARABLE(reference_accuracy: void floor)" if void else None
+        assert found["class"] == expected, (begin, entries)
+    record["runs"]["B"]["quantities"]["T_turbine_outlet"] += 1e-9
+    assert CMP.tool_class(case, _history(record, 0.0, 10), RULES)["class"] is None
+
+
+@pytest.mark.parametrize(("tool", "name"), [("idaes", "AD2"), ("tespy", "TH-C1")])
+@pytest.mark.parametrize("value", [math.nan, "nan"])
+def test_a10_one_nan_is_no_convergence(tool: str, name: str, value: Any) -> None:
+    for place in ("quantities", "raw"):
+        record = _record(tool, name)
+        run = record["runs"]["B"]
+        if place == "raw":
+            next(iter(run["raw"]["streams"].values()))["T"] = value
+        else:
+            run["quantities"][next(iter(run["quantities"]))] = value
+        found = CMP.tool_class(_case(record), record, RULES)
+        assert (found["rule"], found["class"]) == ("2", "NOT_COMPARABLE(no_convergence)")
+
+
+def test_a10_rules_1_and_2_by_what_the_tool_said() -> None:
+    record = _record("tespy", "FB-04")
+    record["runs"]["A"]["status"] = 1  # "some results violate physical limits"
+    assert CMP.tool_class(_case(record), record, RULES)["rule"] == "2"
+    record = _record("idaes", "FB-04")
+    record["runs"]["A"]["dof"] = 1
+    assert CMP.tool_class(_case(record), record, RULES)["rule"] == "2"
+    record = _record("idaes", "FB-04")
+    record["fingerprint"]["ipopt_sha256"] = "0" * 64
+    assert CMP.tool_class(_case(record), record, RULES)["rule"] == "1"
+
+
+# -- CMP.A10: rules 3 and 4. The expectation here is the record itself, so that these tests compute
+# no difference between a tool and the registered expectation -------------------------------------
+
+
+def _closed(tool: str, name: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """A record, its case with the record's numbers as expectation, and "ours" equal to them."""
+    record = _record(tool, name)
+    case = _case(record)
+    numbers = dict(_run(record)["quantities"])
+    case["expected"] = {k: repr(x) for k, x in numbers.items()}
+    ours = {"outcome": "CONVERGED", "verification": "VERIFIED", "quantities": numbers}
+    return record, case, ours
+
+
+PAIRS: Final = tuple((p["tool"].lower(), p["case"]) for p in REGISTRATION["pairs"])
+
+
+@pytest.mark.parametrize(("tool", "name"), PAIRS)
+def test_a10_rule_4_at_half_and_twice_the_tolerance(tool: str, name: str) -> None:
+    for k, tau in REGISTRATION["cases"][name]["tolerance"].items():
+        for factor in (0.5, -0.5, 2, -2):
+            expected = "AGREE" if abs(factor) < 1 else "DISAGREE"
+            record, case, ours = _closed(tool, name)
+            ours["quantities"][k] += factor * float(tau)
+            case["expected"][k] = repr(ours["quantities"][k])
+            found = CMP.judge_pair(case, record, ours, [], RULES)
+            assert (found["rule"], found["class"]) == ("4", expected), (k, factor)
+            assert found["largest"]["quantity"] == k
+            assert found["largest"]["in_tolerances"] == pytest.approx(abs(factor), rel=1e-3)
+
+
+@pytest.mark.parametrize(("tool", "name"), PAIRS)
+def test_a10_rule_3_at_half_and_twice_its_limit(tool: str, name: str) -> None:
+    for k, tau in REGISTRATION["cases"][name]["tolerance"].items():
+        for factor, rule in ((0.5, "4"), (2, "3")):
+            record, case, ours = _closed(tool, name)
+            ours["quantities"][k] += factor * 0.1 * float(tau)
+            assert CMP.judge_pair(case, record, ours, [], RULES)["rule"] == rule, (k, factor)
+
+
+@pytest.mark.parametrize("key", ["outcome", "verification"])
+def test_a10_rule_3_needs_our_own_verifier(key: str) -> None:
+    record, case, ours = _closed("idaes", "EQ3")
+    ours[key] = "NOT_CHECKED"
+    found = CMP.judge_pair(case, record, ours, [], RULES)
+    assert (found["rule"], found["class"]) == ("3", "NOT_COMPARABLE(ours_not_verified)")
+
+
+def test_a_control_that_is_not_comparable_takes_the_pair_with_it() -> None:
+    record, case, ours = _closed("tespy", "FB-04")
+    control = _record("tespy", "C-IF97-FB-04")
+    assert CMP.judge_pair(case, record, ours, [control], RULES)["class"] == "AGREE"
+    _run(control)["status"] = 3
+    found = CMP.judge_pair(case, record, ours, [control], RULES)
+    assert found["class"] == "NOT_COMPARABLE(control)"
+
+
+def test_a9_only_the_registered_quantities_of_if97_in_tespy_count() -> None:
+    """A1.1: an IF97 run that is off in T after the pump alone is an AGREE, not a DISAGREE."""
+    registered = REGISTRATION["controls"]["C-IF97-TESPy"]["TH-C1"]
+    for k, expected in (("T_pump_outlet", "AGREE"), ("W_turbine", "DISAGREE")):
+        record, case, ours = _closed("tespy", "C-IF97-TH-C1")
+        ours["quantities"][k] += 50 * float(case["tolerance"][k])
+        case["expected"][k] = repr(ours["quantities"][k])
+        found = CMP.judge_control(case, record, ours, registered, RULES)
+        assert found["class"] == expected
+        assert set(found["judged"]) == set(registered)
