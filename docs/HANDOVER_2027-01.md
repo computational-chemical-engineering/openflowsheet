@@ -47,7 +47,7 @@ Branches that are not in `main` and have no worktree: `wp/REL080-WA` and `-WB` (
 
 ## 4. Jobs, and work that is open
 
-No agent, queue job or cron job of this project runs; at the switch no background shell of the old session waits either (section 8 says so). One leftover shell of 2026-12-25 (PID 1135117 on TR09, a loop that waits for a file) does no work and may be stopped.
+No agent, queue job or cron job of this project runs; at the switch no background shell of the old session waits either (section 8 says so). Two leftover shells (PID 1135117 of 2026-12-25 and 3300363, loops that wait for a file and for a script of this line) do no work and may be stopped.
 
 - **The job `reactor` at C** (GitHub, never run there): dispatch it on a branch at C, not on the release's own runs. It is information, not a condition of the release.
 - **Rulings for the design lane:** S7 (a method that refuses ends the run as `step_too_short`), FINDING TX-WO14-A, D08-X13-R10. All three end in typed refusals, none in a wrong result.
