@@ -1,6 +1,6 @@
 # CMP-R12 decisions and state
 
-Authority: `docs/derivations/CMP-R12-registration.md` (R). Work order: `docs/briefs/CMP-R12-WO1.md`. Branch `wp/CMP-R12`.
+Authority: `docs/derivations/CMP-R12-registration.md` (R). Work orders: `docs/briefs/CMP-R12-WO1.md`, `-AM1.md`, `-WO2.md`. Branch `wp/CMP-R12`.
 
 ## Position (2027-01-01)
 
@@ -10,13 +10,15 @@ Authority: `docs/derivations/CMP-R12-registration.md` (R). Work order: `docs/bri
 | B, TESPy's environment | done | `d92623414` |
 | C, tool scripts and rules 0 to 2d, run on the probes | done | `d6527752d` |
 | C, the tool-only run on the registered states | done | `4402c07e3` |
-| D, our values and the comparison | **not started** | |
+| Amendment 1 of R (Q-1, the void floor, five limits) | done, before any comparison | `a8a46200e` |
+| D, the classifier at Amendment 1 and its tests | done, before any value of ours | `1d97aec07` |
+| D, our values and `comparison.json` | done | `ffb8dcda0` |
+| D, the census | done | `552a3cde0` |
+| The evidence id and the manifest | done, the commit after this one | |
 
-**Stopped after part C, as the brief says: both C-IF97 controls of TESPy are `NOT_COMPARABLE` by rule 2c** (Q-1 below).
-No difference between a tool's number for a registered state and an expectation or a value of ours has been computed, printed or looked at.
+**All eight pairs end `AGREE`; all nine controls end `DISAGREE` with their registered sizes.** Q-1 is closed by A1.1.
 
-**Next action.** The design lane rules on Q-1, as an amendment of R before any comparison. Then part D: `--ours`, rules 3 and 4, `--check` in
-`scripts/cmp_r12_comparison.py` (rules 0 to 2d are there), its entry in `scripts/generator_checks.yaml`, `tests/test_cmp_r12.py`, the census, the manifest.
+**Next action.** The design-lane `verdict` (and the `reviewer` pass) on `evidence/CMP-R12/comparison.json`; then CI and the merge.
 
 ## Part A
 
@@ -59,7 +61,53 @@ Reproduce: `python scripts/cmp_r12_comparison.py --rules`. No τ needs an amendm
   The reactors' inlet entropy is left out: an absent species has no ln x there, and no rule needs it.
 - The brief asks for degrees of freedom; for TESPy this is the number of variables minus equations left after its presolve.
 
-## Q-1, for the design lane: C-IF97 in TESPy against rule 2c
+## Part D
+
+Records: `evidence/CMP-R12/ours.json`, `evidence/CMP-R12/comparison.json`. Reproduce: `python scripts/cmp_r12_comparison.py --check` (from the records), `--ours` (a live solve), `--rules` (rules 0 to 2d).
+
+**Ours (rule 3).** `CONVERGED` and `VERIFIED` in all six cases. Largest distance to the expectation in τ: TH-C1 4.1e-8, FB-04 1.1e-9, EQ3 2.6e-9, AD2 1.3e-9, AD1 2.4e-10, EQ4 7.7e-9 (limit 0.1).
+
+| Pair | Class | Largest \|Δ\| in τ | Quantity |
+| --- | --- | --- | --- |
+| R1-TH-C1-IDAES | AGREE | 1.7e-7 | Q_condenser |
+| R1-TH-C1-TESPy | AGREE | 9.5e-4 | W_pump |
+| R1-FB-04-IDAES | AGREE | 6.0e-8 | T after the turbine |
+| R1-FB-04-TESPy | AGREE | 2.2e-7 | T after the turbine |
+| R2-EQ3-IDAES | AGREE | 1.4e-6 | n_H2 |
+| R2-AD2-IDAES | AGREE | 2.2e-6 | n_H2 |
+| R2-AD1-IDAES | AGREE | 4.1e-6 | T |
+| R2-EQ4-IDAES | AGREE | 3.4e-5 | Q |
+
+TESPy's water is CoolProp's, whose constants we share (R 13 Q4).
+
+| Control | Class | Largest judged \|Δ\| in τ | Quantity |
+| --- | --- | --- | --- |
+| C-IF97, TESPy, TH-C1 and FB-04 | DISAGREE | 43.6 and 16.8 | β; W_turbine |
+| C-IF97, IDAES, TH-C1 and FB-04 | DISAGREE | 38.2 and 13.9 | β; W_turbine |
+| C-PUMP, IDAES, TH-C1 | DISAGREE | 5.15 (W_pump 3.84) | T after the pump |
+| C-PHI, IDAES, EQ3, AD2, AD1, EQ4 | DISAGREE | 2440, 1500, 324, 68 800 | n_H2, T, T, Q |
+
+Every registered size is met within 5 % or 0.1 τ; the farthest is C-PUMP's W_pump, -0.03871 W against -0.03869 W.
+
+**Floors (A1.2), largest over the pairs, in τ.** IDAES: \|A - B\| 6.1e-8, probes 2.5e-5. TESPy: \|A - B\| 0, probes 8.6e-4.
+
+**Choices of the engineer**, each revertible alone:
+
+- FB-04 is solved as `tests/f6/test_fb04_verified.py` does, not as `tests/f6/test_std_turbine.py`, which the work order names: that route has no certificate, and rule 3 asks for one.
+- The solver of our values is a file of its own, `scripts/cmp_r12_ours.py`, because it needs the tests' support modules and the classifier does not.
+- `NOT_COMPARABLE(control)` is decided after rules 0 to 2d of the pair and before rule 3, from rules 0 to 2d of the control. R gives no place for it. It did not occur.
+- The sizes of CMP.A9 are checked for every quantity in the JSON, not only for those that section 6 lists.
+
+**For the verdict.**
+
+- R 11 says that TESPy's answer on TH-C1 can be foretold to 1e-8 W. It is off by 9.6e-6 W in W_pump and in Q_boiler, 5e-8 K after the pump. That is 9.5e-4 τ, the size of its distance on the probes (6.9e-4 τ after the pump). The cause was not looked for.
+- C-PUMP's largest difference is in T after the pump, for which R gives no size.
+- Exposure: the engineer of part D read two tool records in full (IDAES AD2, TESPy C-IF97-FB-04) and R's expectations before the classifier was committed. The rules and limits are R's, and no difference was computed before `ffb8dcda0`.
+
+**Census.** 39 comparisons, 8 of them on real components (before 31 and 0); thermal and power 0 to 4, reactors 0 to 4; 5 of 7 families compared (before 3); 4 implementations (before 3). Cases stay 59.
+U5 of the ruling, a comparison on real components in each of five families, is at 2 of 5. TH-C1's row keeps `expectation: reference_tool`; R's finding F5 would allow `independent`, which is the design lane's to say.
+
+## Q-1, for the design lane (closed by Amendment 1, A1.1)
 
 - **What happens.** TESPy turns a given T into h(p, T) and solves for h. In the record T is T(p, h), and CoolProp's IF97 back end takes that from another equation than h(p, T).
   In all four runs the record's h at each given T equals the tool's own h(p, T_given) bit for bit (difference 0.0 J/kg). So the specification is met in the control's own model, but not as rule 2c reads it back.
@@ -67,7 +115,3 @@ Reproduce: `python scripts/cmp_r12_comparison.py --rules`. No τ needs an amendm
 - **Options.** (a) For C-IF97 in TESPy, rule 2c checks a given T as |h - h(p, T_given)| with the back end's own h(p, T), as R 7 already does for h_s ("In C-IF97 h_s is the back end's own h(p, s)") and as its words "each against its own model" suggest.
   The number is in the records, so no new run is needed; the design lane sets the limit. (b) C-IF97 is judged for TESPy by substitution, which is the default of R 13 Q3 for a control that does not run. (c) R stands and the two TESPy pairs are `NOT_COMPARABLE(control)`.
 - **The engineer would take (a)**, because the control then still runs in the tool. Nothing was changed: rule 2c is coded as registered.
-
-## Open for part D
-
-- `schemas/evidence-manifest.schema.json` does not admit the work package id `CMP-R12`; the manifest needs the pattern widened, as was done for CH07 and CH08. The tool records are in `evidence/CMP-R12/tool/`, without a commit in the path.
