@@ -1,0 +1,297 @@
+# X27: detailed external models as units of a steady version 2 flowsheet
+
+Design note, 2027-01-01, branch `wp/X27`, design lane (`architect`). Status: proposed; ADR 0084 (draft) holds the decisions. Brief: `docs/briefs/X27-DESIGN.md`, with eight additions from the
+coordinator of the same day. Grades: **run** (measured here, `docs/design/prototypes/x27/`), **read** (this repository, or the FMI text), **inferred**.
+
+## 1. Problem and scope
+A detailed model written in any tool becomes a unit of a version 2 steady flowsheet on `h_mass`. It is solved inside recycles by the flowsheet's Newton, verified, recorded, and replayed without the model.
+
+**In scope:** a neutral contract and its specification for authors; the path into the compiler; one or more material inlets and outlets, at most one duty; parameters; derivatives; a child process that stays
+alive; record and replay; a test kit and a template; a separate pymrm adapter; FMI import.
+**Out of scope:** dynamic runs (ADR 0083 D8 stays as it is); solids and charged species; an outlet in the two-phase region of one pure component (T and P do not fix its enthalpy); version 1 revisions and the
+coordinate `T`; CAPE-OPEN (X15). The route of ADR 0034 (`revision_coupled`) is not changed: its results and replays keep their identity.
+
+## 2. Invariants
+- I1. A flowsheet without an external unit gives the same `model_version`, `state_sha256`, certificate and bundle, bit for bit (F0).
+- I2. A residual and its derivative describe one function: within a run the model is a function of its inputs, by an exact-input cache. No coordinate is rounded before a call.
+- I3. The material balance of the unit closes to the tolerance of every other unit (3.1e-8 mol/s, `verify/kind_tolerance.py`), whatever the model's own defect is.
+- I4. No enthalpy and no reference state crosses the border. The flowsheet computes each enthalpy and the duty with its own property method.
+- I5. Nothing in a revision starts a program. Only an installed or locally registered model can be called.
+- I6. SI units everywhere: mol/s, K, Pa, W; heat is positive into the unit.
+- I7. The core knows no tool. Everything that names pymrm or FMI is in a separate package.
+
+## 3. Decisions
+| # | Decision | Rejected, and why |
+| --- | --- | --- |
+| D1 | **One process protocol, `ofs-unit-v1`:** JSON lines over stdin and stdout of a child that stays alive, beside a JSON description of the model. In `execution.class` it is `external_process`. | In-process Python: a crash, global state, threads and another tool's pins then share the solver's process, and other languages need a second path. The overhead is small: 0.11 ms per call, 0.93 ms with a 24 by 24 Jacobian, against 171 ms to start a child (run). One child per evaluation: the start would cost 10 times a 0.015 s solve. |
+| D2 | **The unit is one core class, `ExternalUnit`,** built from the description. A model is registered as a `unit_model` descriptor by a plugin. | A unit class per model: every author would write compiler code. |
+| D3 | **The rows are in the flowsheet's Newton** (section 5). The block takes n, T, P and parameters; the answer is projected (D4); r conservation rows replace r of the model's flow rows. | The outer Broyden iteration of ADR 0034: one whole flowsheet solve per outer step, one extent, one outlet. |
+| D4 | **Projection by relative correction:** n_jc = f_jc (1 + a_c·λ). | Least squares in mol/s: it can make a trace flow negative. Extents as unknowns: they need the reactions, which a detailed model need not have. Element rows alone: the whole defect lands on the pivot components, which may be traces. |
+| D5 | **Two thermal modes.** `temperature`: the model's T holds and the duty is computed. `duty`: the duty holds (0 if adiabatic) and one common shift θ of the outlet temperatures is an unknown. | Always the model's T: an adiabatic unit then got a duty of 1.8 to 5.0 kW at a fresh feed of 4.1 mol/s, and outlets 4 to 30 K off (run). |
+| D6 | **The tolerance of a model row follows the declared repeatability ε,** and the scale of the row follows its tolerance. No change to the Newton core. | The kind tolerances: 0 of 60 solves converged at ε = 1e-6 (run). Kind scales: 55 of 60, and up to three times the iterations (run). An allowance in the line search: 60 of 60, but it changes the core and needed 184 calls against 54 in the stiffest loop (run). |
+| D7 | **Derivatives:** the model's own, else forward differences by the flowsheet. No fall-back to an outer iteration. | A secant matrix inside Newton: see section 7. |
+| D8 | **Record every distinct call; replay serves the record.** The run is R3. | Running the model again on replay: it needs the tool (ADR 0034 D6 decided the same). |
+| D9 | **Optimisation stays refused** until WO11, which admits models of level 3 only. | Admission on a declaration alone: the KKT test (`TAU_KKT` 1e-6) is only as good as the derivatives. |
+| D10 | **FMI import is the first standard format,** as a separate adapter that speaks D1's protocol. It is not the contract itself (section 10). | FMI as the contract: it has no material port, no component, no balance and no range of validity. |
+
+## 4. The contract
+
+### 4.1 The description, `external-unit.json` (schema `external-unit-v1`, closed objects)
+| Member | Content |
+| --- | --- |
+| `format`, `id`, `version`, `title`, `level` | `id` is `<namespace>.<name>`; `level` is `connects`, `efficient` or `optimisation`: a claim that the kit checks |
+| `command` | argument list, relative to the package; `{python}` is the interpreter of the environment that the registration names |
+| `files` | every code and data file; its SHA-256 enters the identity (`modules` of the descriptor) |
+| `components` | `[{name, formula}]` the model knows. The flowsheet's components map to them in the instance's `component_map`; an unmapped flowing component is refused `external_component_unknown(<unit>, <c>)` |
+| `ports` | `{name, kind: material or energy, direction, presence: required or optional, zero_flow: accepted or refused, pressure: given or returned}` |
+| `thermal` | `temperature` or `duty`; in mode `duty`, `duty_input: true` when the model takes Q as an input |
+| `conserves` | `elements`, `components`, `{reactions: [...]}` or `mass` (only for components without a formula; it carries a limitation) |
+| `parameters` | `{name, quantity_kind, default or null, movable: bool, integer: bool, data_range, call_range}`. A movable one is a real number |
+| `constant_sets` | `[{id, note, misfit: {measure, value, unit, data}, file}]`, or absent |
+| `ranges` | two lists, `data` and `call`, of `{quantity, min, max}`. `quantity` is `<port>.T`, `.P`, `.n_total`, `.x.<c>`, a ratio `<port>.n.<a>/<port>.n.<b>`, or a parameter |
+| `nominal` | per port a total flow; per input an optional `typical` value for differences |
+| `repeatability` | ε: the largest relative change of an outlet when the same question is asked again in any order, or an input moves by less than 1e-9 relative. At most 1e-4 |
+| `element_defect` | the bound δ, default 1e-5, at most 1e-4 |
+| `derivatives` | `{method: exact, approximate or none, inputs: all or a list}` |
+| `grid_error` | `{quantity, value, unit, how}`: a statement, printed in the certificate; `null` is allowed at level `connects` |
+| `time` | `{typical_s, limit_s}`; default limit 60 s per call, 120 s for the start |
+| `reports` | scalars that the model also gives (peak temperature, its own duty); recorded, never used in a row |
+
+### 4.2 The messages
+One request line, one answer line, in order. Numbers are JSON numbers in shortest round-trip form; NaN and infinity are not allowed; `null` means "not defined". The child writes nothing else to stdout.
+1. `hello {protocol}` gives `{protocol, description_sha256, fingerprint: {<name>: <version>}}`. Another description or protocol ends the run: `external_environment_changed`.
+2. `open {ports, components, molar_masses, settings, constants}` gives `{status, problems, inputs, outputs}`. This is CAPE-OPEN's "validate". `ports` lists the **connected** ports only; `settings` are the parameters
+   that do not move; `constants` is the chosen set. `inputs` and `outputs` are the ordered names of the vectors u and y.
+3. `calculate {id, u}` gives `{id, status, y, reports}`.
+4. `linearize {id, u}` gives the same and `J`, rows as `outputs`, columns as `inputs`; a column that is not offered is `null`.
+5. `close`. End of file on stdin means the same, and the child must then end.
+
+`status` is `ok`, `out_of_range` (with `quantity`), `not_converged` or `failed` (with a sentence). Order of u: per connected inlet n by component, T, P; per outlet of which the pressure is an input, its P; Q when
+`duty_input`; the movable parameters. Order of y: per outlet n by component, T; then each returned pressure.
+
+### 4.3 The rules of a model
+- R1. **Cold.** The answer depends on u and on `open` only. A start from the previous solution is not allowed in `calculate`. Inside one `linearize`, disturbed solves may start from the solution at u.
+- R2. **Flows** of outlets are 0 or positive, and the conserved sums agree with the inlets within δ (4.4).
+- R3. **Zero flow** is a value: a port that accepts it gets n = 0 with T = `null`, and its P. The model must not use T there.
+- R4. **A missing stream is a case of its own.** An optional port that is not connected is not in `open`, and has no numbers in u. A model that treats "no sweep" as "sweep of zero" says so itself. The absence is part of the
+  unit's structure, so `model_version` shows it; a zero flow is a state and does not.
+- R5. **Zero total feed** never reaches the model: the flowsheet answers (section 5.4). Between 0 and the lower `call` range of `n_total` the state is refused.
+- R6. **Pressure at a named end.** Each port gives or returns its pressure. The number of returned pressures equals the number of outlets, or the description is refused `external_pressure_count(<unit>)`. A model that takes its
+  outlet pressure and computes the inlet's is thus allowed: its row fixes the outlet pressure through Newton.
+- R7. **Two ranges.** Outside `call` the host does not call: a trial state is refused as `DomainError`, so the solver shortens its step. Outside `data` the model is called, and the solution carries the notice
+  `external_data_range_left(<unit>, <quantity>, <value>, <limit>)`.
+- R8. **Alternative constants.** Where a fit is not unique, each set has an id and its misfit. The instance names one; there is no silent default when there are two or more. The run, the certificate and the record name the set and its misfit.
+
+### 4.4 Levels; every requirement has a check in the kit
+| Level | Requirement | Check |
+| --- | --- | --- |
+| `connects` | K1 the description is valid and R6 holds | schema and count |
+| | K2 finite answers, R2 at 50 points of the `call` range (Sobol, seed 1) | defect ≤ δ at each; an `ok` at 95 % or more |
+| | K3 repeatability: A, B, A in one process, then A in a new process | largest relative change ≤ ε |
+| | K4 smoothness: 20 points at relative distance 1e-9 to 1e-7 from A | change beyond the linear part ≤ ε |
+| | K5 zero flow of each port that accepts it; each optional port absent | status `ok`; the absent port is not in the answer |
+| | K6 a point outside `call`, a wrong setting, an end of file | `out_of_range` or a problem in words; the child ends within 2 s |
+| `efficient` | K7 A, B, A bit-equal on one machine; ε ≤ 1e-6; δ ≤ 1e-6 | equality of bytes |
+| | K8 median ≤ 1 s and worst ≤ 10 s per call; one start ≤ 30 s for all calls | clock, one core |
+| | K9 `grid_error` is given, and two grids reproduce it | within a factor 2 |
+| `optimisation` | K10 `derivatives.method: exact` for all inputs and movable parameters | against central differences at 10 points, step 2 ε^(1/3) typical; scaled error ≤ max(1e-5, 10 ε^(2/3)) |
+| | K11 ε ≤ 1e-8 | as K3, K4 |
+
+"Scaled": an output by its `nominal`, an input by max(its value, its typical value). The kit runs without a flowsheet and without the tool of any adapter.
+
+### 4.5 Derivatives from a converged model
+At the solution R(y, u) = 0: dy/du = -(R_y)⁻¹ R_u, one factorisation and one linear solve per input (or one adjoint solve per output). **A converged Newton iteration does not show that R_y is right:** a wrong or partly
+numerical Jacobian still converges to the right y, but its error goes into dy/du at first order. K10 therefore compares with differences of the *solutions*, which do not use R_y.
+
+## 5. The unit in the compiler
+Notation: inlets k = 1..K, outlets j = 1..m, components c = 1..C, conserved rows A (r by C, full row rank on the carried components, exact rationals, `reaction.structure.echelon`), f the model's answer.
+
+### 5.1 Variables and rows
+Owned variables: `x[T_in[k]]`; `x[T_out[j]]`; `x[par[<name>]]` per movable parameter; `Q[duty]` (or the connected energy variable); in mode `duty` also θ = `x[shift]` (temperature).
+| Row | Equation | Tolerance |
+| --- | --- | --- |
+| `ext_Tin[k]` | T_in,k = T of the point at (ĥ_k, P_k, n_k) | kind |
+| `ext_par[<name>]` | x[par] = p. p is the instance's value, or a signal's (ADR 0065 D10), so specifications and controllers move it with no new construct | kind |
+| `ext_balance[e]`, e = 1..r | Σ_c A_ec (Σ_j n_jc - Σ_k n_kc) = 0, native and linear | kind: 3.1e-8 mol/s |
+| `ext_n[j][c]`, all but the r pivots | n_jc - p_jc(u) = 0 | τ |
+| `ext_T[j]` | T_out,j - f_T,j(u) - θ = 0 (without θ in mode `temperature`) | τ |
+| `ext_P[i]`, one per returned pressure | P_i - f_P,i(u) = 0 | τ |
+| `ext_h[j]` | ṁ_j ĥ_j - Ḣ(n_j, T_out,j, P_j) = 0, a point at (T, P) as `std.pfr`'s `iso` | kind |
+| `ext_energy` | Q + Σ_k ṁ_k ĥ_k - Σ_j ṁ_j ĥ_j = 0 | kind |
+
+**Pivots:** the r columns that `echelon` finds over the components in carried order; their rows `ext_n[1][c]` of the first outlet are the ones left out. **Count:** mode `temperature`: outlet slots m(C + 2), owned K + m + N_par + 1
+(Q); rows K + N_par + r + (mC - r) + m + m + m + 1. They are equal when Q is free. In mode `duty` θ adds one unknown, and the specification of Q (0 if adiabatic), or the unit at the other end of a connected duty, closes it.
+
+**No row for the verifier's sake is lost:** it checks the r omitted model rows as well, from its own call (section 9).
+
+### 5.2 The projection
+F_c = Σ_j f_jc, b = A Σ_k n_k, M = A diag(F) Aᵀ. Solve M λ = b - A F; then p_jc = f_jc (1 + a_c·λ), with a_c column c of A. Derivative, with w_c = 1 + a_c·λ:
+M dλ = A dn_in - Σ_c a_c w_c dF_c; dp_jc = w_c df_jc + f_jc a_c·dλ.
+M is scaled by its diagonal (1 where that is 0) and solved by least squares with relative cut-off 1e-13, so an element that is absent, or carried by a trace only, needs no special case.
+
+Claims, for the derivation check (**DC1**):
+1. Where M λ = b - A F has a solution (else the call is refused): A Σ_j p_j = b at every u, and A Σ_j dp_j = A dn_in for **any** df, exact or not.
+2. p_jc = 0 where f_jc = 0, and p_jc > 0 where f_jc > 0 while |a_c·λ| < 1. Refused when |a_c·λ| > 0.1.
+3. By 1, the r balance rows are a constant linear combination T of the full set of model flow rows, and T is invertible for any choice of pivots. Newton's iterates are then the same with either set: the pivots change which
+   residuals are tested, not the solution, and a trace as pivot does no harm.
+4. After one full Newton step the balance rows are 0 to roundoff, whatever the errors of f and of df are.
+
+Measured at ε = 1e-6 with differences: the unit's element balance closed to 7e-15 mol/s or better with the projection. Without it the defect was up to 1.4e-5 mol/s, 450 times the verifier's tolerance (run).
+**Refusals:** relative defect of an element, |b - A F|_e / max(b_e, 1e-6 Σ b), above δ, or a defect outside the range of M: `external_balance_defect(<unit>, <element>, <value>)`. At a trial state this is a refused trial; at the
+attempt's first state it ends the attempt. Each call's defect is recorded.
+
+**Recycles.** The correction is relative and at most of size δ, and it is a function of u, so it is no source of drift. An inert that is lost only by a small purge feels the loop gain 1/purge: an unprojected defect is multiplied
+by it, a projected one is 0.
+
+### 5.3 Tolerance, scale, and the start
+- ε' = max(ε, 1e-8). τ_n = max(3.1e-8, 10 ε' · the nominal total flow); τ_T = max(1e-6, 10 ε' · 1000 K); τ_P = max(1e-2, 10 ε' · the nominal pressure). They are static, in the run document, and the same for solver and verifier. When τ_n
+  exceeds 1e-3 of the unit's flow at the solution, the limitation `external_tolerance_coarse(<unit>)` is given: the nominal flow is wrong for this plant.
+- Row scale = (nominal of the kind) · τ / (tolerance of the kind), in the solver's `Scaling.row` only. The verifier's rank screen keeps the kind nominals (`V2Problem.declared_nominal`).
+- `RowSpecV2` gains `tolerance: float | None = None`; `None` is today's path.
+- **Start:** `initialize` calls the model once at the unit's inlets in the start march; its answer, projected, is the outlets' start. A tear keeps its seed. Every new pass of the march calls once. Three passes saved 1 Newton iteration of 4 to 6 (run).
+
+### 5.4 Zero-flow forms
+- `<inlet>_at_rest`, trigger that port: `ext_Tin[k]` is swapped for T_in,k = 0, as `std.pfr`'s `t_label`; the host sends `null`.
+- `<outlet>_dormant`, trigger that port: `ext_h[j]` is swapped for the label ĥ_j = ĥ of the first inlet, as `std.component_separator`.
+- **All inlets at zero:** the block answers without a call: n_j = 0, T_j = T of the first inlet port, P_j = P of the first inlet; derivative n_1 = n_in (claim 1 then holds), 0 elsewhere. In mode `duty`, form `unit_dormant` with trigger
+  "every outlet port dormant" (new: a trigger that is a list) swaps `ext_energy` for θ = 0; Q ≠ 0 is then `zero_flow_conflict(ext_energy)`.
+- Reactivation is `unit_code`, as `std.component_separator`.
+
+### 5.5 The path into `ProblemSpec`
+`ContributionV2` gains `block_inputs: Mapping[str, tuple[str, ...]] = {}` beside the existing `blocks`, as the version 1 `Contribution` has. `compile_units` passes `blocks=(*material.blocks(), *unit blocks)` and the merged inputs, units in their order.
+The block's id is `<instance>#ext`; the unit's rows read its outputs as `o["ext.<output>"]`. Block inputs are variable ids only: that is why T_in and the parameters are owned variables, and no block feeds a block. The `h_mass` coordinate never meets the
+model: the two (h, P) and (T, P) points stand between. Without an external unit the merged tuples are equal to today's, so I1 holds by construction and F0 proves it.
+
+`units_v2` starts no process. `ExternalUnit.calls` is set by the route before the compile: live (a child), recorded (a replay), or a second live one (the verifier). `contribute` without it raises. Reading and checking a revision starts nothing.
+
+## 6. The model's own enthalpy (modes `temperature` and `duty`)
+The model's T_out rests on its own heats of reaction and heat capacities. The flowsheet's enthalpies differ, and one of T and Q must give way. **Energy is conserved on the flowsheet's method in both modes.**
+- `duty`: for an adiabatic model, or one with a given duty. Q is exact; T_out,j = f_T,j + θ. θ is the difference, in one number with a meaning. It is reported always; above 1 K it is a notice; above `shift_limit` of the instance (default 30 K) a check fails.
+- `temperature`: for a model with heat exchange inside, or an isothermal one. T_out is the model's; Q follows. If the model reports its own duty Q_m, the run reports Q - Q_m, and its size as a temperature, (Q - Q_m)/Σ ṁ_j c_p,j.
+- Every component that the conserved rows allow to change needs a formation enthalpy: else `component_not_reaction_consistent(<c>)`, as `units_v2/reacting.py`.
+- Wording in the specification: "Give T as your model has it. Do not correct it. State which heats of reaction you use."
+
+The prototype's model has one heat capacity for all components, and θ was -25, -11 and -3 K at conversions that fall with the recycle (run). A careful model should give a few kelvin; that is a fact to measure (section 13, F2).
+
+## 7. Derivatives
+- **Model's own:** `linearize` once per Newton iteration, at a state whose `calculate` is in the cache. `null` columns are filled by differences.
+- **Differences by the host:** forward, step h_i = 2 √ε' · max(|u_i|, typical_i); typical is 0.1 of the port's total flow for a component flow, 300 K, the value of P, and the parameter's default. The step turns round when it would leave the
+  `call` range. Cost: K(C + 2) + N_par calls, fewer with an input known to be without effect. The option `workers` (default 1) spreads them over children; the result is the same for any number (R1).
+- **How accurate must it be for Newton?** An error E in J gives a linear rate of about ‖J⁻¹E‖. At ε = 1e-6 a largest scaled error of 0.07 (largest entry 3.2) cost no iteration; 1.8 cost none here; 130 cost three (run).
+  A trace component with a strong effect needs its own `typical`: a step of 2e-4 of the total flow is then too long.
+- **Secant matrix (Broyden) instead of differences.** From a zero matrix, with D6's scales, it converged 180 of 180 times with 8 to 13 calls (medians; 19 at most), against 33 to 54 for differences (run). That is a real saving for a slow model without derivatives.
+  It is **not** in the first version: the matrix depends on the path, so it is no property of a state (I2), the rank screen needs a true Jacobian anyway, and with the kind scales the variant that starts from differences failed once. It is WO12, and the
+  trigger has a number: a median above 60 s per flowsheet solve on an acceptance model with `derivatives: none` and 4 workers.
+- **Optimisation (WO11)** accepts level `optimisation` only (K10, K11), for every input and every decision. Else `OPTIMIZATION_ROUTE_UNAVAILABLE(external_unit)`, as today's refusals.
+
+## 8. Prototype: what was measured
+`recycle.py`: a shift membrane reactor with a closed form (6 components, one a 0.25 ppm trace that alone carries its element; outlets retentate and permeate), a mixer, a recycle with purge 0.5, 0.05 and 0.005, the package's own `solve_newton`. The repeatability error
+is random in the bits of the input: the worst case. 20 draws per line; `measured.txt` has all lines.
+
+| Purge | Derivative, ε = 1e-6 | Converged | Iterations | Calls | Flow error, relative | T error |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | exact / differences | 20 / 20 of 20 | 3 / 3 | 6 / 33 | 1.5e-7 / 1.3e-7 | 1.1e-4 / 1.2e-4 K |
+| 0.05 | exact / differences | 20 / 20 | 4 / 4 | 7 / 43 | 4.9e-7 / 4.7e-7 | 0.9e-4 / 2.0e-4 K |
+| 0.005 | exact / differences | 20 / 20 | 5 / 5 | 9 / 54 | 8.4e-7 / 5.6e-7 | 1.4e-4 / 1.2e-4 K |
+
+- At ε = 1e-4 both still converge 60 of 60; flow errors are then up to 9e-5 and T errors up to 0.015 K.
+- **Failures, kept:** kind tolerances at ε = 1e-6: 0 of 60. Kind scales: 17, 18 and 20 of 20. The secant form that starts from differences, kind scales, purge 0.005: `LINE_SEARCH_FAILED` at iteration 1.
+- **A solution outside the `call` range** ends as `STAGNATION` at the limit (H2O/CO 2.500 where 2.5 is the limit). The word does not help the user. So: when an attempt fails and a trial was refused for a range, the result names it:
+  `external_range_limits(<unit>, <quantity>, <limit>, <refused trials>)`.
+- A volume moved by a specification on a permeate flow: 3 to 4 iterations, with both derivatives.
+- **Not shown:** a strongly nonlinear reactor (ignition, several steady states), flowsheet property methods, more than one external unit.
+
+## 9. Process, record, replay, certificate
+**Process.** One child per unit and run, in the isolation profile `external-subprocess-v1` with its environment allowlist, one thread, private directory, lifeline and kill chain (`adapters/external/launcher.py`), on all four platforms. A call that passes
+`limit_s`, or a crash, ends the run: `EVALUATION_ERROR`, `external_timeout(<unit>)` or `external_crashed(<unit>)`. Neither is ever a refused trial, since a clock must not steer the path. `not_converged` and `failed` at a trial state are refused trials; the first
+state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
+
+**Cache.** Key: the exact bits of u, the unit, values or Jacobian. First answer counts, for the whole run.
+
+**Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, defect, reports,
+seconds (never compared). The manifest holds the SHA-256. Class R3.
+
+**Replay without the model.** The unit is rebuilt from the recorded description, with no plugin: `extension_unavailable` is not raised for this class. Call n gets record n when its u agrees: bit for bit on the same platform identity, else within ADR 0007 D2. Otherwise
+`external_record_diverged(<n>)`, verdict `MISMATCH`. The report says `external_results_replayed_from_record(<n>)`: it shows that the flowsheet follows from the recorded answers, not that the model gives them.
+
+**Certificate.** The verifier starts a fresh child, calls once at the solution, and checks: every model row, with the r omitted ones, within τ; the defect within δ; the projection with its own code; the ranges; the shift. The balance and energy checks are the existing ones, at their own
+tolerances. The rank screen uses `linearize` or differences from that child. Always: limitation `external_model(<unit>, <description sha>, <constant set>)`, in words: "The flowsheet's equations hold with the answer that this model gave at this state. The equations inside the model, its grid error
+(as stated: ...) and its fit to data were not checked." With differences also `jacobian_approximate(<unit>)`. The status may be `VERIFIED`, with that limitation: the coupling is solved and re-evaluated, as in ADR 0034 D3. This differs from co-simulation, whose splitting error is unknown. In a replay the
+fresh call is answered from the record, and the certificate says so (question U1).
+
+## 10. FMI
+**Read** in FMI 3.0.2 and 2.0.5 (fmi-standard.org):
+- A steady algebraic model fits, in **Initialization Mode**. It computes v_unknown = f(v_known); "artificial or real algebraic loops over connected FMUs in Initialization Mode may be handled by using appropriate numerical algorithms" (3.0.2, 2.3.3; 2.0.5 has the same for both types). Inputs are set and
+  outputs read as often as needed. Variables with `initial = exact`, parameters included, can be set there; after that mode `fixed` parameters cannot change.
+- Derivatives: `fmi3GetDirectionalDerivative` (one column per call) if `providesDirectionalDerivatives`; in Initialization Mode its unknowns are the `InitialUnknown` elements and its knowns include inputs and `initial = exact` variables, so parameters too. FMI 2.0.5 allows its function there as well.
+- Units: optional `BaseUnit` exponents, factor and offset. "A tool may also completely ignore the Unit definitions."
+- `fmi3Discard` means that the call failed, the state is unchanged and other arguments may be tried: our refused trial. `fmi3Reset` and the FMU state functions give R1's cold start.
+- For a dynamic FMU, "the importer can still initialize this FMU in steady-state" by adding ẋ = 0. That would give rows and owned states; it is out of scope here.
+- In Step Mode of co-simulation the same loop is not possible without `doStep`.
+
+**Verdict.** The fit is good for the calls and poor for the meaning. An FMU says nothing of ports, components, conservation, ranges, repeatability, or which variable is which flow. The adapter therefore needs a hand-written `external-unit.json` and a map from names to variables. FMI stays the first *standard* format; the first *format* is `ofs-unit-v1`,
+because a Python or Fortran model speaks it with no FMU tool chain.
+**Tools** (the list on fmi-standard.org, 2027-01-01): 172 of 307 tools export; 163 co-simulation, 64 model exchange; 74 of them name FMI 3.0. OpenModelica, Dymola and Simulink export both types; CasADi exports model exchange; PythonFMU exports co-simulation (2.0), PythonFMU3 both (3.0).
+**Could not verify:** that any steady process simulator exports FMUs; that exporters evaluate outputs in Initialization Mode as the text says (the co-simulation exporters around Python classes may do their work in `doStep` only); that derivatives are right there. One defect of that kind was reported against OpenModelica (issue 18896,
+December 2026: derivative 0 with status OK in Initialization Mode; closed). So the adapter trusts no derivative that fails K10.
+
+## 11. Specification, template, trial, adapter
+- **The specification** for authors is one document, `docs-site/guide/external-models.md`: sections 4 and 6 in plain words, one worked example, a table of the checks; it needs no other page. Annexes, one page each: pymrm first, then FMI.
+- **The template**, `examples/external/template/`: a description, a model in plain Python, and `ofs_unit.py`, one file without dependencies that holds the message loop; an author copies it. Another language writes the loop itself (about 60 lines).
+- **The kit:** `openflowsheet external check <directory> [--level L]`: one line per requirement K1 to K11, with the number measured and its limit.
+- **Registration:** a plugin whose `package()` returns `external_descriptor(<description>)`. `openflowsheet external add <directory>` (command line only, never over HTTP or MCP) writes a local registration for people without a Python package.
+- **The pymrm adapter** is a package of its own, `packages/openflowsheet-pymrm/`, built on the public contract only. Gate G11 is a search of the core for its name; the older `adapters/pymrm` (ADR 0034) is listed as the one exception.
+
+## 12. Gates
+| Gate | Criterion |
+| --- | --- |
+| G1 | F0 (`scripts/corpus_identity.py --check`): 0 rows move. Every steady `model_version` and digest unchanged, apart from pins with `compiler_sha256`, re-taken in their own commit |
+| G2 | The prototype's flowsheet through the product, closed-form model, exact derivatives, purges 0.5, 0.05 and 0.005: flows within 1e-7 relative of a successive substitution in a separate script with the same property method, converged to 1e-12; at most 8 Newton iterations |
+| G3 | The same with ε = 1e-6, 20 draws, exact derivatives and differences: 120 of 120 `CONVERGED` and certified; element balance ≤ 3.1e-8 mol/s in each |
+| G4 | The block's Jacobian with the model's derivative against a complex or 60-digit reference: ≤ 1e-9 scaled; claim 1 for a random df: ≤ 1e-13 relative |
+| G5 | Zero flow of the sweep, no sweep, all feeds zero, feed back to 1: each converges; "no sweep" and "zero sweep" have different `model_version` |
+| G6 | An adiabatic model with heats of reaction 5 % off: Q = 0 within its kind tolerance, θ equal to a hand calculation to 1e-6 K; in mode `temperature` Q equal to one to 1e-6 relative |
+| G7 | Record and replay in an environment without the model: `MATCH` on the same platform with equal `state_sha256`; the registered Linux pair within ADR 0007 D2. A record with one digit changed: `MISMATCH` |
+| G8 | Overhead: at most 1 ms per `calculate` beyond the model's time with 24 inputs; one start of the child per unit and run, and one more for the verifier |
+| G9 | Faults: each of crash, hang, NaN, text on stdout, wrong length, negative flow, defect 10 δ gives its code within `limit_s` + 5 s, and no child is left (four platforms) |
+| G10 | The certificate fails when a recorded y is changed by 20 τ, when θ exceeds its limit, and when the description says `exact` but one column of J is 1 % off (K10 finds it; the certificate need not) |
+| G11 | No tool's name in `src/openflowsheet` outside the listed exception |
+| G12 | Acceptance: two models in one recycle flowsheet each, one with pymrm at level `efficient` or higher, one without it; both `CONVERGED` and certified from a cold start, at purge 0.05 or the model's own recycle, in at most 10 iterations |
+| G13 | The pymrm model with its own derivatives: K10 passes; the time of one `linearize` ≤ 2 `calculate` + 0.1 `calculate` per input |
+| G14 | The trial (WO9): both models reach level `connects` with no help; every guess is listed and the document repaired |
+| G15 | FMI: an FMU of the closed-form model, exported in the test by CasADi (version 3.0), gives the same solution as the direct model to 1e-9 relative |
+
+## 13. Work orders, in order
+Each ends with its tests, codehealth 9.0 or higher for new files, and a line in `docs/X27_DECISIONS.md`. DC1 (section 5.2) is checked by `derivation-checker` before WO3.
+| WO | Lane | Content and files | Accepted when |
+| --- | --- | --- | --- |
+| WO1 | build, Sonnet | `schemas/external-unit.schema.json`, `schemas/external-calls.schema.json`; `registry/external.py` (`external_descriptor`); manifest: `multiplicity: "optional"`, trigger as a list; codes in the message catalogue | schema fixtures, 10 valid and 20 refused; G1 |
+| WO2 | build, Opus; design review | `units_v2/types.py`, `units_v2/compile.py` (5.5), `RowSpecV2.tolerance`; scales in `application/v2_compiled_run.py` (5.3) | a toy block unit compiles and solves; G1 |
+| WO3 | build, Opus; design review | `units_v2/external_block.py`: cache, projection, differences, ranges, zero feed; numpy only | G4; claims 1 and 2 as property tests with 1000 random cases, traces included |
+| WO4 | build, Opus | `adapters/external/session.py` on `launcher.py`'s environment and kill chain; `examples/external/template/`; `examples/external/shift_reactor/` (the prototype's closed form, standard library only) | G8, G9 |
+| WO5 | build, Opus; design review | `units_v2/external_unit.py`: declaration, rows, forms, start, reactivation | G2, G3, G5, G6 |
+| WO6 | build, Opus; design review | the record, `run/replay_v2.py`, `verify/external_check.py` (own projection code), the limitations, `external_range_limits` | G7, G10 |
+| WO7 | build, Opus; text by design | the kit and its command; the specification and the pymrm annex | each of K1 to K11 has a model that passes and one that fails |
+| WO8 | build, Opus | `packages/openflowsheet-pymrm/`; one existing pymrm model made cold and given derivatives (4.5) | G11, G13 |
+| WO9 | trial: a fresh agent gets the specification, the template and the kit only, no repository | one pymrm model and one without it; list of guesses; repairs of the text | G14, then G12 |
+| WO10 | build, Opus | `packages/openflowsheet-fmi/`: an FMI child that speaks `ofs-unit-v1`, the name map, the FMI annex | G15 |
+| WO11 | design (ADR 0071 amendment), then build | level `optimisation` in the optimiser | the registered KKT tests with the closed-form model as a unit |
+| WO12 | design, only on section 7's trigger | the secant matrix in the solver's wrapper | calls ≤ 15 where differences need ≥ 50 |
+
+WO1 to WO7 are a complete, useful release. WO8 and WO9 give the acceptance. WO10 to WO12 can follow.
+
+## 14. Risks and open points
+**Facts to measure** (each with what to do meanwhile):
+- F1. D6's scales take weight from the model rows far from the solution. The prototype's reactor is mild. *Measure:* G12's models and one reactor near ignition. *Meanwhile:* D6; the fall-back is the line-search allowance (60 of 60, no weight lost).
+- F2. The size of θ for careful models. *Meanwhile:* notice at 1 K, limit 30 K.
+- F3. How often an exporter's FMU computes its outputs in Initialization Mode. *Meanwhile:* WO10 accepts only FMUs that pass K2 and K3 there.
+- F4. Whether the rank screen with difference Jacobians gives false alarms at small purges. *Meanwhile:* screen as today, with the limitation `jacobian_approximate`.
+- F5. Replay across platforms when a line search is decided by the last digits. *Meanwhile:* `MISMATCH` is reported as such; exact replay is promised on one platform identity only.
+- F6. `RowSpecV2`, the `ProblemSpec` and the manifest are read by the optimiser, the dynamic route and the template code: WO2 searches every reader of `blocks` before it writes.
+
+**Questions that only the user can answer:**
+- U1. May a flowsheet with an external unit be called `VERIFIED`, with the limitation in words? *Default:* yes, as ADR 0034 does now. Alternative: a word of its own, such as `VERIFIED_WITH_EXTERNAL`.
+- U2. May the command line register a model that is not a Python package (`external add`)? It is the door for people with other tools, and it lets a local user point to any program. *Default:* yes, command line only.
+- U3. Which release takes what? *Default:* WO1 to WO9 in one release, WO10 in the same one if it does not delay it, WO11 after.
+- U4. Where do the adapters live? *Default:* as packages in this repository, released apart, until a second maintainer exists.
+- U5. Which two acceptance models? *Default:* an existing pymrm reactor model that is public, and the closed-form or a small ODE model in plain Python.
