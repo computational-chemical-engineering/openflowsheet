@@ -24,8 +24,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - **REL080-VERDICT judged PASS** (19205e3a2): 15 PASS, V14 (b) and X31 (c) FAIL as at 0.7.1, no new C.
    - **REL080-H part A judged PASS** (ledger 5119eee6a, notes 75fdb6463 on wp/REL080, not pushed). No agent and no job runs.
    - **Card `ofs-08-080-release` A is VERIFIED** (signed 2026-12-31T23:53:04Z, valid to 2027-01-07 23:53Z; action text in `docs/briefs/REL080-RELEASE-CARD.md`). The five rows are written (f3c44f192), seven `stands`.
-   - **REL080-H part B runs** (`sonnet-implementer`, brief `docs/briefs/REL080-H.md`: RC record's form, notes, H1, H2, step 18, H3).
-   - **NEXT:** judge part B (step 18 YES); push wp/REL080, CI; the dry run of the release workflow from that branch; then the tag v0.8.0, the dispatch with the notes; tell hub the run's link when the PyPI approval waits; after the publication merge wp/REL080 into main and push; `executed` on the three cards (hub). Any failed check stops the release and goes to a card. Then: the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
+   - **REL080-H judged PASS; step 18 YES at fb2aa630f** (the head of wp/REL080, pushed 2027-01-01). Running on GitHub: dry run 53064459813 (release), CI 53064461546 (watchers in the background, 300 s).
+   - **NEXT:** both `success`: fetch and verify the card again, check that no tag v0.8.0 exists, set the tag v0.8.0 on fb2aa630f and push it, then `gh workflow run release.yml --ref v0.8.0 -f version=0.8.0 -f rc=98d31112676514219dce7cabbb192b019e14a1b2 -f dry_run=false`; send hub the run's link when the PyPI approval waits. After the publication: the heading's date, merge wp/REL080 into main and push; `executed` on the cards (hub). Any failed check stops the release and goes to a card. Push form: LINE07_RULES:103. Then: the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
    - Trees at the stopped C (`rc-c-080`, `rel080-gate`) and `rel080-gate2` may go now; `rc-c2-080` stays until then.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
 
