@@ -196,8 +196,8 @@ def test_f1_the_last_start_alone_finds_the_vanished_liquid(monkeypatch: Any) -> 
     """The held blockers by themselves (ADR 0065 Amendment 15), without the starts before them."""
     given = v2_compiled_run.repropagated
 
-    def only_the_last(first: Any, composed: Any, start: Any, solved: Any, _: Any, last: Any) -> Any:
-        return given((*first[:2], {}), composed, start, solved, None, last)
+    def only_the_last(first: Any, composed: Any, start: Any, solved: Any, _: Any) -> Any:
+        return given((*first[:2], {}), composed, start, solved)
 
     monkeypatch.setattr(v2_compiled_run, "repropagated", only_the_last)
     found = cold(3.75e5)

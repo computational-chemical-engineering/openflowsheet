@@ -385,11 +385,10 @@ def _with_a_last(
 
     found = repropagated(
         (X, first, tears),
-        lambda: ("made", "fresh"),
+        lambda *, last=False: ("made last", "last") if last else ("made", "fresh"),
         lambda *_: X + 1.0,
         solved,
         (lambda *_: X + 2.0) if tears else None,
-        lambda: ("made last", "last"),
     )
     return found, given
 

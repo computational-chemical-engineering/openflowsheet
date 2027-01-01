@@ -31,7 +31,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
-from typing import Final, Literal
+from typing import Final, Literal, Protocol
 
 import numpy as np
 import numpy.typing as npt
@@ -80,23 +80,28 @@ type TearStates = Mapping[str, tuple[float, ...]]
 type Start[Problem] = Callable[[Problem, TearStates], npt.NDArray[np.float64]]
 
 
+class Composed[Made, Problem](Protocol):
+    """A fresh problem with what it was made from; `last`: the last start's problem."""
+
+    def __call__(self, *, last: bool = False) -> tuple[Made, Problem]: ...
+
+
 def repropagated[Made, Problem](
     first: tuple[npt.NDArray[np.float64], ContractResult, TearStates],
-    composed: Callable[[], tuple[Made, Problem]],
+    composed: Composed[Made, Problem],
     start: Start[Problem],
     solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult],
     refilled: Start[Problem] | None = None,
-    last: Callable[[], tuple[Made, Problem]] | None = None,
 ) -> tuple[Made, Problem, ContractResult] | None:
-    """The later starts of a run whose `first` solve (its start, its result, the states that
-    start discarded) failed: one more `start` pass from those states on a freshly `composed`
-    problem, and one solve (`solved`). `refilled`, given for a problem with a discarded state or a
-    unit that settles, is the pass from empty tears: the third start, on another fresh problem,
-    where there are tears and the second start gave no converged result. `last` composes the problem
-    of the last start, which is solved from the first start's state when nothing converged and the
-    first solve ended `BOUND_BLOCKED`. `None`, the first result to be reported, without a failure of
-    `RETRY` and when no start gave a converged result: there is none, a pass moves nothing, or it or
-    its solve is refused or fails."""
+    """The later starts of a run whose `first` solve (its start, its result, the states that start
+    discarded) failed: one more `start` pass from those states on a freshly `composed` problem,
+    and one solve (`solved`). `refilled`, given for a problem with a discarded state or a unit
+    that settles, is the pass from empty tears: the third start, on another fresh problem, where
+    there are tears and the second start gave no converged result. When nothing converged and the
+    first solve ended `BOUND_BLOCKED`, the last start: its own problem (`composed(last=True)`)
+    solved from the first start's state. `None`, the first result to be reported, without a
+    failure of `RETRY` and when no start gave a converged result: there is none, a pass moves
+    nothing, or it or its solve is refused or fails."""
     x0, result, discarded = first
     if result.outcome not in RETRY:
         return None
@@ -105,8 +110,8 @@ def repropagated[Made, Problem](
         found = later.tried(start, discarded)
     if found is None and refilled is not None and discarded:
         found = later.tried(refilled, emptied(discarded))
-    if found is None and last is not None and result.outcome == "BOUND_BLOCKED":
-        found = later.ended(*last(), lambda _: x0.copy())
+    if found is None and result.outcome == "BOUND_BLOCKED":
+        found = later.ended(*composed(last=True), lambda _: x0.copy())
     return found
 
 
@@ -115,7 +120,7 @@ class _Later[Made, Problem]:
     """The starts after the first: `result` holds the attempts of every solve so far, `starts`
     their states."""
 
-    composed: Callable[[], tuple[Made, Problem]]
+    composed: Composed[Made, Problem]
     solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult]
     result: ContractResult
     starts: set[bytes] = field(default_factory=set)

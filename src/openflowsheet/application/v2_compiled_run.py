@@ -116,6 +116,7 @@ import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -2698,11 +2699,10 @@ def run_v2_compiled(
         settles = any(terms.model_id == CSTR for terms in topology.terms)
         again = repropagated(
             (start, result, problem.discarded),
-            lambda: compilation.again(settling),
+            partial(compilation.again, settling),
             _start,
             _solved_from,
             _refilled if problem.discarded or settles else None,
-            lambda: compilation.again(settling, last=True),
         )
         if again is not None:
             compilation, problem, result = again

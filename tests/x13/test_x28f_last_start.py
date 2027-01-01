@@ -94,8 +94,7 @@ def test_too_little_water_reports_the_first_result_unchanged(
 ) -> None:
     """No state without a negative flow: the last start runs and fails."""
     with monkeypatch.context() as patch:
-        given = route.repropagated
-        patch.setattr(route, "repropagated", lambda *parts: given(*parts[:5]))
+        patch.setattr(route, "repropagated", lambda *_: None)
         today = run(shift_reactor(0.9, 0.5, 5.0))
     lasts, solved = [], route._solved_from  # noqa: SLF001
 

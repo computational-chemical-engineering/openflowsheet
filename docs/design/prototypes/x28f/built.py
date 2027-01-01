@@ -108,8 +108,8 @@ def route():
 
     given = v2.repropagated
 
-    def last_only(first, composed, start, solved, refilled, last):
-        return given((*first[:2], {}), composed, start, solved, None, last)
+    def last_only(first, composed, start, solved, refilled):
+        return given((*first[:2], {}), composed, start, solved)
 
     v2.repropagated = last_only
     for duty in (320, 340, 360, 375, 400, 450, 500, 520, 700):
