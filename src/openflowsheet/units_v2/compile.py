@@ -1276,14 +1276,15 @@ def compile_units(
     columns += [(e.variable, e.kind) for e in energies]
     columns += stated.columns
     kinds = dict(columns)
-    blocks = (*material.blocks(), *(block for b in bound for block in b.contribution.blocks))
+    brought = [(b.declaration.instance, b.contribution) for b in bound]
+    blocks, block_inputs = unit_blocks.joined(material.blocks(), material.block_inputs(), brought)
+    outputs = unit_blocks.outputs_of(*blocks)
     reading = _Reading(
         tuple(vid for vid, _ in columns),
-        tuple(name for block in blocks for name in unit_blocks.outputs_of(block)),
+        outputs,
         tuple(pid for b in bound for pid, _ in b.contribution.parameters),
     )
-    brought = [(b.declaration.instance, b.contribution) for b in bound]
-    refusals += unit_blocks.refusals(brought, kinds, frozenset(reading.outputs))
+    refusals += unit_blocks.refusals(brought, kinds, frozenset(outputs))
     pins = stated.pins
     labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
     routed: dict[str, RoutedPoint] = {}
@@ -1316,8 +1317,7 @@ def compile_units(
         parameter_ids=tuple(pid for pid, _ in parameters),
         parameters=dict(parameters),
         blocks=blocks,
-        block_inputs=material.block_inputs()
-        | {key: fed for _, c in brought for key, fed in c.block_inputs.items()},
+        block_inputs=block_inputs,
         structure_sources=_sources(
             configuration_sha256, data_lock_sha256, templates, connections, declarations
         ),

@@ -1026,8 +1026,9 @@ def _raw_reads(compiled: CompiledUnitsV2) -> tuple[tuple[str, frozenset[RawRead]
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
     nominals and row tolerances from the policy (module docstring) or a row's own
-    (`_own_tolerances`), lower bounds 0 on every carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
-    (instance, form) in plan order and `phase_routing` per routed instance (module docstring)."""
+    (`_own_tolerances`), lower bounds 0 on every carried amount, the signature's coordinates
+    `phase_set` per point, `zero_flow_form` per (instance, form) in plan order and
+    `phase_routing` per routed instance (module docstring)."""
 
     def __init__(
         self,

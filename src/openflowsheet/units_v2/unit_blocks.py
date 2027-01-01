@@ -27,23 +27,19 @@ if TYPE_CHECKING:
     from openflowsheet.compile.spec import PropertyBlock
     from openflowsheet.units_v2.types import ContributionV2, RowSpecV2
 
-__all__ = ["brought", "connected_blocks", "inputs_of", "names", "outputs_of", "refusals"]
+__all__ = ["brought", "connected_blocks", "inputs_of", "joined", "names", "outputs_of", "refusals"]
 
 FOUNDATION: Final = "X27"
 
 
-def outputs_of(block: PropertyBlock) -> tuple[str, ...]:
-    """The ids of `block`'s outputs in the problem."""
-    return tuple(f"{block.block_id}.{name}" for name in block.output_ids)
+def outputs_of(*blocks: PropertyBlock) -> tuple[str, ...]:
+    """The ids of the outputs of `blocks` in the problem, in order."""
+    return tuple(f"{block.block_id}.{name}" for block in blocks for name in block.output_ids)
 
 
 def names(contribution: ContributionV2) -> dict[str, str]:
     """`<name>.<output>` -> the output's id in the problem, for the unit's own rows."""
-    return {
-        found.partition("#")[2]: found
-        for block in contribution.blocks
-        for found in outputs_of(block)
-    }
+    return {found.partition("#")[2]: found for found in outputs_of(*contribution.blocks)}
 
 
 def inputs_of(instance: str, contribution: ContributionV2) -> Mapping[str, tuple[str, ...]]:
@@ -55,6 +51,20 @@ def inputs_of(instance: str, contribution: ContributionV2) -> Mapping[str, tuple
             f"the blocks are {sorted(given)}"
         )
     return contribution.block_inputs
+
+
+def joined(
+    blocks: tuple[PropertyBlock, ...],
+    block_inputs: Mapping[str, tuple[str, ...]],
+    units: Sequence[tuple[str, ContributionV2]],
+) -> tuple[tuple[PropertyBlock, ...], dict[str, tuple[str, ...]]]:
+    """The material model's `blocks` and their inputs, then those of `units` (instance,
+    contribution) in their order: equal to the model's when no unit brings a block."""
+    found, inputs = list(blocks), dict(block_inputs)
+    for instance, contribution in units:
+        found.extend(contribution.blocks)
+        inputs.update(inputs_of(instance, contribution))
+    return tuple(found), inputs
 
 
 def _refused(block: str, reason: str) -> Coded:
