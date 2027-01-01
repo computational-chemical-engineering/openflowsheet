@@ -13,7 +13,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 `WO-LEDGER 0.8: wo 204 (merged 174, judged-pass 4, running 0, briefed 0, open 1, moved 5, dropped 0, judged-miss 20); problems 0`
 
 - 0.8.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1468** (R-1466 and R-1467 are on wp/POST080-BUILD). The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
+- **Next free register number: R-1469**. The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
 - Worktrees and branches, with what may go: `docs/HANDOVER_2027-01.md`, section 3.
 
 ## Next action
@@ -21,8 +21,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 **0.8.0 IS RELEASED** (tag v0.8.0 on fb2aa630f; PyPI and GitHub 2027-01-01 13:41Z; release log: `docs/REL080_DECISIONS.md`, "Publication"). wp/REL080 is in `main` at 87668a307, F0 PASS, ledger 0 problems.
 
    - Session OpenFlowSheet has taken over (2027-01-01). hub is reached through `hub-tue`; jobs run with owner `OpenFlowSheet`.
-   - **NEXT:** `docs/HANDOVER_2027-01.md`, section 2. Run 53154451145 (c0653f67c) is red in `default-install` only (log); repaired at 0fe3ec9f9, **CI run 53155185100** judges it: green on all legs, then merge, F0, ledger rows POST080-BUILD, -RULE, -KILL to `merged`, one push. Also open: the push runs of `main`, 53147047108 and 53154642023.
-   - **Card `ofs-road-to-1-0` C is VERIFIED and the roadmap is rewritten** (ADR 0057 Amendment 4). Step 1 may start. Still to do: its register entry, R-1468, after the merge of wp/POST080-BUILD (that branch holds R-1466 and R-1467).
+   - **POST080 merged** (3628cbadf; CI 53155185100 green on all legs; the two push runs of `main` too). Worktree clean-up per `docs/HANDOVER_2027-01.md` is open.
+   - **Card `ofs-road-to-1-0` C is VERIFIED and the roadmap is rewritten** (ADR 0057 Amendment 4). Step 1 may start. Register entry R-1468.
    - **Agents: the ceiling is four.** `hub-tue` sets it; this session chooses the number below it, only for work that other work waits for. For more than four: ask `hub-tue` with the reason, the duration and the cores. Report every Monday, first on 2027-01-04: finished work orders and cost per work order.
    - **X27: ADR 0084 Accepted** (card `ofs-x27-external-models` A, VERIFIED; log `docs/X27_DECISIONS.md` on wp/X27). WO1 and WO2 are built and joined (07c252ce2, pushed, CI runs; worktree x27w2 can go). Next, when an agent slot is free: X27-REVIEW1 (`reviewer`, brief `docs/briefs/X27-REVIEW1.md`), and each on a branch of its own WO3, WO4 (`opus-engineer`); then WO5. G12 and G21 wait for the Newton core; the card allows no change of the core.
    - **Newton at a bound (X27 H4, perhaps also X28-F1):** a flow that falls steeply lands on 0 and the run ends `BOUND_BLOCKED`. After the report of X28F-COLD: one design question for both, if the cause is the same.
@@ -32,7 +32,6 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - **Census approved** (card `ofs-10-evidence-2` A, VERIFIED 2027-01-01): wp/CENSUS pushed at 6d304eac8, CI runs. When green on all legs: merge into `main`, F0, register entry. **Runs now:** CENSUS-R12 (`specifier`, worktree `cmp12`, branch wp/CMP-R12, brief `docs/briefs/CENSUS-R12.md`): registration of plan rows 1 and 2, before any tool runs. Then send `hub-tue` the `executed` text (definitions adopted, both rows started).
    - **FIT** (wp/FIT, `docs/roadmap/1.0-format-fit.md`): no breaking item. **Runs now:** FIT-1 (`sonnet-implementer`, brief `docs/briefs/FIT-1.md` there): three constructs that the run cannot handle are refused. Then a short design pass for its rules R1 to R4.
    - Step 1, next: FIT when a design slot is free (at most two design agents); the card on ADR 0079 for SCALE-C; then the state, rules, ledger and skill of the new line.
-   - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
 2. Known: `test_m07a_harvest` a50 fails in the root checkout only (FINDING LINE08-HARVEST-ARCHIVE); run it in a worktree.

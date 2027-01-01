@@ -23854,3 +23854,11 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **No longer shown.** That a child sets its deadline within a second of its spawn. Not shown before or now: that the real reactor child ends itself on time.
 
 **What would reopen it.** A miss of either bound on any platform: a finding for the design lane, never a wider bound.
+
+## R-1468: after 0.8, three steps to 1.0 in place of the lines 0.9, 0.10 and 1.0 (2027-01-01; accepted)
+
+(2027-01-01; LINE08; ADR 0057 Amendment 4; **accepted, card `ofs-road-to-1-0`**, C.) The steps are ordered by what other work waits for (`docs/roadmap/roadmap.md`, "After 0.8"). X27 (external models) and X28 (optimisation of `std.*` flowsheets) join step 1. X18 to X21, X23, X25 and X26 stay in scope and are released when ready; 1.0 does not wait for them. Packages merge when ready; one or two releases come before 1.0.
+
+**Rejected.** All fields as a condition of 1.0 (option A). The lines as they were, with the interface added to 0.9 (option B).
+
+**What would reopen it.** A package of step 2 or 3 that turns out to need one of the fields that 1.0 no longer waits for, or a field that cannot be added after 1.0 without a breaking change (the format check FIT found none).
