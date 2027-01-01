@@ -13,14 +13,14 @@ Position, log and ledger stay in their own files; this page holds what they do n
 
 | Step | State |
 | --- | --- |
-| 0.8.0: PyPI approval by the user, then the upload and the GitHub release (run 53113741597) | waits for the user |
-| The date in `CHANGELOG.md`; the last entry in `docs/REL080_DECISIONS.md`; merge of wp/REL080 into `main`; F0 on `main`; push | after the publication |
-| Ledger at 0 problems (FINDING LEDGER-TAG-GAP) | after that merge |
+| 0.8.0: PyPI, GitHub release (run 53113741597) | done, 2027-01-01 13:41Z; nobody needs to watch it any more |
+| The date in `CHANGELOG.md`; the last entry in `docs/REL080_DECISIONS.md`; merge of wp/REL080 into `main`; F0 on `main`; push | merged at 87668a307, F0 PASS; the push run of `main` is watched by the old session |
+| Ledger at 0 problems (FINDING LEDGER-TAG-GAP) | done |
 | `executed` texts for the cards of 0.8.0 | after the push |
 | wp/POST080-BUILD: CI, merge into `main` | CI now, so that it overlaps the wait; if it is not green when 0.8.0 is closed, it is handed over as it is |
 | The job `reactor` at C | handed over (section 4) |
 
-The watcher of the release run is a background shell of the old session. If that session ends early: `gh run view 53113741597`, and the rows above in order; the card `ofs-08-080-release` was signed for the old session, so the new one asks for a new signature before it acts.
+If the old session ends early, the new one takes the rows that are not done, in this order.
 
 ## 3. Worktrees and branches
 
@@ -47,7 +47,7 @@ Branches that are not in `main` and have no worktree: `wp/REL080-WA` and `-WB` (
 
 ## 4. Jobs, and work that is open
 
-No agent, queue job or cron job of this project runs; two background shells of the old session wait for GitHub (section 2). One leftover shell of 2026-12-25 (PID 1135117 on TR09, a loop that waits for a file) does no work and may be stopped.
+No agent, queue job or cron job of this project runs; at the switch no background shell of the old session waits either (section 8 says so). One leftover shell of 2026-12-25 (PID 1135117 on TR09, a loop that waits for a file) does no work and may be stopped.
 
 - **The job `reactor` at C** (GitHub, never run there): dispatch it on a branch at C, not on the release's own runs. It is information, not a condition of the release.
 - **Rulings for the design lane:** S7 (a method that refuses ends the run as `step_too_short`), FINDING TX-WO14-A, D08-X13-R10. All three end in typed refusals, none in a wrong result.
@@ -60,7 +60,7 @@ No agent, queue job or cron job of this project runs; two background shells of t
 
 | Card | State |
 | --- | --- |
-| `ofs-08-080-release` A | being carried out by the old session, to its end |
+| `ofs-08-080-release` A | carried out by the old session |
 | `ofs-09-release-rules` A | carried out on wp/POST080-BUILD; in force on `main` with its merge |
 | `ofs-08-rel080-v17-carry` A, `ofs-08-rel080-standing` A | carried out; their rows were dated again with the release card |
 
@@ -84,8 +84,8 @@ Defaults until the user decides: the roadmap's order for 0.9 stands, and nothing
 ## 7. Agreements with others
 
 - **hub:** Desk cards, doorbells, the limits on cores and agents; its procedures directory is the source, not this page. At most two agents at a time is `CLAUDE.md`'s rule.
-- **codex** (review) through hub's contact procedure. No request is open.
-- **cce-code-health:** tool faults go to its steward session. None is open. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>".
+- **codex** (review) through hub's contact procedure. The state file and the log name no open request.
+- **cce-code-health:** tool faults go to its steward session. The state file and the log name none that is open. Every request to land code carries the line "health: codehealth diff PASS|FAIL at <commit>; debt of the touched files <before> -> <after>".
 - **Agents that worked:** `opus-engineer` for numerics, `sonnet-implementer` for bounded work with a complete brief, `specifier` and `derivation-checker` before a build, one `reviewer` per package. The orchestrator reads the diff and runs the tests that the agent did not run.
 
 ## 8. Status of the handover

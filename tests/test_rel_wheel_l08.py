@@ -55,7 +55,11 @@ def _environment(root: Path) -> tuple[Path, Path]:
     )
     site = Path(said.stdout.strip())
     paths = dict.fromkeys(sysconfig.get_paths()[name] for name in ("purelib", "platlib"))
-    (site / "dependencies.pth").write_text("\n".join(paths) + "\n", encoding="utf-8")
+    lines = list(paths)
+    if windows:  # Python reads no .pth file of a folder that a .pth file adds: repeat pywin32's.
+        lines += [str(Path(path) / name) for path in paths for name in ("win32", "win32/lib")]
+        lines.append("import pywin32_bootstrap")
+    (site / "dependencies.pth").write_text("\n".join(lines) + "\n", encoding="utf-8")
     copied = site / "openflowsheet"
     shutil.copytree(PACKAGE, copied, ignore=shutil.ignore_patterns("__pycache__"))
     return python, copied
@@ -64,6 +68,7 @@ def _environment(root: Path) -> tuple[Path, Path]:
 @pytest.fixture(scope="module")
 def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """The checkout's document, the copy's, and the copy's of every control but the first."""
+    pytest.importorskip("mcp")  # WL-7 reads the MCP binding's tools: the `server` extra.
     tmp = tmp_path_factory.mktemp("l08")
     given, empty = tmp / "inputs.json", tmp / "cwd"
     given.write_text(json.dumps(TEXTS), encoding="utf-8")

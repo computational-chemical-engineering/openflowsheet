@@ -1,0 +1,19 @@
+/home/eajfpeters/Code/OpenFlowsheet/.venv-nlp: as locked
+=== pytest -m nlp (/home/eajfpeters/Code/OpenFlowsheet/.venv-nlp) ===
+............................                                             [100%]
+MSG WO-5a: 0 bundles scanned; no sidecar key in any written document
+MSG WO-6: 0 run results checked, 0 with a failure; failure non-null iff a failure_bundle output in every one
+28 passed in 20.45s
+--- pytest -m nlp: exit 0
+=== comparison of the nlp fixtures ===
+--- comparison: none, tests/test_m03_nlp_greybox.py is not among the given modules
+=== inventory --check (NLP-1 workload) ===
+--check passed: /home/eajfpeters/.cache/line07/rel080-rc2/rc/nlp-wt/benchmarks/m03/ipopt-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check: exit 0
+=== inventory --check (ipopt executable workload) ===
+--check passed: /home/eajfpeters/.cache/line07/rel080-rc2/rc/nlp-wt/benchmarks/m05/trsp-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check (trsp-exe): exit 0
+=== environment inventory --check ===
+linux-x86_64: 179 loaded libraries, nlp-inventory-linux-x86_64.json reproduced
+--- environment inventory --check: exit 0
+=== m03_nlp_check.sh: PASSED ===
