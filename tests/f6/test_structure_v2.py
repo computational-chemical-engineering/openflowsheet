@@ -411,7 +411,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 70343f4a (CH08 and F7-WO11: `units_v2/compile.py` in stages and with its refusal of carried
 #: names, `units_v2/holdups.py` with those names, `phase/stability.py` in steps; no computed bit
 #: moves; old 7b22066b; `docs/CH08_DECISIONS.md` "CH08-PIN").
-COMPILER_SHA256_PIN = "70343f4aaf71274a3c8e5c20000706b70bf1cbc2707175ea9153ce63530e2765"
+#: -> 9e2ddf9f (X27-WO2: a unit's own blocks and a row's own tolerance, and
+#: `units_v2/unit_blocks.py`, which joins the set; no computed bit moves; old
+#: 70343f4a; `docs/X27_DECISIONS.md` "X27-WO2-PIN").
+COMPILER_SHA256_PIN = "9e2ddf9f944d0ef19c91abbcb8d5b8be8e381cc58d5b0549beb030f4698876ee"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
