@@ -514,7 +514,7 @@ class ExternalCalls:
 
 
 class Checked(NamedTuple):
-    """An answer `y` of the model with its projection and tests."""
+    """An answer `y` of the model (NaN for `None`) with its projection and tests."""
 
     y: Array
     projected: Projected
@@ -636,6 +636,8 @@ class ExternalBlock:
         got = self._accepted(question)
         found = got.y.copy()
         found[at.product] = got.projected.closed + 0.0  # no -0.0 in a state
+        for row, column in self._borrowed(question, got):
+            found[row] = u[column]
         return found
 
     def _resting(self, u: Array) -> tuple[Array, Array]:
@@ -670,9 +672,11 @@ class ExternalBlock:
         )
 
     def _outlet_side(self, got: Checked) -> tuple[dict[str, float | None], dict[str, Array]]:
-        return dict(zip(self.output_ids, _listed(got.y), strict=True)), _by_port(
-            self.interface.outlets, got.projected.closed
-        )
+        scalars: dict[str, float | None] = dict(zip(self.output_ids, _listed(got.y), strict=True))
+        for t, flows in zip(self._at.product_t, got.projected.closed, strict=True):
+            if not flows.any():
+                scalars[self.output_ids[t]] = None
+        return scalars, _by_port(self.interface.outlets, got.projected.closed)
 
     def _leaves(self, left: RangeLeft) -> ExternalRefusal:
         value = "" if left.value is None else f" = {left.value:.6g}"
@@ -702,13 +706,16 @@ class ExternalBlock:
         raise ExternalRefusal(f"{self.interface.unit}: the model is {answer.status}: {said}")
 
     def _numbers(self, answer: ExternalAnswer) -> Array:
-        """y, checked."""
+        """y with NaN for `None`, which only the temperature of an outlet may be."""
         y = np.array(answer.y if answer.y is not None else (), dtype=np.float64)
         if y.shape != (len(self.output_ids),):
             raise ExternalAnswerError(
                 f"{self.interface.unit}: {y.size} numbers for {len(self.output_ids)} outputs"
             )
         known = np.isfinite(y)
+        known[[t for t in self._at.product_t if answer.y is not None and answer.y[t] is None]] = (
+            True
+        )
         if not known.all():
             name = self.output_ids[int(np.argmin(known))]
             raise ExternalAnswerError(f"{self.interface.unit}: {name} is not a finite number")
@@ -758,6 +765,17 @@ class ExternalBlock:
             raise self._leaves(left)
         return got
 
+    def _borrowed(self, question: Question, got: Checked) -> Iterator[tuple[int, int]]:
+        """(output, input) for each outlet temperature that the model leaves undefined: it is that
+        of the first inlet with flow. Only an outlet without flow may have none."""
+        for j, row in enumerate(self._at.product_t):
+            if not np.isnan(got.y[row]):
+                continue
+            if got.projected.flows[j].any():
+                name = self.output_ids[row]
+                raise ExternalAnswerError(f"{self.interface.unit}: {name} of a stream is null")
+            yield row, next(t for t in self._at.feed_t if question[t] is not None)
+
     # -- the derivative -------------------------------------------------------------------------
 
     def jacobian(self, inputs: Sequence[float]) -> tuple[tuple[int, int, float], ...]:
@@ -785,6 +803,9 @@ class ExternalBlock:
             at.is_flow & (u == 0),
             typical,
         )
+        for row, column in self._borrowed(question, got):
+            slope[row] = 0.0
+            slope[row, column] = 1.0
         return slope, replaced
 
     def _typical(self, u: Array) -> Array:
@@ -823,7 +844,12 @@ class ExternalBlock:
         if slope.shape != shape:
             raise ExternalAnswerError(f"{self.interface.unit}: the derivative is not {shape}")
         absent = np.array([[value is None for value in row] for row in given])
-        if not (np.isfinite(slope) | absent.all(0)).all():
+        offered = ~absent.all(0)
+        # an outlet without flow may have no temperature, and then no derivative of it
+        undefined = absent & offered
+        undefined[[i for i in range(shape[0]) if i not in self._at.product_t]] = False
+        slope[undefined] = 0.0
+        if not np.isfinite(slope[:, offered]).all():
             raise ExternalAnswerError(f"{self.interface.unit}: a derivative is not finite")
         return slope
 
@@ -840,6 +866,6 @@ class ExternalBlock:
             except ExternalRefusal as refusal:
                 refusals.append(refusal)
                 continue
-            change: Array = (self._numbers(answer) - y) / (moved[i] - u[i])
-            return change
+            change = (self._numbers(answer) - y) / (moved[i] - u[i])
+            return np.where(np.isnan(change), 0.0, change)  # a temperature that is not defined
         raise refusals[0]

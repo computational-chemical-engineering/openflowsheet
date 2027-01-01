@@ -195,6 +195,28 @@ def test_all_inlets_at_zero() -> None:
     assert model.asked == []
 
 
+@pytest.mark.parametrize("linearizes", [True, False])
+def test_an_outlet_without_flow_may_have_no_temperature(linearizes: bool) -> None:
+    """X27-WO3-1: it gets that of the first inlet with flow, so its row has a number. Its ranges are
+    not judged."""
+
+    def say(question: Any, purpose: str) -> ExternalAnswer:
+        y = list(Linear()(question, purpose).y or ())
+        y[5] = None
+        j: list[list[Any]] = _exact_linear([*question[:2], 0.0, *question[3:]]).tolist()
+        j[5] = [None] * 10
+        return ExternalAnswer("ok", y, j if purpose == "jacobian" else None)
+
+    u = [0.0, 0.0, 0.0, 2e5, *U[4:9], 0.0]
+    limits = (Range("two.T", 0.0, 1.0),)
+    block = linear(Linear(say), linearizes=linearizes, call=limits, data=limits)
+    values = block.values(u)
+    assert values[3:6] == (0.0, 0.0, 400.0)
+    assert values[2] == 400.5
+    assert filled(block, u)[5].tolist() == [float(i == 6) for i in range(10)]
+    assert block.data_left(u) == ()
+
+
 def test_a_port_that_refuses_zero_flow() -> None:
     block = linear(
         ports=(
@@ -320,6 +342,10 @@ def test_an_answer_that_breaks_the_contract() -> None:
     for bad in (float("nan"), float("inf"), None):
         with pytest.raises(ExternalAnswerError, match=r"one.P is not a finite number"):
             linear(_answer(y6=bad)).values(U)
+    with pytest.raises(ExternalAnswerError, match=r"two.T is not a finite number"):
+        linear(_answer(y5=float("nan"))).values(U)
+    with pytest.raises(ExternalAnswerError, match=r"two.T of a stream is null"):
+        linear(_answer(y5=None)).values(U)
     assert not issubclass(ExternalAnswerError, DomainError)
 
 
