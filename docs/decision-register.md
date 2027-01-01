@@ -23836,3 +23836,15 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Known width.** The clause holds at any path and for a copy from any of the five vetted files, not only for the nine records at that one path; the member `legacy` is not compared. It does not settle whether these data ship in the wheel (X13-Q9, which stays no).
 
 **What would reopen it.** A copy that must differ from the vetted component in any value, note or citation; a vetted file whose vetting is withdrawn or holds for one path only; or a yes to X13-Q9. Evidence: `tests/test_t08_w2_inventory.py`, `test_a32_v2_a_copy_under_a_users_source_passes_only_if_nothing_else_differs`.
+
+## R-1469: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; proposed)
+
+(2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO1.) Text: `docs/design/X28F-bound.md` section 5; `docs/X28F_DECISIONS.md` "WO1". Extends DECISION W3-RV3-1 (`docs/W3_DECISIONS.md`). (a) `target_state_sha256` and `certificate_id` take the state hash of the verifier's residual answer before its status is tested: a refused answer has the hash too, and K04 A02 asks for it. (b) A `DomainError` out of `_flash_start` ends the run `EVALUATION_ERROR`, `start: <unit>: <reason>`, no attempt, no later start, certified `FAILED`; the public job has a bundle, where it was refused `unsupported`.
+
+**What moves.** Only certificates of states that the verifier cannot evaluate: `cert-v2-` becomes `cert-v2-<12 hex>`, the empty hash the state's. No status and no check.
+
+**Rejected.** A bundle check that accepts an empty hash: it would accept a certificate of any state. `CHECKPOINT_INCOMPATIBLE` for (b): no restart is refused.
+
+**Known width.** A bundle that 0.8.0 wrote with an empty hash stays `tampered`. The starts of feeds and of the units outside `_own_start` are not guarded.
+
+**What would reopen it.** A start of one of those units that raises out of the entry. Evidence: `tests/f6/test_cold_recycle.py`.

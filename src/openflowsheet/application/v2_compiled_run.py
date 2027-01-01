@@ -61,9 +61,10 @@ routed drum whose ĥ is pinned by a derived specification starts at that specifi
 from the XP point at (n_D, X*, P_D) on the detached sibling, Q from the drum's energy balance
 (W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the material model
 refuses at an opening (`StatePointRefusedError`) is the run's typed refusal (`V2RunRefusedError`),
-as one refused at compile. A `DomainError` out of a unit's own start (`_STARTS`) ends the run as
-the contract's first opening does: `EVALUATION_ERROR`, no attempt, the message `start: <instance>:
-<error>`, x the start's state so far (0.0 where it did not reach), certified (DECISION W3-RV3-1).
+as one refused at compile. A `DomainError` out of a unit's own start (`_own_start`: `_STARTS`, a
+routed drum) ends the run as the contract's first opening does: `EVALUATION_ERROR`, no attempt,
+the message `start: <instance>: <error>`, x the start's state so far (0.0 where it did not reach),
+certified (DECISION W3-RV3-1).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -347,7 +348,7 @@ class V2RunRefusedError(ValueError):
 
 
 class _StartFailedError(DomainError):
-    """A `DomainError` out of a unit's own start (`_STARTS`; DECISION W3-RV3-1): the unit
+    """A `DomainError` out of a unit's own start (`_own_start`; DECISION W3-RV3-1): the unit
     instance, the start's state where it stopped (`_filled`), and the error's text."""
 
     def __init__(self, instance: str, x: npt.NDArray[np.float64], error: DomainError) -> None:
@@ -1711,9 +1712,9 @@ def _outlet_states(
         state = states[inlet]
         new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
     elif terms.model_id in _STARTS:  # W4-F3's own start rules
-        new = _own_start(problem, unit, terms, decl, states, fixed, values)
+        new = _own_start(_STARTS[terms.model_id], problem, item, states, fixed, values)
     elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
-        new = _flash_start(problem, unit, terms, decl, states, fixed, values)
+        new = _own_start(_flash_start, problem, item, states, fixed, values)
     elif problem.refilling and terms.model_id == SPLITTER:
         new = parted_states(unit, states)
     elif copies := _copies(unit, terms):
@@ -1772,21 +1773,22 @@ def _filled(
 
 
 def _own_start(
+    rule: Callable[..., dict[str, tuple[float, ...]]],
     problem: V2Problem,
-    unit: UnitToCompile,
-    terms: UnitTerms,
-    decl: UnitDeclaration,
+    item: tuple[UnitToCompile, UnitTerms, UnitDeclaration],
     states: Mapping[str, tuple[float, ...]],
     fixed: Mapping[str, float],
     values: dict[str, float],
 ) -> dict[str, tuple[float, ...]]:
-    """The unit's `_STARTS` branch. A `DomainError` out of it (a property or state evaluation
-    the material model refuses at the start's state, e.g. `_target_flow`'s XP point at a
-    negative amount) is `_StartFailedError`, with the start's state so far (`_filled` on a copy
-    of `values`), which `run_v2_compiled` ends as the contract's first opening ends
-    (DECISION W3-RV3-1)."""
+    """The unit's start by `rule`, its `_STARTS` entry or `_flash_start`. A `DomainError` out of it
+    (a property or state evaluation the material model refuses at the start's state, e.g.
+    `_target_flow`'s XP point at a negative amount, or a drum whose duty puts it outside the
+    method's T box) is `_StartFailedError`, with the start's state so far (`_filled` on a copy of
+    `values`), which `run_v2_compiled` ends as the contract's first opening ends (DECISION
+    W3-RV3-1, X28F-F5)."""
+    unit, terms, decl = item
     try:
-        return _STARTS[terms.model_id](problem, unit, terms, decl, states, fixed, values)
+        return rule(problem, unit, terms, decl, states, fixed, values)
     except DomainError as error:
         raise _StartFailedError(
             terms.instance, _filled(problem, states, dict(values)), error

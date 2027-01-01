@@ -810,6 +810,7 @@ class _Verifier:
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
         residual = fresh.backend.residual(x, context)
+        self.state_sha256 = residual.state_sha256  # every answer has it, a refused one too
         if residual.status != "ok" or residual.values is None:
             reason = f"fresh residual: {residual.status}"
             return (
@@ -830,7 +831,6 @@ class _Verifier:
             for row in part
         }
         opened = self._opened_rows(residual, swaps, routes)
-        self.state_sha256 = residual.state_sha256
         jac = fresh.backend.jacobian(x, context)
         regularity = self._regularity(fresh, residual, jac, swaps, opened)
         return opened.rows, points, regularity

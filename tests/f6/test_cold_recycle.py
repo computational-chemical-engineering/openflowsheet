@@ -1,9 +1,10 @@
 """The cold route on a `std.flash` with a recycle, by duty (X28F-COLD, `docs/X28F_DECISIONS.md`).
 
 X28-F3 is repaired: a point that refuses in the contract's closure ends the solve
-`EVALUATION_ERROR`. X28-F1 and X28-F2 are open, with the design lane: each strict xfail below holds
-today's outcome exactly (`KnownFailureError`); any other wrong outcome fails, and so does the
-repair, until its mark is removed. X28F-F4, found on the way, is held the same.
+`EVALUATION_ERROR`, and so is a drum whose start is outside the T box (X28F-F5); the certificate of
+each names its state (X28F-F4). X28-F1 and X28-F2 are open, with the design lane: each strict xfail
+below holds today's outcome exactly (`KnownFailureError`); any other wrong outcome fails, and so
+does the repair, until its mark is removed.
 
 The products are those of the feed's own flash (the recycle is liquid at the drum's T and P), so a
 duty above the dew point sends the whole feed, 10 mol/s, overhead.
@@ -60,18 +61,31 @@ def test_f3_any_point_refused_at_closure_is_a_typed_result(monkeypatch: Any) -> 
     assert found["message"].startswith("closure: ") and found["message"].endswith(": refused")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=KnownFailureError,
-    reason="X28F-F4: the certificate of a state the verifier cannot evaluate has no state hash",
+def _names_its_state(run: Any, prefix: str) -> None:
+    """X28F-F4: the certificate of a state that the verifier's residual refuses names that state."""
+    certificate, state = (run.artifacts[f"solution-{k}.json"] for k in ("certificate", "state"))
+    (refused,) = (c for c in certificate["checks"] if c["id"] == "residual.all")
+    assert (refused["result"], certificate["verification_status"]) == ("unsupported", "FAILED")
+    assert certificate["target_state_sha256"] == state["state_sha256"]
+    assert certificate["certificate_id"] == f"cert-v2-{prefix}"
+    assert state["state_sha256"].startswith(prefix)
+
+
+@pytest.mark.parametrize(
+    ("duty", "message", "prefix"),
+    [
+        (9.0e5, "closure: drum#drum: the spec is outside the T box", "9a1b6d785b00"),
+        (3.0e6, "start: drum: drum#drum: the spec is outside the T box", "63cfba1cf44a"),
+    ],
 )
-def test_f3_the_session_writes_a_failed_run_that_replays(tmp_path: Path) -> None:
-    """The public route's job ends with a bundle (before: refused `unsupported`), which its own
-    integrity check then calls tampered."""
+def test_f3_the_session_writes_a_failed_run_that_replays(
+    duty: float, message: str, prefix: str, tmp_path: Path
+) -> None:
+    """The public route's job ends with a bundle (before: refused `unsupported`) that is its own."""
     store, written, runs = doc.stack({}), tmp_path / "run", []
     written.mkdir()
     run_v2_compiled_session(
-        document(9.0e5),
+        document(duty),
         written,
         run_id="closure",
         store=store,
@@ -80,15 +94,32 @@ def test_f3_the_session_writes_a_failed_run_that_replays(tmp_path: Path) -> None
         policy_requested=F6_COMPILED_V1.policy_id,
         on_run=runs.append,
     )
-    assert runs[0].result.outcome == "EVALUATION_ERROR"
-    again = tmp_path / "rerun"
+    (run,) = runs
+    assert run.result.outcome == "EVALUATION_ERROR" and run.result.message.startswith(message)
+    _names_its_state(run, prefix)
     report = reproduce_bundle(
-        written, rerun=True, rerun_directory=again, run_id="closure-again", store=store
+        written,
+        rerun=True,
+        rerun_directory=tmp_path / "rerun",
+        run_id="closure-again",
+        store=store,
     ).report
-    if report.integrity.tampered == ("solution-state.json",):
-        assert runs[0].certificate.as_document()["target_state_sha256"] == ""
-        raise KnownFailureError(report.verdict)
+    assert report.integrity.tampered == ()
     assert (report.mode, report.verdict) == ("exact_replay", "MATCH"), report
+
+
+def test_f5_a_drum_that_starts_outside_the_t_box_is_a_typed_result() -> None:
+    """3 MW: the start's flash refuses (before: `DomainError` out of the entry). The end is that of
+    any unit's own start (DECISION W3-RV3-1): no attempt, no later start, the state so far."""
+    run = run_v2_compiled(document(3.0e6), doc.stack({}), F6_COMPILED_V1)
+    result = run.result
+    assert (result.outcome, result.attempts, result.closure) == ("EVALUATION_ERROR", (), ())
+    assert result.message.startswith("start: drum: ")
+    assert run.certificate.verification_status == "FAILED"
+    assert run.certificate.false_success_detected is False
+    state = run.state()
+    assert state["m@mixed~n[VC]"] == FEED["VC"] + 5.0  # the mixer's start, the unit before
+    assert state["l@mixed~n[VC]"] == state["v@mixed~n[VC]"] == 0.0  # not reached
 
 
 @pytest.mark.parametrize("duty", [3.75e5, 4.5e5])

@@ -68,10 +68,10 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
 
 ## Found on the way, not touched
 
-- **X28F-F4.** A certificate of a state that the verifier's residual cannot evaluate has `target_state_sha256` "" and `certificate_id` `cert-v2-` (`verify/v2_certificate.py:814-833` returns before it takes the hash, which the result has). The
+- **X28F-F4** (repaired, WO1 below). A certificate of a state that the verifier's residual cannot evaluate has `target_state_sha256` "" and `certificate_id` `cert-v2-` (`verify/v2_certificate.py:814-833` returns before it takes the hash, which the result has). The
   job's bundle is then called tampered (`certificate_state_mismatch`) and does not replay. X28-F3's runs now reach it. The repair is to take the hash before the status is tested; it changes the identity of certificates of failed runs, so it is the
   design lane's. Held by a strict xfail.
-- **X28F-F5.** A drum whose start is above the T box (3 MW) still raises `DomainError` out of `run_v2_compiled`, from `_flash_start`; a job ends `unsupported`. DECISION W3-RV3-1 guarded the units' own starts and named `_flash_start` as
+- **X28F-F5** (repaired, WO1 below). A drum whose start is above the T box (3 MW) still raises `DomainError` out of `run_v2_compiled`, from `_flash_start`; a job ends `unsupported`. DECISION W3-RV3-1 guarded the units' own starts and named `_flash_start` as
   not touched.
 - The patch of F1's option B shows a flash (`phase/multiphase.py` `_fallbacks`) that does not end within 40 s at some states.
 
@@ -80,3 +80,19 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
 - `wide.sh x28f-wide`: tests/f4, f5, f6, f7, tx, w3, x08, x09, x13, prisma, the top-level files that import the contract or the route, and the surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_*`):
   `PASS files=403 F0 rc=0: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/tmp/x28f-wide/corpus-identity.log) | 2077 passed, 2 skipped, 13 xfailed, 15 warnings in 3329.87s (0:55:29);2168 passed, 3 skipped, 13 xfailed, 16 warnings in 3302.09s (0:55:02);2129 passed, 2 skipped, 3 xfailed, 98 warnings in 3956.38s (1:05:56);2437 passed, 28 skipped, 2 xfailed, 20 warnings in 3649.50s (1:00:49);`
 - `codehealth diff --base fd624feea --head HEAD`: DIFF PASS, 1 touched file, debt 4.00 -> 4.00. `ruff check .` and `ruff format --check .` clean.
+
+## WO1: F4 and F5, built (`docs/design/X28F-bound.md` section 5; R-1469)
+
+- **F4.** `verify/v2_certificate.py`, `compiled_checks`: `state_sha256` is taken directly after the residual call. **F5.** `application/v2_compiled_run.py`: `_own_start` takes the start rule as its first
+  argument, and `_outlet_states` gives it `_flash_start` too. The unit, terms and declaration go in as the one `item` that `_outlet_states` has: with nine arguments the debt rose by 1.00, so it falls by 1.00.
+- **Measured** (`tests/f6/test_cold_recycle.py`):
+
+| Duty | Outcome, message | Attempts | Certificate | `target_state_sha256` |
+|---|---|---|---|---|
+| 800 kW | `EVALUATION_ERROR`, `closure: drum#drum: ...`, the same text as at the base | 1 | `FAILED`, `cert-v2-36ad4ffacb2c` (before `cert-v2-`) | the state's |
+| 900 kW | the same | 1 | `FAILED`, `cert-v2-9a1b6d785b00` (before `cert-v2-`) | the state's |
+| 3 MW | `EVALUATION_ERROR`, `start: drum: drum#drum: the spec is outside the T box ...` (before: `DomainError`) | 0 | `FAILED`, `cert-v2-63cfba1cf44a` | the state's |
+
+  900 kW and 3 MW through the session: `exact_replay`, `MATCH`, nothing tampered. The strict xfail is a plain test.
+- **The dynamic route** calls `_start_unit` too (`v2_time_start.start_guess`). It catches `DomainError`, of which `_StartFailedError` is one, and reports the outcome only: unchanged.
+- Register numbers R-1469 and R-1470 are taken past R-1466 to R-1468, which `docs/LINE08_STATE.md` gives to other branches; check them at the merge.
