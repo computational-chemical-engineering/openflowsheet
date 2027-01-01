@@ -992,6 +992,7 @@ class _Run:
             lower_bounds=problem.lower_bounds,
             trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
             exact_columns=getattr(problem, "exact_columns", frozenset()),  # W3 rulings §22.5
+            hold_blocked=getattr(problem, "hold_blocked", None),  # K03 §5.3 (f), (g)
         )
 
     def _rejected_trial(self, x: npt.NDArray[np.float64]) -> Evaluation | None:
