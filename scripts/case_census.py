@@ -2,7 +2,7 @@
 """Count the registered scientifically distinct cases and cross-implementation comparisons.
 
 The definitions are those of ``docs/roadmap/1.0-contract-draft.md`` section 3 (rows C08 and C09)
-as read by ``docs/roadmap/1.0-census-ruling.md`` (its defaults, not yet approved by the user).
+as read by ``docs/roadmap/1.0-census-ruling.md`` (approved by the user, 2027-01-01).
 The rows are in ``benchmarks/case-census.yaml``. ``--check`` verifies every source and prints the
 summary line and three lines of what is not counted; without it the tables are printed as well.
 """
