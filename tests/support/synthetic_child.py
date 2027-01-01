@@ -38,8 +38,9 @@ answers. `configuration.hooks` (a list, applied in order) reaches every failure 
 A hook acts on evaluations only; `handshake:<hook>` acts on the handshake only (`--handshake`).
 
 `configuration.pressure_drop` (Pa, default 0.0) is the tube's reported drop. Before exiting 70 or
-71 the child writes `exit-<code>.json` (`{code, monotonic}`) in its working directory, so a test
-can see a lifeline exit it is not the parent of, and when.
+71 the child writes `exit-<code>.json` (`{code, monotonic, armed}`) in its working directory, so a
+test can see a lifeline exit it is not the parent of, and when. `armed` is this interpreter's
+monotonic clock read directly before it starts its self-deadline timer, null if it leaves earlier.
 """
 
 from __future__ import annotations
@@ -78,6 +79,9 @@ DEADLINE_MARGIN_VARIABLE = "OFS_TEST_DEADLINE_MARGIN_S"
 #: An `import(module)` hook still running after this long dumps the stacks (it hangs, K1).
 IMPORT_DUMP_S = 20.0
 
+#: The monotonic time at which the self-deadline was set, for the exit marker.
+_armed: float | None = None
+
 NU = (-3, -1, 2, 0, 0)
 CONVERSION = 0.25
 THREAD_VARIABLES = (
@@ -109,7 +113,8 @@ def _exit(code: int) -> None:
     """Leave now with `code`, after leaving a marker a non-parent can read."""
     try:
         marker = Path.cwd() / f"exit-{code}.json"
-        marker.write_text(json.dumps({"code": code, "monotonic": time.monotonic()}))
+        document = {"code": code, "monotonic": time.monotonic(), "armed": _armed}
+        marker.write_text(json.dumps(document))
     finally:
         os._exit(code)
 
@@ -201,6 +206,7 @@ def _evaluate(
 
 
 def main() -> None:
+    global _armed
     started = time.monotonic()
     request = json.loads(sys.stdin.buffer.readline())
     threading.Thread(target=_lifeline, daemon=True).start()
@@ -209,6 +215,7 @@ def main() -> None:
         float(request["deadline_s"]) + margin, _exit, args=(EXIT_SELF_DEADLINE,)
     )
     deadline.daemon = True
+    _armed = time.monotonic()
     deadline.start()
 
     runner = _sha256(Path(__file__))
