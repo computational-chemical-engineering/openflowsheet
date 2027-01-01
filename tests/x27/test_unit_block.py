@@ -337,6 +337,9 @@ def test_the_verifiers_tolerance_is_the_fresh_compiles_own(admitted: None) -> No
     wrong = {**run.evidence.row_tolerance, rows[0]: 1e-3, "A.toy_p[1]": 2e-6}
     found = certify(replace(run.evidence, row_tolerance=wrong)).certificate.as_document()
     failed = {c["id"]: c["reason"] for c in found["checks"] if c["result"] == "fail"}
+    plain = {c["id"] for c in run.certificate.as_document()["checks"]}
+    assert {c["id"] for c in found["checks"]} == plain
+    assert any(name.startswith("specification.") for name in plain)
     assert failed == {
         f"residual.{rows[0]}": "row_tolerance_differs(0.001, 1e-05)",
         "residual.A.toy_p[1]": "row_tolerance_differs(2e-06, 1e-06)",

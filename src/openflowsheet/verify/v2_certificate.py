@@ -837,12 +837,13 @@ class _Verifier:
             for row in part
         }
         opened = self._opened_rows(residual, swaps, routes)
-        rows = compared_tolerances(
-            opened.rows, fresh.compiled, self.e.row_tolerance, self.e.kind_tolerance
-        )
         self.state_sha256 = residual.state_sha256
         jac = fresh.backend.jacobian(x, context)
         regularity = self._regularity(fresh, residual, jac, swaps, opened)
+        # after `_regularity`, which adds the declared rows to `opened.rows`
+        rows = compared_tolerances(
+            opened.rows, fresh.compiled, self.e.row_tolerance, self.e.kind_tolerance
+        )
         return rows, points, regularity
 
     def _swaps(
