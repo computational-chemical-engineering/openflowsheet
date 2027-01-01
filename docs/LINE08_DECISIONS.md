@@ -712,3 +712,5 @@
 - 2027-01-01 22:12Z Measuring until 2027-01-10, asked by `hub-tue`: list of work orders with agents, time to merge and rework, kept outside the repository. CI 53180066936 (wp/X27, before FIX3) ended: only A31 (a) red.
 - 2027-01-01 22:23Z Card `ofs-09-solver-core`: VERIFIED, choice A (key f3c7bf4a42ad8358, no note), with the action word for word. WO3 launched on wp/X28F-WO3.
 - 2027-01-01 23:00Z wp/CENSUS merged and pushed (CI 53184058077 green on all legs; F0 PASS on main; 62 tests), R-1469. wp/X28F has R-1469 and R-1470 for WO1 and WO2: they become R-1470 and R-1471 at its merge. Next in the order: wp/CMP-R12 (CI 53202814746).
+- 2027-01-01 23:12Z X27-FIX3 (`opus-engineer`, 363k, above the hard stop of 350k) judged pass: 2 must fix and 7 should fix repaired, 20 of 20 mutants caught; wide run 29805 passed, 2 failed (two lists of sites without the new files, added ddcd71e91). S2 by the exact element balance: confirmed. Pushed 7509c749c.
+- 2027-01-01 23:12Z X27-WO3 launched on wp/X27-WO3.
