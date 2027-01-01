@@ -160,6 +160,7 @@ CH07_ALTERNATIVE = "|CH07"
 INFRA1_ALTERNATIVE = "|INFRA-1"
 SCALEB_ALTERNATIVE = "|SCALE-B"
 CH08_ALTERNATIVE = "|CH08"
+CMPR12_ALTERNATIVE = "|CMP-R12"
 RID_SET = (0, 1, 2, 9, 10, 11, 99, 100, 101, 999, 1000, 1001, 9999)
 
 
@@ -197,6 +198,7 @@ def test_rid_a01_pattern_is_one_alternative_added(manifest_schema: dict[str, Any
         + INFRA1_ALTERNATIVE
         + SCALEB_ALTERNATIVE
         + CH08_ALTERNATIVE
+        + CMPR12_ALTERNATIVE
         + ")$"
     )
     assert manifest_schema["properties"]["work_package"]["pattern"] == expected

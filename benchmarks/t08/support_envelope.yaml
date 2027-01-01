@@ -13047,3 +13047,39 @@ harvest:
   class: P
   to: []
   note: 'release-candidate item: step 18 (release_gate.py --line 0.7 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[0]
+  sha256: 538b2e7a484555f86ef3d7805a2221faf31e310525948534ba6665bcbce666f9
+  class: P
+  to: []
+  note: 'registration section 12; stands beside the comparison count in docs/roadmap/1.0-census.md'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[1]
+  sha256: f6f0e62bf4f24e0161137815fbd3b9bbf8ba413316719a65e45f0a32aa71ab80
+  class: P
+  to: []
+  note: 'registration section 12 and section 3'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[2]
+  sha256: f77185b1dd8d8b961b2507b2750d876d63d9a9f47278f17ba11b84dd7254370a
+  class: P
+  to: []
+  note: 'registration section 12'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[3]
+  sha256: 50fe654f90c3a7d130ceca61ae86c64c0e25ce736e2e236837fcd074349a7a75
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[4]
+  sha256: f57b130cfcbf6ed935cb2f27fcc42b86221d1fc52bae5f9972275ec1dcac438c
+  class: P
+  to: []
+  note: 'process note: no verdict and no human sign-off yet'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[5]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
