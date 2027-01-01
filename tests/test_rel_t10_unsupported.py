@@ -12,9 +12,14 @@ from typing import Any
 import pytest
 from conftest import REPO_ROOT
 
+# The script asks the MCP tools and the HTTP server: without the `server` extra (CI's
+# `default-install`) there is nothing to ask.
+for module in ("mcp", "starlette", "uvicorn"):
+    pytest.importorskip(module)
+
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-import rel_t10_unsupported as t10
+import rel_t10_unsupported as t10  # noqa: E402
 
 SCRIPT = REPO_ROOT / "scripts" / "rel_t10_unsupported.py"
 RECORD = json.loads(
