@@ -24,6 +24,7 @@ for place in ("scripts", "tests/tx", "tests/f6", "tests/x27", "tests"):
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 import test_cycle_start as cycle  # type: ignore[import-not-found]  # noqa: E402
+import test_energy_connections as energy_tests  # type: ignore[import-not-found]  # noqa: E402
 import toy_sieve  # type: ignore[import-not-found]  # noqa: E402
 from public_support import commit, refusals, solve  # type: ignore[import-not-found]  # noqa: E402
 
@@ -34,6 +35,7 @@ from openflowsheet.compile.spec import DomainError  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
+from openflowsheet.std.heater import Heater  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
 from openflowsheet.units_v2 import binding  # noqa: E402
 from openflowsheet.units_v2.energy import connected  # noqa: E402
@@ -342,6 +344,24 @@ def test_the_verifiers_tolerance_is_the_fresh_compiles_own(admitted: None) -> No
     assert found["verification_status"] == "FAILED"
 
 
+def test_a_row_keeps_its_own_scale_while_a_form_is_open(admitted: None) -> None:
+    document = _recycle(_external("A", tolerance=1e-5))
+    problem = route.compile_v2(document, cm._store(), F6_COMPILED_V1).problem  # noqa: SLF001
+    closed = (problem.row_ids, problem.row_tolerance, problem.scaling.row)
+    row = f"A.toy_n[{cycle.COMPONENTS[0]}]"
+    nominal = route._nominal(F6_COMPILED_V1, "molar_flow")  # noqa: SLF001
+    (name, form), *_ = problem.compiled.labels
+    problem.open_forms(frozenset({f"{name}:{form}"}))
+    assert problem.row_ids != closed[0]
+    assert problem.row_tolerance[row] == 1e-5
+    assert problem.scaling.row[row] == nominal * (1e-5 / 1e-9)
+    assert {r: v for r, v in problem.scaling.row.items() if r in closed[2]} == {
+        r: v for r, v in closed[2].items() if r in problem.row_ids
+    }
+    problem.open_forms(frozenset())
+    assert (problem.row_ids, problem.row_tolerance, problem.scaling.row) == closed
+
+
 def test_a_noisy_run_is_public_and_replays(app: LocalApplication, admitted: None) -> None:
     run, _ = _solved(app, _recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     assert run.verdict == VERIFIED
@@ -425,6 +445,31 @@ def test_a_block_is_refused_typed_at_compile(case: str, monkeypatch: pytest.Monk
     assert refused.value.refusals == expected
 
 
+def test_a_block_with_the_name_of_its_units_state_point_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    feed = Feed.contribute
+
+    def named(self: Feed, decl: Any, wiring: Any, *given: Any) -> ContributionV2:
+        (outlet,) = wiring.material["outlet"]
+        fed = tuple(outlet.variable_id(s) for s in outlet.slots)
+        block = toy_sieve.SieveBlock("f#feed", len(fed) - 1, CAPACITY, 0.0)
+        found = feed(self, decl, wiring, *given)
+        return replace(found, blocks=(block,), block_inputs={"f#feed": fed})
+
+    monkeypatch.setattr(Feed, "contribute", named)
+    with pytest.raises(route.V2RunRefusedError) as refused:
+        _run(_alone(_sieve("A")))
+    assert refused.value.refusals == (_invalid("f#feed", "id_repeated"),)
+
+
+def test_a_registered_external_unit_is_refused_at_admission(app: LocalApplication) -> None:
+    """Until X27-WO5 builds it: by the public `validate`, not by a private function."""
+    assert refusals(app, commit(app, _alone(_external("A")))) == {
+        "construct_unavailable(external_unit, X27-WO5)"
+    }
+
+
 def test_a_faulty_block_ends_the_public_solve_with_its_code(
     app: LocalApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -455,6 +500,71 @@ def test_a_block_reads_a_connected_duty_with_its_sign(sigma: float) -> None:
     assert dict(((i, j), v) for i, j, v in made.jacobian([0.3, 1e5]))[0, 0] == pytest.approx(
         slope, rel=1e-14
     )
+
+
+class DutyBlock:
+    """q = Q, the duty that a heater's balance reads, as a block."""
+
+    input_ids = ("Q",)
+    output_ids = ("q",)
+
+    def __init__(self, block_id: str) -> None:
+        self.block_id = block_id
+
+    def jacobian_pattern(self) -> tuple[tuple[int, int], ...]:
+        return ((0, 0),)
+
+    def values(self, inputs: Any) -> Any:
+        return [inputs[0]]
+
+    def jacobian(self, inputs: Any) -> Any:
+        return [(0, 0, 1.0)]
+
+
+@pytest.mark.parametrize("ends", [("unit.duty", "unit2.duty"), ("unit2.duty", "unit.duty")])
+def test_two_joined_units_read_their_duty_through_a_block(
+    ends: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review X27-R1, ruling 1: sigma is -1 at the connection's `from` end. A whole flowsheet, each
+    way round, against the heaters without a block."""
+    duty = energy_tests._spec("q", {"energy": "Q1"}, "heat_rate", "W", 1000.0)  # noqa: SLF001
+    document = energy_tests._registered_pair(ends, duty)  # noqa: SLF001
+    plain = _run(document)
+    contribute = Heater.contribute
+
+    def through(self: Heater, decl: Any, *given: Any) -> ContributionV2:
+        found = contribute(self, decl, *given)
+        (owned,) = found.owned_variables
+        block = DutyBlock(f"{decl.instance}#ext")
+        *others, balance = found.rows
+        own = balance.equation.build
+
+        def build(x: Any, o: Any, p: Any, a: Any) -> Any:
+            return own({**{v: x[v] for v in x}, owned.vid: 0.0}, o, p, a) + o["ext.q"]
+
+        row = replace(balance, equation=replace(balance.equation, build=build))
+        return replace(
+            found,
+            rows=(*others, row),
+            blocks=(block,),
+            block_inputs={block.block_id: (owned.vid,)},
+        )
+
+    monkeypatch.setattr(Heater, "contribute", through)
+    run = _run(document)
+    assert {b.block_id for b in run.problem.compiled.spec.blocks} >= {"unit#ext", "unit2#ext"}
+    for found in (plain, run):
+        assert found.certificate.as_document()["verification_status"] == "VERIFIED"
+    assert run.state() == plain.state()
+    jacobians = [
+        found.problem.jacobian(np.array(plain.result.x)).toarray() for found in (plain, run)
+    ]
+    assert np.array_equal(*jacobians)
+    column = run.problem.variable_ids.index("Q1~Q")
+    at = {row: k for k, row in enumerate(run.problem.row_ids)}
+    source, target = (end.partition(".")[0] for end in ends)
+    assert jacobians[1][at[f"{source}.htr_energy"], column] == -1.0
+    assert jacobians[1][at[f"{target}.htr_energy"], column] == 1.0
 
 
 # -- the other readers ----------------------------------------------------------------------------

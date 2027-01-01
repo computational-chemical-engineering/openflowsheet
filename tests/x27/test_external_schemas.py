@@ -320,6 +320,29 @@ REFUSED: dict[str, tuple[Edit, str, str]] = {
         "external_nominal_missing",
         "outlet",
     ),
+    "empty call range of a parameter": (
+        lambda d: d["parameters"][0]["call_range"].update(min=20.0),
+        "external_range_empty",
+        "/parameters/0/call_range",
+    ),
+    "empty data range of a parameter": (
+        lambda d: d["parameters"][0].update(data_range={"min": 2.0, "max": 1.0}),
+        "external_range_empty",
+        "/parameters/0/data_range",
+    ),
+    "optional outlet with a given pressure": (
+        # as many returned pressures as outlets while it is connected, one too many when not
+        lambda d: d.update(
+            ports=[
+                _port("feed", "inlet", "returned"),
+                _port("outlet", "outlet", "returned"),
+                _port("bleed", "outlet", "given", presence="optional"),
+            ],
+            nominal={"n_total": {"feed": 1, "outlet": 1, "bleed": 1}},
+        ),
+        "external_pressure_count",
+        "lab.reactor",
+    ),
     "a missing file": (
         lambda d: d["files"].append("absent.py"),
         "external_file_missing",
@@ -431,6 +454,66 @@ def test_a_file_that_is_not_a_json_object_is_refused(text: str, tmp_path: Path) 
     with pytest.raises(ExternalDescriptionError) as refused:
         read_description(path, tmp_path)
     assert refused.value.coded.code == "external_description_invalid"
+
+
+@pytest.mark.parametrize("listed", [True, False], ids=["listed", "in the command only"])
+def test_a_link_that_leads_out_of_the_package_is_refused(listed: bool, tmp_path: Path) -> None:
+    document = _edited(lambda d: d["files" if listed else "command"].append("link.py"))
+    path = _write(tmp_path, document)
+    try:
+        (path.parent / "link.py").symlink_to(tmp_path / "outside.py")
+    except OSError:
+        pytest.skip("this system makes no symbolic link here")
+    with pytest.raises(ExternalDescriptionError) as refused:
+        read_description(path, tmp_path)
+    assert refused.value.coded.code == "external_path_outside_package"
+    assert refused.value.coded.params == {"path": "link.py"}
+
+
+def test_the_inputs_hold_each_given_pressure_and_no_returned_one() -> None:
+    """An inlet that returns its pressure gives none; an outlet that takes one adds it after the
+    inlets (R6, design note section 4.2)."""
+    swapped = _edited(
+        lambda d: (
+            d["ports"][0].update(pressure="returned"),
+            d["ports"][1].update(pressure="given"),
+        )
+    )
+    assert input_names(swapped) == ["feed.n.CO", "feed.n.H2", "feed.T", "outlet.P", "volume"]
+
+
+@pytest.mark.parametrize("movable", [True, False])
+def test_a_parameter_that_does_not_move_is_structural(movable: bool, tmp_path: Path) -> None:
+    document = _edited(lambda d: d.update(parameters=[_parameter(movable=movable)]))
+    (found,) = external_descriptor(_write(tmp_path, document), tmp_path)["payload"]["parameters"]
+    assert (found["structural"], found["manipulable"]) == (not movable, movable)
+    assert found["domain"] == {"integer": False, "min": 0.1, "max": 10.0}
+
+
+@pytest.mark.parametrize(
+    ("method", "declared"),
+    [("exact", "analytic"), ("approximate", "finite_difference"), ("none", "finite_difference")],
+)
+def test_the_derivatives_are_declared_by_their_method(
+    method: str, declared: str, tmp_path: Path
+) -> None:
+    derivatives = {"method": method} | ({} if method == "none" else {"inputs": ["feed.T"]})
+    document = _edited(lambda d: d.update(derivatives=derivatives))
+    found = external_descriptor(_write(tmp_path, document), tmp_path)["payload"]
+    (entry,) = found["derivatives"]
+    assert entry["method"] == found["execution"]["derivative_method"] == declared
+    assert entry["with_respect_to"] == (input_names(document) if method == "none" else ["feed.T"])
+
+
+@pytest.mark.parametrize("conserves", ["mass", "components"])
+def test_a_model_that_closes_mass_only_says_so(conserves: str, tmp_path: Path) -> None:
+    document = _edited(VALID["mass without formulas"])
+    document["conserves"] = conserves
+    found = external_descriptor(_write(tmp_path, document), tmp_path)["payload"]
+    limitations = found["validity"]["limitations"]
+    assert limitations[0] == "The equations inside the external model are not checked."
+    only = "Only the total mass balance of the external model is closed."
+    assert (only in limitations) == (conserves == "mass")
 
 
 def test_the_inputs_are_named_in_the_order_of_u() -> None:
