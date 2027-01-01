@@ -32,3 +32,8 @@
    itself says the schema refuses). The file is from `ef44876fd` and FIT-1 did not change it. It would turn CI red at a
    merge. Not fixed here: excluding the prototypes from the corpus relaxes a check, and changing the document's kinds
    changes what it shows.
+
+## After FIT-1 (orchestrator, 2027-01-01)
+
+- **Item 3, settled.** `test_a29_no_corpus_document_fails_the_schema` now names `solids.json` and demands exactly its two errors (`velocity`, `length`); every other document must have none, as before. Rejected: to leave the prototypes out of the corpus, and to change the document. When X19 adds the two kinds, the test fails and the entry goes.
+- **Items 1 and 2** go to the design pass for R1 to R4: a typed end for an adsorbed phase that the method does not know, and for an unused definition that adds a substream.
