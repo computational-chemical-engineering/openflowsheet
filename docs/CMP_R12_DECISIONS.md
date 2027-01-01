@@ -16,7 +16,8 @@ Authority: `docs/derivations/CMP-R12-registration.md` (R). Work orders: `docs/br
 | D, the census | done | `552a3cde0` |
 | The evidence id and the manifest | done, the commit after this one | |
 
-**All eight pairs end `AGREE`; all nine controls end `DISAGREE` with their registered sizes.** Q-1 is closed by A1.1.
+**All eight pairs end `AGREE`; all nine controls end `DISAGREE` with their registered sizes, seven in the tool, two by substitution.** Q-1 is closed by A1.1.
+C-IF97 for IDAES puts the registered size into the place of ours, so its size is met whenever IDAES is at the expectation: it shows that τ resolves the two formulations (R 6), and no more.
 
 **Next action.** The design-lane `verdict` (and the `reviewer` pass) on `evidence/CMP-R12/comparison.json`; then CI and the merge.
 
@@ -100,7 +101,8 @@ Every registered size is met within 5 % or 0.1 τ; the farthest is C-PUMP's W_pu
 
 **For the verdict.**
 
-- R 11 says that TESPy's answer on TH-C1 can be foretold to 1e-8 W. It is off by 9.6e-6 W in W_pump and in Q_boiler, 5e-8 K after the pump. That is 9.5e-4 τ, the size of its distance on the probes (6.9e-4 τ after the pump). The cause was not looked for.
+- R 11 says that TESPy's answer on TH-C1 can be foretold to 1e-8 W. It is off by 9.6e-6 W in W_pump and in Q_boiler, 5e-8 K after the pump. That is 9.5e-4 τ, the size of its distance on the probes (6.9e-4 τ after the pump).
+  The review found the cause (`docs/reviews/CMP-R12-review.md`, section 4): TESPy takes the inlet entropy as s(h, p), for which CoolProp inverts h(T, p), 9.53e-8 K low at the feed. By s(T, p) CoolProp alone is -4.5e-10 W from the expectation. It cannot touch a class.
 - C-PUMP's largest difference is in T after the pump, for which R gives no size.
 - Exposure: the engineer of part D read two tool records in full (IDAES AD2, TESPy C-IF97-FB-04) and R's expectations before the classifier was committed. The rules and limits are R's, and no difference was computed before `ffb8dcda0`.
 
@@ -115,3 +117,16 @@ U5 of the ruling, a comparison on real components in each of five families, is a
 - **Options.** (a) For C-IF97 in TESPy, rule 2c checks a given T as |h - h(p, T_given)| with the back end's own h(p, T), as R 7 already does for h_s ("In C-IF97 h_s is the back end's own h(p, s)") and as its words "each against its own model" suggest.
   The number is in the records, so no new run is needed; the design lane sets the limit. (b) C-IF97 is judged for TESPy by substitution, which is the default of R 13 Q3 for a control that does not run. (c) R stands and the two TESPy pairs are `NOT_COMPARABLE(control)`.
 - **The engineer would take (a)**, because the control then still runs in the tool. Nothing was changed: rule 2c is coded as registered.
+
+## FIX1, the review's findings (`docs/reviews/CMP-R12-review.md`)
+
+S1 to S3 and N1 are tests in `tests/test_cmp_r12.py`; no rule, limit, tool record or class changed, and `comparison.json` keeps its bytes. Each mutant of the review's section 6 was applied by hand to a scratch copy:
+
+| Mutant | Test that fails | Result |
+| --- | --- | --- |
+| 5, a failed control no longer reaches its pair | `test_a10_a_failed_control_record_reaches_its_pair_in_the_comparison` | caught |
+| 6, every size counts as met | `test_a9_a_size_that_is_off_by_twice_its_allowed_error_is_not_met` (all 9 controls) | caught |
+| 7, rule 3 left out for controls | `test_a10_a_control_needs_our_own_verifier_too` | caught |
+| 11, a record of another case file and another setting | `test_a6_every_registered_record_is_of_this_case_file_and_settings` (also with either alone) | caught |
+| 12, IDAES's `B` a copy of `A` | `test_a6_no_floor_of_idaes_is_void` | caught |
+| 13, raw β changed, compared β not | `test_the_compared_quantities_are_those_of_the_checked_streams` | caught |

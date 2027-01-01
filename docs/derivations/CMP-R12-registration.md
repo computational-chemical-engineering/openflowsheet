@@ -271,3 +271,6 @@ Every record of a pair passes the old and the new limits, the nearest at 0.019 o
 - **CMP.A10** takes every limit from `rule_limits` and has two more mutated copies: C-IF97 of TESPy with T_record = T_given must fail rule 2c, and a `B` of TESPy that equals `A` and begins at residual 0.0 must fail rule 2d.
 - **Section 13.** Q1 and Q3 are closed (Q3: the back end returns every property, so the control is judged in the tool). Q2: both tools' floors in W_pump are below 1e-7 τ, so 1e-3 W could be met, but S03's approved 1e-2 W stays; |Δ|/τ ≤ 0.1 in the record is the stricter test. Q4 is unchanged.
 - **Not established here:** that any pair agrees, or that C-IF97 disagrees. Neither has been computed.
+
+Correction to section 3 (2027-01-01, review N2): FB-04 is one turbine, so TESPy's two pairs test the cycle and the turbine, not the cycle alone.
+Correction to section 11 (2027-01-01, review N3): "foretold to 1e-8 W" holds for s(T, p) only; TESPy takes s(h, p), and its W_pump is 9.6e-6 W off (review, section 4).
