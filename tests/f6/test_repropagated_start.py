@@ -2,7 +2,8 @@
 
 E-F6-15's column (`scripts/f6_scaling.py`) at six stages with 6 mol/s of EDC in the liquid feed:
 the hinted start needs three Newton iterations, the re-propagated one two. An iteration limit of 2
-therefore fails the first solve and not the second (A1); a limit of 1 fails both (A2)."""
+therefore fails the first solve and not the second (A1); a limit of 1 fails both, and the third,
+from empty tears (A2)."""
 
 from __future__ import annotations
 
@@ -122,6 +123,13 @@ def test_a1_the_second_start_converges_and_says_so(rescued: _Session) -> None:
     assert run.result.nearest.attempt == 1
 
 
+def test_a1_a_converged_second_start_composes_no_third(rescued: _Session) -> None:
+    """The flowsheet has tears: it would get a third start after a failed second."""
+    assert rescued.solves.problems[0].discarded
+    assert len(rescued.solves.problems) == 2
+    assert not rescued.run.problem.refilling
+
+
 def test_a1_every_later_read_is_the_second_problems(rescued: _Session) -> None:
     run, (failed, used) = rescued.run, rescued.solves.problems
     assert run.problem is used
@@ -158,7 +166,7 @@ def _certified(run: Any) -> str:
     return json.dumps([run.artifacts, [n.code for n in run.notices]], sort_keys=True, default=str)
 
 
-def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a2_three_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
     document, store = _case(monkeypatch)
 
     def run() -> Any:
@@ -169,7 +177,7 @@ def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPa
         today = run()
     solves = _recorded(monkeypatch)
     ours = run()
-    assert [r.outcome for r in solves.results] == ["BUDGET_EXHAUSTED"] * 2
+    assert [r.outcome for r in solves.results] == ["BUDGET_EXHAUSTED"] * 2 + ["BOUND_BLOCKED"]
     assert ours.result is solves.results[0]
     assert ours.problem is solves.problems[0]
     assert ours.start_source == "initializer"
@@ -305,8 +313,8 @@ def test_a_pass_that_moves_nothing_is_not_solved() -> None:
 def _thrice(
     second: Callable[..., Any], third: Callable[..., Any], tears: Any = TEAR
 ) -> tuple[Any, list[Any]]:
-    """`repropagated` for a flowsheet with a unit that settles: the solve of the second start is
-    `second`, of the third `third`; and the tears that each pass was given."""
+    """`repropagated` with the third start given: the solve of the second start is `second`, of the
+    third `third`; and the tears that each pass was given."""
     given: list[Any] = []
 
     def passed(by: float) -> Callable[..., Any]:

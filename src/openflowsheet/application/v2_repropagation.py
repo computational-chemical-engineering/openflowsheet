@@ -3,17 +3,18 @@
 A declared tear (`initialization_hint`) starts at its hint, and the outlet state its source unit's
 start computes is discarded (W4-D1). A crude hint repeated over a long cascade gives a start whose
 flows are wrong over many stages, and the first solve then fails. `run_v2_compiled` answers a
-failure named in `RETRY` with exactly one more pass of the same propagation, each tear at the
-state the first pass discarded, on a fresh compile, model and problem, and one new solve with its
-own attempt budget. The second result is used only when it converged; otherwise the run reports
-the first, unchanged. A run whose first solve converges never comes here.
+failure named in `RETRY` with one more pass of the same propagation, each tear at the state the
+first pass discarded, on a fresh compile, model and problem, and one new solve with its own attempt
+budget. Where that gave no converged result there is a third start: one propagation with the tears
+empty, after which each tear takes the state that its source gave in this same propagation
+(X13-rulings 12; ADR 0065 Amendment 15). When the phase that a recycle carries leaves, its flow is
+0 at the answer, and this start is the answer. A splitter gives each branch its part there
+(`parted_states`; X13-rulings 14). A later result is used only when it converged; otherwise the run
+reports the first, unchanged. A run whose first solve converges never comes here.
 
 A problem with a `std.cstr` gets the second pass without a tear too: each tank starts there at the
-end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2). With both a tank and a
-tear it gets a third start where the second gave no converged result: one propagation with the
-tears empty, so that each tank marches on what the feeds bring, after which each tear takes the
-state that its source gave in this same propagation (X13-rulings 12). A splitter gives each
-branch its part there (`parted_states`; X13-rulings 14).
+end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2), in the third start on
+what the feeds bring.
 
 Which start a run used is `start_source(result)`: `initializer_repropagated` when the result is
 `merged`'s, whose attempts are the first solve's, then the second's (and the third's), the first
@@ -80,11 +81,12 @@ def repropagated[Made, Problem](
 ) -> tuple[Made, Problem, ContractResult] | None:
     """The later starts of a run whose `first` solve (its start, its result, the states that
     start discarded) failed: one more `start` pass from those states on a freshly `composed`
-    problem, and one solve (`solved`). `refilled`, given for a problem with a unit that settles,
-    is the pass from empty tears: the third start, on another fresh problem, where there are tears
-    and the second start gave no converged result. `None`, the first result to be reported, without
-    a failure of `RETRY`, without a discarded state or a unit that settles, and when no start gave a
-    converged result: a pass moves nothing, or it or its solve is refused or fails."""
+    problem, and one solve (`solved`). `refilled`, given for a problem with a discarded state or a
+    unit that settles, is the pass from empty tears: the third start, on another fresh problem,
+    where there are tears and the second start gave no converged result. `None`, the first result to
+    be reported, without a failure of `RETRY`, without a discarded state or a unit that settles, and
+    when no start gave a converged result: a pass moves nothing, or it or its solve is refused or
+    fails."""
     x0, result, discarded = first
     if result.outcome not in RETRY or not (discarded or refilled):
         return None
