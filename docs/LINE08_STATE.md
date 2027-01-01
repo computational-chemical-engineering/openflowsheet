@@ -25,7 +25,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - **Card `ofs-road-to-1-0` C is VERIFIED and the roadmap is rewritten** (ADR 0057 Amendment 4). Step 1 may start. Still to do: its register entry, R-1468, after the merge of wp/POST080-BUILD (that branch holds R-1466 and R-1467).
    - **Agents: a ceiling of four** (log, 2027-01-01; settled with `hub-tue`, as the user asked), only for work that other work waits for; `hub-tue` may change the number.
    - **X27-DESIGN is done** (wp/X27, f4c7823bb; note `docs/design/X27-external-models.md`, ADR 0084 Proposed). **Runs now:** `derivation-checker` on DC1 (section 5.2), verdict in `docs/reviews/X27-DC1.md` there. Then: repair the note if needed, and one card with ADR 0084 and its questions U1 to U5. No X27 code before both.
-   - **Runs now too:** X28-DESIGN (`architect`, worktree x28, wp/X28) and CENSUS-2 (`sonnet-implementer`, worktree census, wp/CENSUS); briefs in `docs/briefs/` of those branches. After CENSUS-2: a design-lane ruling on what counts as a case and a family.
+   - **Runs now too:** X28-DESIGN (`architect`, worktree x28, wp/X28). **Census done** (wp/CENSUS, c34c4d48a). Next in a free design slot: CENSUS-RULE (`specifier`, brief `docs/briefs/CENSUS-RULE.md` on wp/CENSUS), then FIT. After the ruling: the census rows by it, `codehealth diff`, CI, merge.
    - Step 1, next: FIT when a design slot is free (at most two design agents); the card on ADR 0079 for SCALE-C; then the state, rules, ledger and skill of the new line.
    - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
