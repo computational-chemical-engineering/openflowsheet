@@ -1,0 +1,3 @@
+tespy==0.12.4
+# TESPy asks for CoolProp 8.0.0 or later only, so its version is pinned here (CMP-R12 section 9).
+coolprop==8.0.0
