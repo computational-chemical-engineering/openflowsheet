@@ -435,6 +435,10 @@ watch item).
   `t08_rc.machine_class()` prints `ref-x86-64` there. A host joins the class only by R-1020's proof
   (`docs/reviews/HOSTMOVE-ruling.md` §7). Otherwise step 6's `a46.registered_class` fails at C, and F0 does not judge
   M4 there (amendment A-13, §17.6).
+- (P7) Before the first re-take of §7.1 starts, one push run of `ci.yml` at K3 has concluded `success`, in every job that a push starts. K3 is pushed as the head of a branch ref, as §6.2 pushes C, when the local full gate at K3 starts; the
+  two run side by side. If a job is red: (i) where the runner ended it without a verdict of a test or a step, it runs again, and the build log names the attempt and the reason; (ii) where the repair changes no D2.4 path, it is committed after K3 and K3 stands, once the repaired tests pass on
+  the platform or in the environment in which they failed; a second full run at K3 is not asked; (iii) where the repair changes a D2.4 path, there is a new K3, with its own local gate and its own run. The build log records the run id, the conclusion, the time to the first failure
+  and the runner time. (Amendment A-19, §17.12.)
 
 ## 6. The RC job
 
@@ -1084,6 +1088,7 @@ are, and the reasons are reported:
   re-takes and the journey) and a new C. A comparison or replay that sets the platform aside is never the remedy
   (R-1008).
 - (P6) does not hold at K3: the RC host is not a member of `ref-x86-64`. The cut stops before J (R-1020).
+- (P7) does not hold. The cut stops before J. (Amendment A-19, §17.12.)
 
 A lapsed acceptance is not a stop. It is reported in the lapse report and asked in Frank's message (§8.5).
 
@@ -1542,3 +1547,15 @@ the review's (M-1, M-2, S-1 to S-5, S-7, rulings 3 to 7) and WO-R7's tests (`doc
   (parts 1 and 2) and `ofs-08-rel080-standing` (part 3), both A, verified 2026-12-30 (`docs/LINE08_DECISIONS.md`).
   Evidence: `tests/test_rel_v17_record.py`; both scopes were evaluated with `release_gate.Scopes` at `c70c17b38` and give
   fingerprints (`cf17bf22ab57...`, `14d12d9abdfe...`). The three rows are written at the release candidate, not here.
+
+### 17.12 Amendment A-19 (POST080, 2027-01-01; R-1466)
+
+- **A-19 (§5.3, §12).** §5.3 gains: "(P7) Before the first re-take of §7.1 starts, one push run of `ci.yml` at K3 has concluded `success`, in every job that a push starts. K3 is pushed as the head of a branch ref, as §6.2 pushes C, when the local full gate at K3 starts; the
+  two run side by side. If a job is red: (i) where the runner ended it without a verdict of a test or a step, it runs again, and the build log names the attempt and the reason; (ii) where the repair changes no D2.4 path, it is committed after K3 and K3 stands, once the repaired tests pass on
+  the platform or in the environment in which they failed; a second full run at K3 is not asked; (iii) where the repair changes a D2.4 path, there is a new K3, with its own local gate and its own run. The build log records the run id, the conclusion, the time to the first failure
+  and the runner time." §12 gains: "- (P7) does not hold. The cut stops before J."
+
+  *What it does not replace:* step 1, the push run at C (§6.2), which alone is the record; the local full gate and F0 at K3; the RC jobs, `environments` among them, which a push does not start. No result at K3 is cited as one at C.
+  *Control:* `gh run list --workflow ci.yml --commit <K3, 40 digits> --event push --json databaseId,conclusion` lists a `success`; for 0.8.0's K3 `614eecf6f` it prints `[]`.
+  *Unchanged:* K3, J, C and what may lie between them; the gate rule of `CLAUDE.md`. Migration: none for 0.8 and older lines. Affected: no assertion number. Accepted: card `ofs-09-release-rules`, A, verified 2027-01-01 (`docs/LINE08_DECISIONS.md`).
+  Evidence: F-7 of `docs/reviews/REL080-verdicts.md`; `docs/derivations/POST080-rulings.md`, section 3.

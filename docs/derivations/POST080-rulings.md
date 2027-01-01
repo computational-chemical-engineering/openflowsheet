@@ -1,7 +1,7 @@
 # POST080: three rulings after the verdicts of 0.8.0 (F-2, F-4, F-7)
 
 **Authority.** Design lane (`specifier`), brief `docs/briefs/POST080-RULE.md`, on fb2aa630f, 2027-01-01. Findings: `docs/reviews/REL080-verdicts.md`, F-2, F-4, F-7.
-**Status: Proposed.** This text changes no other file. Whoever applies an amendment below enters it in the decision register and gives it its number there.
+**Status: Accepted** (card `ofs-09-release-rules`, A, verified 2027-01-01). Entered: R-1466 and §17.12 of the release procedure (A-19); R-1467 and §14.8 of the M02 note ((f)). Assertion A4 is removed. The text below is as proposed.
 **Scope.** The two time bounds G3 (c) and (f) of `docs/design/M02-pymrm-adapter.md` §10.1, the place and record of F7's four long tests, and CI at K3. The gate rule of `CLAUDE.md` does not change.
 
 | Ruling | In one line | The user must accept |

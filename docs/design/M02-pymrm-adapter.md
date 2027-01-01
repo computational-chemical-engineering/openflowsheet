@@ -734,7 +734,8 @@ Each gate is decided by a recorded number or an exact assertion. "Default gate" 
   (d) Executor forced kill (`grace_s` = 0.5, worker ignoring the cooperative check by a test hook): worker and child
   pids gone ≤ 1.0 s after the kill. (e) The worker SIGKILLed alone by pid: the child exits (code 70) ≤ 2.0 s later.
   (f) Self-deadline: `deadline_s` = 1 and the child's margin set to 1 s through a test-hook environment variable
-  (production margin 30 s), lifeline held: exit 71 ≤ 3 s after spawn. (g) `abort` → `crashed` (signal recorded), retried once, two attempts,
+  (production margin 30 s), lifeline held: exit 71 between 1.95 and 2.5 s after the child has set its deadline;
+  the time from the spawn to that moment is recorded and not judged (§14.8). (g) `abort` → `crashed` (signal recorded), retried once, two attempts,
   no result. (h) After the test module, no process in the test's process group survives.
 - **G4 Records and cache** (stand-in; synthetic child). (a) Same request twice: one execution, one cache hit, result
   files byte-identical, the hit recorded as a child artifact row. (b) T_in + 1 ulp: a different key, two executions.
@@ -2638,3 +2639,11 @@ append-only. If no rung qualifies, WO-12b does not start, and N7 blocks it.
 - That M05's loop stays above the floor between its box edges. G12v3-2 measures the edges, and the inert fraction is
   measured at three values of T_in only.
 - §14.6's list, except where this section supersedes it.
+
+### 14.8 G3 (c) and (f): what the time is measured from (POST080, 2027-01-01; F-2 of 0.8.0; R-1467)
+
+(c) stands. "After the TERM" is from the launcher's last clock read before the signal to the read after the reap; at most 2.5 s on Linux and macOS. On Windows, which has no TERM and no grace, the child is gone at most 1.5 s after the timeout is found.
+(f) reads: "Self-deadline: `deadline_s` = 1 and the child's margin set to 1 s through a test-hook environment variable (production margin 30 s), lifeline held: exit 71 between 1.95 and 2.5 s after the child has set its deadline. The time from the spawn to that
+moment is recorded and not judged." Replaced: "exit 71 ≤ 3 s after spawn". Why: that time held the start-up of the host, which is not the kill chain's; the new bound still sees a deadline or margin counted twice or dropped (K1 and K2 of
+`docs/derivations/POST080-rulings.md`). Affected: G3 and W21 (c). Migration: none; no source, schema or record changes, and verdicts up to 0.8.0 stand on the old text. No longer shown: that a child sets its deadline within a second of its spawn.
+Accepted: card `ofs-09-release-rules`, A, verified 2027-01-01 (`docs/LINE08_DECISIONS.md`).
