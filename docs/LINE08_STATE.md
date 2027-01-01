@@ -23,7 +23,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - Session OpenFlowSheet has taken over (2027-01-01). hub is reached through `hub-tue`; jobs run with owner `OpenFlowSheet`.
    - **NEXT:** `docs/HANDOVER_2027-01.md`, section 2. Run 53154451145 (c0653f67c) is red in `default-install` only (log); repaired at 0fe3ec9f9, **CI run 53155185100** judges it: green on all legs, then merge, F0, ledger rows POST080-BUILD, -RULE, -KILL to `merged`, one push. Also open: the push runs of `main`, 53147047108 and 53154642023.
    - **The order of the work after 0.8.0 waits for card `ofs-road-to-1-0`**; until it is VERIFIED only design work starts, and no feature is built.
-   - **Agents: two at a time** (log, 2027-01-01).
+   - **Agents: a ceiling of four** (log, 2027-01-01; settled with `hub-tue`, as the user asked), only for work that other work waits for; `hub-tue` may change the number.
+   - **Runs now:** X27-DESIGN (`architect`, worktree x27, branch wp/X27, brief `docs/briefs/X27-DESIGN.md`): the interface for external models. When it reports: read the note, then `derivation-checker` on the derivation it names, then the ADR card.
+   - When `ofs-road-to-1-0` is VERIFIED (A or C): design of optimisation for `std.*`, the format check for solids, polymers and electrolytes, the census of cases and comparisons, and SCALE-C's ADR 0079 card. At most two design agents at once.
    - wp/POST080-BUILD holds POST080-BUILD, -RULE and -KILL, all judged PASS, and card `ofs-09-release-rules` A carried out (A-19, M02 §14.8, R-1466, R-1467).
 
 1. **CI of `main`**: run 52832669879 (af57e4089, with CH08) is green on every leg (12-30 23:53Z). Nothing to repair.
