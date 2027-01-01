@@ -2624,12 +2624,12 @@ workorders:
     source: 'docs/reviews/REL080-verdicts.md'
     closes: ['F-3 and F-8 of the verdicts at C']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 305
     branch: 'wp/POST080-BUILD'
     brief: 'docs/briefs/POST080-BUILD.md'
     judgment: 'docs/LINE08_DECISIONS.md:637'
-    merge: null
+    merge: '3628cbadf'
     note: 'merges after the publication of 0.8.0'
   - id: 'POST080-RULE'
     aliases: []
@@ -2637,12 +2637,12 @@ workorders:
     source: 'docs/reviews/REL080-verdicts.md'
     closes: ['rulings on F-2, F-4 and F-7']
     lane: specifier
-    status: judged-pass
+    status: merged
     order: 306
     branch: 'wp/POST080-RULE'
     brief: 'docs/briefs/POST080-RULE.md'
     judgment: 'docs/LINE08_DECISIONS.md:639'
-    merge: null
+    merge: '3628cbadf'
     note: 'merges after the publication of 0.8.0'
   - id: 'POST080-KILL'
     aliases: []
@@ -2650,12 +2650,12 @@ workorders:
     source: 'docs/reviews/REL080-verdicts.md'
     closes: ['rulings 1 and 2 built']
     lane: Sonnet
-    status: judged-pass
+    status: merged
     order: 307
     branch: 'wp/POST080-BUILD'
     brief: 'docs/briefs/POST080-KILL.md'
     judgment: 'docs/LINE08_DECISIONS.md:643'
-    merge: null
+    merge: '3628cbadf'
     note: 'merges after the publication of 0.8.0'
   - id: 'REL080'
     aliases: []

@@ -51,6 +51,15 @@ requires:
     path: evidence/M06/W27/artifacts/OpenIDAES-450-demo.tar.gz
 
 checks:
+  - id: case_census
+    argv: [python, scripts/case_census.py, --check]
+    env: {}
+    requires: []
+    outputs: []
+    # It opens every file that a row of the census names as its source, so it is always due.
+    inputs: null
+    cost_s: 1
+    expect: 0
   - id: adr0002_a1_reference
     argv: [python, docs/derivations/scripts/adr0002_a1_reference.py, "--check"]
     env: {}

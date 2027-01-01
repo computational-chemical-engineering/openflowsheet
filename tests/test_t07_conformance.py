@@ -914,10 +914,20 @@ def test_j5_d_every_transport_serves_the_newer_producers_job_whole(
         assert error is True and cancel["code"] == "forbidden"
 
 
-def test_the_budget_of_the_scenario_runs(runs: dict[str, Run]) -> None:
+def test_the_budget_of_the_scenario_runs(
+    runs: dict[str, Run], record_property: Callable[[str, object], None]
+) -> None:
     """§11.6: ≤ 120 s for the module on the reference host. The six scenario runs are the bulk;
-    they are held to it here, the smoke tests' share is in `--durations`."""
+    they are held to it here, the smoke tests' share is in `--durations`.
+
+    The times and the machine's load go into the junit file, pass or fail."""
     total = sum(run.wall_s for run in runs.values())
+    for run in runs.values():
+        record_property(f"wall_s_{run.client}", round(run.wall_s, 1))
+    record_property("wall_s_total", round(total, 1))
+    if hasattr(os, "getloadavg"):  # not on Windows
+        record_property("load_average", ", ".join(f"{load:.2f}" for load in os.getloadavg()))
+    record_property("cpu_count", os.cpu_count())
     assert total <= 120.0, {run.client: round(run.wall_s, 1) for run in runs.values()}
 
 
