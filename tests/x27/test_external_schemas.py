@@ -114,7 +114,14 @@ VALID: dict[str, Edit] = {
         {"name": "duty", "kind": "energy", "direction": "inlet", "presence": "optional"}
     ),
     "components conserved": lambda d: d.update(conserves="components"),
-    "reactions conserved": lambda d: d.update(conserves={"reactions": [{"CO": -1, "H2": 1}]}),
+    "reactions conserved": lambda d: d.update(
+        components=[{"name": "o-H2", "formula": "H2"}, {"name": "p-H2", "formula": "H2"}],
+        conserves={"reactions": [{"o-H2": -0.1, "p-H2": 0.1}]},
+    ),
+    "a reaction with a component without a formula": lambda d: d.update(
+        components=[{"name": "CO", "formula": "CO"}, {"name": "tar", "formula": None}],
+        conserves={"reactions": [{"CO": -1, "tar": 2}]},
+    ),
     "mass without formulas": lambda d: d.update(
         conserves="mass",
         components=[{"name": "CO", "formula": None}, {"name": "H2", "formula": None}],
@@ -259,6 +266,27 @@ REFUSED: dict[str, tuple[Edit, str, str]] = {
         "external_formula_missing",
         "CO",
     ),
+    # S2: the reactions of a description keep the rule of a revision's (`records.reactions`)
+    "a reaction that creates mass": (
+        lambda d: d.update(conserves={"reactions": [{"CO": -1, "H2": 1}]}),
+        "reaction_element_imbalance",
+        "/conserves/reactions/0",
+    ),
+    "a formula that is not one": (
+        lambda d: d["components"][0].update(formula="not a formula"),
+        "external_formula_invalid",
+        "not a formula",
+    ),
+    "a formula of no element": (
+        lambda d: d["components"][0].update(formula="Xx2"),
+        "external_formula_invalid",
+        "Xx2",
+    ),
+    "a formula with a count of zero": (
+        lambda d: d["components"][0].update(formula="CO0"),
+        "external_formula_invalid",
+        "CO0",
+    ),
     "empty range": (
         lambda d: d["ranges"]["call"][0].update(min=800),
         "external_range_empty",
@@ -281,7 +309,9 @@ REFUSED: dict[str, tuple[Edit, str, str]] = {
         "model.py",
     ),
     "a command with an unlisted file as an option's value": (
-        lambda d: d.update(command=["{python}", "model.py", "--fit=./fit.json"], files=["model.py"]),
+        lambda d: d.update(
+            command=["{python}", "model.py", "--fit=./fit.json"], files=["model.py"]
+        ),
         "external_command_file_unlisted",
         "fit.json",
     ),

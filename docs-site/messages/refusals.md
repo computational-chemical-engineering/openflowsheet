@@ -2597,6 +2597,28 @@ The file model.py of the external model cannot be read.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_file_missing
 ```
 
+<a id="external_formula_invalid"></a>
+
+## `external_formula_invalid`: The formula of a component cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The formula &lt;formula&gt; of component &lt;component&gt; of the external model cannot be read.
+- **Why:** The element balance is formed from the formulas. A formula is a row of element symbols with optional counts above zero, as `CH3OH`, without brackets, charges or spaces.
+- **Do:** Write the formula in that form, for example `CaO2H2` for calcium hydroxide, or give `null` for a component without a formula.
+- **Parameters:** `component` (text), `formula` (text)
+
+Example:
+
+```text
+The formula Xx2 of component tar of the external model cannot be read.
+  Why:     The element balance is formed from the formulas. A formula is a row of element symbols with optional counts above zero, as `CH3OH`, without brackets, charges or spaces.
+  Do:      Write the formula in that form, for example `CaO2H2` for calcium hydroxide, or give `null` for a component without a formula.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_formula_invalid (openflowsheet explain external_formula_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_formula_invalid
+```
+
 <a id="external_formula_missing"></a>
 
 ## `external_formula_missing`: The element balance needs a formula for each component

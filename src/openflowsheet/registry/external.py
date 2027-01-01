@@ -18,6 +18,8 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.canonical import CanonicalizationError, first_noncanonical, load_document
+from openflowsheet.records.reactions import exact
+from openflowsheet.records.validate import formula_counts
 from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import schema_errors
@@ -106,8 +108,8 @@ def _looks_like_a_path(text: str, program: bool) -> bool:
 
 
 def _commanded(package: Path, command: Sequence[str]) -> Iterator[tuple[str, Path]]:
-    """(path as given, file) of each argument of `command` that is a file of the package, or is meant
-    as one. An option's value after `=` counts, as do the file of a module after `-m` and the
+    """(path as given, file) of each argument of `command` that is a file of the package, or is
+    meant as one. An option's value after `=` counts, as do the file of a module after `-m` and the
     `__main__.py` of a directory. What the program imports or opens by itself cannot be seen."""
     for index, argument in enumerate(command):
         before = command[index - 1] if index else ""
@@ -291,6 +293,41 @@ def _check_formulas(document: Mapping[str, Any]) -> None:
             raise ExternalDescriptionError("external_formula_missing", component=name)
 
 
+def _element_counts(document: Mapping[str, Any]) -> dict[str, Mapping[str, int]]:
+    """The atoms of each component that has a formula, read as a component record's is."""
+    found: dict[str, Mapping[str, int]] = {}
+    for component in document["components"]:
+        name, formula = component["name"], component["formula"]
+        if formula is None:
+            continue
+        counts = formula_counts(formula)
+        if counts is None or 0 in counts.values():
+            raise ExternalDescriptionError(
+                "external_formula_invalid", component=name, formula=formula
+            )
+        found[name] = counts
+    return found
+
+
+def _check_reactions(document: Mapping[str, Any]) -> None:
+    """Each reaction conserves every element, in exact arithmetic as `records.reactions` has it
+    for a revision's; one with a component without a formula is not judged."""
+    counts = _element_counts(document)
+    conserves = document["conserves"]
+    reactions = conserves["reactions"] if isinstance(conserves, Mapping) else ()
+    for index, reaction in enumerate(reactions):
+        if not reaction.keys() <= counts.keys():
+            continue
+        held = [(exact(nu, name), counts[name]) for name, nu in reaction.items()]
+        for element in sorted({e for _, atoms in held for e in atoms}):
+            if sum(nu * atoms.get(element, 0) for nu, atoms in held) != 0:
+                raise ExternalDescriptionError(
+                    "reaction_element_imbalance",
+                    reaction=f"/conserves/reactions/{index}",
+                    element=element,
+                )
+
+
 def _intervals(document: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, float]]]:
     for side in ("data", "call"):
         for index, entry in enumerate(document["ranges"][side]):
@@ -304,6 +341,7 @@ def _intervals(document: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, 
 def _check_rules(document: Mapping[str, Any]) -> None:
     _check_pressures(document)
     _check_formulas(document)
+    _check_reactions(document)
     for pointer, entry in _intervals(document):
         if entry["min"] > entry["max"]:
             raise ExternalDescriptionError("external_range_empty", pointer=pointer)

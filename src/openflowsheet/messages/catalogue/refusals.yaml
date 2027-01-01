@@ -4013,6 +4013,29 @@ entries:
     - params:
         component: tar
 
+  - code: external_formula_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: The formula of a component cannot be read
+    args:
+    - component
+    - formula
+    params:
+      component:
+        type: text
+        label: component
+      formula:
+        type: text
+        label: formula
+    summary: The formula {formula!raw} of component {component!raw} of the external model cannot be read.
+    why: The element balance is formed from the formulas. A formula is a row of element symbols with optional counts above zero, as `CH3OH`, without brackets, charges or spaces.
+    action: Write the formula in that form, for example `CaO2H2` for calcium hydroxide, or give `null` for a component without a formula.
+    examples:
+    - params:
+        component: tar
+        formula: Xx2
+
   - code: external_range_empty
     family: refusal
     kind: input
