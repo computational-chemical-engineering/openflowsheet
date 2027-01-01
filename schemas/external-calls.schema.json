@@ -11,14 +11,14 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "line", "unit", "description", "description_sha256", "files", "fingerprint", "platform",
+        "line", "unit", "description", "sha256", "files", "fingerprint", "platform",
         "settings", "constants"
       ],
       "properties": {
         "line": {"const": "unit"},
         "unit": {"type": "string", "minLength": 1},
         "description": {"type": "object"},
-        "description_sha256": {"$ref": "#/$defs/sha256"},
+        "sha256": {"$ref": "#/$defs/sha256"},
         "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha256"}},
         "fingerprint": {"type": "object", "additionalProperties": {"type": "string"}},
         "platform": {"type": "string", "minLength": 1},

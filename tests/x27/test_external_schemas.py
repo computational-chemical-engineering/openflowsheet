@@ -491,7 +491,7 @@ UNIT_LINE: dict[str, Any] = {
     "line": "unit",
     "unit": "R1",
     "description": {},
-    "description_sha256": SHA,
+    "sha256": SHA,
     "files": {"model.py": SHA},
     "fingerprint": {"python": "3.13"},
     "platform": "linux-x86_64",
@@ -527,7 +527,7 @@ def test_a_record_line_is_valid(line: dict[str, Any]) -> None:
 @pytest.mark.parametrize(
     "line",
     [
-        {**UNIT_LINE, "description_sha256": "abc"},
+        {**UNIT_LINE, "sha256": "abc"},
         {k: v for k, v in UNIT_LINE.items() if k != "platform"},
         {**CALL, "purpose": "guess"},
         {**CALL, "status": "failed"},
