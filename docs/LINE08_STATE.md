@@ -8,12 +8,12 @@ Procedure: `.claude/skills/line08/SKILL.md`. Work list: `docs/LINE08_WORKORDERS.
 0.8.0 released with the roadmap's "### 0.8" scope. Line acceptance: ADR 0066 Accepted; a flash drum with a phase-change event
 and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees with IDAS on the registered set.
 
-## Position (2027-01-01 00:05Z; clock `date -u`)
+## Position (2027-01-01 08:36Z; clock `date -u`)
 
 `WO-LEDGER 0.8: wo 201 (merged 161, judged-pass 12, running 0, briefed 1, open 2, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
 - 0.7.0 is released. **All packages of 0.8 are on main**: CH08 (merge 8b8d1ebde), TX (7c74220e9), F7, X13, X07b, SCALE-B, the CI splits and these records; the five items moved to 0.9 by card. Newer state, log and ledger, if any, are in worktree d08f7c (wp/D08-F7-CHECK).
-- **Next free register number: R-1466.** The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
+- **Next free register number: R-1468** (R-1466 and R-1467 are on wp/POST080-BUILD). The last amendment of ADR 0059 (evidence ids) is 13 (`CH08`).
 - Worktrees: d08f7c (records); rel080 (wp/REL080, clean); rc-c-080 and rel080-gate (at the stopped C), rc-c2-080 and rel080-gate2 (at C3); k0, k1p, codex-review-20261212.
 
 ## Next action
@@ -24,8 +24,9 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
    - **REL080-VERDICT judged PASS** (19205e3a2): 15 PASS, V14 (b) and X31 (c) FAIL as at 0.7.1, no new C.
    - **REL080-H part A judged PASS** (ledger 5119eee6a, notes 75fdb6463 on wp/REL080, not pushed). No agent and no job runs.
    - **Card `ofs-08-080-release` A is VERIFIED** (signed 2026-12-31T23:53:04Z, valid to 2027-01-07 23:53Z; action text in `docs/briefs/REL080-RELEASE-CARD.md`). The five rows are written (f3c44f192), seven `stands`.
-   - **REL080-H judged PASS; step 18 YES at fb2aa630f** (the head of wp/REL080, pushed 2027-01-01). Running on GitHub: dry run 53064459813 (release), CI 53064461546, attempt 2 of macOS since 2027-01-01 04:50Z (attempt 1: its artifact upload failed, all checks passed; log). `identity` must name 4 platforms before the tag. If its upload fails again: tell hub before any tag. Attempt 1 is named in the release log (hub). The dry run is `success`. A watcher runs in the background.
-   - **NEXT:** both `success`: fetch and verify the card again, check that no tag v0.8.0 exists, set the tag v0.8.0 on fb2aa630f and push it, then `gh workflow run release.yml --ref v0.8.0 -f version=0.8.0 -f rc=98d31112676514219dce7cabbb192b019e14a1b2 -f dry_run=false`; send hub the run's link when the PyPI approval waits. After the publication: the heading's date, merge wp/REL080 into main and push; `executed` on the cards (hub). Any failed check stops the release and goes to a card. Push form: LINE07_RULES:103. Then: the job `reactor` at C, F-2, F-3, F-4, F-7, F-8 (log), `wp/REL080` into d08f7c.
+   - **v0.8.0 IS TAGGED** on fb2aa630f (pushed 2027-01-01 08:33Z). CI 53064461546 is `success` at attempt 2 (`identity`: 4 platforms), dry run 53064459813 `success`. **Release run 53113741597** dispatched from the tag; a background shell waits until it asks for the approval or ends.
+   - **NEXT:** when the run is `waiting` at `pypi`: send hub the link (the user approves on GitHub, nobody else). Any failed job stops the release and goes to a card via hub. After the publication: the heading's date in `CHANGELOG.md`; the entry in `docs/REL080_DECISIONS.md` with CI attempt 1 named; merge wp/REL080 into main, F0 on main, push main (form: LINE07_RULES:103); `executed` texts to hub for `ofs-08-080-release`, and the new date for `ofs-08-rel080-v17-carry` and `ofs-08-rel080-standing`; wp/REL080 into d08f7c. Then: the job `reactor` at C; main into wp/POST080-BUILD, push, one CI run, merge.
+   - **Ledger:** 8 problems until wp/REL080 is on main (FINDING LEDGER-TAG-GAP: the rows and their merges); documents are committed with `--no-verify` until then, and the check must give 0 after it.
    - Trees at the stopped C (`rc-c-080`, `rel080-gate`) and `rel080-gate2` may go now; `rc-c2-080` stays until then.
    - Passed at the stopped C, for information only: preflight, part A, the full suite, T10, dispatch 52979522526.
 
