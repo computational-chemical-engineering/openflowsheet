@@ -411,7 +411,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 70343f4a (CH08 and F7-WO11: `units_v2/compile.py` in stages and with its refusal of carried
 #: names, `units_v2/holdups.py` with those names, `phase/stability.py` in steps; no computed bit
 #: moves; old 7b22066b; `docs/CH08_DECISIONS.md` "CH08-PIN").
-COMPILER_SHA256_PIN = "70343f4aaf71274a3c8e5c20000706b70bf1cbc2707175ea9153ce63530e2765"
+#: -> d76c30c6 (X27-WO1: `units_v2/binding.py` refuses the constructs of ADR 0084 at admission and
+#: `units_v2/types.py` says so; no computed bit moves; old 70343f4a; `docs/X27_DECISIONS.md`
+#: "X27-WO1-PIN").
+COMPILER_SHA256_PIN = "d76c30c6970e755bb59cee13ed9a5743650416fcadebe4a199cd9d6c39322f78"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

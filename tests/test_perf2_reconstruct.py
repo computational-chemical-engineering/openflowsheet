@@ -865,6 +865,14 @@ CH08_MOVED: Final = {
     "F1-replay-1": "c49f33c1f7b9ed0c26b6c644ca904f0d85964a276f385ae5c0f320195822a683",
     "F5D-cold-1": "6a35a90b2241e8c7f087ffd5146de4ba9ef788ef729c1653b4c9eb860decf119",
 }
+#: Re-taken for X27-WO1 (`docs/X27_DECISIONS.md` "X27-WO1-PIN"): `model_version` follows
+#: `compiler_sha256` (70343f4a -> d76c30c6), nothing else: with `units_v2/{binding,types}.py` of
+#: 70343f4a every sample keeps CH08's pin, x_sha256 equal on all four. F4 unmoved.
+X27_MOVED: Final = {
+    "F1-cold-1": "6f9e3c5923c78b9f2708d9214dc8c5dbf067bb92d1e4b459b151fb290e8df019",
+    "F1-replay-1": "6f9e3c5923c78b9f2708d9214dc8c5dbf067bb92d1e4b459b151fb290e8df019",
+    "F5D-cold-1": "d5e976b4f107d75430d1bba07f02667eb0697e4df7a0c7261d5762327b8e8c92",
+}
 #: Re-taken for TX-MRG (`docs/TX_DECISIONS.md` "TX-MRG-PIN"), the merge of `main` into TX.
 #: `model_version` follows `compiler_sha256` (875b9656 -> 7b22066b), nothing else: with `main`'s
 #: source hashes and module set forced every sample keeps the pin below, x_sha256 equal on all four.
@@ -1102,6 +1110,7 @@ MERGE_F4_F5_MOVED: Final = {
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X27_MOVED,
     CH08_MOVED,
     TX_MRG_MOVED,
     SCALE_B2_MOVED,
