@@ -12,7 +12,8 @@ species; an outlet in the two-phase region of one pure component (T and P do not
 ## 2. Invariants
 - I1. A flowsheet without an external unit gives the same `model_version`, `state_sha256`, certificate and bundle, bit for bit (F0).
 - I2. A residual and its derivative describe one function: within a run the model is a function of its inputs, by an exact-input cache. No coordinate is rounded before a call.
-- I3. The material balance of the unit closes to the tolerance of every other unit (3.1e-8 mol/s, `verify/kind_tolerance.py`), whatever the model's own defect, its derivatives and the lengths of Newton's steps are.
+- I3. The material balance of the unit closes to 3.1e-8 mol/s, the verifier's tolerance for a unit's balance (`verify/kind_tolerance.py`), whatever the model's own defect, its derivatives and the lengths of Newton's steps are. (The rows of every other
+  unit are solved and checked at the policy's numbers, 1e-9 mol/s in `F6-compiled-v1`; 5.3.)
 - I4. No enthalpy and no reference state crosses the border. The flowsheet computes each enthalpy and the duty with its own property method.
 - I5. Nothing in a revision starts a program. Only an installed or locally registered model can be called.
 - I6. SI units everywhere: mol/s, K, Pa, W; heat is positive into the unit.
@@ -39,13 +40,13 @@ species; an outlet in the two-phase region of one pure component (T and P do not
 | --- | --- |
 | `format`, `id`, `version`, `title`, `level` | `id` is `<namespace>.<name>`; `level` is `connects`, `efficient` or `optimisation`: a claim that the kit checks |
 | `command` | argument list, relative to the package; `{python}` is the interpreter of the environment that the registration names |
-| `files` | every code and data file; its SHA-256 enters the identity (`modules` of the descriptor) |
+| `files` | every code and data file; its SHA-256 enters the identity (`modules` of the descriptor). A file of the package that `command` names must be in it: `external_command_file_unlisted(<path>)` |
 | `components` | `[{name, formula}]` the model knows. The flowsheet's components map to them in the instance's `component_map`; an unmapped flowing component is refused `external_component_unknown(<unit>, <c>)` |
 | `ports` | `{name, kind: material or energy, direction, presence: required or optional, zero_flow: accepted or refused, pressure: given or returned}` |
 | `thermal` | `temperature` or `duty`; in mode `duty`, `duty_input: true` when the model takes Q as an input |
 | `conserves` | `elements`, `components`, `{reactions: [...]}` or `mass` (only for components without a formula; it carries a limitation) |
 | `parameters` | `{name, quantity_kind, default or null, movable: bool, integer: bool, data_range, call_range}`. A movable one is a real number with a finite `call_range` |
-| `constant_sets` | `[{id, note, misfit: {measure, value, unit, data}, file}]`, or absent |
+| `constant_sets` | `[{id, note, misfit: {measure, value, unit, data}, file}]`, or absent. The descriptor declares the choice parameter `constants` with the ids, also for one set; every instance gives it |
 | `ranges` | two lists, `data` and `call`, of `{quantity, min, max}`. `quantity` is `<port>.T`, `.P`, `.n_total`, `.x.<c>`, a ratio `<port>.n.<a>/<port>.n.<b>`, or a parameter |
 | `nominal` | per port a total flow; per input an optional `typical` value above 0 (section 7) |
 | `repeatability` | ε: the largest relative change of an outlet when the same question is asked again in any order, or an input moves by less than 1e-9 relative. At most 1e-4 |
@@ -177,6 +178,10 @@ What the user sees at the solution: below 1e-3 the number in the record; from 1e
 ### 5.3 Tolerance, scale, and the start
 - ε' = max(ε, 1e-8). τ_n = max(3.1e-8, 10 ε' · the nominal total flow); τ_T = max(1e-6, 10 ε' · 1000 K); τ_P = max(1e-2, 10 ε' · the nominal pressure). They are static, in the run document, and the same for solver and verifier. When τ_n exceeds 1e-3 of the unit's flow at the solution, the limitation `external_tolerance_coarse(<unit>)` is given: the nominal flow is wrong for
   this plant.
+- **These floors are not the kind's tolerances in the product** (corrected after review 1, S1). The public default `F6-compiled-v1` has 1e-9 mol/s, 1e-9 K and 1e-6 Pa (`orchestrator/compiled_policy.py`); 3.1e-8, 1e-6 and 1e-2 are those of `verify/kind_tolerance.py`, and the prototype measured with them. The
+  floors stay. So in the product a model row weighs at least 31 (flow), 1000 (T) and 10000 (P) times less than a row of its kind, where the prototype's floor had weight 1. **The product's own runs of G2 and G3 are the evidence for the scales; the tables of section 8 are not.**
+- **Who may ask for it** (review 1, M1): a tolerance above the policy's for the kind is refused, `row_tolerance_unsupported(<row>, <tolerance>, <kind's>)`, unless the registered manifest of the unit says `external_process`. The certificate then has the limitation
+  `row_tolerance_raised(<unit>, <quantity>, <tolerance>, <kind's>)` for each unit and kind of quantity. With the floors above every external unit has it.
 - Row scale = (nominal of the kind) · τ / (tolerance of the kind), in the solver's `Scaling.row` only. The verifier's rank screen keeps the kind nominals (`V2Problem.declared_nominal`). `RowSpecV2` gains `tolerance: float | None = None`; `None` is today's path.
 - **A trace and τ.** Every flow row is tested, so no row is hidden. But τ_n is one number per unit, and a flow near it is not known well by the test alone. Where the verifier's own call finds a flow row off by more than 1e-2 of that flow, the limitation `external_flow_coarse(<unit>, <outlet>, <component>, <relative>)` names it.
 - **Start:** `initialize` calls the model once at the unit's inlets in the start march; its answer, projected, is the outlets' start. Every new pass of the march calls once. Three passes saved 1 Newton iteration of 4 to 6 (run).
@@ -245,7 +250,7 @@ The prototype's model has one heat capacity for all components, and θ was -25, 
 ever a refused trial, since a clock must not steer the path. `not_converged` and `failed` at a trial state are refused trials; the first state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
 
 **Cache.** Key: the exact bits of u, the unit, values or Jacobian. First answer counts, for the whole run.
-**Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, the three numbers of 5.2, reports, seconds (never compared). y is the model's own answer,
+**Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, the three tests of 5.2 (each `{at, value, limit}` of the row or component with the largest value over limit, or `null`), the components that step 0 (c) passed through with their outlet, reports, seconds (never compared). y is the model's own answer,
 never p. The manifest holds the SHA-256. Class R3.
 
 **Replay without the model.** The unit is rebuilt from the recorded description, with no plugin: `extension_unavailable` is not raised for this class. Call n gets record n when its u agrees: bit for bit on the same platform identity, else within ADR 0007 D2. The replay then projects the recorded y again with its own u, as it does J; a recorded p would leave B open by the
@@ -283,8 +288,8 @@ December 2026: derivative 0 with status OK in Initialization Mode; closed). So t
 | Gate | Criterion |
 | --- | --- |
 | G1 | F0 (`scripts/corpus_identity.py --check`): 0 rows move. Every steady `model_version` and digest unchanged, apart from pins with `compiler_sha256`, re-taken in their own commit |
-| G2 | The prototype's flowsheet through the product, closed-form model, exact derivatives, purges 0.5, 0.05 and 0.005: flows within 1e-7 relative of a successive substitution in a separate script with the same property method, converged to 1e-12; at most 8 Newton iterations |
-| G3 | The same with ε = 1e-6, 20 draws, exact derivatives and differences: and with either outlet declared first: 240 of 240 `CONVERGED` and certified; element balance ≤ 3.1e-8 mol/s and ≤ 1e-10 of the row's own flow in each |
+| G2 | The prototype's flowsheet through the product, closed-form model, exact derivatives, purges 0.5, 0.05 and 0.005: flows within 1e-7 relative of a successive substitution in a separate script with the same property method, converged to 1e-12; at most 8 Newton iterations. Run through the public route with its default policy: this run, not the prototype's, is the evidence for the scales of 5.3 |
+| G3 | The same with ε = 1e-6, 20 draws, exact derivatives and differences: and with either outlet declared first: 240 of 240 `CONVERGED` and certified; element balance ≤ 3.1e-8 mol/s and ≤ 1e-10 of the row's own flow in each. As G2: the product's run with its default policy is the evidence for the scales |
 | G4 | The block's Jacobian with the model's derivative against a complex or 60-digit reference: ≤ 1e-9 scaled; claim 2 for random df, the cases of `closure` in `fix2.py`: ≤ 1e-11 mol/s per mol/s, at most 0.1 % of the columns above 1e-12; no entry of an input above 0 in the row of a flow 0; DC1's case of an absent inert: 1 to 1e-12 |
 | G5 | Zero flow of the sweep, no sweep, all feeds zero, feed back to 1: each converges; "no sweep" and "zero sweep" have different `model_version` |
 | G6 | An adiabatic model with heats of reaction 5 % off: Q = 0 within its kind tolerance, θ equal to a hand calculation to 1e-6 K; in mode `temperature` Q equal to one to 1e-6 relative |
@@ -320,6 +325,18 @@ Each ends with its tests, codehealth 9.0 or higher for new files, and a line in 
 | WO10 | build, Opus | `packages/openflowsheet-fmi/`: an FMI child that speaks `ofs-unit-v1`, the name map, the FMI annex | G15 |
 | WO11 | design (ADR 0071 amendment), then build | level `optimisation` in the optimiser | the registered KKT tests with the closed-form model as a unit |
 | WO12 | design, only on section 7's trigger | the secant matrix in the solver's wrapper | calls ≤ 15 where differences need ≥ 50 |
+
+**More acceptance, from review 1** (`docs/reviews/X27-review1.md`; its labels). Each line is a test of the work order named.
+| WO | Accepted when, also |
+| --- | --- |
+| WO4 | `hello` compares `description_sha256` by the rule of `ExternalDescription.sha256` (line ends read as LF): a checkout with CRLF does not end the run `external_environment_changed` (N3) |
+| WO4 | `external_timeout` and `external_crashed` reach the run typed: an exception of a block other than `DomainError` now leaves `values` as CasADi's text, so the work order adds a typed way out of `compile/casadi_backend.py` (N2) |
+| WO5 | a required port without a connection is refused at validation, typed; today `solve` ends `internal_error` (N1) |
+| WO5 | each of these moves `model_version` or `constants_sha256` (ruling 2): (a) one byte of the description and of each listed file; (b) one byte of the core's `external_unit.py` and `external_block.py`, which neither the descriptor's modules nor the compiler's set covers today; (c) each setting, so the unit fills `structural_parameters`; (d) the constant set |
+| WO5 | (e) two compiles give equal tolerances and block inputs: both are functions of (a) to (d) and the policy alone (ruling 2) |
+| WO5, WO6 | `fresh_compile` and `pinned_compile` get unit objects with their own `calls`: a test counts the children and shows that the verifier's answer comes from a fresh one, not from the solver's cache (ruling 1) |
+| WO7 | the kit refuses, or names in words: a default outside `call_range`; a `data` range that does not meet `call`; one quantity with two ranges; and it takes both limits where a parameter is limited in `ranges` and in itself (N4) |
+| WO7 | the kit says that it cannot see the modules that the command imports, nor the files of a directory that it is given (M2) |
 
 **The tests of WO3** (names are the functions of `fix2.py`, whose seeds and numbers they keep; the flowsheets of the prototype become test support, `solve_newton` is called directly):
 1. `closure`: claim 2 with two inlets, df of order 1 and down to 1e-20, cancelling entries, four flow scales; no foreign entry in the row of a flow 0. 2. `one_sided`: claim 3, largest gap ≤ 2e-5 at a model derivative wrong by 1e-3. 3. Claim 1 against rationals (`dc1_check.claim_1`) and DC2's 3a at traces of 1e-4 to 1e-12.
