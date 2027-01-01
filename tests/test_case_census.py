@@ -51,10 +51,10 @@ def test_the_cases_and_comparisons_per_family() -> None:
     assert {family: (cases[family], pairs[family]) for family in cases} == {
         "dynamics": (2, 0),
         "optimisation": (1, 0),
-        "thermal and power": (4, 0),
+        "thermal and power": (4, 4),
         "recycle and heat-coupled networks": (14, 2),
         "staged and packed separation": (14, 17),
-        "reactors": (13, 0),
+        "reactors": (13, 4),
         "single-pass units and trains": (11, 12),
     }
     assert set(pairs) <= set(cases)
@@ -65,7 +65,7 @@ def test_a_row_that_is_not_counted_brings_no_comparison(tmp_path: Path, status: 
     """REF-04's key stays counted through another row; its own two comparisons leave."""
     result = run_edited(tmp_path, "REF-04", status=status)
     assert result.returncode == 0, result.stderr
-    assert "comparisons 29/25" in result.stdout
+    assert "comparisons 37/25" in result.stdout
 
 
 def test_a_route_that_the_record_does_not_show_needs_a_test(tmp_path: Path) -> None:
@@ -84,7 +84,7 @@ def test_a_verdict_that_is_not_agree_is_listed_and_not_counted(tmp_path: Path) -
     }
     result = run_edited(tmp_path, "REF-01", comparisons=[comparison])
     assert result.returncode == 0, result.stderr
-    assert "comparisons 29/25" in result.stdout
+    assert "comparisons 37/25" in result.stdout
     assert "DISAGREE 1 (REF-01 IDAES)" in result.stdout
 
 

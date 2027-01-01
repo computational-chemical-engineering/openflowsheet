@@ -470,3 +470,27 @@ def test_a9_every_control_disagrees_with_its_registered_size() -> None:
 def test_a11_the_comparison_is_what_the_committed_records_give() -> None:
     found = CMP.dumps(CMP.compared(REGISTRATION, CMP.tool_records(), OURS))
     assert found == CMP.COMPARISON.read_text(encoding="utf-8")
+
+
+# -- CMP.A13 ---------------------------------------------------------------------------------------
+
+
+def test_a13_the_census_has_one_comparison_per_agree() -> None:
+    census = yaml.safe_load((ROOT / "benchmarks" / "case-census.yaml").read_text("utf-8"))
+    source = CMP.COMPARISON.relative_to(ROOT).as_posix()
+    lines = CMP.COMPARISON.read_text(encoding="utf-8").splitlines()
+    booked = {
+        (row["id"], item["implementation"]): (row["status"], item["verdict"], item["source"])
+        for row in census["rows"]
+        for item in row.get("comparisons", [])
+        if item["source"].startswith(source)
+    }
+    agreeing = {
+        (found["case"], found["tool"]): name
+        for name, found in COMPARISON["pairs"].items()
+        if found["class"] == "AGREE"
+    }
+    assert set(booked) == set(agreeing)
+    for pair, (status, verdict, where) in booked.items():
+        assert (status, verdict) == ("counted", "AGREE")
+        assert f'"{agreeing[pair]}": {{' in lines[int(where.rpartition(":")[2]) - 1]
