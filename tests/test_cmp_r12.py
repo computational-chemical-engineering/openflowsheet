@@ -5,6 +5,7 @@ assertion. No test runs a tool."""
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
 import math
@@ -101,11 +102,33 @@ def test_a6_every_registered_record_passes_rules_0_to_2d(tool: str, name: str) -
     assert (found["class"], found["rule"]) == (None, None)
 
 
+@pytest.mark.parametrize(("tool", "name"), REGISTERED)
+def test_a6_every_registered_record_is_of_this_case_file_and_settings(tool: str, name: str) -> None:
+    record = _record(tool, name)
+    inputs = ROOT / "benchmarks" / "cmp" / "r12_inputs.json"
+    assert record["case_file_sha256"] == hashlib.sha256(inputs.read_bytes()).hexdigest()
+    registered = REGISTRATION["settings"][record["tool"]]
+    registered = registered.get(record["row"], registered)
+    assert {label: run["setting"] for label, run in record["runs"].items()} == registered
+
+
+@pytest.mark.parametrize("name", [name for tool, name in REGISTERED if tool == "idaes"])
+def test_a6_no_floor_of_idaes_is_void(name: str) -> None:
+    """R 5: IDAES's check is void when both settings end at the same bits; A1.2 names TESPy."""
+    record = _record("idaes", name)
+    assert any(CMP.floor(_case(record), record).values())
+
+
 def _raw_of(run: dict[str, Any], quantity: str) -> float | None:
     """The raw number that a compared quantity repeats, if the record has it."""
     raw, streams = run["raw"], run["raw"]["streams"]
     if quantity == "Q":
         return float(raw["Q"])
+    if quantity.startswith("beta_"):
+        return float(streams[f"{quantity.split('_')[1]}.out"]["x"])
+    if quantity == "efficiency":  # of the powers, which rule 2d ties to the streams
+        w = run["quantities"]
+        return float((-w["W_turbine"] - w["W_pump"]) / w["Q_boiler"])
     if quantity.startswith("n_"):
         return float(streams["out"]["flow"][quantity.removeprefix("n_")])
     if quantity.startswith("T_"):
@@ -361,6 +384,42 @@ def test_a_control_that_is_not_comparable_takes_the_pair_with_it() -> None:
     _run(control)["status"] = 3
     found = CMP.judge_pair(case, record, ours, [control], RULES)
     assert found["class"] == "NOT_COMPARABLE(control)"
+
+
+CONTROLS: Final = {
+    name: (record, registered)
+    for name, record, registered in CMP.controls_of(REGISTRATION, CMP.tool_records())
+}
+
+
+@pytest.mark.parametrize("name", sorted(CONTROLS))
+def test_a9_a_size_that_is_off_by_twice_its_allowed_error_is_not_met(name: str) -> None:
+    record, registered = CONTROLS[name]
+    case, tool = _case(record), _run(record)["quantities"]
+    sign = -1 if record["control"] is None else 1
+    as_recorded = CMP.sizes_met(case, registered, tool, sign)
+    for k, size in as_recorded.items():
+        assert size["met"], k
+        moved = {**tool, k: tool[k] + 2 * size["allowed_error"]}
+        assert not CMP.sizes_met(case, registered, moved, sign)[k]["met"], k
+
+
+def test_a10_a_failed_control_record_reaches_its_pair_in_the_comparison() -> None:
+    records = CMP.tool_records()
+    _run(records["TESPy"]["C-IF97-FB-04"])["status"] = 3
+    pairs = CMP.compared(REGISTRATION, records, OURS)["pairs"]
+    for name, found in pairs.items():
+        failed = name == "R1-FB-04-TESPy"
+        assert found["class"] == ("NOT_COMPARABLE(control)" if failed else "AGREE"), name
+
+
+def test_a10_a_control_needs_our_own_verifier_too() -> None:
+    """Rule 3, which only the substituted C-IF97 of IDAES leaves out (section 7)."""
+    ours = {name: {**found, "verification": "NOT_CHECKED"} for name, found in OURS.items()}
+    controls = CMP.compared(REGISTRATION, CMP.tool_records(), ours)["controls"]
+    for name, found in controls.items():
+        substituted = CONTROLS[name][0]["control"] is None
+        assert found["rule"] == ("4" if substituted else "3"), name
 
 
 def test_a9_only_the_registered_quantities_of_if97_in_tespy_count() -> None:
