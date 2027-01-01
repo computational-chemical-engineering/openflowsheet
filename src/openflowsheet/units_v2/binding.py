@@ -78,8 +78,8 @@ A `{signal: c}` target is the signal's variable `<c>~s` (ADR 0065 D10, `units_v2
 
 `energy_connections(document, registry)` resolves the energy connections (ADR 0065 D10,
 `units_v2.energy`): each end's port with its sigma, from the port's direction in the unit's
-manifest. `admit` refuses a port of multiplicity 1 or `optional` in the manifest, of any kind, and every
-energy port, with more than one end
+manifest. `admit` refuses a port of multiplicity 1 or `optional` in the manifest, of any kind,
+and every energy port, with more than one end
 `port_multiplicity_unsupported(<c>, <instance>.<port>)`, once per connection after the first (or
 for the one that joins the port to itself).
 
@@ -517,12 +517,13 @@ def _plain_stream(definition: Mapping[str, Any], amount_bases: Mapping[str, str]
     if len(substreams) != 1:
         return False
     (only,) = substreams
-    return (
-        only["kind"] == "mixed"
-        and only["conserved_basis"].get("preset") == "true"
-        and not only["attributes"]
-        and all(amount_bases.get(name, "mol") == "mol" for name in only["components"])
+    checks = (
+        only["kind"] == "mixed",
+        only["conserved_basis"].get("preset") == "true",
+        not only["attributes"],
+        all(amount_bases.get(name, "mol") == "mol" for name in only["components"]),
     )
+    return all(checks)
 
 
 def external_stream_refusals(

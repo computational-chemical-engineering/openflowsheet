@@ -2879,6 +2879,7 @@ Unit 'R1' is in a ring of external units that feed each other directly: S1, S2.
 - **Why:** Version 1 takes a stream with one mixed substream, the true basis, every component on a molar basis, and no attribute.
 - **Do:** Connect a plain material stream to this port.
 - **Parameters:** `unit` (unit), `port` (text)
+- **Not supported:** missing capability: a stream of another kind at an external model
 
 Example:
 

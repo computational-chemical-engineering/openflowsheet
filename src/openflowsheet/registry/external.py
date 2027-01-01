@@ -20,7 +20,7 @@ from openflowsheet.canonical import CanonicalizationError, first_noncanonical, l
 from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import schema_errors
-from openflowsheet.units import UnknownKindError, dimension_of
+from openflowsheet.units import KINDS
 
 SCHEMA_NAME: Final = "external-unit.schema.json"
 
@@ -166,26 +166,16 @@ def input_names(document: Mapping[str, Any]) -> list[str]:
     return found + [p["name"] for p in document["parameters"] if p["movable"]]
 
 
-def _flow_port(term: str, ports: Collection[str], components: Collection[str]) -> str | None:
-    """The port of `<port>.n.<component>`, or `None` when `term` is not such a name."""
-    parts = term.split(".")
-    if len(parts) != 3 or parts[1] != "n" or parts[0] not in ports or parts[2] not in components:
-        return None
-    return parts[0]
-
-
-def _quantity_known(document: Mapping[str, Any], quantity: str) -> bool:
-    """Whether a range's `quantity` names something: a parameter, a material port's `T`, `P`,
-    `n_total` or `x.<c>`, or a ratio of two component flows of one port."""
-    ports = [p["name"] for p in _material(document)]
+def _quantities(document: Mapping[str, Any]) -> set[str]:
+    """What a range's `quantity` may name: a parameter, a material port's `T`, `P`, `n_total`
+    or `x.<c>`, or a ratio of two component flows of one port."""
     components = _names(document, "components", "name")
-    top, ratio, bottom = quantity.partition("/")
-    if ratio:
-        port = _flow_port(top, ports, components)
-        return port is not None and port == _flow_port(bottom, ports, components)
-    known = {f"{port}.{name}" for port in ports for name in ("T", "P", "n_total")}
-    known |= {f"{port}.x.{c}" for port in ports for c in components}
-    return quantity in known or quantity in _names(document, "parameters", "name")
+    found = set(_names(document, "parameters", "name"))
+    for port in _names({"ports": _material(document)}, "ports", "name"):
+        found |= {f"{port}.{name}" for name in ("T", "P", "n_total")}
+        found |= {f"{port}.x.{c}" for c in components}
+        found |= {f"{port}.n.{a}/{port}.n.{b}" for a in components for b in components}
+    return found
 
 
 def _references(document: Mapping[str, Any]) -> Iterator[tuple[str, str, Collection[str]]]:
@@ -208,27 +198,19 @@ def _references(document: Mapping[str, Any]) -> Iterator[tuple[str, str, Collect
             yield f"/conserves/reactions/{index}", name, components
     for index, entry in enumerate(document.get("constant_sets", ())):
         yield f"/constant_sets/{index}/file", entry["file"], document["files"]
-
-
-def _unknown(pointer: str, name: str) -> ExternalDescriptionError:
-    return ExternalDescriptionError("external_name_unknown", pointer=pointer, name=name)
+    quantities = _quantities(document)
+    for side in ("data", "call"):
+        for index, entry in enumerate(document["ranges"][side]):
+            yield f"/ranges/{side}/{index}/quantity", entry["quantity"], quantities
+    for index, parameter in enumerate(document["parameters"]):
+        yield f"/parameters/{index}/quantity_kind", parameter["quantity_kind"], KINDS
 
 
 def _check_names(document: Mapping[str, Any]) -> None:
     _unique(document)
     for pointer, name, known in _references(document):
         if name not in known:
-            raise _unknown(pointer, name)
-    for side in ("data", "call"):
-        for index, entry in enumerate(document["ranges"][side]):
-            if not _quantity_known(document, entry["quantity"]):
-                raise _unknown(f"/ranges/{side}/{index}/quantity", entry["quantity"])
-    for index, parameter in enumerate(document["parameters"]):
-        try:
-            dimension_of(parameter["quantity_kind"])
-        except UnknownKindError:
-            pointer = f"/parameters/{index}/quantity_kind"
-            raise _unknown(pointer, parameter["quantity_kind"]) from None
+            raise ExternalDescriptionError("external_name_unknown", pointer=pointer, name=name)
 
 
 def _check_pressures(document: Mapping[str, Any]) -> None:
@@ -255,7 +237,8 @@ def _check_formulas(document: Mapping[str, Any]) -> None:
                 "external_mass_conservation", component=component["name"]
             )
         if conserves == "elements" and component["formula"] is None:
-            raise ExternalDescriptionError("external_formula_missing", component=component["name"])
+            name = component["name"]
+            raise ExternalDescriptionError("external_formula_missing", component=name)
 
 
 def _intervals(document: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, float]]]:
