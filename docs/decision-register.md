@@ -23862,3 +23862,11 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected.** All fields as a condition of 1.0 (option A). The lines as they were, with the interface added to 0.9 (option B).
 
 **What would reopen it.** A package of step 2 or 3 that turns out to need one of the fields that 1.0 no longer waits for, or a field that cannot be added after 1.0 without a breaking change (the format check FIT found none).
+
+## R-1469: what counts as a case and as a comparison for 1.0 (2027-01-01; accepted)
+
+(2027-01-01; CENSUS; `docs/roadmap/1.0-census-ruling.md` with its Amendment 1; review `docs/reviews/CENSUS-review.md`; **accepted, card `ofs-10-evidence-2`**, A.) The definitions of a case, a comparison and a family hold with the defaults of U1 to U5: at least 50 of the 100 cases on real components, and one comparison on real components in each of five families. `scripts/case_census.py` counts `benchmarks/case-census.yaml` by them, and a generator check keeps `docs/roadmap/1.0-census.md` with it. The plan of section 6 starts with rows 1 and 2.
+
+**Rejected** (sections 3 and 4 of the ruling). States that only test a property method or a phase equilibrium as cases; the same flowsheet with other values as a second case; an integrator that is given our own equations as a comparison.
+
+**What would reopen it.** A family in which no independent implementation can be run on a registered state.
