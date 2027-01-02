@@ -5,7 +5,8 @@ questions until the run ends (X27, design note sections 4.2 and 9; ADR 0084 D1).
 ExternalAnswer`; the exact cache stands before it (`ExternalCalls`), so each question that arrives
 is a new one. The child runs in the isolation profile `external-subprocess-v1` of `launcher.py`:
 its environment, its platforms, and the kill chain of `ChildProcess`. It differs in the exchange:
-the standard output is a pipe, and the messages are those of `unit_messages.py`.
+the standard output is a pipe, and the messages are those of `unit_messages.py`. The error output is
+a pipe too, which `ErrorOutput` empties into a file of at most `STDERR_LIMIT` bytes.
 
 **The start** is eager: the files of the package are still those of the description, the child says
 `hello` with the digest of its description, and `open` gives it the ports and the settings.
@@ -27,7 +28,6 @@ the solver takes for a refused trial. A question after the end is `external_cras
 
 from __future__ import annotations
 
-import os
 import subprocess
 import threading
 import time
@@ -40,6 +40,7 @@ from types import TracebackType
 from typing import IO, Any, Final, NoReturn
 
 from openflowsheet.adapters.external.child_process import ChildProcess
+from openflowsheet.adapters.external.error_output import ErrorOutput
 from openflowsheet.adapters.external.launcher import (
     crash_text,
     exit_status,
@@ -83,8 +84,6 @@ END_LIMIT_S: Final = 2.0
 LINE_LIMIT: Final = 64 * 1024 * 1024
 #: How much error output a child may write in a run: a log of every call fits, a full disk does not.
 STDERR_LIMIT: Final = 64 * 1024 * 1024
-#: What is read of the end of the child's error output.
-TAIL: Final = 4096
 
 
 class CallBudget:
@@ -216,19 +215,26 @@ class ExternalSession:
             self._changed(f"the file {moved[0]} is not the one that was registered")
         root = self.program.environment_root or self._directory
         environment = scrubbed_environment(self._directory, root)
-        # open until the end: its size is known also when the model has removed the file
-        self._stderr = open(self._directory / STDERR_FILE, "wb")
         try:
-            return ChildProcess.start(
+            child = ChildProcess.start(
                 self.program.command(self._directory, environment["PATH"]),
                 environment,
-                (subprocess.PIPE, self._stderr),
+                (subprocess.PIPE, subprocess.PIPE),
                 self._directory,
                 self.limits.kill_grace_s,
             )
         except (OSError, ExternalDescriptionError) as error:
-            self._stderr.close()
             self._fail("external_start_failed", "no child was started", reason=str(error))
+        assert child.process.stderr is not None
+        try:
+            self._errors = ErrorOutput(
+                child.process.stderr, self._directory / STDERR_FILE, STDERR_LIMIT
+            )
+        except OSError:
+            child.terminate()
+            child.close()
+            raise
+        return child
 
     def _greet(self) -> None:
         """`hello` and `open`, within one limit."""
@@ -298,7 +304,7 @@ class ExternalSession:
         return line
 
     def _limit_stderr(self) -> None:
-        if os.fstat(self._stderr.fileno()).st_size > STDERR_LIMIT:
+        if self._errors.passed:
             words = f"more than {STDERR_LIMIT} bytes of error output"
             raise BadAnswerError("stderr_size", words)
 
@@ -361,7 +367,7 @@ class ExternalSession:
                 process.wait()
             self._child.close()
             self._exchange.join()
-            self._stderr.close()
+            self._errors.join(POLL_S)
 
     def _crashed(self) -> NoReturn:
         """The child's output has ended within an answer: the child is gone, or soon will be."""
@@ -373,15 +379,9 @@ class ExternalSession:
         self._fail("external_crashed", words + self._last_words())
 
     def _last_words(self) -> str:
-        """The last line of the child's error output, for a person; none when the model has removed
-        the file, which is in its own directory."""
-        try:
-            with open(self._directory / STDERR_FILE, "rb") as stream:
-                size = stream.seek(0, 2)
-                stream.seek(max(0, size - TAIL))
-                lines = stream.read().decode("utf-8", errors="replace").strip().splitlines()
-        except OSError:
-            return ""
+        """The last line of the child's error output, for a person."""
+        self._errors.join(POLL_S)
+        lines = self._errors.tail.decode("utf-8", errors="replace").strip().splitlines()
         return f"; its last words: {shown(lines[-1])}" if lines else ""
 
     @contextmanager

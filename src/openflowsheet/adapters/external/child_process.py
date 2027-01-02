@@ -53,12 +53,12 @@ class ChildProcess:
         cls,
         command: list[str],
         environment: Mapping[str, str],
-        logs: tuple[IO[bytes] | int, IO[bytes]],
+        logs: tuple[IO[bytes] | int, IO[bytes] | int],
         cwd: Path,
         grace_s: float,
     ) -> ChildProcess:
-        """Start `command` with its stdout and stderr in `logs`; `subprocess.PIPE` in place of the
-        first makes the stdout a pipe, which the caller reads. The `OSError` of a refused spawn
+        """Start `command` with its stdout and stderr in `logs`; `subprocess.PIPE` in place of
+        either makes it a pipe, which the caller reads. The `OSError` of a refused spawn
         is raised, and so is that of a running child that cannot be put in its job, once it is
         killed."""
         stdout, stderr = logs
