@@ -29,7 +29,9 @@ class Gone(BlockFailedError):  # noqa: N818 - a test's own
     """A typed failure, as an external unit's."""
 
 
-def _fail_from(monkeypatch: pytest.MonkeyPatch, method: str, call: int, error: Exception) -> None:
+def _fail_from(
+    monkeypatch: pytest.MonkeyPatch, method: str, call: int, error: BaseException
+) -> None:
     """The sieve's `method` raises `error` from its call number `call` on."""
     answer, asked = getattr(toy_sieve.SieveBlock, method), []
 
@@ -90,6 +92,20 @@ def test_the_failure_ends_a_solve_in_its_first_call(
     with monkeypatch.context() as patch:
         _fail_from(patch, method, call, DomainError("outside"))
         assert not sheets._run(document).result.converged  # noqa: SLF001
+
+
+@pytest.mark.parametrize("method, call", [("values", 1), ("values", 4), ("jacobian", 2)])
+def test_ctrl_c_in_a_block_ends_the_run(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str], method: str, call: int
+) -> None:
+    """Review 2, S1: while the model computes, in the recycle. It left the callback as CasADi's
+    text, and the run ended `LINE_SEARCH_FAILED`; a job is `cancelled` by the exception itself."""
+    pressed = KeyboardInterrupt()
+    _fail_from(monkeypatch, method, call, pressed)
+    with pytest.raises(KeyboardInterrupt) as found:
+        sheets._run(sheets._recycle(sheets._sieve("A")))  # noqa: SLF001
+    assert found.value is pressed
+    assert capfd.readouterr().err == ""  # no traceback of CasADi
 
 
 @pytest.mark.parametrize("call", [1, 4])

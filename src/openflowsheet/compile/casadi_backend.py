@@ -89,8 +89,8 @@ class _Counters:
         }
         #: Whether a block refused its inputs in the evaluation under way (`_evaluated`).
         self.refused = False
-        #: The failure of a block in that evaluation, which `_evaluated` raises.
-        self.failed: BlockFailedError | None = None
+        #: The failure of a block in that evaluation, or Ctrl-C in it, which `_evaluated` raises.
+        self.failed: BlockFailedError | KeyboardInterrupt | None = None
 
     def record_value(self, block_id: str) -> None:
         self._counts[block_id]["value_calls"] += 1
@@ -117,8 +117,9 @@ def _evaluated(counters: _Counters, function: ca.Function, *arguments: Any) -> c
     A refused trial is an expected answer, but an exception that leaves a callback makes CasADi
     print its traceback to stderr. So a callback records a `DomainError` and returns NaN, no block
     is called after it in the same evaluation, as if it had raised, and the raise is here. A
-    `BlockFailedError` takes the same way and is raised here itself, since CasADi would leave only
-    its text. Any other exception still leaves the callback, traceback and all.
+    `BlockFailedError` and a `KeyboardInterrupt` take the same way and are raised here themselves,
+    since CasADi would leave only their text, which is a refused trial. Any other exception still
+    leaves the callback, traceback and all.
     """
     counters.refused, counters.failed = False, None
     result = function(*(ca.DM(argument) for argument in arguments))
@@ -225,7 +226,7 @@ class _JacobianCallback(ca.Callback):  # type: ignore[misc]
             self.owner.domain_error = f"{block.block_id}: {error}"
             self.owner.counters.refused = True
             return [refused]
-        except BlockFailedError as failure:
+        except (BlockFailedError, KeyboardInterrupt) as failure:
             self.owner.counters.refused, self.owner.counters.failed = True, failure
             return [refused]
         try:
@@ -278,7 +279,7 @@ class _BlockCallback(ca.Callback):  # type: ignore[misc]
             self.domain_error = f"{self.block.block_id}: {error}"
             self.counters.refused = True
             return [refused]
-        except BlockFailedError as failure:
+        except (BlockFailedError, KeyboardInterrupt) as failure:
             self.counters.refused, self.counters.failed = True, failure
             return [refused]
 
