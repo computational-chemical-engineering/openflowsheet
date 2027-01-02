@@ -21,8 +21,7 @@ directory `shift_reactor` beside this one has two outlets and its own derivative
 
 1. Copy this directory and give the model its own `id`, `version` and `title`.
 2. Write down the streams and components in `external-unit.json` (next section).
-3. Write `calculate` in `model.py`: a dictionary `u` of inputs comes in, a dictionary of outputs goes
-   out.
+3. Write `calculate` in `model.py` (the section "The model").
 4. Try it by hand (last section).
 
 ## The rules for a model
@@ -37,8 +36,8 @@ directory `shift_reactor` beside this one has two outlets and its own derivative
    The program then tries a state closer to the last good one. Never return an estimate instead.
 5. **No enthalpy.** You return the outlet temperature; the flowsheet program computes the heat duty
    with its own property data.
-6. **Print what you like.** It goes to a log file. Files that you write land in a temporary
-   directory, which is also the working directory. Find your own data with
+6. **Print what you like,** up to 64 MB in a run. It goes to a log file. Files that you write land
+   in a temporary directory, which is also the working directory. Find your own data with
    `Path(__file__).with_name("data.csv")`, and list each such file under `files`.
 
 A calculation that takes longer than `time.limit_s`, or a process that stops, ends the whole run.
@@ -46,7 +45,9 @@ A calculation that takes longer than `time.limit_s`, or a process that stops, en
 ## The description, `external-unit.json`
 
 Names are joined with dots: `feed.n.hydrogen` is the flow of hydrogen in the stream `feed`, in mol/s;
-`feed.T` its temperature and `feed.P` its pressure.
+`feed.T` its temperature and `feed.P` its pressure. A stream has no phase: its flows are the totals
+of gas and liquid. Ports, parameters and reports have names of lower case letters, digits and `_`,
+with a letter first. A component may have any name without `.`, `/`, `@` or a space.
 
 | Member | Meaning |
 | --- | --- |
@@ -58,16 +59,51 @@ Names are joined with dots: `feed.n.hydrogen` is the flow of hydrogen in the str
 | `components` | a name of your choice and the formula, such as `C4H10`; `null` when there is none |
 | `ports` | the streams. `direction`: `inlet` or `outlet`. `presence`: `required`, or `optional` when the model also works without it. `zero_flow`: `accepted` when the flow may be 0. `pressure`: `given` when the model takes it, `returned` when the model computes it; as many are returned as there are outlets |
 | `thermal` | `temperature`: the model's outlet temperature holds. `duty`: the heat duty holds, and the program shifts the outlet temperature to close the energy balance |
-| `conserves` | `elements` as a rule; `components` when nothing reacts |
-| `parameters` | the numbers that a user sets. `movable: true`: may change during the run, and arrives in `u`; needs a `call_range`. `movable: false`: fixed during the run, and arrives in `opened.settings` |
+| `duty_input` | optional. `true`, with `thermal: duty`, when the model needs the heat duty: it is then the input `Q`, in W |
+| `conserves` | `elements` as a rule; `components` when nothing reacts; `{"reactions": [{"n-butane": -1, "isobutane": 1}]}` when only these reactions occur; `mass` when no component has a formula |
+| `parameters` | the numbers that a user sets. `movable: true`: may change during the run, and arrives in `u`; needs a `call_range`. `movable: false`: fixed during the run, and arrives in `opened.settings`. `integer: true`: whole numbers only, when it is not movable. `default: null`: the user must give it. `data_range` and `call_range` are as `data` and `call` in `ranges`; `null` is no limit |
+| `quantity_kind` | of a parameter, one of: `volume` (m3), `amount` (mol), `time` (s), `temperature` (K), `temperature_difference` (K), `pressure` (Pa), `molar_flow` (mol/s), `mass_flow` (kg/s), `heat_rate` (W), `energy` (J), `molar_enthalpy` (J/mol), `volumetric_reaction_rate` (mol/(m3 s)), `mass_density` (kg/m3), `dimensionless` (1), `mole_fraction` (1), `mass_fraction` (1). The file `schemas/units.json` of OpenFlowsheet has the others, such as transport properties. There is none yet for a length, an area or a mass: take `dimensionless` and put the unit in the name, such as `tube_length_m` |
+| `constant_sets` | optional, for a model with more than one fit: of each its `id`, a `note`, its `file` and its `misfit` (`measure`, `value`, `unit`, `data`). The user chooses one, and `opened.constants` is its `id` |
 | `ranges` | `call`: outside it, the model is not asked. `data`: outside it, the user is told that the model extrapolates. Also possible: `feed.n_total`, `feed.x.hydrogen`, and a ratio `feed.n.a/feed.n.b` |
-| `nominal` | an ordinary total flow of each stream, mol/s |
+| `nominal` | `n_total`: an ordinary total flow of each stream, mol/s. Optional, `typical`: an ordinary size of an input, such as `{"Q": 5000.0}`; it sets the step of a numerical derivative |
 | `repeatability` | the relative change of the outlets when the input moves by less than one part in 1e9. For an iterative model: about its tolerance. At most 1e-4 |
 | `element_defect` | the relative error of the element balances, at most 1e-4 |
-| `derivatives` | `none`, or `exact` or `approximate` with the list of `inputs`; then write `linearize` too |
-| `grid_error` | the known error of the discretisation, or `null` |
+| `derivatives` | `none`, or `exact` or `approximate` with the list of `inputs`, or `"all"`, movable parameters included; then write `linearize` too |
+| `grid_error` | the known error of the discretisation (`quantity`, `value`, `unit`, and `how` you know it), or `null` |
 | `time` | `typical_s` of one calculation, and `limit_s`, the longest allowed |
 | `reports` | extra numbers that the model returns for the user, such as a peak temperature |
+
+## The model
+
+`model.py` holds a class and the line that serves it. All that you need comes from `ofs_unit`:
+
+```python
+from ofs_unit import BadSetting, NotConverged, OutOfRange, run, serve
+```
+
+- `__init__(self, opened)` runs once. Beside `opened.settings` there are `opened.ports` (the
+  connected ones), `opened.components`, `opened.molar_masses` (kg/mol, by component),
+  `opened.inputs`, `opened.outputs`, `opened.constants` and `opened.description`, the content of
+  `external-unit.json`. Raise `BadSetting("a sentence")` when the model cannot run with these.
+- `calculate(self, u)` returns two dictionaries, `y, reports`: a number for every output, and the
+  extra numbers of `reports`, which is `{}` when there are none. Numbers of NumPy are fine.
+- `linearize(self, u)` returns three, `y, reports, slopes`. `slopes["feed.T"]["product.P"]` is the
+  derivative of the output `product.P` to the input `feed.T`. Give every output for an input that
+  you offer, and leave out an input that you do not: the program takes differences for it. Write it
+  only when `derivatives` is not `none`; `../shift_reactor/model.py` has an example.
+- `u["feed.T"]` is `None` when the stream `feed` has no flow, which only happens with
+  `zero_flow: accepted`. The temperature of an outlet without flow may be `None` too.
+
+**How it is run.** The flowsheet program does not start the model as you do by hand:
+
+- `{python}` has the packages of its own environment only, not those of `PYTHONPATH` or of
+  `pip install --user`.
+- None of your environment variables arrives, so set the address of a licence server in `model.py`.
+  The home directory is new and empty, `PATH` has the system's programs only, and numerical libraries
+  get one thread.
+- Start a program of your own by its full path, with `run(["/opt/tool/bin/tool", "case.txt"])` in
+  place of `subprocess.run`. It is then killed when the calculation is stopped, for example at the
+  time limit. What that program starts itself is not, except on Windows.
 
 ## Try it by hand
 

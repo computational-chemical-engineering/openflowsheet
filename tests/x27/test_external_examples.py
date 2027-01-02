@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ for entry in ("tests/x27", "tests"):
 
 import external_children as kids  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.units import KIND_SI_UNITS  # noqa: E402
 from openflowsheet.units_v2.external_block import ExternalBlock, ExternalCalls  # noqa: E402
 
 PACKAGES: Final = (kids.TEMPLATE, kids.SHIFT)
@@ -66,6 +68,27 @@ def test_the_exchange_in_its_readme(place: Path) -> None:
                 assert answer["reports"] == pytest.approx(value, rel=1e-12)
             else:
                 assert answer[member] == value
+
+
+def test_the_page_of_the_template_says_what_there_is() -> None:
+    """Review 2, S6: every member of a description, the kinds with their units, and the names that
+    the page imports."""
+    page = (kids.TEMPLATE / "README.md").read_text("utf-8")
+    schema = json.loads((ROOT / "schemas/external-unit.schema.json").read_text("utf-8"))
+    members = schema["properties"].keys() | schema["$defs"]["parameter"]["properties"].keys()
+    assert {name for name in members if f"`{name}" not in page} == {"name"}
+    (row,) = [line for line in page.splitlines() if line.startswith("| `quantity_kind`")]
+    kinds = dict(re.findall(r"`([a-z_]+)` \(([^`]+)\)[,.]", row))
+    assert len(kinds) == 16
+    assert not {"length", "area", "mass"} & KIND_SI_UNITS.keys()  # else the page is wrong
+    assert kinds == {name: KIND_SI_UNITS[name] for name in kinds}
+    (line,) = [line for line in page.splitlines() if line.startswith("from ofs_unit import ")]
+    source = ast.parse((kids.TEMPLATE / "ofs_unit.py").read_text("utf-8"))
+    defined = {n.name for n in source.body if isinstance(n, ast.FunctionDef | ast.ClassDef)}
+    assert set(line.removeprefix("from ofs_unit import ").split(", ")) <= defined
+    (opened,) = [n for n in source.body if isinstance(n, ast.ClassDef) and n.name == "Opened"]
+    given = {n.attr for n in ast.walk(opened) if isinstance(n, ast.Attribute)}
+    assert set(re.findall(r"`opened\.([a-z_]+)`", page)) <= given
 
 
 #: The prototype's own closed form: states in, f and its Jacobian out. It runs in a process of its
