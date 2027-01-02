@@ -300,3 +300,56 @@ For every external unit it appears three times, also for an exact model, as the 
 *G16's feeds* are CO 0.3 to 1, water 1 to 2 and the rest 0.3 to 3 times the prototype's. A first set, all 0.3 to 3, was wrong for this law: water could run out below 0 and outlets pass 1000 K, where the records end. Its runs failed `stream_point_refused`, and it was replaced before the gate's run.
 
 **Checks.** The directly affected files of f6, f7, schema, message, registry, bundle and generator tests: 3160 passed, 68 skipped, 4 xfailed, 6 failed (the two pins, the generated page; repaired since and run again). `tests/x27` with those: 560 passed, 8 skipped, 1 failed, a test that built the example model without its constructor; repaired, 98 passed in its file and the example's. Not run: the rest of f4 to f7 (some 3 hours on one core), macOS, Windows; for CI. `ruff`, `mypy` clean; `codehealth diff` against wp/X27-WO4 PASS, debt 93.60 to 93.60. Mutants: 20 of 20 caught; the same tests pass in the copy without a mutant (112).
+
+## X27-WO5b: openings, the closed ring, reactivation, the error output (2027-01-02)
+
+Brief: `docs/briefs/X27-WO5b.md`. New: `units_v2/external_order.py` (flow order, rings) and `adapters/external/error_output.py`. No change in `numerics/newton.py`, in `phase/` or in the order of the starts.
+
+**Choices.** As in WO5a they came in the commits of their files, so undoing one is an edit of the named function.
+
+- **X27-WO5b-1.** The opening rule also writes the unit's own temperatures, inlets and outlets, the latter with the shift of the mode `duty`: the block reads T, and a stored value may belong to another state. Q is left: the first step gives it. (`v2_external.opened_units`)
+- **X27-WO5b-2.** Where the model refuses the state of an opening, this unit and those after it stay as they are, and the first residual gives the model's words. Alternative: a refusal of the start with a code of its own. (`opened_units`)
+- **X27-WO5b-3.** The closing rule runs once, after all starts. Its solve gets a fresh problem and the opening rule, and its attempts follow the others under their own `opening_source`. It replaces the result only when it converges; else the first result stands, open, and the certificate refuses it. No new notice. (`v2_compiled_run._closed`)
+- **X27-WO5b-4.** Reactivation: a unit with the method `reopened` gives all its values at one opening, T of each inlet from its stream, T of each outlet from the model, h from that T. It takes the place of `reseed` (X27-WO5-9) and of the riders for such a unit. A temperature of a port that flowed before is kept. (`units_v2/reactivation.py`, `ExternalUnit.reopened`)
+- **X27-WO5b-5.** `external_ring` comes once per ring, for its first unit in the revision, and names only connections within the ring. It is judged on the class `external_process`, so the toy with a factory of its own counts too. (`binding._ring_refusals`)
+- **X27-WO5b-6.** A model that passes the limit of its error output still ends the run as `external_answer_invalid(stderr_size)`. The file never passes the limit; the rest is read and thrown away, also from a process that the model left behind. (`error_output.ErrorOutput`)
+- **X27-WO5b-7.** Item 6 was a real defect: when the model failed in the verifier the certificate had `target_state_sha256: ""`. It is now computed from the state. (`v2_certificate.compiled_checks`)
+
+**The last start of X28F.** It takes the first start's vector from before the opening. The opening rule then gives the same state, bit for bit, from answers that the run already has, so it costs no call. X28F's note 4.1 proposes `last_start=True` from the first start for external units; not done, as it changes the starts.
+
+**`row_tolerance_raised`:** rule unchanged; WO5a's proposal stands.
+
+**Gates** (`tests/x27/external_gates.py <gate>`, public route, default policy).
+
+| Gate | Result |
+| --- | --- |
+| G2 | 21 of 21 `VERIFIED`, flows within 3.5e-11. **The limit of 8 iterations is missed** at purge 0.005 from 2, 3 and 5 passes, as before: table below |
+| G3 | 240 of 240 `CONVERGED` and `VERIFIED` from 20 passes, element balance at most 3.6e-15 mol/s and 4.2e-16 relative |
+| G3 from two passes | 240 of 240, at most 11 iterations, element balance at most 3.6e-15 mol/s |
+| G5 | met, whole: no sweep, zero sweep, all feeds zero, and the feed back from the state without flow, with and without sweep; the sweep alone too. Before this work order the last ended `CHECKPOINT_INCOMPATIBLE` and `LINE_SEARCH_FAILED` |
+| G16 | 240 of 240 |
+| G17 | 240 of 240, CO exactly 0.0 from exp(-48) on and without CO in the feed; at most 12 iterations. Without CO a run takes up to 40 s, in the stability tests of nearly pure steam at 20 bar |
+| G18 | Changed feed: 100 of 100 (80 changed feeds and their 20 stored states), element balance at most 2.8e-15 mol/s. Components that enter, derivative wrong by 10 %: 40 of 40, at most 6.7e-15 mol/s. Ring without a mixer: `external_ring` |
+| G21, open point F9 | 3 of 3 `CONVERGED` and `VERIFIED`, each by X28F's last start after a first solve that ends `BOUND_BLOCKED`. Expected was a failure; the test therefore asks for success and is not marked as failing |
+
+G2, iterations by the start's number of passes, before and after the same:
+
+| Purge | 1 | 2 | 3 | 5 | 10 | 20 | 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 5 | 4 | 3 | 3 | 2 | 2 | 2 |
+| 0.05 | 8 | 8 | 7 | 5 | 5 | 4 | 3 |
+| 0.005 | 8 | **10** | **13** | **11** | 6 | 5 | 5 |
+
+*G18 as measured.* "After the first full step" is measured more strictly: the element balance at every state of which a residual is asked, trials included. In the one case looked at, the first accepted step was not a full one (0.023).
+
+*G18's ring.* The first two flowsheets for it were wrong and were replaced: one had no way out of the ring (singular, all 10 runs `LINEAR_SOLVE_FAILED`), one had no fresh sweep gas. The second converged but stayed `UNVERIFIED`, `ILL_CONDITIONED` with rcond 1.4e-9, and was sensitive to its hint: a hint with CO and water, which nothing in the ring can make, took two starts of 50 iterations (`BUDGET_EXHAUSTED`) before the last one converged. The gate's ring has nitrogen as sweep gas and a splitter.
+
+**Found, not changed.** A stored state *with* flow whose feed is then set to 0 ends `BOUND_BLOCKED` after one iteration; the cold start at zero feed works. That is the core's, and the gate does not ask for it.
+
+**Mutants.** 20 of my own, all killed, no one able to write without end. Two lived at first: T of the inlets not written by the opening, and a label kept on an outlet that the opening woke. Each has a test now.
+
+**Checks.** F0 PASS, 0 rows move. X28F's ledger over 37 files of f5, f6, w3 and x13 before (4a1c2522c) and after: 262 runs, every line equal, digests included. `tests/x27`, `tests/f6`, `test_x28f_last_start.py` and the certificate, message, schema, admission and generator tests, 127 files besides those: 3238 passed, 11 skipped, 3 xfailed, 2 failed. The two were an error in this work order's own new assertion, which also gave mutant 18 a false death; repaired, 4 passed, and the mutant dies for its own reason. No pin moved. `ruff`, `mypy` clean; `codehealth diff` PASS, debt 50.30 before and after. Not run: macOS, Windows, the rest of f4, f5 and f7; for CI.
+
+**For the design review.** X27-WO5b-1 to -7; G2's limit, which names no start; whether F9 is closed by X28F's last start.
+
+**What WO6 finds.** The closing solve leaves no notice: the attempts of the record show it. `v2_external.open_balance` forms the balance as check (3) does. A bundle with an external unit is still refused (`construct_unavailable`), and the notices of ranges, shift and correction are still open.
