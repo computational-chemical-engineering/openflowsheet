@@ -1,0 +1,167 @@
+{
+  "work_package": "X27",
+  "commit": "04e5bc0d547c729075a2109caba82d78bb917de1",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "X27 on wp/X27, work orders WO1 and WO2 with the repairs X27-FIX3 and X27-FIX4: the external unit's description, its registration, and a unit's own block and row tolerance in the compiler; gates in docs/design/X27-external-models.md section 12",
+    "case_hash": "6fc1840324a20d3d2d33c02295db06d1e8d983b41117ad1bd0378028588f0293",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27: 154 passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py, before this manifest existed: 1003 passed, 19 skipped (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_m07a_harvest.py, before this manifest existed: 5 passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_t08_w2_support_envelope.py: 41 passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_generator_checks.py: 43 passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py: 6 passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/corpus_identity.py --check: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/registry_builtin.py --check: clean, 129 descriptors in 9 tables, table digests held (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check .: all checks passed (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff format --check .: 2214 files already formatted (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mypy (as scripts/check.sh runs it): no issues found in 723 source files (at 04e5bc0d5)",
+      "cwd": ".claude/worktrees/x27",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "G1",
+      "description": "F0: every registered row of M1 to M9 as recorded; no row moves",
+      "result": "pass"
+    },
+    {
+      "id": "WO1.fixtures",
+      "description": "tests/x27/test_external_schemas.py: 16 cases of a valid description give a descriptor the registry accepts and 46 cases of a description are refused, each for its reason (the work order asks 10 valid and 20 refused); 5 record lines valid and 16 refused",
+      "result": "pass"
+    },
+    {
+      "id": "WO1.admission",
+      "description": "tests/x27/test_external_schemas.py and tests/x27/test_unit_block.py: the compiler's admission refuses an external unit and its optional port, typed",
+      "result": "pass"
+    },
+    {
+      "id": "WO2.block",
+      "description": "tests/x27/test_unit_block.py: a toy block unit compiles and solves, alone, in a recycle with replay, two units in both plan orders, and two joined units that read their duty through a block, each way round",
+      "result": "pass"
+    },
+    {
+      "id": "WO2.tolerance",
+      "description": "tests/x27/test_unit_block.py: a row's own tolerance converges where the kind's cannot; a run in time refuses a block and a tolerance",
+      "result": "pass"
+    },
+    {
+      "id": "REVIEW1.M1",
+      "description": "tests/x27/test_unit_block.py: an ordinary unit may not raise a row's tolerance; a raised one is a limitation of the certificate, and a state a third off is not VERIFIED without a word",
+      "result": "pass"
+    },
+    {
+      "id": "REVIEW1.M2",
+      "description": "tests/x27/test_external_schemas.py: a file of the package that the command names is hashed, or the description is refused",
+      "result": "pass"
+    },
+    {
+      "id": "REVIEW1.S2-S6",
+      "description": "tests/x27/test_external_schemas.py and tests/x27/test_unit_block.py: element balance of a declared reaction (S2), the constant set named by a choice parameter (S3), each test of a record with its place and limit (S4), component names and duty_input (S5), unit_block_invalid (S6)",
+      "result": "pass"
+    },
+    {
+      "id": "FIX4.paths",
+      "description": "tests/x27/test_external_schemas.py: a path that is absolute on another system is absolute in a description (part of the tests/x27 run on Linux only)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/design/X27-external-models.md",
+      "sha256": "6fc1840324a20d3d2d33c02295db06d1e8d983b41117ad1bd0378028588f0293",
+      "description": "design note: contract, gates and work orders"
+    },
+    {
+      "path": "schemas/external-unit.schema.json",
+      "sha256": "5f5822ac8725c9592dcfd34ba5cd1930608dc45cafc1bd7e43348c29e370864f",
+      "description": "the description's schema"
+    },
+    {
+      "path": "schemas/external-calls.schema.json",
+      "sha256": "91f2ec10c4bc24cbde94a7da39d6497a11d9f004b6dbf2832a02e97a373391fd",
+      "description": "the schema of a record of calls"
+    },
+    {
+      "path": "src/openflowsheet/registry/external.py",
+      "sha256": "adcb954e86d3e1a2e5d3cbd91675b617b59827ba953e70742fe7a3a2cfba63c5",
+      "description": "the loader of a description and its descriptor"
+    },
+    {
+      "path": "src/openflowsheet/units_v2/unit_blocks.py",
+      "sha256": "b2c1fcca6577eb943edd36aa241e69930f72447c268be3b041175f184e6daca9",
+      "description": "a unit's own block in the compiler"
+    },
+    {
+      "path": "docs/X27_DECISIONS.md",
+      "sha256": "c468625fd3d3fd9f79e7c82517f85ed65be8b198a4734b49a400db7475d35b6f",
+      "description": "build decisions and numbers"
+    },
+    {
+      "path": "docs/reviews/X27-review1.md",
+      "sha256": "97b78ce2c8995af4e808b74209f3debbc8a0de7c927ebc90fa0f62aecba9bb0e",
+      "description": "independent design-lane review of WO1 and WO2"
+    }
+  ],
+  "limitations": [
+    "Nothing of this is usable by a user yet: there is no session with a model, no external unit that a user can place and the compiler refuses one typed. Those are work orders WO3 to WO11, which this manifest does not cover.",
+    "Gates G2 to G21 of the design note section 12 belong to later work orders and were not run; only G1 is claimed.",
+    "Every external unit will carry the certificate limitation row_tolerance_raised once the floors of section 5.3 are in; whether it then still tells the user something is open for WO5.",
+    "CI has not run at this head. CI run 53214372349 at 7509c749c found one fault on Windows (an absolute path of another system in a description), repaired in c422e3070; that repair has not run on Windows.",
+    "The full suite was not run at this head: only the tests and checks listed here. The last wide run, at fca65b25e, had 29805 passed and 2 failed (two lists of sites, whose entries were added; docs/X27_DECISIONS.md, X27-FIX3). Tests marked nlp were deselected.",
+    "The mutants of X27-FIX3 (20 of 20 caught, docs/X27_DECISIONS.md, at fca65b25e) and the measured flow errors of WO2 were not repeated here.",
+    "The independent review is docs/reviews/X27-review1.md (2 must fix, 7 should fix, 5 notes); its repairs (X27-FIX3) and X27-FIX4 are not reviewed again. The notes that are acceptance lines of WO4 to WO7 (design note section 13) are not built.",
+    "No human sign-off is recorded.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

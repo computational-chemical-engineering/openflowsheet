@@ -201,3 +201,5 @@ Added by **OPT** (design note `docs/design/OPT-revision-optimisation.md` §4.3, 
 Added by **TX** (ADR 0083 D4, preview): `transient-options.schema.json`, the `options` of a run of kind `transient`: tolerances per quantity kind and per variable, limits of order, step length and number of steps. The defaults are its `default` members; `openflowsheet.dynamic.options` reads them from it.
 
 Added by **TX** (ADR 0083 D7, TX-WO6, preview): `transient-result.schema.json`, the result document of a run of kind `transient`: events with their assignments, the typed end, counts, the ledger, the certificate and the notices. Its producer is `openflowsheet.runs.transient_result`.
+
+Added by **X27** (ADR 0084, X27-WO1): `external-unit.schema.json` (`external-unit-v1`, the description `external-unit.json` of a detailed model written in any tool; the rules a schema cannot state are `openflowsheet.registry.external`'s) and `external-calls.schema.json` (one line of `external-calls.jsonl`; no producer before WO6). Their fixtures are built in `tests/x27/test_external_schemas.py`.

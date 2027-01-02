@@ -329,6 +329,13 @@
       "patterns": ["cache"],
       "occurrences": 1,
       "justification": "X13-WO3 (X13-spec 2.3): `reachable`, the species that can be present, a pure function of the exact rational conserved rows, the support and the width (immutable arguments, tuple result); it depends on the zero pattern of the feed only, never on a float; bounded at 1024 entries. No job, request or store state."
+    },
+    {
+      "file": "units/formula.py",
+      "line": "@cache",
+      "patterns": ["cache"],
+      "occurrences": 1,
+      "justification": "X27-FIX3: nullary `element_symbols`, the 118 element symbols of the packaged `schemas/record-v2.schema.json`, a frozenset read once; no job, request or store state."
     }
   ]
 }
