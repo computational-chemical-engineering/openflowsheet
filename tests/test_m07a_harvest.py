@@ -207,8 +207,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: REL071's manifest (`2944a87…`, `tested`, 3 and 0), harvested for 0.8.0, moves it.
 #: CMP-R12's manifest (682e6db50, 6 limitations, every check passes) moves it.
 #: CMP-R12-FIX1's manifest (bcfa6c84c, 6 limitations, every check passes) moves it.
+#: FIT's manifest (5b5b16945, 6 limitations, every check passes) moves it.
 #: X27's manifest of WO1 and WO2 (04e5bc0d5, 9 limitations, every check passes) moves it.
-HARVEST_SIZE = (165, 1580, 212)
+HARVEST_SIZE = (166, 1586, 212)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

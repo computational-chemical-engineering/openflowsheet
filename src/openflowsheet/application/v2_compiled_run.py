@@ -121,6 +121,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
+from openflowsheet.application.confinement import adsorbed_refusals
 from openflowsheet.application.plugin_identity import misdeclared
 from openflowsheet.application.revision_context import revision_context
 from openflowsheet.application.v2_controllers import (
@@ -247,6 +248,7 @@ from openflowsheet.records.stack import StoreStack
 from openflowsheet.registry import FactoryRefusedError, Registry, default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
+from openflowsheet.revision_v2.definitions import used_definitions
 from openflowsheet.run.solution_state import document_v2
 from openflowsheet.thermo import (
     FlashRequest,
@@ -474,7 +476,7 @@ def _material(revision: RevisionV2, store: StoreStack, scales: EnergyScales) -> 
     descriptor = registry.resolve("property_method", document["property_methods"]["default"])
     overrides = resolve_overrides(document, registry, descriptor)
     members: dict[str, tuple[str, ...]] = {}
-    for definition in document["materials"]["definitions"]:
+    for definition in used_definitions(document):
         for substream in definition.get("substreams", ()):
             members.setdefault(substream["id"], tuple(substream["components"]))
     components = [(c["id"], c["record"]) for c in document["component_set"]["components"]]
@@ -2542,7 +2544,10 @@ def _admitted_revision(
         parsed, templates = flattened(authored, store)
     except TemplateRefusedError as refused:
         raise V2RunRefusedError(refused.refusals) from refused
-    refusals = (*admit(parsed), *loop_refusals(parsed.document))
+    # `store` is `None`, as `flattened` allows, where no record is read (a caller that brings
+    # its own method): there is then no record to refuse by.
+    adsorbed = () if store is None else adsorbed_refusals(parsed, store)
+    refusals = (*admit(parsed), *adsorbed, *loop_refusals(parsed.document))
     if refusals:
         raise V2RunRefusedError(refusals)
     return parsed, templates

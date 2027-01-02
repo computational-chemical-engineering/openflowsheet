@@ -1,0 +1,282 @@
+{
+ "schema_version": 2,
+ "revision_id": "fit-polymer",
+ "parent_revision": null,
+ "convention": "ELEMENTAL-ref-v1",
+ "component_set": {
+  "components": [
+   {
+    "id": "STY",
+    "record": "a960e244096ade3de99ca4e05d7cf737a51a51baf4eac336ca2cdaa670b62c05"
+   },
+   {
+    "id": "PS",
+    "record": "d5119c6103703560c6c69a28d2e08d8155a252295aff9c9fc206fd5d13375a50"
+   }
+  ],
+  "parameter_sets": []
+ },
+ "materials": {
+  "thermal_coordinate": "h_mass",
+  "definitions": [
+   {
+    "id": "melt",
+    "template": "mat-v1",
+    "thermal_coordinate": "h_mass",
+    "substreams": [
+     {
+      "id": "mixed",
+      "kind": "mixed",
+      "components": [
+       "STY",
+       "PS"
+      ],
+      "conserved_basis": {
+       "preset": "true"
+      },
+      "grids": [],
+      "attributes": [
+       {
+        "kind": "poly.lambda0",
+        "version": "1.0.0",
+        "components": [
+         "PS"
+        ],
+        "grid": null
+       },
+       {
+        "kind": "poly.lambda2",
+        "version": "1.0.0",
+        "components": [
+         "PS"
+        ],
+        "grid": null
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "reaction_sets": [
+  {
+   "id": "chain",
+   "reactions": [
+    {
+     "id": "propagation",
+     "stoichiometry": {
+      "STY": [
+       -1,
+       1
+      ],
+      "PS": [
+       1,
+       1
+      ]
+     },
+     "scope": [
+      "mixed"
+     ]
+    }
+   ],
+   "kinetics": {
+    "kind": "x20.free_radical",
+    "version": "1.0.0",
+    "closure": "none"
+   }
+  }
+ ],
+ "property_methods": {
+  "default": "cubic.pr-v1",
+  "overrides": []
+ },
+ "sections": {},
+ "provenance": {
+  "actor": "FIT",
+  "operation": "create",
+  "timestamp": "2027-01-01T00:00:00Z"
+ },
+ "instances": [
+  {
+   "id": "feed",
+   "model": {
+    "id": "std.feed",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "feed",
+   "parameters": {
+    "t_spec": {
+     "kind": "temperature",
+     "value": 298.15,
+     "unit": "K",
+     "dimension": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     "meaning": "FIT",
+     "role": "fixed"
+    },
+    "p_spec": {
+     "kind": "pressure",
+     "value": 100000.0,
+     "unit": "Pa",
+     "dimension": [
+      -1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+     ],
+     "meaning": "FIT",
+     "role": "fixed"
+    }
+   },
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   }
+  },
+  {
+   "id": "tank",
+   "model": {
+    "id": "x20.polymer_cstr",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "reactor",
+   "parameters": {
+    "volume": {
+     "kind": "volume",
+     "value": 1.0,
+     "unit": "m3",
+     "dimension": [
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "meaning": "FIT",
+     "role": "fixed"
+    }
+   },
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   },
+   "references": [
+    "chain"
+   ]
+  },
+  {
+   "id": "prod",
+   "model": {
+    "id": "std.sink",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "product_sink",
+   "parameters": {},
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   }
+  }
+ ],
+ "connections": [
+  {
+   "id": "F",
+   "kind": "material",
+   "from": {
+    "instance": "feed",
+    "port": "outlet"
+   },
+   "to": {
+    "instance": "tank",
+    "port": "inlet"
+   },
+   "definition": "melt"
+  },
+  {
+   "id": "P",
+   "kind": "material",
+   "from": {
+    "instance": "tank",
+    "port": "outlet"
+   },
+   "to": {
+    "instance": "prod",
+    "port": "inlet"
+   },
+   "definition": "melt"
+  }
+ ],
+ "specifications": [
+  {
+   "id": "F.mixed.n.STY",
+   "target": {
+    "variable": "F@mixed~n[STY]"
+   },
+   "kind": "molar_flow",
+   "unit": "mol/s",
+   "value": 10.0,
+   "tolerance": {
+    "absolute": 1e-09
+   },
+   "role": "fixed",
+   "provenance": "FIT"
+  },
+  {
+   "id": "F.mixed.n.PS",
+   "target": {
+    "variable": "F@mixed~n[PS]"
+   },
+   "kind": "segment_molar_flow",
+   "unit": "mol/s",
+   "value": 0.0,
+   "tolerance": {
+    "absolute": 1e-09
+   },
+   "role": "fixed",
+   "provenance": "FIT"
+  },
+  {
+   "id": "F.mixed.a.poly.lambda0.PS",
+   "target": {
+    "variable": "F@mixed~a[poly.lambda0][PS]"
+   },
+   "kind": "molar_flow",
+   "unit": "mol/s",
+   "value": 0.0,
+   "tolerance": {
+    "absolute": 1e-09
+   },
+   "role": "fixed",
+   "provenance": "FIT"
+  },
+  {
+   "id": "F.mixed.a.poly.lambda2.PS",
+   "target": {
+    "variable": "F@mixed~a[poly.lambda2][PS]"
+   },
+   "kind": "molar_flow",
+   "unit": "mol/s",
+   "value": 0.0,
+   "tolerance": {
+    "absolute": 1e-09
+   },
+   "role": "fixed",
+   "provenance": "FIT"
+  }
+ ]
+}

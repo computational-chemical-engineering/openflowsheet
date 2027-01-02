@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from openflowsheet.application.confinement import with_confined
+from openflowsheet.application.confinement import adsorbed_refusals, with_confined
 from openflowsheet.application.revision_context import revision_context
 from openflowsheet.revision_v2 import validate
 from openflowsheet.units_v2.binding import unit_facts, unit_field_targets, with_record_components
@@ -34,7 +34,8 @@ def compiled_findings(
     registry: Registry | None = None,
 ) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
     """F2's `(errors, notices)` on the compiled branch (`v2_admission`): `found`, or F2's again
-    against `context` widened from `records`, without the targets `admit` judges."""
+    against `context` widened from `records`, without the targets `admit` judges, and with
+    `adsorbed_refusals`."""
     errors, notices = found
     if records is not None:
         widened = with_confined(
@@ -43,7 +44,10 @@ def compiled_findings(
         if widened is not context:
             errors, notices = validate(revision, widened)
     judged = unit_field_targets(revision, registry)
-    return tuple(coded for coded in errors if not _judged_target(coded, judged)), notices
+    kept = tuple(coded for coded in errors if not _judged_target(coded, judged))
+    if records is not None:
+        kept += adsorbed_refusals(revision, records)
+    return kept, notices
 
 
 def compiled_errors(
