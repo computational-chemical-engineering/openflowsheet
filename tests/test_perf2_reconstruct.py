@@ -1131,9 +1131,18 @@ X27_FIX3_MOVED: Final = {
     "F1-replay-1": "eeecc17cd8d67bbc952f69576d1b77ef687d85d1c53bbada63e43522992ccc6f",
     "F5D-cold-1": "b17a4e1351e069f9c89db75d22c219f40c93c9c2ce71f3df2cba4ae6f503411e",
 }
+#: Re-taken for X27-WO4 (`docs/X27_DECISIONS.md` "X27-WO4-PIN"): `model_version` follows
+#: `compiler_sha256` (38e97f7b -> 195809d9), nothing else: with 38e97f7b forced every sample keeps
+#: the pin above, x_sha256 equal on all four. F4 unmoved.
+X27_WO4_MOVED: Final = {
+    "F1-cold-1": "c16da6548bcf5d8cd547c74a9aad5222a37b199f38f1dcdc4d858daf930f62c0",
+    "F1-replay-1": "c16da6548bcf5d8cd547c74a9aad5222a37b199f38f1dcdc4d858daf930f62c0",
+    "F5D-cold-1": "d43523603ca00b67fe3fb9e8832487adaf250bc9b4b1411cc7050822526dd530",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X27_WO4_MOVED,
     X27_FIX3_MOVED,
     X27_MRG_MOVED,
     X27_MOVED,

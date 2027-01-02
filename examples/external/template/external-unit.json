@@ -1,0 +1,69 @@
+{
+  "format": "external-unit-v1",
+  "id": "example.butane_isomerisation",
+  "version": "1.0.0",
+  "title": "Isothermal plug flow reactor, n-butane to isobutane",
+  "level": "connects",
+  "command": ["{python}", "model.py"],
+  "files": ["model.py", "ofs_unit.py"],
+  "components": [
+    {"name": "n-butane", "formula": "C4H10"},
+    {"name": "isobutane", "formula": "C4H10"},
+    {"name": "hydrogen", "formula": "H2"}
+  ],
+  "ports": [
+    {
+      "name": "feed",
+      "kind": "material",
+      "direction": "inlet",
+      "presence": "required",
+      "zero_flow": "refused",
+      "pressure": "given"
+    },
+    {
+      "name": "product",
+      "kind": "material",
+      "direction": "outlet",
+      "presence": "required",
+      "zero_flow": "refused",
+      "pressure": "returned"
+    }
+  ],
+  "thermal": "temperature",
+  "conserves": "elements",
+  "parameters": [
+    {
+      "name": "volume",
+      "quantity_kind": "volume",
+      "default": 0.5,
+      "movable": true,
+      "integer": false,
+      "data_range": null,
+      "call_range": {"min": 0.001, "max": 10.0}
+    },
+    {
+      "name": "activity",
+      "quantity_kind": "dimensionless",
+      "default": 1.0,
+      "movable": false,
+      "integer": false,
+      "data_range": null,
+      "call_range": {"min": 0.0, "max": 1.0}
+    }
+  ],
+  "ranges": {
+    "data": [{"quantity": "feed.T", "min": 400.0, "max": 500.0}],
+    "call": [
+      {"quantity": "feed.T", "min": 350.0, "max": 600.0},
+      {"quantity": "feed.P", "min": 100000.0, "max": 5000000.0},
+      {"quantity": "feed.n_total", "min": 0.001, "max": 100.0}
+    ]
+  },
+  "nominal": {"n_total": {"feed": 1.0, "product": 1.0}},
+  "repeatability": 1e-10,
+  "element_defect": 1e-09,
+  "derivatives": {"method": "none"},
+  "grid_error": null,
+  "time": {"typical_s": 0.001, "limit_s": 10.0},
+  "reports": ["conversion"]
+}

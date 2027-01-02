@@ -2400,6 +2400,28 @@ The rerun used the property_method pr-c1, which the bundle's list of extensions 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#extension_use_undeclared
 ```
 
+<a id="external_answer_invalid"></a>
+
+## `external_answer_invalid`: The external model gave an answer that cannot be read
+
+**Kind:** Internal error in OpenFlowsheet: please report it.
+
+- **Summary:** The external model of unit &lt;unit&gt; gave an answer that breaks the rules of the exchange: &lt;reason&gt;. The run ended.
+- **Why:** Each answer is one line of JSON with the members, the lengths and the finite numbers that the rules ask for. Any other text on the standard output of the model breaks the exchange too.
+- **Do:** Repair the model. Text for a person goes to its error output, and a state without a solution gets the status `not_converged` or `failed`.
+- **Parameters:** `unit` (unit), `reason` (text)
+
+Example:
+
+```text
+The external model of unit 'R1' gave an answer that breaks the rules of the exchange: y_length. The run ended.
+  Why:     Each answer is one line of JSON with the members, the lengths and the finite numbers that the rules ask for. Any other text on the standard output of the model breaks the exchange too.
+  Do:      Repair the model. Text for a person goes to its error output, and a state without a solution gets the status `not_converged` or `failed`.
+  Kind:    Internal error in OpenFlowsheet: please report it.
+  Code:    external_answer_invalid (openflowsheet explain external_answer_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_answer_invalid
+```
+
 <a id="external_balance_defect"></a>
 
 ## `external_balance_defect`: The external model does not close a balance
@@ -2442,6 +2464,28 @@ At the solution, the balance of C over unit 'R1' is open by 2e-6 mol/s, so no ce
   Kind:    Internal error in OpenFlowsheet: please report it.
   Code:    external_balance_open (openflowsheet explain external_balance_open)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_balance_open
+```
+
+<a id="external_call_limit"></a>
+
+## `external_call_limit`: The run asked the external models too often
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The run ended at unit &lt;unit&gt;, because it had used all &lt;limit&gt; calls of external models.
+- **Why:** A run may make a limited number of different calls, so that a solution that does not come ends within a known time.
+- **Do:** Give a better start, or a model with derivatives, which needs fewer calls.
+- **Parameters:** `unit` (unit), `limit` (text)
+
+Example:
+
+```text
+The run ended at unit 'R1', because it had used all 2000 calls of external models.
+  Why:     A run may make a limited number of different calls, so that a solution that does not come ends within a known time.
+  Do:      Give a better start, or a model with derivatives, which needs fewer calls.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    external_call_limit (openflowsheet explain external_call_limit)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_call_limit
 ```
 
 <a id="external_command_file_unlisted"></a>
@@ -2751,6 +2795,28 @@ The external model gives no nominal total flow for its port feed.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_nominal_missing
 ```
 
+<a id="external_open_refused"></a>
+
+## `external_open_refused`: The external model does not accept its settings
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The external model of unit &lt;unit&gt; refused the connected ports, components, settings or constants: &lt;problem&gt;
+- **Why:** Before the first call, the model checks what does not change during the run.
+- **Do:** Change the unit as the model's words say.
+- **Parameters:** `unit` (unit), `problem` (text)
+
+Example:
+
+```text
+The external model of unit 'R1' refused the connected ports, components, settings or constants: stages must be a whole number
+  Why:     Before the first call, the model checks what does not change during the run.
+  Do:      Change the unit as the model's words say.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_open_refused (openflowsheet explain external_open_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_open_refused
+```
+
 <a id="external_path_outside_package"></a>
 
 ## `external_path_outside_package`: A file of an external model is outside its package
@@ -2912,6 +2978,28 @@ Unit 'R1' is in a ring of external units that feed each other directly: S1, S2.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: external runner unavailable.
+
+<a id="external_start_failed"></a>
+
+## `external_start_failed`: The external model could not be started
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The process of the external model of unit &lt;unit&gt; could not be started: &lt;reason&gt;.
+- **Why:** A model runs as a child process, with the command in its description and the environment that its registration names.
+- **Do:** Check that the environment exists and that the command can be run there.
+- **Parameters:** `unit` (unit), `reason` (text)
+
+Example:
+
+```text
+The process of the external model of unit 'R1' could not be started: no program julia.
+  Why:     A model runs as a child process, with the command in its description and the environment that its registration names.
+  Do:      Check that the environment exists and that the command can be run there.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_start_failed (openflowsheet explain external_start_failed)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_start_failed
+```
 
 <a id="external_stream_unsupported"></a>
 

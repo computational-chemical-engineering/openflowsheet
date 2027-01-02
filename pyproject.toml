@@ -164,6 +164,9 @@ select = ["E", "F", "I", "B", "UP", "N"]
 # commit, F841 (an unused local, `pyo` in `inspection`; S03 WO-S03-6 build decision B6-1).
 "spikes/references/s03_qualify_idaes.py" = ["E501", "F841"]
 "spikes/references/s03_qualify_dwsim.py" = ["E501"]
+# X27: the files that the author of an external model copies; its exceptions are named for a reader
+# who is no programmer (`raise OutOfRange("feed.T")`).
+"examples/external/*/ofs_unit.py" = ["N818"]
 # The T06 generator hashes its own bytes (`generator_sha256`, T06 spec §6.5; R-149). S19's I-1 step
 # changed its solve-record import in place, on line 73, so that the registered hash is recovered by
 # substituting that one line back (tests/t08_rename_substitution.py, R-W4-STOP3 Q1); re-sorting
