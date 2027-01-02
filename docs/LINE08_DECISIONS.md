@@ -716,3 +716,6 @@
 - 2027-01-01 23:12Z X27-WO3 launched on wp/X27-WO3.
 - 2027-01-01 23:49Z X27-WO3 (`opus-engineer`, 307k) judged pass with one fault of the note: a trace of 1e-17 mol/s that alone closes the rows gets p < 0, 14 of 40 solves `BOUND_BLOCKED`. Remedy w = 1 where |q| >= F goes to X27-DC3 before it is built.
 - 2027-01-01 23:49Z DECISION: the design review of WO3's code is folded into the one of WO5, which builds on it -> the code is bit-identical to the checked prototype in 3110 cases and DC3 covers the one change. Alternative: a review of WO3 alone. Reversible by: asking for it before WO5 starts.
+- 2027-01-02 00:27Z X27-DC3 (`derivation-checker`, 234k, f121f7192): w = 1 where |q| >= F refuted (refuses exact models from about 130 mol/s on, still blocks 14 of 960). Its rule (A (n - F); w = 1 only where q <= -F; the allowance) built by the orchestrator, becab132c and 68d65e80c: 403 tests, F0 PASS, 4 wrong versions caught. Open and written in the note: a trace fed at 1e-16 mol/s or less with a reacting bulk, 39 of 720 blocked.
+- 2027-01-02 00:27Z X28F-WO2b (`opus-engineer`, 165k) judged pass. Two ledgers had written into one directory (`x28fc-ledger`): WO3 repeats its own as `x28fc-ledger2`. Briefs now give each work order its own prefix for job names.
+- 2027-01-02 00:27Z X27-WO4 and FIT-DESIGN launched.
