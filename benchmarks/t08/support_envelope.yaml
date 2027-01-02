@@ -13152,6 +13152,9 @@ harvest:
 - manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
   item: limitations[5]
   sha256: edf54a9c9247f0a2b40082ac265a4c3e04d979c20010f2b629795817b9c0da09
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
 - manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
   item: limitations[0]
   sha256: 12a833e806790187f659dab9c84469e72a3825bac83fa19981b7581b6bc57147
