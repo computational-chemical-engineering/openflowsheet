@@ -25,6 +25,7 @@ the solver takes for a refused trial. A question after the end is `external_cras
 
 from __future__ import annotations
 
+import os
 import subprocess
 import threading
 import time
@@ -77,6 +78,8 @@ CALL_LIMIT_S: Final = 60.0
 END_LIMIT_S: Final = 2.0
 #: The longest line that is read: a derivative of 1000 by 1000 has about 25 MB.
 LINE_LIMIT: Final = 64 * 1024 * 1024
+#: How much error output a child may write in a run: a log of every call fits, a full disk does not.
+STDERR_LIMIT: Final = 64 * 1024 * 1024
 #: What is read of the end of the child's error output.
 TAIL: Final = 4096
 
@@ -210,17 +213,19 @@ class ExternalSession:
             self._changed(f"the file {moved[0]} is not the one that was registered")
         root = self.program.environment_root or self._directory
         environment = scrubbed_environment(self._directory, root)
-        with open(self._directory / STDERR_FILE, "wb") as stderr:
-            try:
-                return ChildProcess.start(
-                    self.program.command(self._directory, environment["PATH"]),
-                    environment,
-                    (subprocess.PIPE, stderr),
-                    self._directory,
-                    self.limits.kill_grace_s,
-                )
-            except (OSError, ExternalDescriptionError) as error:
-                self._fail("external_start_failed", "no child was started", reason=str(error))
+        # open until the end: its size is known also when the model has removed the file
+        self._stderr = open(self._directory / STDERR_FILE, "wb")
+        try:
+            return ChildProcess.start(
+                self.program.command(self._directory, environment["PATH"]),
+                environment,
+                (subprocess.PIPE, self._stderr),
+                self._directory,
+                self.limits.kill_grace_s,
+            )
+        except (OSError, ExternalDescriptionError) as error:
+            self._stderr.close()
+            self._fail("external_start_failed", "no child was started", reason=str(error))
 
     def _greet(self) -> None:
         """`hello` and `open`, within one limit."""
@@ -278,13 +283,20 @@ class ExternalSession:
         self._exchange.ask(written(request))
         while (line := self._awaited(self._child.process.poll() is not None)) is None:
             _interrupted()
+            self._limit_stderr()
             if time.monotonic() >= deadline:
                 self._fail("external_timeout", "no answer within the time limit")
         if len(line) >= LINE_LIMIT:
             raise BadAnswerError("line_length", f"a line of more than {LINE_LIMIT} bytes")
         if not line.endswith(b"\n"):
             self._crashed()
+        self._limit_stderr()
         return line
+
+    def _limit_stderr(self) -> None:
+        if os.fstat(self._stderr.fileno()).st_size > STDERR_LIMIT:
+            words = f"more than {STDERR_LIMIT} bytes of error output"
+            raise BadAnswerError("stderr_size", words)
 
     def _awaited(self, gone: bool) -> bytes | None:
         """The next line, `b""` at the end of the output, or `None` when `POLL_S` has passed. A
@@ -345,6 +357,7 @@ class ExternalSession:
                 process.wait()
             self._child.close()
             self._exchange.join()
+            self._stderr.close()
 
     def _crashed(self) -> NoReturn:
         """The child's output has ended within an answer: the child is gone, or soon will be."""
