@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any, Final
 
 import pytest
@@ -93,6 +94,20 @@ def test_a_line_that_is_no_message(line: bytes, reason: str) -> None:
     with pytest.raises(BadAnswerError) as found:
         read_line(line)
     assert found.value.reason == reason and len(str(found.value)) < 400
+
+
+def test_what_open_says() -> None:
+    """All that the model gets: with another set of constants, or none, its numbers are others."""
+    opening = replace(OPENING, settings={"activity": 0.5}, constants="fit-2")
+    assert json.loads(written(opening.message())) == {
+        "message": "open",
+        "ports": ["a", "b"],
+        "components": ["X"],
+        "molar_masses": {"X": 0.1},
+        "settings": {"activity": 0.5},
+        "constants": "fit-2",
+    }
+    assert OPENING.message()["constants"] is None
 
 
 def test_opening() -> None:

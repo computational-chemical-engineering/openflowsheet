@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -253,6 +254,58 @@ def test_other_ways_to_name_the_program(tmp_path: Path, command: list[str]) -> N
         assert model(kids.STATE, "trial").status == "ok"
 
 
+def test_a_file_in_an_option_is_found(tmp_path: Path) -> None:
+    """The working directory is the session's, so `--data=table.csv` becomes an absolute path; a
+    value that is no file of the package stays as it is."""
+    body = """
+import sys
+from ofs_unit import serve
+from model import ShiftReactor
+
+class Reads(ShiftReactor):
+    def __init__(self, opened):
+        super().__init__(opened)
+        data, mode = sys.argv[1:]
+        assert mode == "--mode=table"
+        with open(data.removeprefix("--data=")) as stream:
+            self.pressure = float(stream.read())
+
+    def calculate(self, u):
+        y, reports = super().calculate(u)
+        return {**y, "permeate.P": self.pressure}, reports
+
+serve(Reads)
+"""
+    change = {"command": ["{python}", "reads.py", "--data=table.csv", "--mode=table"]}
+    files = {"reads.py": body, "table.csv": "123456.0\n"}
+    with kids.session(kids.package(tmp_path / "p", files=files, change=change)) as model:
+        answer = model(kids.STATE, "trial")
+        assert 123456.0 in (answer.y or ())
+
+
+def test_the_numba_cache_is_the_environments(tmp_path: Path) -> None:
+    """It outlives the session, so compiled code is there for the next run; without an environment
+    it is in the session's directory."""
+    body = """
+import os
+from ofs_unit import NotConverged, serve
+from model import ShiftReactor
+
+class Says(ShiftReactor):
+    def calculate(self, u):
+        raise NotConverged(os.path.basename(os.path.dirname(os.environ["NUMBA_CACHE_DIR"])))
+
+serve(Says)
+"""
+    change = {"command": ["{python}", "says.py"]}
+    found = kids.program(kids.package(tmp_path / "p", files={"says.py": body}, change=change))
+    for k, root in enumerate((None, tmp_path / "environment")):
+        given = replace(found, environment_root=root)
+        directory = tmp_path / f"d-{k}"
+        with ExternalSession("R1", given, kids.opening(given), directory) as model:
+            assert model(kids.STATE, "trial").message == (root or directory).name
+
+
 # -- G9 -------------------------------------------------------------------------------------------
 
 INVALID: Final = "external_answer_invalid"
@@ -355,6 +408,12 @@ def test_g9_a_start_that_hangs(tmp_path: Path, kind: str) -> None:
     with pytest.raises(ExternalFault, match=r"external_timeout\(R1\)"):
         kids.session(place, limits=SessionLimits(start_s=3.0))
     assert 3.0 <= time.monotonic() - begun <= 3.0 + SPARE_S
+
+
+def test_hello_and_open_have_one_limit_together(tmp_path: Path) -> None:
+    """Each takes 2 s of the 3 s (X27-WO4-5)."""
+    with pytest.raises(ExternalFault, match=r"external_timeout\(R1\)"):
+        kids.session(kids.faulty(tmp_path / "p", "slow"), limits=SessionLimits(start_s=3.0))
 
 
 def test_a_derivative_without_a_row(tmp_path: Path) -> None:
@@ -529,6 +588,18 @@ def test_whatever_fails_at_the_start_is_a_fault(
 
 
 # -- the ends of a session ------------------------------------------------------------------------
+
+
+def test_an_error_of_the_caller_ends_the_child(
+    tmp_path: Path, children: list[ChildProcess]
+) -> None:
+    """Within `with`, as the route holds a session: at once, not at some later call."""
+    with pytest.raises(ZeroDivisionError):
+        with kids.session(kids.package(tmp_path / "p")) as model:
+            model(kids.STATE, "trial")
+            raise ZeroDivisionError
+    assert children[0].process.returncode is not None
+    assert model.fault is None
 
 
 def test_ctrl_c_twice_leaves_no_child(

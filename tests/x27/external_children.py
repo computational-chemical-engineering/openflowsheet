@@ -57,6 +57,8 @@ def before(kind, answer):
     """Faults in place of an answer."""
     if fault == f"hang_{kind}":
         hang()
+    if fault == "slow" and kind in ("hello", "open"):
+        time.sleep(2.0)
     if fault == f"exit_{kind}":
         sys.stderr.write("first line\\nno licence\\x1b[31m for this model\\n")
         sys.stderr.flush()
