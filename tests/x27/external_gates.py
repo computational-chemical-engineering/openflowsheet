@@ -1,12 +1,18 @@
-"""The gates of X27-WO5a that need many runs, each run on the public route with the default policy.
+"""The gates of X27-WO5 that need many runs, each run on the public route with the default policy.
 
-    PYTHONPATH=src:. python tests/x27/external_gates.py g2|g3|g3start|g16 <folder> <results.jsonl>
+    PYTHONPATH=src:. python tests/x27/external_gates.py <gate> <folder> <results.jsonl>
+
+with the gate g2, g3, g3start, g16, g17, g18, g18enter or g21.
 
 `g2` prints the three purges from several starts. `g3`: the prototype's recycle at a repeatability
 error of 1e-6, 20 draws, three purges, exact derivatives and differences, either outlet first,
 from a hint of 20 passes round the loop; `g3start` from the prototype's start, two passes.
-`g16`: one product absent from an outlet, 40 feeds at errors of 0 and 1e-6. One line per run; the
-last line of the output counts them. The folder is made and gets the packages.
+`g16`: one product absent from an outlet, 40 feeds at errors of 0 and 1e-6. `g17`: a reactant that
+is used up, 40 starts each. `g18`: a stored state with the feed changed, one to three units in
+series in every order of declaration, and two in a ring with a mixer. `g18enter`: components that
+are absent from the stored state, a derivative wrong by 10 %. `g21`: a slip that falls steeply with
+the temperature (open, F9: not a gate of this work order). One line per run; the last line of the
+output counts them. The folder is made and gets the packages.
 """
 
 from __future__ import annotations
@@ -14,8 +20,10 @@ from __future__ import annotations
 import json
 import math
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from functools import cache, partial
+from itertools import permutations, product
 from pathlib import Path
 from typing import Any, Final
 
@@ -27,6 +35,7 @@ import external_flow as flow  # type: ignore[import-not-found]  # noqa: E402
 import x13_support as support  # type: ignore[import-not-found]  # noqa: E402
 
 import openflowsheet.registry as registry_module  # noqa: E402
+from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 
 ELEMENTS: Final = (  # C, H, O, N, Ar over `flow.GASES`
     (1, 0, 1, 0, 0, 0),
@@ -203,6 +212,146 @@ def g16(root: Path) -> Iterator[dict[str, Any]]:
             yield {"case": name, "eps": eps, "feed": index, **absent(run, "empty" in options)}
 
 
+# -- starts from a stored state -------------------------------------------------------------------
+
+
+@contextmanager
+def starting(x: Any) -> Iterator[None]:
+    """The first start of a run is the stored state `x`; the later ones are their own."""
+    real = route._start  # noqa: SLF001
+    route._start = lambda problem, given=None: (  # type: ignore[assignment]  # noqa: SLF001
+        np.array(x, dtype=float) if given is None else real(problem, given)
+    )
+    try:
+        yield
+    finally:
+        route._start = real  # noqa: SLF001
+
+
+def run_from(document: Mapping[str, Any], x: Any) -> Any:
+    with starting(x):
+        return flow.x13.run(document)
+
+
+@contextmanager
+def balances() -> Iterator[list[float]]:
+    """The element balance open at every state that the solves ask a residual of, the trials of full
+    length included."""
+    seen: list[float] = []
+    real = route.V2Problem.residual
+
+    def residual(problem: Any, x: Any, *more: Any) -> Any:
+        seen.append(float(route.open_balance(problem, x)))
+        return real(problem, x, *more)
+
+    route.V2Problem.residual = residual  # type: ignore[method-assign]
+    try:
+        yield seen
+    finally:
+        route.V2Problem.residual = real  # type: ignore[method-assign]
+
+
+def ended(run: Any) -> dict[str, Any]:
+    result = run.result
+    return {
+        "outcome": result.outcome,
+        "status": run.certificate.as_document()["verification_status"],
+        "iterations": sum(a.iterations for a in result.attempts),
+        "starts": [a.opening_source for a in result.attempts],
+        "element": float(route.open_balance(run.problem, result.x)),
+        "notices": sorted({n.code for n in run.notices} & {"last_start_used", "empty_start_used"}),
+    }
+
+
+def fed_more(run: Any, feeds: Mapping[str, str], change: float) -> Any:
+    """The state of `run` with the flows of each stream `feeds` raised by `change` of the feed, as
+    is the stream behind it where it goes into a mixer."""
+    at = run.state()
+    for stream in {*feeds, *feeds.values()}:
+        for c, n in zip(flow.GASES, flow.FEED, strict=True):
+            at[flow.amount(stream, c)] += change * n
+    return [at[v] for v in run.problem.variable_ids]
+
+
+#: CO slips of exp(-rate), and no CO in the feed at all.
+G17: Final = (30.0, 48.0, 100.0, 600.0, 1e5, None)
+
+
+def g17(root: Path) -> Iterator[dict[str, Any]]:
+    named = [(f"rate{k}", rate) for k, rate in enumerate(G17)]
+    _register(root, [flow.package(root, n, eps=1e-6, rate=rate or 3.0) for n, rate in named])
+    for name, rate in named:
+        feed = list(flow.FEED) if rate else [0.0, *flow.FEED[1:]]
+        for seed in range(40):
+            more = np.random.default_rng(seed).uniform(0, 0.5, len(feed))
+            given = [float(a * n) for a, n in zip(more, feed, strict=True)]
+            unit = flow.reactor(f"example.{name}", seed=seed)
+            run = flow.x13.run(flow.recycle(unit, 0.05, feed, given))
+            left = [run.state()[flow.amount(s, "CO")] for s in ("RET", "PER")]
+            gone = rate is None or rate >= 48.0
+            yield {"rate": rate, "seed": seed, **ended(run), "zero": not gone or left == [0, 0]}
+
+
+type _Sheet = Callable[[Sequence[float]], dict[str, Any]]
+
+
+def _g18_sheets() -> Iterator[tuple[str, _Sheet, dict[str, str]]]:
+    """Each flowsheet by its feed, and its feeds with the stream behind each."""
+    names = ("E1", "E2", "E3")
+    for count, back in product((1, 2, 3), (False, True)):
+        for plan in permutations(range(count)):
+            made = partial(flow.chain, names[:count], plan, "example.one", back=back)
+            label = f"{count} in series{' in a recycle' * back}, plan {plan}"
+            yield label, made, {"F": "S" if back else "F"}
+    for mixers in (1, 2):
+        rung = partial(_rung, mixers)
+        yield f"2 in a ring, {mixers} with a mixer", rung, {"F0": "F0", "F1": "F1"}
+
+
+def _rung(mixers: int, feed: Sequence[float]) -> dict[str, Any]:
+    return dict(flow.ring("example.swept", mixers, feed=feed))
+
+
+def g18(root: Path) -> Iterator[dict[str, Any]]:
+    _register(root, [flow.package(root, "one"), flow.package(root, "swept", sweep=True)])
+    for label, document, into in _g18_sheets():
+        base = flow.x13.run(document(flow.FEED))
+        yield {"sheet": label, "change": None, **ended(base)}
+        for change in (1e-7, 1e-6, 5e-6, 0.3):
+            x = fed_more(base, into, change)
+            run = run_from(document([n * (1 + change) for n in flow.FEED]), x)
+            yield {"sheet": label, "change": change, **ended(run)}
+
+
+def g18enter(root: Path) -> Iterator[dict[str, Any]]:
+    _register(root, [flow.package(root, "wrong", eps=1e-6, jerr=0.1)])
+    for seed, feed in enumerate(feeds(40)):
+        unit = flow.reactor("example.wrong", seed=seed)
+        x = flow.x13.run(flow.alone(unit, [*feed[:2], 0.0, 0.0, 0.0, 0.0])).result.x
+        with balances() as seen:
+            run = ended(run_from(flow.alone(unit, feed), x))
+        yield {"seed": seed, "on the way": max(seen), "states": len(seen), **run}
+
+
+#: (slip at 620 K, rise of the feed's temperature, K), growing by 2 % per K.
+G21: Final = ((3.0, 30.0), (10.0, 10.0), (20.0, 10.0))
+
+
+def warmed(document: dict[str, Any], rise: float) -> dict[str, Any]:
+    (feed,) = (i for i in document["instances"] if i["id"] == "f")
+    feed["parameters"]["t_spec"] = flow.number(flow.T_FEED + rise, "temperature", "K")
+    return document
+
+
+def g21(root: Path) -> Iterator[dict[str, Any]]:
+    _register(root, [flow.package(root, f"k{k:g}", rate=k, hot=0.02) for k, _ in G21])
+    for k, rise in G21:
+        document = flow.alone(flow.reactor(f"example.k{k:g}"))
+        x = flow.x13.run(document).result.x
+        run = run_from(warmed(document, rise), x)
+        yield {"slip": math.exp(-k), "rise": rise, **ended(run)}
+
+
 def passed(line: Mapping[str, Any]) -> bool:
     return (
         (line["outcome"], line["status"]) == ("CONVERGED", "VERIFIED")
@@ -210,6 +359,8 @@ def passed(line: Mapping[str, Any]) -> bool:
         and line.get("element_relative", 0.0) <= 1e-10
         and line.get("zero", True)
         and line.get("form", True)
+        and ("starts" not in line or line["element"] <= 1e-12 or "rate" in line)
+        and line.get("on the way", 0.0) <= 1e-12
     )
 
 
@@ -217,15 +368,17 @@ def main(gate: str, folder: str, results: str) -> None:
     root = Path(folder)
     root.mkdir(parents=True)
     lines = []
+    runs = {"g2": g2, "g3": g3, "g3start": partial(g3, passes=2), "g16": g16, "g17": g17}
+    runs |= {"g18": g18, "g18enter": g18enter, "g21": g21}
     with open(results, "w", encoding="utf-8") as out:
-        for line in {"g2": g2, "g3": g3, "g3start": partial(g3, passes=2), "g16": g16}[gate](root):
+        for line in runs[gate](root):
             lines.append(line)
             out.write(json.dumps(line) + "\n")
             out.flush()
     good = sum(map(passed, lines))
     worst = {
         k: max(line[k] for line in lines)
-        for k in ("iterations", "flow_error", "element", "element_relative")
+        for k in ("iterations", "flow_error", "element", "element_relative", "on the way")
         if k in lines[0]
     }
     print(f"{gate}: {good} of {len(lines)}; largest {worst}")

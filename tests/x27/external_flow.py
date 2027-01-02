@@ -75,10 +75,26 @@ class Variant(ShiftReactor):
             found[name] = value * (1.0 + eps * draw)
         return found
 
+    def steep(self, u):
+        """The prototype's reactor: a share exp(-rate 4.12 / N) of the CO is left, `rate` growing by
+        the share `hot` per K above 620 K; fixed shares permeate, and T and P stay."""
+        n = {{c: u[f"feed.n.{{c}}"] for c in COMPONENTS}}
+        grown = OPTIONS["rate"] * cmath.exp(OPTIONS["hot"] * (u["feed.T"] - 620.0))
+        slip = cmath.exp(-grown * 4.12 / sum(n.values()))
+        converted = n["CO"] * (1.0 - slip)
+        y = {{}}
+        for c, sign, share in zip(COMPONENTS, (-1, -1, 1, 1, 0, 0), (0, 0, 0.1, 0.8, 0.02, 0)):
+            made = n[c] * slip if c == "CO" else n[c] + sign * converted
+            y[f"retentate.n.{{c}}"], y[f"permeate.n.{{c}}"] = made * (1 - share), made * share
+        for port in ("retentate", "permeate"):
+            y[f"{{port}}.T"], y[f"{{port}}.P"] = complex(u["feed.T"]), complex(u["feed.P"])
+        return y, complex(converted)
+
     def law(self, u):
-        """The example's outlets, for real or complex inputs. Of the components `absent` nothing
-        permeates, and with `empty` nothing at all; a sweep joins the permeate."""
-        y, converted = outlets(u)
+        """The example's outlets, or those of `steep` with a `rate`, for real or complex inputs. Of
+        the components `absent` nothing permeates, and with `empty` nothing at all; a sweep joins
+        the permeate."""
+        y, converted = outlets(u) if OPTIONS["rate"] is None else self.steep(u)
         for c in COMPONENTS:
             if OPTIONS["empty"] or c in OPTIONS["absent"]:
                 y[f"retentate.n.{{c}}"] += y[f"permeate.n.{{c}}"]
@@ -98,6 +114,11 @@ class Variant(ShiftReactor):
         self.faulty("calculate")
         return self.answer(u)
 
+    def wrong(self, entry):
+        """The factor of an entry of the derivative: off by at most `jerr`."""
+        draw = int.from_bytes(hashlib.sha256(entry.encode()).digest()[:6], "big") / 2.0**48
+        return 1.0 + OPTIONS["jerr"] * (2.0 * draw - 1.0)
+
     def linearize(self, u):
         self.faulty("linearize")
         y, reports = self.answer(u)
@@ -107,7 +128,10 @@ class Variant(ShiftReactor):
                 slopes[name] = dict.fromkeys(y, 0.0)
                 continue
             moved, _ = self.law({{**u, name: complex(value, STEP)}})
-            slopes[name] = {{output: complex(v).imag / STEP for output, v in moved.items()}}
+            slopes[name] = {{
+                output: complex(v).imag / STEP * self.wrong(output + name)
+                for output, v in moved.items()
+            }}
         return y, reports, slopes
 
 
@@ -126,6 +150,9 @@ def package(
     absent: Sequence[str] = (),
     empty: bool = False,
     sweep: bool = False,
+    rate: float | None = None,
+    hot: float = 0.0,
+    jerr: float = 0.0,
     fault: Mapping[str, Any] | None = None,
     tail: str = TAIL,
     **members: Any,
@@ -137,6 +164,7 @@ def package(
     source = (SHIFT / "model.py").read_text("utf-8").replace("H2S", "Ar")
     source = source[: source.index('if __name__ == "__main__"')]
     options: dict[str, Any] = {"eps": eps, "absent": list(absent), "empty": empty}
+    options |= {"rate": rate, "hot": hot, "jerr": jerr}
     options["fault"] = fault and {"verifier": False, "flag": None, "at": 1, **fault}
     place.joinpath("model.py").write_text(source + tail.format(options=options), "utf-8")
     document = json.loads((SHIFT / "external-unit.json").read_text("utf-8").replace("H2S", "Ar"))
@@ -307,11 +335,9 @@ def recycle(
         joined("PUR", ("sp", "outlet"), ("k3", "inlet")),
     ]
     back = passes(purge, 2, feed) if given is None else given
-    hint = {
-        amount("REC", c): number(n, "molar_flow", "mol/s") for c, n in zip(GASES, back, strict=True)
-    }
-    hint |= {"REC~T": number(T_FEED, "temperature", "K"), "REC~P": number(P_IN, "pressure", "Pa")}
-    next(c for c in connections if c["id"] == "REC")["initialization_hint"] = hint
+    next(c for c in connections if c["id"] == "REC")["initialization_hint"] = hinted(
+        "REC", back, P_IN
+    )
     cooled = [
         x13.specification(
             f"t_{stream}",
@@ -323,3 +349,86 @@ def recycle(
         for stream in ("TOP", "BOT")
     ]
     return sheet(instances, connections, {"f": (feed, T_FEED)}, cooled)
+
+
+def hinted(stream: str, flows: Sequence[float], p: float) -> dict[str, Any]:
+    """An `initialization_hint` of `stream` at `T_FEED`."""
+    given = {
+        amount(stream, c): number(n, "molar_flow", "mol/s")
+        for c, n in zip(GASES, flows, strict=True)
+    }
+    given[f"{stream}~T"] = number(T_FEED, "temperature", "K")
+    return given | {f"{stream}~P": number(p, "pressure", "Pa")}
+
+
+def chain(
+    units: Sequence[str],
+    plan: Sequence[int],
+    model: str,
+    feed: Sequence[float] = FEED,
+    back: bool = False,
+) -> dict[str, Any]:
+    """Reactors `units` in series by their retentates, declared in the order `plan`; each permeate
+    goes to a sink. With `back` the last retentate returns through a splitter, which takes half of
+    it out, and a mixer, which the feed joins."""
+    made = [{**reactor(model, volume=0.5), "id": name} for name in units]
+    connections = [joined("F", ("f", "outlet"), ("m", "inlet") if back else (units[0], "feed"))]
+    if back:
+        connections.append(joined("S", ("m", "outlet"), (units[0], "feed")))
+    ends = [*((name, "feed") for name in units[1:]), ("sp" if back else "k0", "inlet")]
+    for k, (name, end) in enumerate(zip(units, ends, strict=True)):
+        connections += [
+            joined(f"RET{k}", (name, "retentate"), end),
+            joined(f"PER{k}", (name, "permeate"), (f"p{k}", "inlet")),
+        ]
+    instances = [*(made[i] for i in plan), *(sink(f"p{k}") for k in range(len(units))), sink("k0")]
+    if back:
+        instances += [
+            x13.instance("m", "std.mixer", "mixer", {}),
+            x13.instance("sp", "std.splitter", "splitter", {"split_fraction": number(0.5)}),
+        ]
+        torn = joined("REC", ("sp", "outlet"), ("m", "inlet"))
+        torn["initialization_hint"] = hinted("REC", [0.3 * n for n in feed], P_IN)
+        connections += [torn, joined("PUR", ("sp", "outlet"), ("k0", "inlet"))]
+    return sheet(instances, connections, {"f": (feed, T_FEED)})
+
+
+def ring(
+    model: str, mixers: int, count: int = 2, share: float = 0.0, feed: Sequence[float] = FEED
+) -> dict[str, Any]:
+    """`count` reactors with a sweep, each fed by F0, F1, ...; the permeate of each is the sweep of
+    the next one and that of the last the sweep of the first: a closed ring. `mixers` of its
+    connections get a splitter, which takes half out (nothing else leaves the ring), and a mixer,
+    which fresh nitrogen joins; the stream from the first mixer is torn, its hint being this
+    nitrogen with `share` mol/s of CO2 and of H2."""
+    names = [f"E{k}" for k in range(count)]
+    instances = [{**reactor(model, volume=0.3), "id": name} for name in names]
+    connections, feeds = [], {}
+    for k, name in enumerate(names):
+        feeds[f"f{k}"] = (feed, T_FEED)
+        into = (names[(k + 1) % count], "sweep")
+        connections += [
+            joined(f"F{k}", (f"f{k}", "outlet"), (name, "feed")),
+            joined(f"RET{k}", (name, "retentate"), (f"k{k}", "inlet")),
+        ]
+        instances.append(sink(f"k{k}"))
+        if k < mixers:
+            instances += [
+                x13.instance(f"m{k}", "std.mixer", "mixer", {}),
+                x13.instance(f"s{k}", "std.splitter", "splitter", {"split_fraction": number(0.5)}),
+                sink(f"q{k}"),
+            ]
+            connections += [
+                joined(f"OUT{k}", (f"s{k}", "outlet"), (f"q{k}", "inlet")),
+                joined(f"BACK{k}", (f"s{k}", "outlet"), (f"m{k}", "inlet")),
+                joined(f"G{k}", (f"g{k}", "outlet"), (f"m{k}", "inlet")),
+            ]
+            feeds[f"g{k}"] = ([0.0, 0.0, 0.0, 0.0, 0.5, 0.0], T_FEED)
+            mixed = joined(f"W{k}", (f"m{k}", "outlet"), into)
+            if k == 0:
+                gas = [0.0, 0.0, share, share, 0.5, 0.0]
+                mixed["initialization_hint"] = hinted("W0", gas, 1e5)
+            connections.append(mixed)
+            into = (f"s{k}", "inlet")
+        connections.append(joined(f"PER{k}", (name, "permeate"), into))
+    return sheet(instances, connections, feeds)

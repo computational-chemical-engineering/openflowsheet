@@ -10,6 +10,8 @@ percentile.
 
 from __future__ import annotations
 
+import errno
+import io
 import json
 import os
 import statistics
@@ -32,7 +34,12 @@ for entry in ("tests/x27", "tests"):
 import external_children as kids  # type: ignore[import-not-found]  # noqa: E402
 from m02_child_support import KILL, ended  # type: ignore[import-not-found]  # noqa: E402
 
-from openflowsheet.adapters.external import child_process, launcher, session  # noqa: E402
+from openflowsheet.adapters.external import (  # noqa: E402
+    child_process,
+    error_output,
+    launcher,
+    session,
+)
 from openflowsheet.adapters.external.child_process import ChildProcess  # noqa: E402
 from openflowsheet.adapters.external.session import (  # noqa: E402
     CallBudget,
@@ -519,6 +526,54 @@ serve(Loud)
         with pytest.raises(ExternalFault, match="more than 1000000 bytes of error") as found:
             model(kids.STATE, "trial")
         assert _code(found) == (INVALID, {"unit": "R1", "reason": "stderr_size"})
+
+
+#: Writes `sys.argv[1]` bytes to its error output, in pieces, and ends by itself.
+WRITES: Final = """
+import sys
+left = int(sys.argv[1])
+while left > 0:
+    piece = b"x" * min(left, 100_000)
+    sys.stderr.buffer.write(piece)
+    left -= len(piece)
+"""
+
+
+@pytest.mark.parametrize(
+    ("written", "kept", "passed"),
+    [(0, 0, False), (1_000_000, 1_000_000, False), (1_000_001, 1_000_000, True)]
+    + [(50_000_000, 1_000_000, True)],
+)
+def test_the_file_never_passes_the_limit_and_the_writer_never_waits(
+    tmp_path: Path, written: int, kept: int, passed: bool
+) -> None:
+    """The writer ends by itself, and only because its pipe is emptied to the end."""
+    path = tmp_path / "child.stderr"
+    command = [sys.executable, "-I", "-c", WRITES, str(written)]
+    with subprocess.Popen(command, stderr=subprocess.PIPE) as child:
+        assert child.stderr is not None
+        errors = error_output.ErrorOutput(child.stderr, path, 1_000_000)
+        assert child.wait(timeout=60.0) == 0
+        errors.join(60.0)
+    assert (path.stat().st_size, errors.passed) == (kept, passed)
+    assert errors.tail == b"x" * min(written, 4096)
+
+
+def test_a_full_disk_does_not_stop_the_reading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Full(io.BytesIO):
+        def write(self, data: Any) -> int:
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(error_output, "open", lambda *given, **more: Full(), raising=False)
+    command = [sys.executable, "-I", "-c", WRITES, "1000000"]
+    with subprocess.Popen(command, stderr=subprocess.PIPE) as child:
+        assert child.stderr is not None
+        errors = error_output.ErrorOutput(child.stderr, tmp_path / "child.stderr", 2_000_000)
+        assert child.wait(timeout=60.0) == 0
+        errors.join(60.0)
+    assert errors.tail == b"x" * 4096 and not errors.passed
 
 
 @pytest.mark.parametrize("error", [RuntimeError, FileNotFoundError, MemoryError, RecursionError])
