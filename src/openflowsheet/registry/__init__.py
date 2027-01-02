@@ -346,6 +346,8 @@ class Registry:
     def __init__(self) -> None:
         self._entries: dict[tuple[str, str, tuple[int, int, int]], Registered] = {}
         self._quarantined: list[Quarantine] = []
+        #: The import root of each extension's descriptor, which its `modules` are relative to.
+        self._roots: dict[tuple[str, str, tuple[int, int, int]], Path | None] = {}
         self._closed = False
         #: (id, version key) of each registered `message_entries` descriptor -> its namespace
         #: and its pre-validated catalogue document (D7), registered with MSG at step 4 (D8).
@@ -535,6 +537,7 @@ class Registry:
             raise RegistryBuildError(Coded("namespace_conflict", {"namespace": namespace}))
         for entry in registered:
             self.register(entry)
+            self._roots[(entry.kind, entry.id, version_key(entry.version))] = package.import_root
         self._catalogues.update(checked.catalogues)
         return None
 
@@ -700,6 +703,11 @@ class Registry:
     def snapshot(self) -> dict[str, Any]:
         """D10's snapshot document."""
         return snapshot_document(self._entries.values(), self._quarantined)
+
+    def import_root(self, entry: Registered) -> Path | None:
+        """The import root that the `modules` of an extension's `entry` are relative to; `None` for
+        a built-in and for a package without one."""
+        return self._roots.get((entry.kind, entry.id, version_key(entry.version)))
 
     # -- factories (D7) ------------------------------------------------------------------------
 

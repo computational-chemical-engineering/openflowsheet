@@ -4,8 +4,12 @@
 Reading a description starts no process (I5). The descriptor's `implementation.modules` are the
 description and every file it lists, so the registry's `self_sha256` (ADR 0060 D3) moves with one
 byte of any of them, except that a CRLF line end is read as LF. `ExternalDescription` holds the same
-digests, which the session and the record compare by the same rule (WO4, WO6). The unit's code is
-WO5's: the descriptor has no factory, and its manifest declares no rows.
+digests, which the session and the record compare by the same rule (WO4, WO6).
+
+The descriptor has no factory: one core class, `units_v2.external_unit.ExternalUnit`, is the unit of
+every description, and the route takes it by the execution class `external_process`. The manifest
+declares that class's points, variables, rows and forms (design note section 5), by the names below
+(`inlet_point`, ...). `registered_description` reads the description of a registered model again.
 """
 
 from __future__ import annotations
@@ -19,12 +23,15 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from openflowsheet.canonical import CanonicalizationError, first_noncanonical, load_document
-from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha
+from openflowsheet.registry.descriptor import Registered
+from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha, self_sha256
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.schema_check import schema_errors
 from openflowsheet.units import KINDS
 from openflowsheet.units.formula import formula_counts
 
+#: The `format` of a description.
+FORMAT: Final = "external-unit-v1"
 SCHEMA_NAME: Final = "external-unit.schema.json"
 
 #: Manifest derivative method by the description's (`none`: the flowsheet takes differences).
@@ -34,6 +41,16 @@ _METHODS: Final = MappingProxyType(
 
 #: The choice parameter that names one of `constant_sets` in an instance.
 CONSTANTS: Final = "constants"
+
+#: The name of the unit's energy port where the description gives none (design note section 5.1).
+DUTY: Final = "duty"
+#: The internal variable of the mode `duty`: the common shift of the outlet temperatures.
+SHIFT: Final = "shift"
+#: The quantity kinds that a solve policy scales a variable and a row of; a parameter of another
+#: kind is a `dimensionless` variable with the number in SI units (DECISION X27-WO5-2).
+SCALED_KINDS: Final = frozenset(
+    {"molar_flow", "pressure", "temperature", "heat_rate", "dimensionless"}
+)
 
 #: The end of a file's name: a dot and a suffix that starts with a letter.
 _SUFFIX: Final = re.compile(r"\.[A-Za-z][A-Za-z0-9]*\Z")
@@ -209,10 +226,23 @@ def _unique(document: Mapping[str, Any]) -> None:
                     "external_name_repeated", pointer=f"/{member}/{index}/{key}", name=name
                 )
             seen.add(name)
+    _one_duty(document)
     names = _names(document, "parameters", "name")
     if "constant_sets" in document and CONSTANTS in names:
         pointer = f"/parameters/{names.index(CONSTANTS)}/name"
         raise ExternalDescriptionError("external_name_repeated", pointer=pointer, name=CONSTANTS)
+
+
+def _one_duty(document: Mapping[str, Any]) -> None:
+    """At most one energy port; without one, no material port has the name that it gets."""
+    energy = [i for i, port in enumerate(document["ports"]) if port["kind"] == "energy"]
+    if len(energy) > 1:
+        pointer = f"/ports/{energy[1]}"
+        raise ExternalDescriptionError("external_description_invalid", pointer=pointer)
+    names = _names(document, "ports", "name")
+    if not energy and DUTY in names:
+        pointer = f"/ports/{names.index(DUTY)}/name"
+        raise ExternalDescriptionError("external_name_repeated", pointer=pointer, name=DUTY)
 
 
 def input_names(document: Mapping[str, Any]) -> list[str]:
@@ -380,6 +410,51 @@ def _check_rules(document: Mapping[str, Any]) -> None:
 # The descriptor
 
 
+def inlet_point(port: str) -> str:
+    """The state point (h, P) of the inlet `port`, which gives its T."""
+    return f"in_{port}"
+
+
+def outlet_point(port: str) -> str:
+    """The state point (T, P) of the outlet `port`, which gives its enthalpy flow."""
+    return f"out_{port}"
+
+
+def inlet_temperature(port: str) -> str:
+    return f"t_in_{port}"
+
+
+def outlet_temperature(port: str) -> str:
+    return f"t_out_{port}"
+
+
+def moved_parameter(parameter: str) -> str:
+    return f"par_{parameter}"
+
+
+def duty_port(document: Mapping[str, Any]) -> str:
+    """The name of the unit's energy port: the description's own, else `DUTY`."""
+    return next((p["name"] for p in document["ports"] if p["kind"] == "energy"), DUTY)
+
+
+def parameter_kind(parameter: Mapping[str, Any]) -> str:
+    """The quantity kind of a movable parameter's variable and row."""
+    kind: str = parameter["quantity_kind"]
+    return kind if kind in SCALED_KINDS else "dimensionless"
+
+
+def _ports(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The manifest's ports. The heat into the unit is positive whatever the description calls the
+    direction of its duty (I6), so the energy port is an inlet; it may stay unconnected."""
+    material = [_port(port) for port in _material(document)]
+    return [*material, _port({"name": duty_port(document), **_DUTY_PORT})]
+
+
+_DUTY_PORT: Final = MappingProxyType(
+    {"kind": "energy", "direction": "inlet", "presence": "required"}
+)
+
+
 def _port(port: Mapping[str, Any]) -> dict[str, Any]:
     found = {
         "name": port["name"],
@@ -393,11 +468,15 @@ def _port(port: Mapping[str, Any]) -> dict[str, Any]:
     return found
 
 
-def _parameter(parameter: Mapping[str, Any]) -> dict[str, Any]:
-    """A parameter that does not move is a setting of `open`, so it is structural."""
+def _parameter(parameter: Mapping[str, Any], call: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """A parameter that does not move is a setting of `open`, so it is structural. Its domain is
+    where its own `call_range` and the `call` ranges that name it meet."""
     domain: dict[str, Any] = {"integer": parameter["integer"]}
-    if parameter["call_range"] is not None:
-        domain.update(parameter["call_range"])
+    limits = [entry for entry in call if entry["quantity"] == parameter["name"]]
+    limits += [parameter["call_range"]] if parameter["call_range"] is not None else []
+    if limits:
+        domain["min"] = max(entry["min"] for entry in limits)
+        domain["max"] = min(entry["max"] for entry in limits)
     return {
         "name": parameter["name"],
         "quantity_kind": parameter["quantity_kind"],
@@ -436,6 +515,105 @@ def _derivatives(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _by_direction(document: Mapping[str, Any]) -> tuple[list[str], list[str]]:
+    """The material inlets and outlets, in the description's order."""
+    material = _material(document)
+    inlets = [p["name"] for p in material if p["direction"] == "inlet"]
+    return inlets, [p["name"] for p in material if p["direction"] == "outlet"]
+
+
+def _movable(document: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return [p for p in document["parameters"] if p["movable"]]
+
+
+def _state_point(name: str, port: str, variable: str | None) -> dict[str, Any]:
+    """A point of the stream at `port`: at its own (h, P), or at the T of `variable` and its P."""
+    found: dict[str, Any] = {
+        "id": name,
+        "side": "main",
+        "amounts": {"port": port},
+        "spec": [["h" if variable is None else "T", "specific"], ["P", "specific"]],
+        "candidates": "method",
+        "outputs": ["T" if variable is None else "enthalpy_flow"],
+        "formulation": "procedural",
+    }
+    if variable is not None:
+        found["inputs"] = [{"variable": variable}, {"port": port}]
+    return found
+
+
+def _state_points(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    inlets, outlets = _by_direction(document)
+    return [
+        *(_state_point(inlet_point(k), k, None) for k in inlets),
+        *(_state_point(outlet_point(j), j, outlet_temperature(j)) for j in outlets),
+    ]
+
+
+def _variables(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    inlets, outlets = _by_direction(document)
+    temperatures = [*map(inlet_temperature, inlets), *map(outlet_temperature, outlets)]
+    kinds = [(name, "temperature") for name in temperatures]
+    kinds += [(moved_parameter(p["name"]), parameter_kind(p)) for p in _movable(document)]
+    if document["thermal"] == "duty":
+        kinds.append((SHIFT, "temperature"))
+    return [{"name": name, "field": "x", "quantity_kind": kind} for name, kind in kinds]
+
+
+def _row(row: str, kind: str, statement: str, index: str | None = None) -> dict[str, Any]:
+    found = {
+        "id": row,
+        "accumulation": {"kind": "algebraic"},
+        "quantity_kind": kind,
+        "dimension": list(KINDS[kind]),
+        "statement": statement,
+    }
+    return found if index is None else {**found, "index": index}
+
+
+def _rows(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The rows of design note section 5.1. A row of a port stands only where it is connected."""
+    inlets, outlets = _by_direction(document)
+    returned = [p["name"] for p in _material(document) if p["pressure"] == "returned"]
+    shift = " - shift" if document["thermal"] == "duty" else ""
+    return [
+        *(_row(f"ext_tin_{k}", "temperature", "T_in - T(h, P, n) = 0") for k in inlets),
+        *(
+            _row(f"ext_par_{p['name']}", parameter_kind(p), "x[par] - p = 0")
+            for p in _movable(document)
+        ),
+        *(_row(f"ext_n_{j}", "molar_flow", "n - p(u) = 0", "carried") for j in outlets),
+        *(_row(f"ext_t_{j}", "temperature", f"T_out - f_T(u){shift} = 0") for j in outlets),
+        *(_row(f"ext_p_{i}", "pressure", "P - f_P(u) = 0") for i in returned),
+        *(_row(f"ext_h_{j}", "heat_rate", "mdot h - H(n, T_out, P) = 0") for j in outlets),
+        _row("ext_energy", "heat_rate", "Q + sum mdot_in h_in - sum mdot_out h_out = 0"),
+    ]
+
+
+def _form(name: str, trigger: Mapping[str, Any], swap: str, label: Mapping[str, str]) -> Any:
+    labels = [{"row": f"{name}_label", **label}]
+    return {"id": name, "trigger": dict(trigger), "swap": [swap], "labels": labels}
+
+
+def _zero_flow_forms(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Design note section 5.4: an inlet at rest has the T label 0, a dormant outlet the h of the
+    first inlet, and with every outlet dormant the shift of the mode `duty` is 0."""
+    inlets, outlets = _by_direction(document)
+
+    def zero(variable: str) -> dict[str, str]:
+        return {"field": "x", "label": "zero", "variable": variable}
+
+    found = [
+        _form(f"{k}_at_rest", {"port": k}, f"ext_tin_{k}", zero(inlet_temperature(k)))
+        for k in inlets
+    ]
+    first = {"field": "h", "label": "first_inlet"}
+    found += [_form(f"{j}_dormant", {"port": j}, f"ext_h_{j}", first) for j in outlets]
+    if document["thermal"] == "duty":
+        found.append(_form("unit_dormant", {"ports": outlets}, "ext_energy", zero(SHIFT)))
+    return found
+
+
 def _manifest(document: Mapping[str, Any]) -> dict[str, Any]:
     limitations = ["The equations inside the external model are not checked."]
     if document["conserves"] == "mass":
@@ -444,15 +622,18 @@ def _manifest(document: Mapping[str, Any]) -> dict[str, Any]:
         "manifest_format": "openflowsheet-unit-manifest-v2",
         "modes": ["steady"],
         "variant_of": None,
-        "ports": [_port(port) for port in document["ports"]],
-        "parameters": [*map(_parameter, document["parameters"]), *_choices(document)],
-        "internal_variables": [],
-        "state_points": [],
+        "ports": _ports(document),
+        "parameters": [
+            *(_parameter(p, document["ranges"]["call"]) for p in document["parameters"]),
+            *_choices(document),
+        ],
+        "internal_variables": _variables(document),
+        "state_points": _state_points(document),
         "control_volumes": [],
-        "rows": [],
-        "zero_flow_forms": [],
+        "rows": _rows(document),
+        "zero_flow_forms": _zero_flow_forms(document),
         "zero_holdup_forms": [],
-        "reactivation": {},
+        "reactivation": {j: {"kind": "unit_code"} for j in _by_direction(document)[1]},
         "t_seed": "first_flowing_inlet",
         "phase_routing": [],
         "heat_ports": [],
@@ -471,7 +652,10 @@ def _manifest(document: Mapping[str, Any]) -> dict[str, Any]:
         "stateful": False,
         "causal_evaluation": False,
         "semantic_roles": ["other"],
-        "validity": {"domain": {}, "limitations": limitations},
+        "validity": {
+            "domain": {"components": _names(document, "components", "name")},
+            "limitations": limitations,
+        },
     }
 
 
@@ -497,3 +681,22 @@ def external_descriptor(description: str | Path, root: str | Path) -> dict[str, 
         "implementation": {"modules": list(read.modules), "factory": None},
         "payload": _manifest(document),
     }
+
+
+def registered_description(
+    entry: Registered, root: Path | None
+) -> tuple[ExternalDescription, Path]:
+    """The description of the registered external model `entry` and its package, the directory of
+    the description, read again below its import root `root`. Raises `ExternalDescriptionError`,
+    `external_environment_changed` when a byte has moved since the registration."""
+    modules = entry.document["implementation"]["modules"]
+    if root is None:
+        raise ExternalDescriptionError("external_file_missing", path=modules[0])
+    base = root.resolve()
+    if self_sha256(base, modules) != entry.self_sha256:
+        raise ExternalDescriptionError("external_environment_changed")
+    for module in modules:
+        place = base / module
+        if module.endswith(".json") and _parse(place).get("format") == FORMAT:
+            return read_description(place, base), place.parent
+    raise ExternalDescriptionError("external_file_missing", path="external-unit.json")
