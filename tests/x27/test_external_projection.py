@@ -440,3 +440,35 @@ def test_the_allowance_is_what_step_0_removes() -> None:
     assert tests.correction is not None
     assert tests.correction.passes
     assert tests.noticed == ()
+
+
+HEXANE = Conserved(
+    ("C", "H", "O"),
+    ("CO2", "H2O", "H2", "C6H14"),
+    np.array([[1.0, 0, 0, 6], [0, 2, 2, 14], [2, 1, 0, 0]]),
+)
+MAKES = np.array([-6.0, 12, -19, 1])  # 6 CO2 + 19 H2 = C6H14 + 12 H2O
+
+
+@pytest.mark.parametrize("total", [1.0, 50.0, 300.0, 1e3, 1e4])
+@pytest.mark.parametrize("trace", ["made", "used"])
+def test_an_exact_model_with_a_product_below_the_roundoff_is_not_refused(
+    trace: str, total: float
+) -> None:
+    """X27-DC3, part 5: step 0 takes C6H14 away, and a trace alone can close what is then open.
+    `made`: H2O, absent in the feed, would get a flow of 0 or less; it keeps its flow, and the rows
+    stay open by its correction. `used`: H2 is corrected upwards, and the rows close."""
+    share = {"made": [0.5, 0, 0.5, 0], "used": [0.5, 0.5, 19 * 1.6e-13 + 2.2e-13, 0]}[trace]
+    n = np.array(share) * total
+    answer = np.array([(n + MAKES * 1.6e-13 * total) / 2] * 2)
+    got = project(HEXANE, answer, n)
+    tests = judge(HEXANE, answer, n, got, 1e-5)
+    assert tests.defect.passes and tests.correction is not None and tests.correction.passes
+    assert tests.left_open.passes
+    assert np.all(got.closed[got.flows > 0] > 0) and not got.closed[got.flows == 0].any()
+    left = np.abs(HEXANE.matrix @ (got.closed.sum(0) - n)).max()
+    if trace == "used":
+        assert left < 1e-14 * total
+    else:
+        assert got.factor[1] == 1.0
+        assert left <= 1.001 * abs(got.correction[1]) * 2 < 1e-10 * total

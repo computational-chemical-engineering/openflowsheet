@@ -124,13 +124,24 @@ def test_dc1_cases(name: str) -> None:
         assert balance(x) < CLOSED
 
 
-@pytest.mark.xfail(strict=True, reason="X27-WO3 finding 1: roundoff makes a passed trace negative")
-def test_a_trace_that_alone_can_close_the_rows() -> None:
-    """H2O and CO2 with 1e-17 mol/s of H2, no reaction. C, H and O fix all three flows, so H2 takes
-    the roundoff of the balances, 1e-16 mol/s: p of H2 falls below 0 and the solve is blocked."""
-    feed = np.array([0, 3.0, 1.0, 1e-17, 0.02, 0])
-    ended = Counter(
-        sheet(feed=feed, start=feed, rate=0.0, eps=1e-6, seed=seed).solve()[0].outcome
-        for seed in range(40)
-    )
-    assert ended == {"CONVERGED": 40}
+TRACES = {
+    "at the feed": [(1e-17, 0.05, 1e-6, False)],
+    "at its steady flow": [(t, p, 1e-6, True) for t in (1e-17, 1e-16) for p in (0.05, 1e-3)],
+}
+
+
+@pytest.mark.parametrize("start", TRACES)
+def test_a_trace_that_alone_can_close_the_rows(start: str) -> None:
+    """H2O and CO2 with a trace of H2, no reaction. C, H and O fix all three flows, so H2 takes
+    the roundoff of the balances, which can be more than its flow (X27-DC3, parts 1 and 2)."""
+    ended: Counter[str] = Counter()
+    for trace, purge, eps, steady in TRACES[start]:
+        for seed in range(40):
+            feed = np.array([0, 3.0, 1.0, trace, 0.02 * (purge if steady else 1), 0])
+            begin = feed.copy()
+            if steady:
+                feed[1:3] *= 1 + 0.3 * np.random.default_rng(seed).uniform(-1, 1, 2)
+                begin = feed * np.array([1, 1.3, 1, 1 / purge, 1 / purge, 1])
+            case = sheet(feed=feed, start=begin, rate=0.0, eps=eps, seed=seed, purge=purge)
+            ended[case.solve()[0].outcome] += 1
+    assert ended == {"CONVERGED": 40 * len(TRACES[start])}

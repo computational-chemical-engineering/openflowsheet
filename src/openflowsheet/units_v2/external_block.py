@@ -182,8 +182,15 @@ def _ratio(above: Array, below: Array) -> Array:
     return np.divide(above, wide, out=np.zeros_like(above), where=wide > 0)
 
 
+def _unclosed(correction: Array, flow: Array) -> Array:
+    """The components that would get a flow of 0 or less: each keeps its flow, and the rows stay
+    open by its correction, which the limit of a correction holds near the roundoff (X27-DC3)."""
+    return (flow > 0) & (correction <= -flow)
+
+
 def project(conserved: Conserved, answer: Array, feed: Array) -> Projected:
-    """The answer f (m, C) closed on the inlet flows n (C): A sum_j p_j = A n (steps 0 and 1)."""
+    """The answer f (m, C) closed on the inlet flows n (C): A sum_j p_j = A n (steps 0 and 1),
+    but for the components of `_unclosed`."""
     matrix = conserved.matrix
     total = float(answer.sum())
     flows = np.where(np.abs(answer) > ROUNDOFF * total, answer, 0.0)
@@ -192,9 +199,10 @@ def project(conserved: Conserved, answer: Array, feed: Array) -> Projected:
     passed = (flows.sum(0) == 0) & (feed > 0) & (feed <= dust * conserved.room)
     flows[outlet, passed] = feed[passed]
     flow = flows.sum(0)
-    right = np.column_stack([matrix @ feed - matrix @ flow, matrix @ (answer.sum(0) - flow)])
+    # from the differences: A n - A F has the roundoff of the large flows, which a trace then takes
+    right = np.column_stack([matrix @ (feed - flow), matrix @ (answer.sum(0) - flow)])
     correction, own = _least(matrix, np.sqrt(flow), right).T
-    factor = 1.0 + _ratio(correction, flow)
+    factor = np.where(_unclosed(correction, flow), 1.0, 1.0 + _ratio(correction, flow))
     return Projected(flows * factor, factor, flows, correction, own, passed, total, outlet)
 
 
@@ -294,6 +302,7 @@ def judge(
     flow, moved = got.flows.sum(0), np.abs(got.correction)
     there = np.flatnonzero(flow > 0)
     spare = np.abs(got.own) + dust
+    kept = np.where(_unclosed(got.correction, flow), moved, 0.0)
     named = [components[c] for c in there]
     return BalanceTests(
         _worst(
@@ -305,7 +314,7 @@ def judge(
         _worst(
             conserved.rows,
             np.abs(matrix @ (got.closed.sum(0) - feed)),
-            np.maximum(OPEN_FLOW, OPEN_SHARE * carried) + allowed,
+            np.maximum(OPEN_FLOW, OPEN_SHARE * carried) + allowed + size @ kept,
         ),
         tuple(
             (components[c], float(moved[c] / flow[c]), float(moved[c]))
