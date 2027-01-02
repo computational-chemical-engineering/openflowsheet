@@ -143,7 +143,7 @@ def package(
     document |= {"id": f"example.{name}", "repeatability": max(eps, 1e-10)}
     document["element_defect"] = max(10 * eps, 1e-9)
     if not exact:
-        document["derivatives"] = {"method": "none", "inputs": "all"}
+        document["derivatives"] = {"method": "none"}
     if sweep:
         feed = document["ports"][0]
         feed["zero_flow"] = "accepted"
