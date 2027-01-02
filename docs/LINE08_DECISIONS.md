@@ -721,3 +721,4 @@
 - 2027-01-02 00:27Z X27-WO4 and FIT-DESIGN launched.
 - 2027-01-02 00:52Z FIT-DESIGN (`reviewer`, 281k): merge after repairs; M1 to M3, S1 to S4; R1 to R4 accepted, three changed. **FINDING FIT-M2, also in 0.8.0** (the code is the same): a stream with a substream of kind `solid` is computed as the fluid and ends `VERIFIED`. FIT-2 (`sonnet-implementer`) launched: repairs, warning in the changelog and the limitations page.
 - 2027-01-02 00:52Z DECISION: a patch release 0.8.1 for FIT-M2? -> no; the repair and the warning go to main, and into the next release. Reason: no released example or corpus document has this kind, and no property method for solids exists. Alternative: 0.8.1, a question to the user. Reversible by: asking.
+- 2027-01-02 01:31Z wp/CMP-R12 merged and pushed (CI 53202814746 green on all legs, F0 PASS on main, 202 tests), R-1470. Next free number: R-1471; the entries of wp/X28F (R-1469 to R-1471 there) are renumbered at its merge.
