@@ -9,7 +9,7 @@ and 35554.664 W. v0.6.0 has no `phase/contract.py`: not affected by these seats.
 | Fault | Duty | Before | Now |
 |---|---|---|---|
 | F1 | 340, 360, 375, 400, 450, 500 kW (320 and 520 kW solve) | `BOUND_BLOCKED`/FAILED | `CONVERGED`/VERIFIED (WO2) |
-| F2 | 35554.6637 and 35554.664 W (35554.6635 and 35554.665 W converge) | `V2RunRefusedError`, `reactivation_seed_unavailable(v)` | unchanged, design lane |
+| F2 | 35554.6637 and 35554.664 W (35554.6635 and 35554.665 W converge) | `V2RunRefusedError`, `reactivation_seed_unavailable(v)` | `CONVERGED`/UNVERIFIED (WO4) |
 | F3 | 800, 900 kW (700 kW solves) | `DomainError` out of the entry | `EVALUATION_ERROR`/FAILED, `closure: drum#drum: the spec is outside the T box ...` |
 
 ## X28-F3: repaired
@@ -180,3 +180,40 @@ A first run of this ledger is void: it was started twice into one directory. The
   `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`. Cause: the two `message_entry` fixtures hold the catalogue's digest, which a new code moves. Taken again (the digest only, as in 93d3b7436 and 08cd21a77), and the file passes; the wide run was not repeated.
   WO2b moved the digest too and did not take them again, so `wp/X28F` by itself fails this test.
 - `generator_checks.py --affected 16ff5066e`: 31 of 31 PASS. `tests/test_generator_checks.py`: 43 passed. `ruff`, `mypy` (719 files) clean. `codehealth diff`: DIFF PASS, debt 82.10 -> 81.80.
+
+## WO4: the routing of the held set, built (ADR 0065 D9; `docs/design/X28F-bound.md` 4.4 and 4.1 step 5; R-1476; card `ofs-09-solver-core` A)
+
+- **The rule.** `application/v2_compiled_run.py`: `_held_set_stands` has the conditions, `V2Problem.phase_routing` asks it only with `last_start`, `V2Problem.within` holds the flash's tm. `_phase_report` reads `within` (`_within_the_flash`).
+- **The caught refusal.** `_first_solve` catches a first solve whose refusals are all `reactivation_seed_unavailable`; `v2_repropagation.after_refusal` makes the last start. Otherwise the first exception object is raised again.
+- The closure, the contract, the certificate and the Newton core are not touched.
+
+| Choice, each to be reverted by itself | Reason |
+|---|---|
+| The refused first solve leaves no attempt, count or flag in the result | The exception carries none. The result's first attempt has the source `initializer_repropagated`, as 4.1 asks |
+| The notice `last_start_used` has a new text, which names the second cause too (6f21989b7) | The old one said that a flow had reached zero, which is not so after a refusal. The code, its use and its parameters do not change; the catalogue's digest moves, so the two `message_entry` fixtures were taken again (the digest only) |
+| The guide also says in one sentence that the last start follows here | The sentence of the note alone would have left the notice without its second cause |
+
+**Measured** (`docs/design/prototypes/x28f/near.py`; digest as in the ledger):
+
+| Duty, W | Before (02738d131) | Now |
+|---|---|---|
+| 35554.6635, .6645, .665, 35555, 35560 | digests ea84f011, 50587f92, d93d5956, 3f3c9f04, 1ef2fb75 | the same five |
+| 35554.6637 | refused | `CONVERGED`/`UNVERIFIED`, vapour 3.0308970e-8 mol/s (line 3.0308317e-8), `near_threshold` at -6.74678e-9 |
+| 35554.664 | refused | `CONVERGED`/`UNVERIFIED`, vapour 4.3057659e-8 mol/s (line 4.3057345e-8), `near_threshold` at -9.58470e-9 |
+
+- 340, 360, 375 and 400 kW by the last start alone: `VERIFIED`, `within` empty; the flash had dropped a phase on the way in each, and the rule stood in none.
+- **Wrong versions of the rule**, eleven, each fails at least one case of `tests/f6/test_held_set_routing.py`: Revision 1's (every disagreement); never; without the open assignment's set; the flash's set equal to, any other than, or only smaller than the held one; without the tolerance; without the sign; tm below 0 without the margin; at the margin too; either sign. The rule written again fails none.
+- **WO3's harness again** (`built.py`, X27's directory read only): the 3 steep cases, α as in WO3; 400 of 400 random steps, balance open by at most 2.61e-8 mol/s; 273 rough starts today, new 84 and 229, 125 fail, the seeds and outcomes of `rough_seeds.json`; both purge cases; no loop with a flow at 0 and the loop's flow wrong; 64 reactor runs, 27 `VERIFIED`, 14 by the last start.
+
+**G4, seconds of a failed run** (`times.py`, process time, the least of three, one core with two other jobs beside it):
+
+| Run | Without the last start | With it |
+|---|---|---|
+| Reactor with too little water in a loop, three cases | 1.1, 1.1, 1.1 | 1.4, 1.3, 1.4 |
+| Drum, 450 and 500 kW, the start from empty tears taken out so that they fail | 8.0, 13.9 | 13.1, 20.4 |
+| Drum, 35554.664 W, the rule taken out so that the last start is refused too | 4.9 | 9.2 |
+
+A converged run composes no further problem, as in WO3. So a failed run costs one compile and one solve more: 0.2 to 6.5 s here.
+
+**The known limitation** (changelog, `docs-site/guide/limitations.md`). Its sizes are those of the second check (`docs/derivations/X28F-check.md`, Revision 2, 5). What a user can do was not measured before: `trace_again.py`, seeds 11 and 12, 80 runs with main flows that start too low. 37 traces are off by more than 3.1e-8 mol/s, all `VERIFIED`; solved again with their own result as the recycle's hint, all 37 are within 1e-12.
+A balance over the plant does not find the error: it closes to 3e-19 mol/s in the wrong results too. Without a reaction of the trace the 18 runs of `check/trace_today.py opening` and `reuse` are right.
