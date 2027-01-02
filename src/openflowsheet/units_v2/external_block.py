@@ -182,7 +182,7 @@ def _ratio(above: Array, below: Array) -> Array:
     return np.divide(above, wide, out=np.zeros_like(above), where=wide > 0)
 
 
-def _unclosed(correction: Array, flow: Array) -> Array:
+def _unclosed(correction: Array, flow: Array) -> npt.NDArray[np.bool_]:
     """The components that would get a flow of 0 or less: each keeps its flow, and the rows stay
     open by its correction, which the limit of a correction holds near the roundoff (X27-DC3)."""
     return (flow > 0) & (correction <= -flow)
