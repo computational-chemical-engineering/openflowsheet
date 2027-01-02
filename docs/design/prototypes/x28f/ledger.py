@@ -81,8 +81,9 @@ def compare(before: str, after: str) -> None:
     print(f"{len(old)} runs; converged today {len(good)}, of these moved {len(moved)}")
     for key in moved:
         print("  MOVED", key, old[key], new[key])
-    told = [(k, r["outcome"]) for k, r in new.items() if "empty_start_used" in r.get("notices", ())]
-    print(f"{len(told)} runs with the notice empty_start_used:", *told, sep="\n  ")
+    for code in ("empty_start_used", "last_start_used"):
+        told = [(k, r["outcome"]) for k, r in new.items() if code in r.get("notices", ())]
+        print(f"{len(told)} runs with the notice {code}:", *told, sep="\n  ")
     print(f"failed today {len(failed)}; the other end:")
     for key in failed:
         a, b = old[key], new[key]

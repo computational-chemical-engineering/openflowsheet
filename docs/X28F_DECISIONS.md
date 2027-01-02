@@ -140,3 +140,43 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
   The digest does not hold the notices, and the old file has none: that no other notice moved follows from the code (one is appended), not from the ledger. `ledger.py` writes them from now on.
 - **Gates.** `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. `tests/test_msg_*`, `test_generator_checks`, `test_generated_paths`, `test_t08_w2_inventory`: 268 passed, 3 xfailed.
   `test_cold_recycle`, `test_repropagated_start`, `test_x13_recycle`, `test_x13_second_start`: 85 passed, 1 xfailed. `ruff`, `mypy` (718 files) clean. `codehealth diff --base 8cf95ba8a`: DIFF PASS, debt 37.30 -> 37.30.
+
+## WO3: the last start with held blockers, built (K03 5.3 (f), (g); `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; R-1471; card `ofs-09-solver-core` A)
+
+- **Core** (`numerics/newton.py`). `Problem.hold_blocked`, default `None`. The step of an iterate is formed in one method (`_bounded_step`), so a state that (g) refuses goes on without a second factorization. `phase/contract.py` passes the option on.
+- **Route.** `repropagated` takes one composition callable, `composed(last=True)` for the last start's problem (`V2Compilation.again`); `V2Problem.hold_blocked` is `None` unless `last_start`. The caught refusal and `phase_routing` are not touched (WO4).
+- **Notice** `last_start_used`: every converged result of the last start, and no other.
+
+| Choice, each to be reverted by itself | Reason |
+|---|---|
+| (f)'s "nonzero outside B" is read on the step taken, after the release | The roundoff on `Z*` alone is no step: its trial is `x` itself. The end is `BOUND_BLOCKED` either way |
+| At a state that (g) judges, B's entries are 0 also where nothing else moves | The text of (g). A first version judged the raw `d` there and refused a right state; `test_what_a_held_flow_asks_below_its_bound_is_not_judged` holds it |
+| `_released` moved to `numerics/released_set.py`, unchanged | `newton.py` passed the code-health size limit; the old names stay in `newton` and `dynamic/corrector` |
+| Message of a held step that no trial follows: "no trial was accepted with it held there" | It tells the two blocked ends apart in the attempt record |
+
+**Measured with the built core** (`docs/design/prototypes/x28f/built.py`):
+
+| Case | Result |
+|---|---|
+| Steep (3, +30), (10, +10), (20, +10) | `CONVERGED`, α [0.56, 1, 1], [0.5, 1, 1], [0.25, 1]; off: `BOUND_BLOCKED` |
+| 400 random steps | 400 converge, balance open by at most 2.61e-8 mol/s; 104 states judged, 22 went on |
+| 400 rough starts of X27 | 273 without the rule; new 84 and 229; 125 fail, seeds and outcomes of `rough_seeds.json` |
+| Purge 1e-3 and 1e-2 | 9.0522771568218e-7 and 3.8146145742022e-5 mol/s, α [0.2033, 1, 1] and [0.224, 0.0, 1, 1] |
+| 3000 loops each of `loop`, `before`, `fed` | all converge; 0 with a flow at 0 and the loop's flow wrong (114, 114, 116 after a full step, as today) |
+| `nested`, `heat`, `pair`, `sink` (2000 each, seed 5) | 0 wrong after a held step, 0 after a refusal |
+| Nine duties, the last start as the only later one | 340 to 400 kW `VERIFIED` by it, 10 mol/s; 320 kW too; 450 and 500 kW fail; 520 kW fails (its first solve ends `STAGNATION`, so it gets none); 700 kW at the first |
+| 64 reactor runs | 27 `VERIFIED`, 14 by the last start; 37 fail; what leaves agrees with the reactor without the loop to 6.2e-14 mol/s beyond the water's own excess |
+
+**Wrong versions of the rule**, each seen by a test of `tests/test_x28f_hold_blocked.py`: flows judged only (`far_temperature`), the Jacobian from before the held step (`closing_loop`), B judged too (`a_wish_below_the_bound`), a refused state's successor not judged (`sink`: 22 wrong), (g) off (both purge cases at 0), held flows judged only (`fed`: 320 wrong), the merit test off (`ascent`: merit 50.5), d_B not set to 0 (steep).
+On the route: tolerances 0 (the stoichiometric reactor fails), the gate removed (320 kW moves).
+
+**G2, ledger** (`x28fc-ledger2`, at 7b0fb20a9, against `x28fb-ledger-head`): 945 runs in both, 796 converged before, **0 moved**, iterations included. 149 failed before: 144 the same bytes, 5 are the exceptions whose text has an object's address. No run of the old ledger newly converges; the ones that do are in the new tests, and their independent answer is the reactor without the loop (1.05 mol/s of CO2 and H2).
+A first run of this ledger is void: it was started twice into one directory. The second had one failed test, `tests/tx/test_with_f7.py::test_without_the_released_set_some_trace_is_refused`: the move of `_released` had taken away a name that the test patches. The name is back (the commit after 7b0fb20a9); no numerics changed.
+
+**G4.** A converged run composes no further problem (`test_f1_the_empty_tears_come_last`). The seconds of a failed run with the last start were not measured.
+
+**Gates of WO3** (base 16ff5066e).
+- **Wide run** `x28fc-wide` at 2e6136274, the 443 files of WO1 and WO2's run and 45 more that import the Newton core or the catalogue: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`; 11435 passed, 50 skipped, 31 xfailed, **1 failed**:
+  `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`. Cause: the two `message_entry` fixtures hold the catalogue's digest, which a new code moves. Taken again (the digest only, as in 93d3b7436 and 08cd21a77), and the file passes; the wide run was not repeated.
+  WO2b moved the digest too and did not take them again, so `wp/X28F` by itself fails this test.
+- `generator_checks.py --affected 16ff5066e`: 31 of 31 PASS. `tests/test_generator_checks.py`: 43 passed. `ruff`, `mypy` (719 files) clean. `codehealth diff`: DIFF PASS, debt 82.10 -> 81.80.

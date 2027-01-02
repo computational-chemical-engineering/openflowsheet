@@ -23862,3 +23862,20 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Known width.** The start drops the hint, so of several steady states the run may find another one than the hint meant. A run that fails costs one more solve. Where a part of the recycle stays, the empty start is only one more start.
 
 **What would reopen it.** A run that converged at 0.8.0 and has other bytes now. Evidence: `tests/f6/test_cold_recycle.py`, `tests/f6/test_repropagated_start.py`, the ledger in `docs/X28F_DECISIONS.md`.
+
+## R-1471: a last start holds the flows that block Newton at their bound for a step, and judges the state after it by the next Newton step (K03 5.3 (f), (g); X28F) (2027-01-01; proposed)
+
+(2027-01-01; X28F; design lane, X28F-BOUND Revision 3; card `ofs-09-solver-core`, signed A by the user 2027-01-01; built by X28F-WO3.) Text: K03 5.3 (f) and (g); ADR 0065 Amendment 15; `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; `docs/X28F_DECISIONS.md` "WO3". The independent check: `docs/derivations/X28F-check.md`.
+
+**Why.** Where a reactant falls steeply, the first step lands its flow on 0 and the next direction points out of the bound, since the row is linearised at a temperature that has gone a part of its way: `BOUND_BLOCKED`, although the answer is above 0. With the flow held for that step the temperature arrives and the flow leaves the bound.
+A held step leaves the rows that read the held flow open within their tolerance, and a loop that lets a part p out makes 1/p of it: a trace of 9.1e-7 mol/s was accepted at 0. (g) asks for one more Newton step, so an accepted state is within twice the tolerance of a solution that lies near enough.
+
+**Why behind every other start.** In every solve it moves runs that converge today (320 kW of the case). Only a first solve that ended `BOUND_BLOCKED` gets it, and its result is used only when it converged.
+
+**Rejected.** A stop at a tenth of the crossing flow, a least-squares step of the free components, a clip of each flow, logarithms, a restart with the outlets recomputed; for (g): always one more full step, judging the held flows only, ADR 0018's refinement as it is, only telling the user (the reasons and the measured numbers: section 3.1 of the note).
+
+**The result says so.** A converged result of the last start has the notice `last_start_used`, whether or not a step was held; no other result has it.
+
+**Known width.** The temperature of a stream is not judged on the v2 route, since a specific enthalpy has no kind tolerance. A trace in a nearly closed loop after a full Newton step has the same error, in every solve of today: not touched. 125 of X27's 400 rough starts still fail. A run that fails costs one more solve.
+
+**What would reopen it.** A run that converged before and has other bytes now; an accepted state of the last start that is off by more than twice a tolerance. Evidence: `tests/test_x28f_hold_blocked.py`, `tests/x13/test_x28f_last_start.py`, the ledger in `docs/X28F_DECISIONS.md`.

@@ -270,9 +270,12 @@ def _unsettled(settling: Mapping[str, str], unresolved: Collection[str]) -> tupl
 
 
 def start_notices(problem: V2Problem) -> tuple[Coded, ...]:
-    """`empty_start_used` of a `problem` that was solved from the third start, whose empty tears
-    drop the hints' flows (ADR 0065 Amendment 15). A run reports such a problem only when its solve
-    converged. Not with a `std.cstr`: these runs had that start, without a notice, in 0.8.0."""
+    """`last_start_used` of a `problem` that was solved from the last start, and `empty_start_used`
+    of one from the third, whose empty tears drop the hints' flows (ADR 0065 Amendment 15). A run
+    reports such a problem only when its solve converged. The third start not with a `std.cstr`:
+    these runs had it, without a notice, in 0.8.0."""
+    if problem.last_start:
+        return (Coded("last_start_used"),)
     if not problem.refilling or any(u.model_id == CSTR for u in problem.topology.terms):
         return ()
     return (Coded("empty_start_used"),)
