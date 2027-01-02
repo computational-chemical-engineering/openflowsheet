@@ -1,0 +1,106 @@
+{
+ "tool": "IDAES",
+ "version": "2.13.0",
+ "fingerprint": {
+  "pip_freeze_sha256": "dfeec96faebeb6bedab5eb1c069df7344282d0002fe92fb191f2c55c73af82c6",
+  "idaes_data_bin_tree": "370a694825da3be3d7b0e68742bf2e704918260b05fa0f6c54d4d61458d1144d",
+  "ipopt_sha256": "8f8711b709b5f265ff7cb8b352c037bb999d88628384be8390f26530f08de94e"
+ },
+ "case_file_sha256": "7b70f85a3310cf577451591dee386fe4b0c9cd69af9500467cf713a7ee852d8c",
+ "case": "FB-04",
+ "control": null,
+ "kind": "turbine",
+ "row": "1",
+ "runs": {
+  "A": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-08,
+     "constr_viol_tol": 1e-06,
+     "max_iter": 500
+    },
+    "displace": 0.0
+   },
+   "start": "the unit's initializer",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "W_turbine": -1091880.297659755,
+    "T_turbine_outlet": 364.90799888541466,
+    "beta_turbine_outlet": 0.9330937922184604
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "turbine.in": {
+      "flow": 100.0,
+      "P": 3000000.0,
+      "T": 623.1500000000002,
+      "h": 56136.716834826206,
+      "s": 121.51178938331059,
+      "x": 1.0
+     },
+     "turbine.out": {
+      "flow": 100.0,
+      "P": 75000.0,
+      "T": 364.90799888541466,
+      "h": 45217.91385822866,
+      "s": 126.79215481786089,
+      "x": 0.9330937922184604
+     }
+    },
+    "h_s": {
+     "turbine": 43291.06627412321
+    }
+   }
+  },
+  "B": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-10,
+     "constr_viol_tol": 1e-07,
+     "max_iter": 500
+    },
+    "displace": 0.01
+   },
+   "start": "the unit's initializer",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "W_turbine": -1091880.2976597543,
+    "T_turbine_outlet": 364.90799888541466,
+    "beta_turbine_outlet": 0.9330937922184604
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "turbine.in": {
+      "flow": 100.0,
+      "P": 3000000.0,
+      "T": 623.1500000000002,
+      "h": 56136.716834826206,
+      "s": 121.51178938331059,
+      "x": 1.0
+     },
+     "turbine.out": {
+      "flow": 100.0,
+      "P": 75000.0,
+      "T": 364.90799888541466,
+      "h": 45217.91385822867,
+      "s": 126.79215481786089,
+      "x": 0.9330937922184604
+     }
+    },
+    "h_s": {
+     "turbine": 43291.06627412321
+    }
+   }
+  }
+ }
+}

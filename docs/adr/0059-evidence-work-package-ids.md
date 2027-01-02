@@ -207,3 +207,12 @@ own evidence package (`evidence/CH08/<commit>/`). The alternative `|CH08` is app
 `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 12's
 `|SCALE-B`, with `CH08_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern
 accepts is still accepted, and no other id is admitted (`CH0`, `CH09` and `ch08` stay refused).
+
+## Amendment 14 (2027-01-01, by D3): `CMP-R12`
+
+The package CMP-R12 (the registered comparisons of a steam cycle and of equilibrium reactors with IDAES and TESPy; branch
+`wp/CMP-R12`; `docs/derivations/CMP-R12-registration.md`) has its own evidence package (`evidence/CMP-R12/<commit>/`).
+The alternative `|CMP-R12` is appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`,
+before `)$` and after Amendment 13's `|CH08`, with `CMPR12_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive:
+every id the previous pattern accepts is still accepted, and no other id is admitted (`CMP`, `CMP-R1`, `CMP-R13` and
+`cmp-r12` stay refused).

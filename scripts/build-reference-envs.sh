@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the reference environments (IDAES, DWSIM, BioSTEAM), outside requirements.lock.
+# Build the reference environments (IDAES, DWSIM, BioSTEAM, TESPy), outside requirements.lock.
 #
 # Neither tool is a dependency of this project. Each gets its own git-ignored environment, exactly
 # like the P02 backend spikes (scripts/build-backend-envs.sh):
@@ -10,6 +10,7 @@
 #     dotnet/                 the .NET 8.0.31 runtime (Microsoft tarball, SHA-512 checked)
 #     dwsim/                  DWSIM 9.0.5 unpacked from its Linux .deb (SHA-256 checked); not installed
 #   .venv-biosteam/           biosteam 2.54.0 and its closure (S09, hash-locked)
+#   .venv-tespy/              tespy 0.12.4, CoolProp 8.0.0 and their closure (CMP-R12, hash-locked)
 #   .reference-downloads/     download cache for the two large artifacts, re-verified on every run
 #
 # pip is the one bundled with the host Python's venv (no pip upgrade is downloaded). Nothing is
@@ -19,7 +20,7 @@
 # content hashes) that must be identical between two runs. What this produces, the licences, and
 # what failed are recorded in docs/reference-environments.md.
 #
-# Usage: scripts/build-reference-envs.sh [idaes|dwsim|biosteam|all] [log-file]
+# Usage: scripts/build-reference-envs.sh [idaes|dwsim|biosteam|tespy|all] [log-file]
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -40,6 +41,8 @@ IDAES_EXT_SHA256_LIB="341470b4b0b9d67758cfde6f3246ed3a3d08000e2306908186435262d5
 IDAES_EXT_SHA256_SOLVERS="f370fa258cc457cd84fd9fe4298bde55dfc03374b607e68aa4d38f24ad9730e5"
 
 BIOSTEAM_LOCK="spikes/references/biosteam-requirements.lock"
+
+TESPY_LOCK="spikes/references/tespy-requirements.lock"
 
 DWSIM_LOCK="spikes/references/dwsim-requirements.lock"
 DWSIM_DEB="dwsim_9.0.5-amd64.deb"
@@ -97,6 +100,7 @@ tree_hash() {
 STATUS_IDAES="not built"
 STATUS_DWSIM="not built"
 STATUS_BIOSTEAM="not built"
+STATUS_TESPY="not built"
 
 # ---- IDAES -----------------------------------------------------------------------------------
 build_idaes() {
@@ -178,6 +182,19 @@ build_biosteam() {
     say "BioSTEAM build took $((SECONDS - t0)) s"
 }
 
+# ---- TESPy -----------------------------------------------------------------------------------
+build_tespy() {
+    local t0=$SECONDS
+    note "TESPy: .venv-tespy"
+    rm -rf .venv-tespy
+    run "venv" "$PYTHON" -m venv .venv-tespy || return 1
+    # The closure is wheels only, so nothing is compiled and no build requirement is fetched.
+    run "pip install (hash-locked)" .venv-tespy/bin/pip install --no-cache-dir --only-binary=:all: \
+        --require-hashes --no-deps -r "$TESPY_LOCK" || return 1
+    run "pip check" .venv-tespy/bin/pip check || return 1
+    say "TESPy build took $((SECONDS - t0)) s"
+}
+
 # ---- fingerprint -----------------------------------------------------------------------------
 fingerprint() {
     note "fingerprint (must be identical between runs)"
@@ -206,6 +223,11 @@ fingerprint() {
                 '^(biosteam|thermosteam|thermo|chemicals|flexsolve|numba|numpy|scipy|coolprop)==' \
                 | sed 's/^/[.venv-biosteam] /'
         fi
+        if [ -d .venv-tespy ]; then
+            echo "[.venv-tespy] pip freeze sha256: $(.venv-tespy/bin/pip freeze | LC_ALL=C sort \
+                | sha256sum | cut -d' ' -f1)"
+            echo "[.venv-tespy] python: $(.venv-tespy/bin/python --version 2>&1)"
+        fi
     } | tee -a "$LOG"
 }
 
@@ -222,11 +244,15 @@ fi
 if [ "$WHICH" = "all" ] || [ "$WHICH" = "biosteam" ]; then
     if build_biosteam; then STATUS_BIOSTEAM="built"; else STATUS_BIOSTEAM="BLOCKED (see $LOG)"; fi
 fi
+if [ "$WHICH" = "all" ] || [ "$WHICH" = "tespy" ]; then
+    if build_tespy; then STATUS_TESPY="built"; else STATUS_TESPY="BLOCKED (see $LOG)"; fi
+fi
 fingerprint
 note "summary"
 say "IDAES: $STATUS_IDAES"
 say "DWSIM: $STATUS_DWSIM"
 say "BioSTEAM: $STATUS_BIOSTEAM"
+say "TESPy: $STATUS_TESPY"
 say "total $((SECONDS - T_ALL)) s; full log in $LOG"
-case "$STATUS_IDAES$STATUS_DWSIM$STATUS_BIOSTEAM" in *BLOCKED*) exit 1 ;; esac
+case "$STATUS_IDAES$STATUS_DWSIM$STATUS_BIOSTEAM$STATUS_TESPY" in *BLOCKED*) exit 1 ;; esac
 exit 0
