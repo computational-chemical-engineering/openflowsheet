@@ -42,9 +42,10 @@ A run that fails takes longer than in 0.8.0, by at most two more solves.
 
 **Known limitation, also in 0.8.0: trace flows in a recycle with very little purge.** Where a recycle returns all but a thousandth or less of its flow, the flow
 of a component that is present only as a trace, and that reacts, can be wrong although the result is `VERIFIED`. In the cases measured, a `std.cstr` with its
-outlet returned, the error was at most 6.6e-8 mol/s with a purge of 1/1000 and 7.4e-7 mol/s with a purge of 1/10 000, and at most 8 % of the trace itself; an
-estimate of its limit is 1e-9 mol/s divided by the purge. Nothing in the result or its certificate shows it. What to do is in the guide, [Limitations and
-support](docs-site/guide/limitations.md#known-limitations-worth-knowing-first).
+outlet returned, the error was at most 1.7e-7 mol/s with a purge of 1/1000 and 2.6e-6 mol/s with a purge of 1/10 000; an estimate of its limit is 1e-9 mol/s
+divided by the purge. Where less than about 1e-9 mol/s of the component is fed, the result can be many times the true flow (29 times in one case). Nothing in
+the result or its certificate shows it. What to do is in the guide, [Limitations and
+support](https://computational-chemical-engineering.github.io/openflowsheet/guide/limitations/#known-limitations-worth-knowing-first).
 
 ## v0.8.0 — released 2027-01-01
 

@@ -297,6 +297,21 @@ def test_f2_the_duties_above_keep_their_first_start(above: dict[float, Any]) -> 
         assert run.notices == () and _near(run) == [] and run.problem.within == {}
 
 
+def test_the_last_start_judges_every_variable_that_has_a_tolerance(
+    above: dict[float, Any],
+) -> None:
+    """K03 §5.3 (g) on the v2 route: pressures, the temperature and the heat rate too, not the
+    flows only; no stream's enthalpy, which has no tolerance. Outside the last start, nothing."""
+    assert above[35554.665].problem.hold_blocked is None
+    problem = run_v2_compiled(document(35554.664), doc.stack({}), F6_COMPILED_V1).problem
+    assert problem.last_start
+    streams = ("f", "m", "v", "l", "r", "b")
+    expected = {f"{s}@mixed~n[{c}]": 3.1e-8 for s in streams for c in FEED}
+    expected |= {f"{s}~P": 0.01 for s in streams}
+    expected |= {"gas~x[feed_t]": 1e-6, "drum~Q[duty]": 1.01e-3}
+    assert problem.hold_blocked == pytest.approx(expected, rel=1e-12)
+
+
 def _solves(monkeypatch: Any, last: Any = None) -> list[tuple[bool, Any]]:
     """Every solve of a run with what it raised; `last`, when given, in place of the last one."""
     made, given = [], v2_compiled_run._solved_from  # noqa: SLF001

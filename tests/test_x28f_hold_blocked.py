@@ -379,6 +379,8 @@ def test_flows_behind_held_ones_land_with_the_first_trial() -> None:
     solve_newton(made, x, POLICY, trace=trace, opening=np.ones(4))
     (first, *_) = (e for e in trace.events if e.kind == "step_accepted")
     assert first.message == "held(x0, x1)"
+    # The record is of the step taken: the held entries, -9 and -1, are 0 in it.
+    assert first.step_inf_scaled == pytest.approx(5.0)
     found, _ = solved(made, x, opening=np.ones(4))
     assert found.x.tolist() == [0.0, 0.0, 0.0, 0.0]
 
@@ -429,7 +431,8 @@ def test_control_a_refused_states_successor_not_judged(monkeypatch: pytest.Monke
         return within
 
     _judge(monkeypatch, forgets)
-    assert _wrong_sinks() == {"at 0": 0, "above 0": 22}
+    wrong = _wrong_sinks()
+    assert wrong["at 0"] == 0 and wrong["above 0"] > 0
 
 
 def test_control_without_the_judgement_the_trace_stays_0(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -439,7 +442,7 @@ def test_control_without_the_judgement_the_trace_stays_0(monkeypatch: pytest.Mon
         assert (found.outcome, found.x[1]) == ("CONVERGED", 0.0)
 
 
-def test_control_judging_the_held_flows_only_keeps_320_wrong_loops(
+def test_control_judging_the_held_flows_only_keeps_wrong_loops(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def held_only(run: Any, at: Any) -> bool:
@@ -447,7 +450,7 @@ def test_control_judging_the_held_flows_only_keeps_320_wrong_loops(
         return bool(np.all(np.abs(at.step.direction[on]) <= run.hold_tolerance[on]))
 
     _judge(monkeypatch, held_only)
-    assert _wrong_fed_loops() == 320
+    assert _wrong_fed_loops() > 0
 
 
 def test_control_without_the_merit_test_ascent_takes_a_step(

@@ -226,3 +226,11 @@ A balance over the plant does not find the error: it closes to 3e-19 mol/s in th
 - **Newly converged:** 35554.6637 and 35554.664 W, compared with the line through the duties above (table above).
 - **Wide run** `x28fd-wide` (WO3's 488 files and three more), started at 28cbdb667: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`; 11536 passed, 49 skipped, 30 xfailed, none failed. It has the message fixtures.
 - `generator_checks.py --affected` main's merge base: 31 of 32 PASS, then `case_census` repaired (above) and run alone: PASS. `ruff`, `mypy` (719 files) clean. `codehealth diff` against main's merge base: DIFF PASS, debt 92.10 -> 90.80.
+
+## X28F-FIX2: the repairs of the review (`docs/reviews/X28F-review.md`, brief `docs/briefs/X28F-FIX2.md`)
+
+- **M1.** The changelog's link to the limitations page is the published URL. The site was not built here: `mkdocs` is not in the environment. CI's job Site decides.
+- **M2.** The sizes of the known limitation are the review's in the changelog, the guide (57 cases in which the second solve was right) and the design note's row. The note's row keeps the 8 % as that of the check's sample, beside the review's +2841 %, as the review words it; the two public texts have no 8 %.
+- **S3, S4, survivor 2.** A test of `V2Problem.hold_blocked` on the v2 route; `> 0` for the two exact counts; one assertion on the recorded norm of a held step. Wrong versions (flows only; the record keeps the held entries) each fail their test.
+- **N1, N2** in the design note. **N3:** the notice `last_start_used` says "from its usual start or starts"; the message page and the two `message_entry` fixtures (the digest only) follow.
+- **S1 and S2 are open, for the user.** They are not built: they change the rule that the signed card names. S1: judge every state that passes 5.2 in the last start (`newton.py` `_judged_step`); the review measured it. S2: the judgement does not pass from one attempt to the next; no case was met.

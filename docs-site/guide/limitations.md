@@ -62,11 +62,12 @@ row of the support matrix has its own section in [Limitations](../messages/limit
   thousandth or less of its flow, the flow of a component that is present only as a trace, and that reacts, can be
   wrong although the result is [`VERIFIED`](../messages/statuses.md#VERIFIED). Each equation is solved to its
   tolerance, and such a loop multiplies what is left of it. In the cases measured, a `std.cstr` with its outlet
-  returned, the error was at most 6.6e-8 mol/s with a purge of 1/1000 and 7.4e-7 mol/s with a purge of 1/10 000, and
-  at most 8 % of the trace itself; an estimate of its limit is 1e-9 mol/s divided by the purge. Nothing in the result
+  returned, the error was at most 1.7e-7 mol/s with a purge of 1/1000 and 2.6e-6 mol/s with a purge of 1/10 000; an
+  estimate of its limit is 1e-9 mol/s divided by the purge. Where less than about 1e-9 mol/s of the component is fed,
+  the result can be many times the true flow (29 times in one case). Nothing in the result
   or its certificate shows it, and the component's balance over the plant closes. If such a trace matters, solve again
   with the flows of the result as the `initialization_hint` of the recycle and compare the trace; if it changed, use
-  the second result. In the 37 wrong cases where this was tried, the second result was right.
+  the second result. In the 57 wrong cases where this was tried, the second result was right.
 - Bitwise reproduction is reported, never promised across platforms.
 - Pseudo-transient continuation (`T08-ptc-v1`) is experimental.
 - The `thermal.*` units take declared stream regimes; they do not discover them (the `std.*` units do), and a closure in another
