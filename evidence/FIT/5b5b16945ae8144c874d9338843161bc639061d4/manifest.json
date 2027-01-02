@@ -1,0 +1,99 @@
+{
+  "work_package": "FIT",
+  "commit": "5b5b16945ae8144c874d9338843161bc639061d4",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "FIT on wp/FIT: solids, polymers and electrolytes against the version 2 formats; FIT-1 and FIT-2, the refusals of what the run cannot compute (docs/reviews/FIT-review.md)",
+    "case_hash": "2ab3cea650d7b5d45aeb3243f216b12d806e3d26e78bf8126f024149cef62871",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "python -m pytest -q -p no:cacheprovider tests/test_f2_*.py, the binding, admission and template files of tests/f6, tests/w3/test_w3s1_grammar.py, tests/f7/test_dynamic_document.py, tests/test_f8_v2_route.py, tests/prisma, tests/test_format_fit.py, tests/test_msg_*.py, tests/test_generator_checks.py, tests/test_generated_paths.py, tests/test_v03_semantic_roles.py (at 5b5b16945): 1227 passed, 1 deselected, 3 xfailed, 1 warning",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/generator_checks.py --affected main (at 5b5b16945): 39 PASS, 0 FAIL, 0 UNMET of 39 due; corpus_identity is one of them",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/corpus_identity.py --check (F0): PASS, no row moved",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python docs/design/prototypes/fit/fit.py --check (at 5b5b16945): every file as committed",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    },
+    {
+      "cmd": "codehealth diff --base main (at 5b5b16945): PASS, 5 touched files, debt 37.30 to 37.30",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mypy; ruff check .; ruff format --check . (at 5b5b16945): no issues in 719 source files; clean; 2196 files formatted",
+      "cwd": ".claude/worktrees/fit",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "FIT.REFUSALS",
+      "description": "each construct the run cannot compute is refused typed by admission and by the run (FIT-1 F1 to F6; FIT-2 rules A, C and S1)",
+      "result": "pass"
+    },
+    {
+      "id": "FIT.UNUSED",
+      "description": "a definition that no connection names does not change the compile (rule B)",
+      "result": "pass"
+    },
+    {
+      "id": "FIT.SEEN-FAIL",
+      "description": "the FIT-2 tests, run on the tree at 8de598fc4, fail where the review says: 10 failed, 58 passed; its controls and test 6 pass before and after",
+      "result": "pass"
+    },
+    {
+      "id": "FIT.F0",
+      "description": "the corpus of released results is unchanged",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/roadmap/1.0-format-fit.md",
+      "sha256": "8c1d8b0fc88e83758e94e6844e11c57a7f80197fb486202a0eb5bd602b256b8e",
+      "description": "the format check and the rulings R1 to R4"
+    },
+    {
+      "path": "docs/reviews/FIT-review.md",
+      "sha256": "2ab3cea650d7b5d45aeb3243f216b12d806e3d26e78bf8126f024149cef62871",
+      "description": "the design lane's review of FIT-1, with the specification of FIT-2"
+    },
+    {
+      "path": "docs/FIT_DECISIONS.md",
+      "sha256": "ed0aa1520e88c939535b5b8152ef0e8c96dcde07a6a8b168c1648e49126797d9",
+      "description": "build decisions"
+    },
+    {
+      "path": "docs/design/prototypes/fit/output.json",
+      "sha256": "9fd7746ac94bbc6bff38c5a9ed63aefeb2452e5ec0dbfde0176c87e7ea1cba5f",
+      "description": "what the three documents are refused with"
+    }
+  ],
+  "limitations": [
+    "CI has not run at this head: Arm, macOS, Windows, default-install and the cross-platform identity step are untested there.",
+    "Version 0.8.0 computes a substream of kind solid as the fluid, and the run ends VERIFIED; CHANGELOG.md and the limitations guide say so. This package refuses such a document; it does not compute it.",
+    "Nothing of the three fields is solved: no solids, polymer or electrolyte unit or method exists, and an adsorbed phase is refused at admission.",
+    "Rule R1 (2) of the FIT page waits for the user, and ADR 0062 Amendment FIT-A1 and ADR 0068 Amendment FIT-1 are Proposed.",
+    "Status tested, not reviewed: the design lane reviewed FIT-1; the repairs of FIT-2 had no second review.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan. Numerical verification only, no empirical validation."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

@@ -207,3 +207,12 @@ own evidence package (`evidence/CH08/<commit>/`). The alternative `|CH08` is app
 `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 12's
 `|SCALE-B`, with `CH08_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive: every id the previous pattern
 accepts is still accepted, and no other id is admitted (`CH0`, `CH09` and `ch08` stay refused).
+
+## Amendment 15 (2027-01-02, by D3): `FIT`
+
+The package FIT (solids, polymers and electrolytes against the version 2 formats; branch `wp/FIT`;
+`docs/reviews/FIT-review.md`) has its own evidence package (`evidence/FIT/<commit>/`). The alternative `|FIT` is appended
+to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 13's
+`|CH08`, with `FIT_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Amendment 14 is `CMP-R12`'s, on its own branch.
+Additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`FI`, `FITT` and `fit`
+stay refused).
