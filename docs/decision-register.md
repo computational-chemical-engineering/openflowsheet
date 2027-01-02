@@ -23880,3 +23880,13 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **What this does not show.** Agreement with a plant. TESPy's water is CoolProp's, whose constants this project shares.
 
 **What would reopen it.** A new version of either tool, or a change of a registered expectation.
+
+## R-1471: a version 2 document that the run cannot compute is refused at admission (2027-01-02; accepted)
+
+(2027-01-02; FIT; `docs/roadmap/1.0-format-fit.md`; review `docs/reviews/FIT-review.md`; the amendments of ADR 0062 and ADR 0068 are Proposed.) Refused typed, `construct_unavailable`, before the solve: another substream kind than `mixed`, more than one substream, substream ids that differ between used definitions, attributes, group bases, a reaction scope without its substream, an adsorbed phase in a stream, amounts in kg or segment-mol. A definition that no stream names is ignored. In 0.8.0 a substream of kind `solid` was computed as the fluid and could end `VERIFIED`; the changelog and the limitations page say so.
+
+**Rejected.** To compute them now: that is the work of X18 to X20. A notice in place of a refusal: a verified wrong number stays. A release 0.8.1 for this alone: no example or corpus document has such a stream.
+
+**What this does not show.** That the formats of these constructs are right for the later work; that is the FIT page's ruling R2, by reading.
+
+**What would reopen it.** The work package that computes one of them: its refusal is then lifted, which is an addition.
