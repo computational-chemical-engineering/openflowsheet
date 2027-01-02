@@ -193,14 +193,16 @@ def parted_states(unit: UnitToCompile, states: TearStates) -> dict[str, tuple[fl
     return {b.connection: (*(part * n for n in amounts), h, p) for b, part in parts}
 
 
-def merged(first: ContractResult, second: ContractResult) -> ContractResult:
+def merged(
+    first: ContractResult, second: ContractResult, source: str | None = REPROPAGATED
+) -> ContractResult:
     """`second`, the solve from a re-propagated start, with `first`'s attempts before
-    its own (renumbered on, its first opened by `REPROPAGATED`), its `nearest` renumbered alike,
-    and the counters and flags of both summed."""
+    its own (renumbered on, its first opened by `source`; `None`: as it was), its `nearest`
+    renumbered alike, and the counters and flags of both summed."""
     shift = len(first.attempts)
     attempts = [replace(record, attempt=record.attempt + shift) for record in second.attempts]
-    if attempts:  # none where the first opening of the solve failed
-        attempts[0] = replace(attempts[0], opening_source=REPROPAGATED)
+    if attempts and source is not None:  # none where the first opening of the solve failed
+        attempts[0] = replace(attempts[0], opening_source=source)
     nearest = second.nearest
     return replace(
         second,

@@ -9,6 +9,10 @@ model is a program of its own (X27, design note sections 5.3, 5.5 and 9).
   has failed: it then gives the same fault. All children are gone when the `with` ends.
 - `for_verifier`: the units as the verifier compiles them, asking their own sessions.
 - `external_start`: one call at the inlets of the start; the closed answer is the outlets' start.
+- `opened_units`: the opening rule, the last act of every start. In flow order, n, T, P and h of
+  each unit's outlets become its closed answer at the inlets of the start vector, so that its
+  balance is closed before the first step, and every Newton step keeps it so.
+- `open_balance`: how far a balance of an external unit is open at a state, for the closing rule.
 - `convention_refusals`: a component that the conserved rows let change needs a formation enthalpy.
 - `opening_refusals`: a bundle with an external unit is not opened again, until its record can
   answer in place of the model (X27-WO6).
@@ -16,23 +20,29 @@ model is a program of its own (X27, design note sections 5.3, 5.5 and 9).
 
 from __future__ import annotations
 
+import math
 import sys
 import tempfile
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Final
 
+import numpy as np
+import numpy.typing as npt
+
 from openflowsheet.adapters.external.session import CallBudget, ExternalSession, SessionLimits
 from openflowsheet.adapters.external.unit_messages import Opening
 from openflowsheet.adapters.external.unit_program import ExternalProgram
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.methods.convention import ConventionRefusedError, check_reaction
 from openflowsheet.reaction.structure import null_space
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.registry.external import (
+    SHIFT,
     ExternalDescriptionError,
     inlet_point,
     inlet_temperature,
@@ -44,6 +54,7 @@ from openflowsheet.registry.external import (
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.compile import UnitToCompile
+from openflowsheet.units_v2.energy import port_reads, port_values
 from openflowsheet.units_v2.external_block import (
     Conserved,
     ExternalAnswer,
@@ -51,6 +62,7 @@ from openflowsheet.units_v2.external_block import (
     Purpose,
     Question,
 )
+from openflowsheet.units_v2.external_order import flow_order
 from openflowsheet.units_v2.external_unit import ExternalUnit, unit_variable
 from openflowsheet.units_v2.forms import port_dormant
 from openflowsheet.units_v2.types import ParameterValue
@@ -66,6 +78,8 @@ __all__ = [
     "external_start",
     "for_verifier",
     "is_external",
+    "open_balance",
+    "opened_units",
     "opening_refusals",
     "with_balances",
 ]
@@ -314,11 +328,26 @@ class _Start:
             values[variable] = u[name]
         return u
 
+    def temperature(self, port: str, answer: Mapping[str, float]) -> float:
+        """T of an outlet: the model's own, with the shift of the mode `duty` where it is known."""
+        shift = self.fixed.get(self._own(SHIFT), 0.0) if self.unit.shifted else 0.0
+        return answer[f"{port}.T"] + shift
+
+    def answer(self, values: dict[str, float]) -> tuple[dict[str, float], dict[str, float]]:
+        """(u, the closed answer to it) by name, at the inlets; the unit's own variables but the
+        duty go into `values`."""
+        u = self.inputs(values)
+        given = self.block.values([u[name] for name in self.block.input_ids])
+        answer = dict(zip(self.block.output_ids, given, strict=True))
+        for port in self.outlets:
+            values[self._own(outlet_temperature(port))] = self.temperature(port, answer)
+        return u, answer
+
     def outlet(self, port: str, answer: Mapping[str, float]) -> tuple[tuple[float, ...], float]:
-        """(state, enthalpy flow) of an outlet at the model's own T."""
+        """(state, enthalpy flow) of an outlet at `temperature`."""
         names = self.unit.stream_components(self.layouts[port])
         amounts = tuple(answer[f"{port}.n.{c}"] for c in names)
-        t = answer[f"{port}.T"]
+        t = self.temperature(port, answer)
         p = answer.get(f"{port}.P", self._pressure(port))
         if port_dormant(amounts):
             h = self.states[self.layouts[self.inlets[0]].connection][-2]
@@ -337,15 +366,11 @@ def external_start(
     """The outlet states of an external unit in `_start`, and its own variables into `values`: one
     call at the inlets of the start, or the answer that the session already has."""
     start = _Start(problem, item, states, fixed)
-    u = start.inputs(values)
-    block = start.block
-    given = block.values([u[name] for name in block.input_ids])
-    answer = dict(zip(block.output_ids, given, strict=True))
+    u, answer = start.answer(values)
     found, heat = {}, 0.0
     for port in start.outlets:
         state, flow = start.outlet(port, answer)
         found[start.layouts[port].connection] = state
-        values[start._own(outlet_temperature(port))] = answer[f"{port}.T"]
         heat += flow
     for port in start.inlets:
         *amounts, h, _ = states[start.layouts[port].connection]
@@ -353,6 +378,68 @@ def external_start(
     duty = unit_variable(start.instance, "Q", start.unit.duty)
     values[duty] = u["Q"] if start.unit.shifted else heat
     return found
+
+
+def opened_units(problem: Any, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """`x` after the opening rule (module docstring), `x` itself without an external unit. Besides
+    the outlets, T of each inlet is made that of its stream: the block reads it. A connected outlet
+    that is a declared tear is set too, in place of its hint. Where the model refuses a state, this
+    unit and those after it stay as they are: the first residual gives the same refusal."""
+    external = [item for item in problem.units if isinstance(item.model, ExternalUnit)]
+    units = {item.binding.instance: item for item in external}
+    order = flow_order({name: (item.inlets, item.outlets) for name, item in units.items()})
+    with suppress(DomainError):
+        for name in order:
+            x = _opened(problem, units[name], x)
+    return x
+
+
+def _opened(
+    problem: Any, item: UnitToCompile, x: npt.NDArray[np.float64]
+) -> npt.NDArray[np.float64]:
+    at = dict(zip(problem.variable_ids, map(float, x), strict=True))
+    reads = port_reads(problem.topology.energies, item.binding.instance)
+    layouts = [found[0] for found in item.wiring.material.values()]
+    states = {
+        layout.connection: tuple(at[layout.variable_id(slot)] for slot in layout.slots)
+        for layout in layouts
+    }
+    start = _Start(problem, item, states, {**at, **port_values(reads, at)})
+    written: dict[str, float] = {}
+    _, answer = start.answer(written)
+    for port in start.outlets:
+        layout = start.layouts[port]
+        state, _ = start.outlet(port, answer)
+        written |= dict(zip(map(layout.variable_id, layout.slots), state, strict=True))
+    return np.array([written.get(v, at[v]) for v in problem.variable_ids], dtype=np.float64)
+
+
+def open_balance(problem: Any, x: Sequence[float] | npt.NDArray[np.float64]) -> float:
+    """The largest |sum out - sum in| of a row that an external unit conserves at `x`, mol/s,
+    summed as the certificate sums it (check (3)); 0 without an external unit."""
+    at = dict(zip(problem.variable_ids, map(float, x), strict=True))
+    return max(
+        (
+            abs(_open(item, row, at))
+            for item in problem.units
+            if isinstance(item.model, ExternalUnit)
+            for _, row in _named_rows(item.model.conserved(item.wiring))
+        ),
+        default=0.0,
+    )
+
+
+def _open(item: UnitToCompile, row: Mapping[str, float], at: Mapping[str, float]) -> float:
+    assert isinstance(item.model, ExternalUnit)
+    terms = []
+    for (layout, *_), sign in (
+        (found, 1.0 if found[0].connection in item.outlets else -1.0)
+        for found in item.wiring.material.values()
+    ):
+        names = item.model.stream_components(layout)
+        amounts = (at[layout.variable_id(slot)] for slot in layout.slots)
+        terms += [sign * row[c] * n for c, n in zip(names, amounts, strict=False)]
+    return math.fsum(terms)
 
 
 # ---------------------------------------------------------------------------------------------

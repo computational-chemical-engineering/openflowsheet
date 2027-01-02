@@ -149,6 +149,8 @@ from openflowsheet.application.v2_external import (
     external_start,
     for_verifier,
     is_external,
+    open_balance,
+    opened_units,
     with_balances,
 )
 from openflowsheet.application.v2_fresh_compile import (
@@ -195,6 +197,7 @@ from openflowsheet.application.v2_repropagation import (
     Composed,
     StartSource,
     after_refusal,
+    merged,
     parted_states,
     repropagated,
     start_source,
@@ -2784,8 +2787,14 @@ def _for_verifier(topology: _Topology) -> _Topology:
 
 
 def _solved_from(problem: V2Problem, start: npt.NDArray[np.float64]) -> ContractResult:
-    """The contract's solve of `problem` from `_start`'s state, its labelled ĥ re-seeded."""
+    """The contract's solve of `problem` from `_start`'s state, its labelled ĥ re-seeded; last, the
+    opening rule of its external units (`v2_external.opened_units`). What that rule wrote is a label
+    no more."""
     start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+    opened = opened_units(problem, start)
+    if opened is not start:
+        start = opened
+        problem.mark_labelled(problem.labelled & reactivation.labelled_at(problem, start))
     return solve(problem, start, problem.policy, trace=Trace())
 
 
@@ -2805,6 +2814,51 @@ def _first_solve(
         if held is None:
             raise
         return held
+
+
+#: A solve with what it was made of.
+type _Solved = tuple[V2Compilation, V2Problem, ContractResult]
+
+
+def _improved(
+    solved: _Solved, start: npt.NDArray[np.float64], composed: Composed[V2Compilation, V2Problem]
+) -> tuple[_Solved, tuple[Coded, ...]]:
+    """The first solve, from `start`, after the later starts (`repropagated`) and the closing rule.
+    Where a block's model fails in one of them the result so far stands, but for its outcome, and
+    the reason is given."""
+    _, problem, result = solved
+    settles = any(terms.model_id == CSTR for terms in problem.topology.terms)
+    try:
+        again = repropagated(
+            (start, result, problem.discarded),
+            composed,
+            _start,
+            _solved_from,
+            _refilled if problem.discarded or settles else None,
+        )
+        solved = again or solved
+        return _closed(solved, composed), ()
+    except BlockFailedError as failed:
+        compilation, problem, result = solved
+        result = replace(result, outcome="EVALUATION_ERROR", message=str(failed))
+        return (compilation, problem, result), (failed.coded,)
+
+
+def _closed(solved: _Solved, composed: Composed[V2Compilation, V2Problem]) -> _Solved:
+    """The closing rule (X27 design note, section 5.3). Where a converged state leaves a balance of
+    an external unit open by more than the certificate takes, one more solve on a fresh problem,
+    from that state after the opening rule; its attempts follow the others. Without a converged
+    result the first one stands, and a balance that is open then is the certificate's to refuse."""
+    _, problem, result = solved
+    if not result.converged or open_balance(problem, result.x) <= KIND_TOLERANCE["molar_flow"]:
+        return solved
+    compilation, fresh = composed(last=problem.last_start)
+    fresh.refilling = problem.refilling  # which start the run reports (`start_notices`)
+    try:
+        found = _solved_from(fresh, np.array(result.x, dtype=np.float64))
+    except (StatePointRefusedError, ValueError, ArithmeticError):  # as `repropagated`
+        return solved
+    return (compilation, fresh, merged(result, found, None)) if found.converged else solved
 
 
 def run_v2_compiled(
@@ -2871,21 +2925,9 @@ def _run_compiled(
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
     else:
-        settles = any(terms.model_id == CSTR for terms in topology.terms)
-        try:
-            again = repropagated(
-                (start, result, problem.discarded),
-                composed,
-                _start,
-                _solved_from,
-                _refilled if problem.discarded or settles else None,
-            )
-        except BlockFailedError as failed:  # the first result stands, but for its outcome
-            again = None
-            faults.append(failed.coded)
-            result = replace(result, outcome="EVALUATION_ERROR", message=str(failed))
-        if again is not None:
-            compilation, problem, result = again
+        solved, fault = _improved((compilation, problem, result), start, composed)
+        compilation, problem, result = solved
+        faults.extend(fault)
     compiled, model = problem.compiled, problem.model
     x = tuple(float(v) for v in result.x)
     evidence = evidence_at(
