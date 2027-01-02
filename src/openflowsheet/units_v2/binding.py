@@ -96,7 +96,9 @@ An external unit (ADR 0084): its streams are plain and carry the same components
 `external_stream_unsupported(<instance>, <port>)`, and its model knows each of them, else
 `external_component_unknown(<instance>, <component>)`; a required port has a stream, else
 `port_unconnected(<instance>, <port>)`; each number of the instance is in the range in which the
-model may be called, else `external_parameter_out_of_range`.
+model may be called, else `external_parameter_out_of_range`; and no external units feed each other
+in a closed ring of direct connections, else `external_ring(<instance>, <connections>)`, once per
+ring.
 
 `signal_rows(revision)` resolves the signal connections from a probe into a parameter or a
 specification (ADR 0065 D10, `units_v2.signals`): the probe target as a specification's
@@ -132,6 +134,7 @@ from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.controller import MODELS as CONTROLLERS
 from openflowsheet.units_v2.cosimulation import exchanges
 from openflowsheet.units_v2.energy import EnergyConnection, EnergyPort, energy_variable_id
+from openflowsheet.units_v2.external_order import closed_rings
 from openflowsheet.units_v2.legacy_adaptable import NOT_ADAPTABLE
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.signals import SignalRow, signal_variable_id
@@ -166,6 +169,8 @@ _NON_MATERIAL: Final[Mapping[str, frozenset[str]]] = {
     "signal": frozenset({"signal-v1"}),
 }
 _LEGACY_TEMPLATE: Final = "nTP-v1"
+#: The execution class of an external unit's model (ADR 0084).
+EXTERNAL_PROCESS: Final = "external_process"
 
 
 def _registry(registry: Registry | None) -> Registry:
@@ -661,7 +666,7 @@ def _external_refusals(
     document: Mapping[str, Any], instance: Mapping[str, Any], manifest: Mapping[str, Any]
 ) -> list[Coded]:
     """What an external unit does not take of the revision (module docstring)."""
-    if manifest["execution"]["class"] != "external_process":
+    if manifest["execution"]["class"] != EXTERNAL_PROCESS:
         return []
     name = instance["id"]
     carried = _carried_by_port(document, name)
@@ -671,6 +676,33 @@ def _external_refusals(
         *_unknown_components(name, manifest, carried),
         *_outside_domain(instance, manifest),
     ]
+
+
+def _ring_refusals(
+    document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
+) -> list[Coded]:
+    """`external_ring` for each closed ring of direct connections between external units: no start
+    can set their outlets one after another (`units_v2.external_order`)."""
+    ends: dict[str, tuple[list[str], list[str]]] = {
+        instance["id"]: ([], [])
+        for instance in document["instances"]
+        if _is_external(units.get((instance["model"]["id"], instance["model"]["version"])))
+    }
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end, side in (("to", 0), ("from", 1)):
+            name = connection[end].get("instance")
+            if name in ends:
+                ends[name][side].append(connection["id"])
+    return [
+        Coded("external_ring", {"unit": unit, "connections": ", ".join(ring)})
+        for unit, ring in closed_rings(ends)
+    ]
+
+
+def _is_external(unit: Registered | None) -> bool:
+    return unit is not None and unit.document["payload"]["execution"]["class"] == EXTERNAL_PROCESS
 
 
 def signal_models(units: Mapping[tuple[str, str], Registered]) -> frozenset[str]:
@@ -1018,6 +1050,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     built = signal_models(units)
     refusals = [*body_refusals(document), *_unbuilt(document, _reacting(document, units), built)]
     refusals.extend(_multiplicity_refusals(document, units))
+    refusals.extend(_ring_refusals(document, units))
     refusals.extend(_coordinate_refusals(document, units))
     rows, refused = specification_rows(revision)
     refusals.extend(refused)
