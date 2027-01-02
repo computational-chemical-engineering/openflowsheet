@@ -18,7 +18,7 @@ Agent: `opus-engineer`, worktree `.claude/worktrees/x28fc`, branch `wp/X28F-WO3`
 
 - C: the 3 reactant cases and 400 of 400 random steps converge with the built core. X27's harness is in `.claude/worktrees/x27/docs/design/prototypes/x27`; read only, another suite runs in that worktree.
 - C: the ledger (`docs/design/prototypes/x28f/ledger.sh`, tests/f4 f5 f6 w3 x08 x09 x13 tx) against `~/.cache/line07/tmp/x28fb-ledger-head` (that is wp/X28F after WO2, before WO2b: the runs with the notice `empty_start_used` differ by that notice only): 0 converged runs moved, iterations included. List each run that newly converges, with its independent answer (G2). A moved digit is a stop, not a re-pin.
-- F0 PASS; `tests/test_generator_checks.py`; ruff; mypy; `codehealth diff` PASS (`/home/eajfpeters/Code/cce-code-health/.venv/bin/codehealth`).
+- F0 PASS; `tests/test_generator_checks.py`; ruff; mypy; `codehealth diff` PASS (the codehealth tool of the workstation).
 - The wide run last (`~/.cache/line07/wide.sh`, selection of WO12 in `docs/X28F_DECISIONS.md` "Gates"). Start it, and wait for its one notice only if nothing else is left.
 
 **Running.** Root `.venv/bin` first on PATH and `PYTHONPATH=src`: the root environment imports the main checkout's `src`. Short runs through `~/.cache/line07/light.sh`, long ones through `.claude/skills/line07/run.sh`; at most 3 cores. Paths staged by name. Do not push.
