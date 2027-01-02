@@ -89,6 +89,8 @@ def test_an_answer_that_breaks_the_rules(change: dict[str, Any], slopes: bool, r
         (b'{"id": 1, "y": [-Infinity]}\n', "not_finite"),
         (b'{"y": [' + b"1" * 10000 + b"]}\n", "not_json"),  # above Python's limit of digits
     ],
+    # short: pytest puts the id in an environment variable, and Windows limits its length
+    ids=["text", "array", "bytes", "deep", "nan", "infinity", "digits"],
 )
 def test_a_line_that_is_no_message(line: bytes, reason: str) -> None:
     with pytest.raises(BadAnswerError) as found:
