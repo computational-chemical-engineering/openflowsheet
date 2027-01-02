@@ -20,6 +20,33 @@
 - **A definition that no stream names is ignored.** In 0.8.0 one could stop a good flowsheet with a program error
   (it added a substream id) or with `carried_components_mismatch` (it stood first and held fewer components).
 
+### Flowsheets of `std.*` units in which a flow goes to zero (X28F)
+
+A steady run that converged in 0.8.0 from its usual starts gives the same numbers. These runs failed in 0.8.0 and are repaired:
+
+- **A recycle that stops.** A flash evaporates all of its feed while its liquid goes back, or condenses all of it while its vapour goes back. In 0.8.0 such a
+  run could end `BOUND_BLOCKED`. Now it is started once more with the recycle empty, as was done before only with a `std.cstr` in the flowsheet. The result has
+  the notice `empty_start_used`, because the flows given as starting values were then not used.
+- **A reactant that is used up.** In 0.8.0 a run could end `BOUND_BLOCKED` where a flow falls steeply to zero, for example two reactants that run out together
+  in a reactor with a recycle. Now, when every other start has failed, it is solved once more with such a flow kept at zero for a step. The result has the
+  notice `last_start_used`.
+- **A flash that has only just a second phase.** In 0.8.0 a run a fraction of a watt above the bubble point could be refused `reactivation_seed_unavailable`.
+  Now it gives a result, with the notice `last_start_used` and the limitation `near_threshold` on the stability check of that point: the number of phases there
+  is decided within the tolerance.
+- **A flash outside the temperature range of its method.** In 0.8.0 such a run could stop with an error of the program, and its job was refused `unsupported`.
+  Now it is a failed run, `EVALUATION_ERROR`, with a message that names the unit, and with a bundle.
+- **The certificate of a failed run whose state could not be checked** names that state now. In 0.8.0 the name was empty, and the bundle of such a run was
+  reported as tampered.
+
+A run that fails takes longer than in 0.8.0, by at most two more solves.
+
+**Known limitation, also in 0.8.0: trace flows in a recycle with very little purge.** Where a recycle returns all but a thousandth or less of its flow, the flow
+of a component that is present only as a trace, and that reacts, can be wrong although the result is `VERIFIED`. In the cases measured, a `std.cstr` with its
+outlet returned, the error was at most 1.7e-7 mol/s with a purge of 1/1000 and 2.6e-6 mol/s with a purge of 1/10 000; an estimate of its limit is 1e-9 mol/s
+divided by the purge. Where less than about 1e-9 mol/s of the component is fed, the result can be many times the true flow (29 times in one case). Nothing in
+the result or its certificate shows it. What to do is in the guide, [Limitations and
+support](https://computational-chemical-engineering.github.io/openflowsheet/guide/limitations/#known-limitations-worth-knowing-first).
+
 ## v0.8.0 — released 2027-01-01
 
 *Notes at the release candidate C = `98d31112676514219dce7cabbb192b019e14a1b2` (RP §9.2 step 3; line `0.8`, gate set

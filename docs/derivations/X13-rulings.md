@@ -195,6 +195,7 @@ the tank marches on the feed and the recycle once more: 2.2 times the feed at a 
 
 **Decision: a third start, with the recycles empty.** A plant starts with its recycles empty; the ignited state then comes from the feed, and the recycle fills with it. Rule (X13-spec 3.2):
 1. When: the first solve ended in an outcome of `RETRY`, the second start gave no converged result, the flowsheet has a `std.cstr`, and the first start discarded the state of a tear.
+   *Proposed, 2027-01-01 (X28F, R-1474):* "the flowsheet has a `std.cstr`" goes: ADR 0065 Amendment 15 gives the start to every flowsheet with a declared tear. Nothing else in this rule changes.
 2. One propagation with those tears at zero flow (amounts 0, their discarded ĥ and P); each tank marches as in the second start. Then each tear takes the state its source gave in this same pass.
 3. One solve from there, used only if it converges. A refusal or a numerical failure in 2 or 3 ends it, and the run reports its first result.
 4. The accepted result carries the attempts and counters of all three solves; `start_source` is `initializer_repropagated`.

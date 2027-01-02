@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 import numpy.typing as npt
 
+from openflowsheet.application.v2_repropagation import CSTR
 from openflowsheet.application.v2_start_march import STEADY, PointRates, coefficients
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import StatePointRefusedError
@@ -19,6 +20,7 @@ from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
+from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.pfr import RADAU_A, STAGES
 from openflowsheet.std.rate_law import P_STANDARD, at_rest
@@ -268,6 +270,18 @@ def _unsettled(settling: Mapping[str, str], unresolved: Collection[str]) -> tupl
     )
 
 
+def start_notices(problem: V2Problem) -> tuple[Coded, ...]:
+    """`last_start_used` of a `problem` that was solved from the last start, and `empty_start_used`
+    of one from the third, whose empty tears drop the hints' flows (ADR 0065 Amendment 15). A run
+    reports such a problem only when its solve converged. The third start not with a `std.cstr`:
+    these runs had it, without a notice, in 0.8.0."""
+    if problem.last_start:
+        return (Coded("last_start_used"),)
+    if not problem.refilling or any(u.model_id == CSTR for u in problem.topology.terms):
+        return ()
+    return (Coded("empty_start_used"),)
+
+
 def solve_notices(
     problem: V2Problem,
     result: ContractResult,
@@ -275,13 +289,14 @@ def solve_notices(
     settling: Mapping[str, str],
 ) -> tuple[Coded, ...]:
     """The notices of a solve: `trace_notices`, `kinetic_notices` (the `settling` of a converged
-    run is not told) and `resolution_notices`."""
+    run is not told), `resolution_notices` and `start_notices`."""
     resolution = resolution_notices(problem, result)
     unresolved = {str(notice.params["instance"]) for notice in resolution}
     return (
         *trace_notices(problem, result),
         *kinetic_notices(problem, resting, {} if result.converged else settling, unresolved),
         *resolution,
+        *start_notices(problem),
     )
 
 
@@ -290,11 +305,21 @@ def _dormant(problem: V2Problem, point_id: str, reason: str) -> bool:
     return problem.model.opened_dormant(point_id) or reason == "zero_flow"
 
 
+def _within_the_flash(
+    problem: V2Problem, point_id: str, report: StabilityReport
+) -> StabilityReport:
+    """`report`, with the flash's tm and `near_threshold` at a point whose held set stands although
+    its flash finds a phase less (`V2Problem.within`; ADR 0065 Amendment 15)."""
+    tm = problem.within.get(point_id)
+    return report if tm is None else replace(report, near_threshold=True, tm_min=tm)
+
+
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
     if not result.converged:
         return None
     entries = []
-    for point_id, report in result.closure:
+    for point_id, closed in result.closure:
+        report = _within_the_flash(problem, point_id, closed)
         if _dormant(problem, point_id, report.reason):
             # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
             # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry

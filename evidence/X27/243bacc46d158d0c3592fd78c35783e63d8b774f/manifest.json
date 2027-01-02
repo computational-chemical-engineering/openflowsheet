@@ -1,0 +1,211 @@
+{
+  "work_package": "X27",
+  "commit": "243bacc46d158d0c3592fd78c35783e63d8b774f",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "X27 on wp/X27-WO4, work orders WO3 (with the rule of X27-DC3) and WO4 with the repairs X27-FIX5 and X27-FIX6: the projection of an external model's answer, the session with its program, the template and the example; gates in docs/design/X27-external-models.md section 12",
+    "case_hash": "730eec5c31dccd009e9ab7d8e68ebc0f71d04d3e981e4b73f22f40fcef4dd5fd",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "python scripts/corpus_identity.py --check: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27/test_external_projection.py -k \"claim_2 or 60_digits or absent_inert\": 13 passed, 24 deselected (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider -s tests/x27/test_external_session.py -k g8: 2 passed, 95 deselected; G8: median 0.143 ms, 95 % 0.171 ms (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27/test_external_session.py -k g9: 26 passed, 71 deselected (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27/test_external_newton.py -k \"trace_of_an_inert or random_recycles\": 25 passed, 29 deselected (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27/test_external_projection.py tests/x27/test_external_block.py -k \"never_refused or below_the_roundoff_is_not or loses_its_inert or no_sum_can_see or exact_model_at_a_trace or takes_the_whole_defect or cannot_take or zero_in_the_feed or cannot_close or step_0_removes\": 32 passed, 75 deselected (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/x27: 468 passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py, before this manifest existed: 1015 passed, 19 skipped (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_m07a_harvest.py, before this manifest existed: 5 passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_t08_w2_support_envelope.py, before this manifest existed: 41 passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_generator_checks.py: 43 passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py: 6 passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/registry_builtin.py --check: clean, 129 descriptors in 9 tables, table digests held (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check .: all checks passed (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff format --check .: 2237 files already formatted (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "mypy (as scripts/check.sh runs it): no issues found in 729 source files (at 243bacc46)",
+      "cwd": ".claude/worktrees/x27w4",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "G1",
+      "description": "F0: every registered row of M1 to M9 as recorded; no row moves",
+      "result": "pass"
+    },
+    {
+      "id": "G4",
+      "description": "tests/x27/test_external_projection.py: the block's derivative against 60 digits at most 1e-9 scaled with the model's derivative; claim 2 for random df at most 1e-11 mol/s per mol/s, at most 0.1 % of the columns above 1e-12, no entry of an input above 0 in the row of a flow 0; an absent inert 1 to 1e-12 (the limits the 13 cases assert)",
+      "result": "pass"
+    },
+    {
+      "id": "G8",
+      "description": "tests/x27/test_external_session.py: the time of an exchange with 24 inputs, 1000 calls, at most 1 ms (the test judges the tenth percentile); one child for two compiles of a run with values and derivatives, one more for the verifier's session. Linux x86-64; measured through the session and the compiled problem, not through a flowsheet run (WO5)",
+      "result": "pass",
+      "value": "median 0.143 ms, 95 % 0.171 ms",
+      "expected": "at most 1 ms"
+    },
+    {
+      "id": "G9",
+      "description": "tests/x27/test_external_session.py on Linux x86-64: crash, hang, NaN, text on stdout, wrong length, negative flow and defect each give their code within the limit and 5 s, and no child is left (26 cases). The gate's four platforms are the check G9.PLATFORMS",
+      "result": "pass"
+    },
+    {
+      "id": "G9.PLATFORMS",
+      "description": "G9 on all four platforms",
+      "result": "fail",
+      "value": "CI run 53238322969 at f602a1a7e: Linux x86-64, Linux arm64 and macOS green; Windows failed in two tests, repaired in X27-FIX6. No CI run since; none at this head"
+    },
+    {
+      "id": "G19",
+      "description": "tests/x27/test_external_newton.py: the 24 settings of a trace inert, 40 solves each, 960 of 960 CONVERGED; 600 random recycles, at least 598 CONVERGED and the rest BOUND_BLOCKED, none by a flow of which the model's answer is 0 (the limits the 25 cases assert)",
+      "result": "pass"
+    },
+    {
+      "id": "G20",
+      "description": "tests/x27/test_external_projection.py and test_external_block.py: 10000 exact splitters and reactors with traces to 1e-18 with 0 refused and 0 notices; the wrong models of `refusals` each refused, accepted or noticed as the cases say (32 cases)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/design/X27-external-models.md",
+      "sha256": "730eec5c31dccd009e9ab7d8e68ebc0f71d04d3e981e4b73f22f40fcef4dd5fd",
+      "description": "design note: contract, gates and work orders"
+    },
+    {
+      "path": "src/openflowsheet/units_v2/external_block.py",
+      "sha256": "4f54c8c1b7240094d4a92373e27e4252af3d03e684258f29939136edc1bf3fd1",
+      "description": "the block of an external unit, with its projection"
+    },
+    {
+      "path": "src/openflowsheet/adapters/external/session.py",
+      "sha256": "8bedd2abf50c38bf56ffaa8b5d2e8eb4186c97d6c397663a90e7c14be8073269",
+      "description": "the session with an external model"
+    },
+    {
+      "path": "src/openflowsheet/adapters/external/unit_messages.py",
+      "sha256": "1778bd68f5c3227b73d923fd44ced48afe0041f5dc673efba009ed77f3578797",
+      "description": "the messages of the exchange"
+    },
+    {
+      "path": "src/openflowsheet/adapters/external/unit_program.py",
+      "sha256": "b16b6a8d750c2247cf81dab69067b209ac9b6eddbb053defb48fda28ed909f87",
+      "description": "the command line of a model"
+    },
+    {
+      "path": "src/openflowsheet/adapters/external/package_child.py",
+      "sha256": "4da7325df762e3ef99d86718fb40227916d422ebb21cd9a191d333a0bad80943",
+      "description": "the bootstrap of a Python model"
+    },
+    {
+      "path": "examples/external/template/ofs_unit.py",
+      "sha256": "f488c41a4ea480ab652d28fc2928bb64e2d28943be40ebd2aa1dc851e5d58790",
+      "description": "the message loop of the template"
+    },
+    {
+      "path": "examples/external/template/README.md",
+      "sha256": "47ec87c7f01a0ef2c5f5934072a13f21473d286eb3f3f844e9cfdfd6f31e7620",
+      "description": "the template's page"
+    },
+    {
+      "path": "examples/external/shift_reactor/model.py",
+      "sha256": "1fcef309b0f1b8212f450b680013e73067eaef660975730f06b795a04c68c018",
+      "description": "the example's model"
+    },
+    {
+      "path": "docs/X27_DECISIONS.md",
+      "sha256": "226bc7cc174e156284ef03bcc614043f912756ec5cd59e0c655c462426b66ede",
+      "description": "build decisions and numbers"
+    },
+    {
+      "path": "docs/reviews/X27-DC3.md",
+      "sha256": "b566a8e8a1a1ad44239c9cde398348a034486edc142f3f0070659ea4f38a651f",
+      "description": "design check of the projection's weights"
+    },
+    {
+      "path": "docs/reviews/X27-review2.md",
+      "sha256": "35729f34adbafa9e088c4dfda4f822fc29ce6434912eeb96dd7cdcc64fa58752",
+      "description": "independent design-lane review of WO3 and WO4"
+    }
+  ],
+  "limitations": [
+    "No user can place an external unit: the block and the session are not in the flowsheet route (WO5), which does not yet catch a fault of a model. Nothing here is usable by a user.",
+    "The size limit of a model's error output is checked five times a second and can be passed by about 0.5 GB, more by a model that ignores TERM; output written between two questions is seen late (WO5b). The figure is docs/X27_DECISIONS.md, X27-FIX5, and was not measured again here.",
+    "On POSIX a program that a model starts is not ended by the host; the template ends what it starts through its own run.",
+    "A trace fed at 1e-16 mol/s or less into a recycle whose bulk reacts can end BOUND_BLOCKED: 39 of 720 (docs/design/X27-external-models.md, revision after WO3 and DC3; not repeated here). It gives no wrong result.",
+    "Gate G9 asks for four platforms; only Linux x86-64 was run at this head. CI run 53238322969 at f602a1a7e was green on Linux and macOS and failed on Windows in two tests, not in the product (a clean-up, a test name too long), repaired in X27-FIX6 and not yet run on Windows.",
+    "Gates G2, G3, G5 to G7, G10 to G18 and G21 belong to later work orders and were not run.",
+    "The full suite was not run at this head: only the tests and checks listed here. The mutants of WO3, WO4 and FIX5 (docs/X27_DECISIONS.md) and the measured numbers there of G4, G9 and G19 were not repeated.",
+    "X27-FIX5 and X27-FIX6 have no second review.",
+    "No human sign-off is recorded.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}
