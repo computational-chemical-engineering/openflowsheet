@@ -1,0 +1,90 @@
+"""X27-WO4 (review X27-R1, N2): a block that can answer no more ends the run with its own
+exception. Nothing between the block and the route takes it for a refused trial."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any, Final
+
+import numpy as np
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+for place in ("tests/x27",):
+    sys.path.insert(0, str(ROOT / place))
+
+import test_unit_block as sheets  # type: ignore[import-not-found]  # noqa: E402
+import toy_sieve  # type: ignore[import-not-found]  # noqa: E402
+
+from openflowsheet.compile.casadi_backend import compile_parametric_twin  # noqa: E402
+from openflowsheet.compile.spec import BlockFailedError, DomainError  # noqa: E402
+
+toy = sheets.toy  # the registry of the toy unit, an automatic fixture
+
+
+class Gone(BlockFailedError):  # noqa: N818 - a test's own
+    """A typed failure, as an external unit's."""
+
+
+def _fail_from(monkeypatch: pytest.MonkeyPatch, method: str, call: int, error: Exception) -> None:
+    """The sieve's `method` raises `error` from its call number `call` on."""
+    answer, asked = getattr(toy_sieve.SieveBlock, method), []
+
+    def failing(self: Any, inputs: Any) -> Any:
+        asked.append(inputs)
+        if len(asked) >= call:
+            raise error
+        return answer(self, inputs)
+
+    monkeypatch.setattr(toy_sieve.SieveBlock, method, failing)
+
+
+@pytest.mark.parametrize("method", ["values", "jacobian"])
+def test_the_failure_leaves_the_backend_as_it_is(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str], method: str
+) -> None:
+    run = sheets._run(sheets._alone(sheets._sieve("A")))  # noqa: SLF001
+    x = np.array(run.result.x)
+    before = run.problem.residual(x)
+    with monkeypatch.context() as patch:
+        gone = Gone("external_timeout(A)")
+        _fail_from(patch, method, 1, gone)
+        with pytest.raises(Gone) as found:
+            run.problem.jacobian(x)
+        assert found.value is gone
+        if method == "values":
+            with pytest.raises(Gone):
+                run.problem.residual(x)
+    assert capfd.readouterr().err == ""  # no traceback of CasADi
+    assert run.problem.residual(x) == before  # nothing of the failure is kept
+
+
+def test_a_failure_leaves_the_parametric_twin_as_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    run = sheets._run(sheets._alone(sheets._sieve("A")))  # noqa: SLF001
+    spec = run.problem.compiled.spec
+    name = spec.parameter_ids[0]
+    twin = compile_parametric_twin(spec, [name])
+    x = np.array(run.result.x)
+    _fail_from(monkeypatch, "values", 1, Gone("external_crashed(A)"))
+    with pytest.raises(Gone):
+        twin.residual(x, {name: float(spec.parameters[name])})
+
+
+@pytest.mark.parametrize("method, call", [("values", 1), ("values", 4), ("jacobian", 2)])
+def test_the_failure_ends_a_solve_in_its_first_call(
+    monkeypatch: pytest.MonkeyPatch, method: str, call: int
+) -> None:
+    """In the recycle, in the first evaluation or within the Newton iteration: the route gets the
+    exception itself. A `DomainError` in its place is a refused trial, and the run ends with an
+    outcome."""
+    document = sheets._recycle(sheets._sieve("A"))  # noqa: SLF001
+    gone = Gone("external_crashed(A)")
+    with monkeypatch.context() as patch:
+        _fail_from(patch, method, call, gone)
+        with pytest.raises(Gone) as found:
+            sheets._run(document)  # noqa: SLF001
+        assert found.value is gone
+    with monkeypatch.context() as patch:
+        _fail_from(patch, method, call, DomainError("outside"))
+        assert not sheets._run(document).result.converged  # noqa: SLF001

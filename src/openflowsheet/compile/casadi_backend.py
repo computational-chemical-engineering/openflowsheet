@@ -41,7 +41,13 @@ from openflowsheet.canonical import (
     state_sha256,
     structure_sha256,
 )
-from openflowsheet.compile.spec import Algebra, DomainError, ProblemSpec, PropertyBlock
+from openflowsheet.compile.spec import (
+    Algebra,
+    BlockFailedError,
+    DomainError,
+    ProblemSpec,
+    PropertyBlock,
+)
 from openflowsheet.compile.structure_v2 import spec_model_version
 from openflowsheet.compiled import (
     Capabilities,
@@ -83,6 +89,8 @@ class _Counters:
         }
         #: Whether a block refused its inputs in the evaluation under way (`_evaluated`).
         self.refused = False
+        #: The failure of a block in that evaluation, which `_evaluated` raises.
+        self.failed: BlockFailedError | None = None
 
     def record_value(self, block_id: str) -> None:
         self._counts[block_id]["value_calls"] += 1
@@ -108,11 +116,14 @@ def _evaluated(counters: _Counters, function: ca.Function, *arguments: Any) -> c
 
     A refused trial is an expected answer, but an exception that leaves a callback makes CasADi
     print its traceback to stderr. So a callback records a `DomainError` and returns NaN, no block
-    is called after it in the same evaluation, as if it had raised, and the raise is here. Any
-    other exception still leaves the callback, traceback and all.
+    is called after it in the same evaluation, as if it had raised, and the raise is here. A
+    `BlockFailedError` takes the same way and is raised here itself, since CasADi would leave only
+    its text. Any other exception still leaves the callback, traceback and all.
     """
-    counters.refused = False
+    counters.refused, counters.failed = False, None
     result = function(*(ca.DM(argument) for argument in arguments))
+    if counters.failed is not None:
+        raise counters.failed
     if counters.refused:
         raise _TrialRefusedError("a block refused the trial state")
     return result
@@ -214,6 +225,9 @@ class _JacobianCallback(ca.Callback):  # type: ignore[misc]
             self.owner.domain_error = f"{block.block_id}: {error}"
             self.owner.counters.refused = True
             return [refused]
+        except BlockFailedError as failure:
+            self.owner.counters.refused, self.owner.counters.failed = True, failure
+            return [refused]
         try:
             return [_fill(self.owner.sparsity, triples)]
         except ValueError as error:
@@ -263,6 +277,9 @@ class _BlockCallback(ca.Callback):  # type: ignore[misc]
         except DomainError as error:
             self.domain_error = f"{self.block.block_id}: {error}"
             self.counters.refused = True
+            return [refused]
+        except BlockFailedError as failure:
+            self.counters.refused, self.counters.failed = True, failure
             return [refused]
 
     def has_jacobian(self) -> bool:
@@ -473,6 +490,8 @@ class CasadiCompiledProblem:
 
         `workspace` is read here exactly nowhere, which is what ADR 0008 D4.2 requires and what
         `test_the_workspace_is_inert` demonstrates rather than asserts by inspection.
+
+        A block's `BlockFailedError` leaves this method: it is no status of an evaluation.
         """
         self._check_state(x)
         self._check_context(context)
@@ -489,6 +508,8 @@ class CasadiCompiledProblem:
         self._begin()
         try:
             values = _evaluated(self._counters, self._residual, x.tolist())
+        except BlockFailedError:
+            raise
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             return EvaluationResult(
                 status="invalid_trial_state" if self._domain_error() else "error",
@@ -525,7 +546,8 @@ class CasadiCompiledProblem:
         )
 
     def jacobian(self, x: StateVector, context: EvaluationContext) -> JacobianResult:
-        """Evaluate the assembled sparse Jacobian at `x`, in canonical CSC with named identity."""
+        """Evaluate the assembled sparse Jacobian at `x`, in canonical CSC with named identity. A
+        `BlockFailedError` leaves it, as `residual`."""
         self._check_state(x)
         self._check_context(context)
         identity = self._identity(x, context)
@@ -546,6 +568,8 @@ class CasadiCompiledProblem:
         self._begin()
         try:
             assembled = _evaluated(self._counters, self._jacobian, x.tolist())
+        except BlockFailedError:
+            raise
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             return JacobianResult(
                 status="invalid_trial_state" if self._domain_error() else "error",
@@ -894,6 +918,8 @@ class ParametricTwin:
         try:
             pinned = [resolved[name] for name in self.parameter_ids]
             return _evaluated(self._counters, function, x.tolist(), pinned)
+        except BlockFailedError:
+            raise
         except Exception as error:  # noqa: BLE001 - the backend wraps the block's exception
             reports = [
                 report
