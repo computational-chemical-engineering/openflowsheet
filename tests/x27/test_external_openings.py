@@ -293,6 +293,27 @@ def test_g5_the_feed_comes_back(rested: tuple[dict[str, Any], Any], sweep: list[
         assert run.state()[name] == pytest.approx(cold.state()[name], abs=1e-5)
 
 
+def test_what_the_opening_wakes_is_a_label_no_more(
+    plant: Plant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The start has the feed and no outlet: the rule gives the outlets their flows, and the values
+    that belonged to an outlet at rest are then written over at no later opening."""
+    document = flow.alone(plant.add(sweep=True), sweep=NOTHING)
+    at = x13.run(document).state()
+    at |= {flow.amount(s, c): 0.0 for s in ("RET", "PER") for c in flow.GASES}
+    labels: list[frozenset[str]] = []
+    real = route.solve
+
+    def solve(problem: Any, start: Any, *more: Any, **named: Any) -> Any:
+        labels.append(frozenset(problem.labelled))
+        return real(problem, start, *more, **named)
+
+    monkeypatch.setattr(route, "solve", solve)
+    good(gates.run_from(document, list(at.values())))
+    assert f"{flow.UNIT}~x[t_in_sweep]" in labels[0]
+    assert not {v for v in labels[0] if v.startswith(("RET", "PER"))}
+
+
 def test_g5_an_inlet_comes_back_alone(plant: Plant) -> None:
     """The sweep starts while every other stream flows already: no outlet is released with it."""
     unit = plant.add(sweep=True)
