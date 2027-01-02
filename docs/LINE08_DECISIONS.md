@@ -749,3 +749,4 @@
 - 2027-01-02 09:18Z DECISION: S1 (judge every passing state in the last start) is not built now -> it changes the rule that the card names. It goes on a card of its own, with the trace fault. Alternative: none without the user.
 - 2027-01-02 09:18Z RULE: after a push, look at the Site workflow too, not only at CI: it was red at 401984afc.
 - 2027-01-02 09:37Z CI 53267943226 (wp/X28F at 401984afc), default-install: 2 failed, 26284 passed. Both are tests that read the last bits of another processor: a literal digest of computed floats, and which start of a run succeeds (the answer was right). Repaired in FIX2. Consequence for users: near the edge the last start's notice may appear on one machine and not on another, with the same answer. The run goes on for the other legs.
+- 2027-01-02 09:53Z wp/X27-WO4 (WO3, WO4, FIX5, FIX6) merged into main and pushed: CI 53258610008 and Site green, F0 PASS, 1593 tests (`test_m07a_a50` as before); R-1477.
