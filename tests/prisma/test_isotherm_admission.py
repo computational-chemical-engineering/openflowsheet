@@ -33,10 +33,19 @@ from test_record_admission import (  # type: ignore[import-not-found]  # noqa: E
 from openflowsheet.application.confinement import with_confined  # noqa: E402
 from openflowsheet.application.local import LocalApplication  # noqa: E402
 from openflowsheet.application.operations import dispatch  # noqa: E402
-from openflowsheet.application.v2_findings import validation_context  # noqa: E402
+from openflowsheet.application.v2_compiled_run import (  # noqa: E402
+    V2RunRefusedError,
+    compile_v2,
+    run_v2_compiled,
+)
+from openflowsheet.application.v2_findings import (  # noqa: E402
+    compiled_errors,
+    validation_context,
+)
 from openflowsheet.application.validation import v2_admission  # noqa: E402
 from openflowsheet.methods.lock_view import DataLock  # noqa: E402
 from openflowsheet.methods.native import compose_method  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.phase.labels import confined_components  # noqa: E402
 from openflowsheet.records import identify  # noqa: E402
 from openflowsheet.records.lock import build_lock, method_entry  # noqa: E402
@@ -120,6 +129,7 @@ def _rendered(admission: Any) -> list[str]:
 
 A16: Final = "construct_unavailable(sorbent_basis:kg:S1, design-lane)"
 A17: Final = "construct_unavailable(reaction:confined_sorbent:rs/r1/S1, design-lane)"
+ADSORBED: Final = "construct_unavailable(adsorbed_phase:S1, design-lane)"
 
 
 @pytest.fixture
@@ -184,16 +194,24 @@ def test_a27_a_confined_sorbent_in_a_solid_substream_is_a_role_conflict(
 def test_a27_confined_equals_the_composed_methods_confined_components(
     app: LocalApplication,
 ) -> None:
-    """A27's equality clause: with S1 in the substream, the revision is admitted without either
-    refusal and `confined` is the composed method's `confined_components`, {S1}."""
+    """A27's equality clause: with S1 in the substream, neither A16 nor A17 refuses and
+    `confined` is the composed method's `confined_components`, {S1}. The run computes no adsorbed
+    phase, so that refusal is the only one (FIT-2)."""
     case = Case(app, "mol", with_set=True)
     document = case.document
     substream = document["materials"]["definitions"][0]["substreams"][0]
     substream["components"].append("S1")
     admission = case.admission()
-    assert admission.outcome == "compiled"
-    assert A16 not in _rendered(admission)
-    assert not any("reaction:confined_sorbent" in r for r in _rendered(admission))
+    assert admission.outcome == "refused"
+    assert _rendered(admission) == [ADSORBED]
+    revision = parse(copy.deepcopy(document))
+    assert [
+        f"{c.code}({', '.join(c.params.values())})"
+        for c in compiled_errors(revision, app._core.records, default_registry())  # noqa: SLF001
+    ] == [ADSORBED]
+    with pytest.raises(V2RunRefusedError) as refused:
+        compile_v2(copy.deepcopy(document), app._core.records, F6_COMPILED_V1)  # noqa: SLF001
+    assert list(refused.value.refusals) == list(admission.refusals)
     store = app._core.records  # noqa: SLF001
     descriptor = default_registry().resolve("property_method", "cubic.pr-v1")
     components = [(c["id"], c["record"]) for c in document["component_set"]["components"]]
@@ -205,3 +223,20 @@ def test_a27_confined_equals_the_composed_methods_confined_components(
     )
     composed = set(confined_components(provider.describe_method()))
     assert case.confined() == composed == {"S1"}
+
+
+def test_a_sorbent_only_in_an_unused_definition_is_admitted_and_runs(
+    app: LocalApplication,
+) -> None:
+    """FIT-2's control: `adsorbed_phase` reads the substreams of the used definitions only."""
+    case = Case(app, "mol", with_set=True)
+    definitions = case.document["materials"]["definitions"]
+    unused = copy.deepcopy(definitions[0])
+    unused["id"] = "unused"
+    unused["substreams"][0]["components"].append("S1")
+    definitions.append(unused)
+    admission = case.admission()
+    assert admission.outcome == "compiled"
+    assert _rendered(admission) == []
+    run = run_v2_compiled(case.document, app._core.records, F6_COMPILED_V1)  # noqa: SLF001
+    assert run.result.outcome == "CONVERGED"
