@@ -155,7 +155,8 @@ class _Exchange:
 
 class ExternalSession:
     """One running model (module docstring); a context manager, whose end is the child's. `unit`
-    names the unit in every fault; `directory`, made when absent, is private to the session."""
+    names the unit in every fault; `directory` is the session's own: made when absent, and refused
+    when something is in it, since a file of another session can carry an answer to this one."""
 
     def __init__(
         self,
@@ -180,6 +181,9 @@ class ExternalSession:
         self._ended = False
         with self._typed("external_start_failed"):
             directory.mkdir(parents=True, exist_ok=True)
+            if any(directory.iterdir()):
+                reason = "the directory of the session is not empty"
+                self._fail("external_start_failed", "nothing was started", reason=reason)
             self._directory = directory.resolve()
             self._child = self._spawn()
             self._exchange = _Exchange(self._child)

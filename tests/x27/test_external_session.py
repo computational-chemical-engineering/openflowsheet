@@ -563,6 +563,20 @@ def test_a_program_that_cannot_start(
     assert children == []
 
 
+def test_two_sessions_have_no_directory_together(
+    tmp_path: Path, children: list[ChildProcess]
+) -> None:
+    """Review 2, S2: else the verifier's model can read what the solver's has written."""
+    given = kids.program(kids.package(tmp_path / "p"))
+    (tmp_path / "d").mkdir()  # an empty one is taken
+    with ExternalSession("R1", given, kids.opening(given), tmp_path / "d"):
+        with pytest.raises(ExternalFault) as found:
+            ExternalSession("R1", given, kids.opening(given), tmp_path / "d")
+    reason = "the directory of the session is not empty"
+    assert _code(found) == ("external_start_failed", {"unit": "R1", "reason": reason})
+    assert len(children) == 1
+
+
 def test_an_environment_that_is_gone(tmp_path: Path, children: list[ChildProcess]) -> None:
     given = kids.program(kids.package(tmp_path / "p"), str(tmp_path / "gone" / "python"))
     with pytest.raises(ExternalFault, match="external_start_failed"):
