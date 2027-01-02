@@ -128,3 +128,15 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
 - **Generator checks** (`--affected 48c03cce7`): 30 of 31 PASS in a clone; `wo_ledger` needs a local branch `main`, which the clone did not have, and passes in the worktree. `ruff`, `mypy` (718 files) clean.
   `codehealth diff --base 48c03cce7`: DIFF PASS, debt 44.30 -> 43.30.
 - **Wide run** at d73672d73: `x28fb-wide rc=0 | PASS files=443 F0 rc=0: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/tmp/x28fb-wide/corpus-identity.log) | 4777 passed, 34 skipped, 3 deselected, 20 xfailed, 59 warnings in 6951.48s (1:55:51);5406 passed, 2 skipped, 1 deselected, 8 xfailed, 91 warnings in 8177.81s (2:16:17); | log /home/eajfpeters/.cache/line07/x28fb-wide.log`
+
+## WO2b: a result found from empty recycles says so (2fd97f2e3; ADR 0065 Amendment 15, R-1470)
+
+- **Change.** `application/v2_run_report.py`, `start_notices`: `empty_start_used` where the reported problem is the third start's (`V2Problem.refilling`; a run reports such a problem only when it converged) and no unit is a `std.cstr`. It is appended to the run's notices.
+  WO3 can add its code in the same function. `CSTR` moved to `v2_repropagation.py`, beside `SPLITTER`. `start_source` and the attempt records are as they were.
+- DECISION X28F-WO2b-1: no parameter. Parameters of a notice are strings; the list of recycle streams would need another form. Reversible by the catalogue entry and one line.
+- DECISION X28F-WO2b-2: the text says that the *flows* given as starting values were not used, not every value: `emptied` keeps h and P of the state that the first start found, and a mixer takes its P from its first inlet.
+- **Measured.** 340, 360, 375, 400, 450, 500 kW and the vapour recycled at -350 and -400 kW have the notice; 320, 520, 700 kW, 375 kW from a near hint, `test_a2_...` (all three starts fail) and the tank of `test_a50_the_recycle_fills_from_empty` (third start) do not.
+- **Ledger** against `x28fb-ledger-head`: 263 files, none failed; 945 runs in both; 796 converged, 0 moved; 149 failed, 144 the same bytes, five exceptions whose text has an object's address, as before. Three runs have the notice, all of `test_cold_recycle.py`.
+  The digest does not hold the notices, and the old file has none: that no other notice moved follows from the code (one is appended), not from the ledger. `ledger.py` writes them from now on.
+- **Gates.** `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. `tests/test_msg_*`, `test_generator_checks`, `test_generated_paths`, `test_t08_w2_inventory`: 268 passed, 3 xfailed.
+  `test_cold_recycle`, `test_repropagated_start`, `test_x13_recycle`, `test_x13_second_start`: 85 passed, 1 xfailed. `ruff`, `mypy` (718 files) clean. `codehealth diff --base 8cf95ba8a`: DIFF PASS, debt 37.30 -> 37.30.
