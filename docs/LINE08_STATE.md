@@ -16,7 +16,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 - The way to 1.0: card `ofs-road-to-1-0` C, `docs/roadmap.md` (ADR 0057 Amendment 4). Aim for 0.9: the end of January, no fixed date; the release itself waits for the user.
 - On `main` and pushed since the release: POST080, census (R-1469), comparison rows 1 and 2 (R-1470), FIT (R-1471), X27 WO1 to WO4 (R-1472, R-1477). Later local commits on `main` are records only.
 - **Next free register number: R-1480** (R-1478 is kept for X27-WO5, R-1479 for X28F-S1; R-1473 to R-1476 are on wp/X28F). Evidence ids: ADR 0059, its last amendment.
-- **Runs now:** X27-FIX7 (`opus-engineer`, worktree x27w5, brief there), the repairs of review 3. X28F-S1 (`opus-engineer`, worktree x28fs). Background: watchers of CI runs, in this session only; after a restart, look at the runs by their number.
+- **Runs now:** X27-FIX7 (`opus-engineer`, worktree x27w5, brief there), the repairs of review 3. X28F-S1 is built (d593ca39a, not pushed); its ledger runs (PID 2587759 base, 2616713 head; `~/.cache/line07/x28fs-ledger-head.log` ends with SUMMARY). Then, in worktree x28fs: `python docs/design/prototypes/x28f/ledger.py ~/.cache/line07/x28fs-ledger-base.d/ledger.jsonl ~/.cache/line07/x28fs-ledger-head.d/ledger.jsonl`: 0 moved and 0 failed files needed; list the changed runs of the last start in `docs/X28F_DECISIONS.md`; remove the worktrees `~/.cache/line07/x28fs-base` and `x28fs-head`; then manifest, one `reviewer`, push, CI. Background: watchers of CI runs, in this session only; after a restart, look at the runs by their number.
 
 ## Next action
 
