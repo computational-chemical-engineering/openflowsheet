@@ -20,6 +20,7 @@ from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.phase.labels import label
+from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.pfr import RADAU_A, STAGES
 from openflowsheet.std.rate_law import P_STANDARD, at_rest
@@ -304,11 +305,21 @@ def _dormant(problem: V2Problem, point_id: str, reason: str) -> bool:
     return problem.model.opened_dormant(point_id) or reason == "zero_flow"
 
 
+def _within_the_flash(
+    problem: V2Problem, point_id: str, report: StabilityReport
+) -> StabilityReport:
+    """`report`, with the flash's tm and `near_threshold` at a point whose held set stands although
+    its flash finds a phase less (`V2Problem.within`; ADR 0065 Amendment 15)."""
+    tm = problem.within.get(point_id)
+    return report if tm is None else replace(report, near_threshold=True, tm_min=tm)
+
+
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
     if not result.converged:
         return None
     entries = []
-    for point_id, report in result.closure:
+    for point_id, closed in result.closure:
+        report = _within_the_flash(problem, point_id, closed)
         if _dormant(problem, point_id, report.reason):
             # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
             # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
@@ -337,9 +348,8 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
                     witness,
                     report.trial_set,
                     report.reason,
-                    # ADR 0065 Amendment 15: the held set stands, the flash finds a phase less
-                    report.near_threshold or point_id in problem.within,
-                    problem.within.get(point_id, report.tm_min),
+                    report.near_threshold,
+                    report.tm_min,
                 ),
                 _reaction_entry(problem, point_id, result),
             )

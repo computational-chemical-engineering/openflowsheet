@@ -1040,14 +1040,9 @@ def _held_set_stands(opened: Assignment, holds: Sequence[str], flash: Equilibriu
     routing, not its `flash`: the `opened` assignment is of that set, the flash has dropped a phase
     of it and added none, and the flash's tm says that the dropped phase belongs there (below 0 by
     more than rounding) within its own tolerance."""
-    stability = flash.stability
-    return (
-        set(opened.order) == set(holds)
-        and {p.phase.render() for p in flash.phases} < set(holds)
-        and stability.near_threshold
-        and stability.tm_min is not None
-        and stability.tm_min < -_TM_ROUNDING
-    )
+    found, tm = {p.phase.render() for p in flash.phases}, flash.stability.tm_min
+    dropped = found < set(holds) == set(opened.order)
+    return dropped and flash.stability.near_threshold and (tm or 0.0) < -_TM_ROUNDING
 
 
 class V2Problem:
