@@ -421,7 +421,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: moves; `docs/X27_DECISIONS.md` "X27-MRG-PIN").
 #: -> 38e97f7b (X27-FIX3: `units_v2/unit_blocks.py` names a fault of a block by a code of its own;
 #: no computed bit moves; old fd2eb9eb; `docs/X27_DECISIONS.md` "X27-FIX3-PIN").
-COMPILER_SHA256_PIN = "38e97f7bfa9a5be5f72212ec0b1bc1733625a03cbf99154dacebf592d423aaff"
+#: -> 195809d9 (X27-WO4: `compile/spec.py` and `compile/casadi_backend.py`, a block that can answer
+#: no more leaves with its own exception; no computed bit moves; old 38e97f7b;
+#: `docs/X27_DECISIONS.md` "X27-WO4-PIN").
+COMPILER_SHA256_PIN = "195809d92ac87a1e7041a88875ca2f46537b27c24b677975c4c476054239a92b"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
