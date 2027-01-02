@@ -19,8 +19,8 @@ outlet with the largest flow. `judge` forms the three tests of a call.
 
 **Refusals** are `ExternalRefusal`, a `DomainError`, so a refused trial: a state outside a `call`
 range, an answer that is not `ok`, a negative flow, one of the three tests. An answer that breaks
-the contract (a wrong length, a number that is not finite) is an `ExternalAnswerError`: a fault of
-the model's side, and no refused trial.
+the contract (a wrong length, a number that is not finite) is an `ExternalAnswerError`, an
+`ExternalFault`: a fault of the model's side, which ends the run and is no refused trial.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from typing import Final, Literal, NamedTuple, NoReturn
 import numpy as np
 import numpy.typing as npt
 
-from openflowsheet.compile.spec import DomainError
+from openflowsheet.compile.spec import BlockFailedError, DomainError
 from openflowsheet.registry.tokens import Coded
 
 __all__ = [
@@ -46,6 +46,7 @@ __all__ = [
     "ExternalBlock",
     "ExternalCall",
     "ExternalCalls",
+    "ExternalFault",
     "ExternalInterface",
     "ExternalModel",
     "ExternalPort",
@@ -98,8 +99,19 @@ class ExternalRefusal(DomainError):  # noqa: N818 - a refused trial, as `DomainE
         self.left = left
 
 
-class ExternalAnswerError(ValueError):
-    """An answer that is no answer of the contract (section 4.2): a fault of the model's side."""
+class ExternalFault(BlockFailedError):  # noqa: N818 - named for what it is, as its kin
+    """The model's side has failed, and no other state can help: `coded` is the typed reason."""
+
+    def __init__(self, coded: Coded, words: str) -> None:
+        super().__init__(f"{_call_text(coded)}: {words}")
+        self.coded = coded
+
+
+class ExternalAnswerError(ExternalFault):
+    """An answer that is no answer of the contract (section 4.2); `reason` is a short name."""
+
+    def __init__(self, unit: str, reason: str, words: str) -> None:
+        super().__init__(Coded("external_answer_invalid", {"unit": unit, "reason": reason}), words)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -730,16 +742,16 @@ class ExternalBlock:
         """y with NaN for `None`, which only the temperature of an outlet may be."""
         y = np.array(answer.y if answer.y is not None else (), dtype=np.float64)
         if y.shape != (len(self.output_ids),):
-            raise ExternalAnswerError(
-                f"{self.interface.unit}: {y.size} numbers for {len(self.output_ids)} outputs"
-            )
+            words = f"{y.size} numbers for {len(self.output_ids)} outputs"
+            raise ExternalAnswerError(self.interface.unit, "y_length", words)
         known = np.isfinite(y)
         known[[t for t in self._at.product_t if answer.y is not None and answer.y[t] is None]] = (
             True
         )
         if not known.all():
             name = self.output_ids[int(np.argmin(known))]
-            raise ExternalAnswerError(f"{self.interface.unit}: {name} is not a finite number")
+            words = f"{name} is not a finite number"
+            raise ExternalAnswerError(self.interface.unit, "y_not_finite", words)
         return y
 
     def _check(self, question: Question) -> Checked:
@@ -794,7 +806,8 @@ class ExternalBlock:
                 continue
             if got.projected.flows[j].any():
                 name = self.output_ids[row]
-                raise ExternalAnswerError(f"{self.interface.unit}: {name} of a stream is null")
+                words = f"{name} of a stream is null"
+                raise ExternalAnswerError(self.interface.unit, "temperature_missing", words)
             yield row, next(t for t in self._at.feed_t if question[t] is not None)
 
     # -- the derivative -------------------------------------------------------------------------
@@ -861,7 +874,8 @@ class ExternalBlock:
             return nothing
         slope = np.array(given, dtype=np.float64)
         if slope.shape != shape:
-            raise ExternalAnswerError(f"{self.interface.unit}: the derivative is not {shape}")
+            words = f"the derivative is not {shape}"
+            raise ExternalAnswerError(self.interface.unit, "j_shape", words)
         absent = np.array([[value is None for value in row] for row in given])
         offered = ~absent.all(0)
         # an outlet without flow may have no temperature, and then no derivative of it
@@ -869,7 +883,8 @@ class ExternalBlock:
         undefined[[i for i in range(shape[0]) if i not in self._at.product_t]] = False
         slope[undefined] = 0.0
         if not np.isfinite(slope[:, offered]).all():
-            raise ExternalAnswerError(f"{self.interface.unit}: a derivative is not finite")
+            words = "a derivative is not finite"
+            raise ExternalAnswerError(self.interface.unit, "j_not_finite", words)
         return slope
 
     def _difference(self, u: Array, y: Array, i: int, typical: float) -> Array:
