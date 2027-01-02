@@ -50,6 +50,11 @@ points on the problem model's `detached()` sibling, opened there: never compiled
 declaration, never moving `model_version`, never touching the problem's openings (F6-W4b3d,
 finding F6-W4b3b-F2). A unit without `t_seed` leaves such an outlet unseeded.
 
+**A unit that writes its own** (an external unit, ADR 0084). A unit with the method `reopened` has
+no rider and no seed per port: at an opening that releases a label of its own or of its outlets it
+gives every value at once, from its streams (`StreamStates`) and its model, written together.
+Its own labels are the temperatures of its inlets: no outlet need be released when an inlet is.
+
 **Passes.** In plan order (the units' compile order) a seed waits while one of its unit's inlet
 `h` is itself labelled, flowing and not yet seeded; passes repeat until one seeds nothing. An
 outlet left unseeded refuses the opening `reactivation_seed_unavailable(<connection>)`
@@ -89,6 +94,7 @@ __all__ = [
     "KINDS",
     "ReactivationRefusedError",
     "Seeded",
+    "StreamStates",
     "labelled_at",
     "reactivate",
     "riders",
@@ -253,6 +259,43 @@ class _Opening:
         return float(model.evaluate(pid, tuple(inputs)).values[0])
 
 
+class StreamStates:
+    """The streams of `unit` at an opening, as `reopened` asks for them: framework points on the
+    detached model, since a point of the problem that was opened dormant answers nothing yet."""
+
+    def __init__(self, opening: _Opening, unit: UnitToCompile) -> None:
+        self._opening, self._unit = opening, unit
+
+    def temperature(self, port: str) -> float:
+        """T of the stream on `port` at its n, h and P."""
+        layout = self._unit.wiring.material[port][0]
+        h = _field(layout, "h")
+        assert h is not None
+        return self._at(layout, "h", self._opening.value(h), "T")
+
+    def enthalpy(self, port: str, temperature: float) -> float:
+        """h of the stream on `port`, J/kg, at its n and P and this temperature."""
+        layout = self._unit.wiring.material[port][0]
+        flow = self._at(layout, "T", temperature, "enthalpy_flow")
+        return flow / _mass(layout, self._opening.amounts(layout))
+
+    def _at(self, layout: ConnectionLayout, spec: str, value: float, output: str) -> float:
+        pressure = _field(layout, "P")
+        assert pressure is not None
+        return self._opening.detached(
+            f"{self._unit.binding.instance}#reopened_{spec}:{layout.connection}",
+            _carried(layout),
+            (spec, "P"),
+            unit_methods(self._unit, layout.substreams[0].substream),
+            (*self._opening.amounts(layout), value, self._opening.value(pressure)),
+            output,
+        )
+
+
+def _writes_its_own(unit: UnitToCompile) -> bool:
+    return hasattr(unit.model, "reopened")
+
+
 def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
     """Per `unit_code` outlet target, the unit's own variables its points read (the turbine's
     `isen_s`) that no opening has released since the start or the target's seed (module
@@ -261,6 +304,8 @@ def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
     released = _RELEASED.get(problem, set())
     found: dict[str, frozenset[str]] = {}
     for unit in problem.units:
+        if _writes_its_own(unit):
+            continue
         entries = getattr(unit.model, "reactivation", None) or {}
         read = _owned_reads(problem, unit) - released
         for connection in unit.outlets:
@@ -521,12 +566,38 @@ def _labelled_targets(problem: _Problem, labelled: frozenset[str]) -> dict[str, 
     }
 
 
+def _own_labels(
+    problem: _Problem, labelled: frozenset[str], at: frozenset[str] | npt.NDArray[np.float64]
+) -> dict[str, set[str]]:
+    """By unit that writes its own, the `labelled` variables of its own that are released: those in
+    the set `at`, or, at the state `at` of a start, those whose form is not present there."""
+    found: dict[str, set[str]] = {}
+    for unit in filter(_writes_its_own, problem.units):
+        name = unit.binding.instance
+        for (_, form), rows in _labels_of(problem, name):
+            own = {r.target for r in rows if r.target.startswith(f"{name}~")} & labelled
+            if isinstance(at, frozenset):
+                own &= at
+            elif problem.zero_flow_form(f"{name}:{form}", at) == zero_flow.PRESENT:
+                continue
+            if own:
+                found.setdefault(name, set()).update(own)
+    return found
+
+
+def _labels_of(
+    problem: _Problem, instance: str
+) -> list[tuple[tuple[str, str], tuple[zero_flow.LabelRow, ...]]]:
+    return [item for item in problem.compiled.labels.items() if item[0][0] == instance]
+
+
 class _Passes:
     """One opening's passes (module docstring, **Passes**). The working state, written only by
-    `run`, `_release` and `_reseed`: `pending` the targets still to seed, `freeing` the riders
-    still to release by their target (one that stays labelled), `done` the targets seeded, `freed`
-    the problem's record of released riders (`_RELEASED`), `refusals`. A target leaves `pending`
-    or `freeing` when it is tried, so none is tried twice."""
+    `run`, `_release`, `_reopen` and `_reseed`: `own` the released labels by the unit that writes
+    its own, `pending` the targets still to seed, `freeing` the riders still to release by their
+    target (one that stays labelled), `done` the targets seeded, `freed` the problem's record of
+    released riders (`_RELEASED`), `refusals`. A target leaves `pending` or `freeing` when it is
+    tried, so none is tried twice."""
 
     def __init__(
         self,
@@ -553,6 +624,7 @@ class _Passes:
             for vid, target in self.targets.items()
             if (opening.flows(target.layout) if released is None else vid in released)
         }
+        self.own = _own_labels(self.problem, labelled, opening.x if released is None else released)
         # **Riders**: a held rider of a target that stays labelled, read by a point not dormant here
         self.freeing: dict[str, frozenset[str]] = {}
         for vid, target in self.targets.items():
@@ -564,12 +636,15 @@ class _Passes:
     def run(self) -> None:
         """The passes, until one makes no progress; what is left then is refused."""
         progressed = True
-        while (self.pending or self.freeing) and progressed:
+        while self._waiting() and progressed:
             progressed = False
             for unit in self.problem.units:
                 progressed |= self._visit(unit)
         for vid in sorted(self.pending | self.freeing.keys()):
             self._refuse(self.targets[vid])
+
+    def _waiting(self) -> bool:
+        return any((self.pending, self.freeing, self.own))
 
     def _visit(self, unit: UnitToCompile) -> bool:
         """One unit in a pass: its riders, then its targets; whether a rider was tried or a target
@@ -578,6 +653,9 @@ class _Passes:
         if inlets & self.pending:
             return False  # a later pass: an inlet's own seed comes first
         ride, mine = self._of(unit, self.freeing), self._of(unit, self.pending)
+        if _writes_its_own(unit):
+            own = self.own.pop(unit.binding.instance, set())
+            return bool(own or mine) and self._reopen(unit, own, mine)
         for target in ride:
             self._release(target)
         return any([self._reseed(target) for target in mine]) or bool(ride)
@@ -603,6 +681,43 @@ class _Passes:
         for rider, value in written:
             self.opening.write(rider, value)
         self.freed.update(rides)
+
+    def _reopen(self, unit: UnitToCompile, own: set[str], mine: Sequence[_Target]) -> bool:
+        """Write what a unit that writes its own gives for its released labels `own` and its
+        released outlets `mine`, or refuse these outlets. Each is tried once."""
+        outlets = {target.variable for target in mine}
+        self.pending -= outlets
+        found = self._reopened(unit, frozenset(own | outlets))
+        if not outlets <= found.keys():
+            for target in mine:
+                self._refuse(target)
+            return True
+        for name, value in found.items():
+            self.opening.write(name, value)
+        for name in sorted((own | outlets) & found.keys()):
+            self.done.add(name)
+            if self.unmark is not None:
+                self.unmark(name)
+        if self.seeded is not None:
+            told = ((t.layout.connection, t.variable) for t in mine)
+            self.seeded += [Seeded(c, v, "unit_code", found[v]) for c, v in told]
+        return True
+
+    def _reopened(self, unit: UnitToCompile, released: frozenset[str]) -> Mapping[str, float]:
+        """The values that `unit` gives for the labels in `released`; none where a state is refused
+        or ruling R1 does not take a value."""
+        instance, opening = unit.binding.instance, self.opening
+        values = {v: float(opening.x[i]) for v, i in opening.index.items()}
+        reads = port_reads(self.problem.compiled.energies, instance)
+        view = {**values, **port_values(reads, values)}
+        streams = StreamStates(opening, unit)
+        try:
+            found: Mapping[str, float] = unit.model.reopened(  # type: ignore[attr-defined]
+                instance, unit.wiring, view, released, streams
+            )
+        except (DomainError, StatePointRefusedError):
+            return {}
+        return found if not self.judged or _admissible(self.problem, found.items()) else {}
 
     def _reseed(self, target: _Target) -> bool:
         """Write the target's seed and the owned variables with it, or refuse the target; whether

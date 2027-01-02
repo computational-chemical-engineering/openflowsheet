@@ -28,10 +28,11 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import cache
 from pathlib import Path
-from typing import Any, Final, NoReturn
+from typing import TYPE_CHECKING, Any, Final, NoReturn
 
 import numpy as np
 
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.material.vid import VariableId
 from openflowsheet.reaction.structure import echelon, null_space
@@ -70,10 +71,8 @@ from openflowsheet.units_v2.points import handle
 from openflowsheet.units_v2.types import (
     ContributionV2,
     Label,
-    OpeningView,
     OwnedVariable,
     ParameterValue,
-    ReseedValue,
     RowSpecV2,
     StatePointRequest,
     UnitBinding,
@@ -82,6 +81,9 @@ from openflowsheet.units_v2.types import (
     ZeroFlowFormInstance,
     algebraic_row,
 )
+
+if TYPE_CHECKING:
+    from openflowsheet.units_v2.reactivation import StreamStates
 
 __all__ = [
     "BLOCK",
@@ -478,24 +480,62 @@ class ExternalUnit:
             if p["data_range"] is not None
         )
 
-    def reseed(self, decl: UnitDeclaration, port: str, opening: OpeningView) -> ReseedValue:
-        """D8 `unit_code`: the outlet's enthalpy at its T and P; of a dormant one the form's label,
-        h of the first inlet. The temperatures that the unit's points read keep their values: the
-        start, or the block's answer since, gave them."""
-        ports = self.material(opening.material)
-        read = [
-            (inlet_temperature if p["direction"] == "inlet" else outlet_temperature)(p["name"])
-            for p in ports
-        ]
-        owned = {
-            v: opening.values[v] for v in (unit_variable(opening.instance, "x", t) for t in read)
+    def reopened(
+        self,
+        instance: str,
+        wiring: WiringV2,
+        values: Mapping[str, float],
+        released: frozenset[str],
+        streams: StreamStates,
+    ) -> dict[str, float]:
+        """D8 (`units_v2.reactivation`): the unit's own values at an opening, for the labels in
+        `released`. T of an inlet that flows again is its stream's. T of an outlet that flows again
+        or still rests is the model's answer at the inlets, with the shift of the mode `duty`, and
+        the enthalpy of one that flows again follows from it. An outlet that flowed before keeps
+        both. The answer costs no call: the first residual at this opening asks the same."""
+        rows = _Rows(self, instance, self.material(wiring.material))
+        wired = {port: _stream(found[0]) for port, found in wiring.material.items()}
+        found = {
+            self._own(instance, inlet_temperature(k)): streams.temperature(k)
+            for k in rows.inlets
+            if self._own(instance, inlet_temperature(k)) in released
         }
-        out, values = _stream(opening.material[port][0]), opening.values
-        if port_dormant(tuple(values[a] for a in out.amounts.values())):
-            first = next(p for p in ports if p["direction"] == "inlet")
-            return ReseedValue(values[_stream(opening.material[first["name"]][0]).h], owned)
-        flow = opening.point(outlet_point(port), {})["enthalpy_flow"]
-        return ReseedValue(flow / out.mass_flow(values), owned)
+        answer = self._answered(rows, wiring, wired, {**values, **found})
+        shift = self._own(instance, SHIFT)
+        if shift in released:
+            found[shift] = values[shift]
+        for j in rows.outlets:
+            rests = port_dormant(tuple(values[a] for a in wired[j].amounts.values()))
+            if not rests and wired[j].h not in released:
+                continue
+            t = answer[f"{j}.T"] + values.get(shift, 0.0)
+            found[self._own(instance, outlet_temperature(j))] = t
+            if not rests:
+                found[wired[j].h] = streams.enthalpy(j, t)
+        return found
+
+    def _answered(
+        self,
+        rows: _Rows,
+        wiring: WiringV2,
+        wired: Mapping[str, _Stream],
+        values: Mapping[str, float],
+    ) -> dict[str, float]:
+        """The block's outputs by name at `values`. Where the model refuses this state, the
+        temperatures of the first inlet that flows: the first residual then says why."""
+        block = self.block(rows.instance, wiring)
+        fed = rows.fed(wired, block.interface.components, self._duty(rows.instance))
+        try:
+            given = block.values([values[fed[name]] for name in block.input_ids])
+        except DomainError:
+            warm = (values[self._own(rows.instance, inlet_temperature(k))] for k in rows.inlets)
+            t = next((value for value in warm if value > 0.0), 0.0)
+            return {f"{j}.T": t for j in rows.outlets}
+        return dict(zip(block.output_ids, given, strict=True))
+
+    @staticmethod
+    def _own(instance: str, name: str) -> str:
+        return unit_variable(instance, "x", name)
 
 
 def unit_variable(instance: str, field: str, name: str) -> str:
