@@ -37,6 +37,7 @@ from openflowsheet.application.revision_run import (
     bind_route,
     no_stage,
 )
+from openflowsheet.application.v2_external import opening_refusals
 from openflowsheet.canonical import document_sha256
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.orchestrator.warm_start import WarmStartCandidate
@@ -335,6 +336,7 @@ def _reproduce_v2(
     from openflowsheet.run.replay_v2 import (
         NO_RERUN,
         RerunV2,
+        coded_reason,
         installation_stack,
         replay_v2,
         served_stack,
@@ -360,6 +362,10 @@ def _reproduce_v2(
         # is not a v2 document (F8-WO2's test-only factory's) has no route to rerun on.
         at("compare")
         return Reproduction(_inspected(directory, NOT_V2_COMPILED))
+    closed = opening_refusals(document)
+    if closed:  # a rerun would start the external model again (I5)
+        at("compare")
+        return Reproduction(_inspected(directory, coded_reason(closed[0])))
     runs: list[Any] = []
     used: list[tuple[tuple[str, str, str], ...]] = []
     at("rerun")

@@ -21,12 +21,16 @@ import toy_sieve  # type: ignore[import-not-found]  # noqa: E402
 from openflowsheet.application.jobs.interrupt import JobInterrupted, interruptible  # noqa: E402
 from openflowsheet.compile.casadi_backend import compile_parametric_twin  # noqa: E402
 from openflowsheet.compile.spec import BlockFailedError, DomainError  # noqa: E402
+from openflowsheet.registry.tokens import Coded  # noqa: E402
 
 toy = sheets.toy  # the registry of the toy unit, an automatic fixture
 
 
 class Gone(BlockFailedError):  # noqa: N818 - a test's own
     """A typed failure, as an external unit's."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(Coded(code, {"unit": "A"}), f"{code}(A): a test")
 
 
 def _fail_from(
@@ -52,7 +56,7 @@ def test_the_failure_leaves_the_backend_as_it_is(
     x = np.array(run.result.x)
     before = run.problem.residual(x)
     with monkeypatch.context() as patch:
-        gone = Gone("external_timeout(A)")
+        gone = Gone("external_timeout")
         _fail_from(patch, method, 1, gone)
         with pytest.raises(Gone) as found:
             run.problem.jacobian(x)
@@ -70,7 +74,7 @@ def test_a_failure_leaves_the_parametric_twin_as_it_is(monkeypatch: pytest.Monke
     name = spec.parameter_ids[0]
     twin = compile_parametric_twin(spec, [name])
     x = np.array(run.result.x)
-    _fail_from(monkeypatch, "values", 1, Gone("external_crashed(A)"))
+    _fail_from(monkeypatch, "values", 1, Gone("external_crashed"))
     with pytest.raises(Gone):
         twin.residual(x, {name: float(spec.parameters[name])})
 
@@ -80,15 +84,16 @@ def test_the_failure_ends_a_solve_in_its_first_call(
     monkeypatch: pytest.MonkeyPatch, method: str, call: int
 ) -> None:
     """In the recycle, in the first evaluation or within the Newton iteration: the route gets the
-    exception itself. A `DomainError` in its place is a refused trial, and the run ends with an
-    outcome."""
+    exception itself and ends the run (review 2, ruling (a)). A `DomainError` in its place is a
+    refused trial of the solver."""
     document = sheets._recycle(sheets._sieve("A"))  # noqa: SLF001
-    gone = Gone("external_crashed(A)")
+    gone = Gone("external_crashed")
     with monkeypatch.context() as patch:
         _fail_from(patch, method, call, gone)
-        with pytest.raises(Gone) as found:
-            sheets._run(document)  # noqa: SLF001
-        assert found.value is gone
+        run = sheets._run(document)  # noqa: SLF001
+        assert (run.result.outcome, run.result.message) == ("EVALUATION_ERROR", str(gone))
+        assert gone.coded in run.notices
+        assert run.certificate.as_document()["verification_status"] != "VERIFIED"
     with monkeypatch.context() as patch:
         _fail_from(patch, method, call, DomainError("outside"))
         assert not sheets._run(document).result.converged  # noqa: SLF001

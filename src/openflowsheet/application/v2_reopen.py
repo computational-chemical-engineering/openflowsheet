@@ -23,6 +23,7 @@ from openflowsheet.application.v2_compiled_run import (
     compile_v2,
     evidence_at,
 )
+from openflowsheet.application.v2_external import opening_refusals
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.model import MaterialModel, StatePointRefusedError
 from openflowsheet.material.phase_id import render_phase_set
@@ -101,6 +102,9 @@ def compiled_bundle(
         raise StreamTableError("internal_error", f"the bundle does not read: {error}") from error
     if policies is None:
         raise _refuse(["policy_document_mismatch"])
+    closed = opening_refusals(revision)
+    if closed:
+        raise _refuse([coded_reason(coded) for coded in closed])
     try:
         compilation = compile_v2(revision, served_stack(root, local), policies[0])
     except V2RunRefusedError as refused:

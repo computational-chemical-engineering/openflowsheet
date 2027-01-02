@@ -139,7 +139,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple, cast
 import numpy as np
 import scipy.sparse as sp
 
-from openflowsheet.compile.spec import DomainError
+from openflowsheet.compile.spec import BlockFailedError, DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.model import (
     ClaimedSlot,
@@ -286,6 +286,9 @@ class UnitTerms:
     rates: tuple[RateTerms, ...] = ()
     #: ADR 0082 D3: a plug-flow reactor's nodes (V7); `None` for any other unit.
     path: PlugPath | None = None
+    #: X27: what an external unit conserves, each row with its coefficient per component; `()` for
+    #: any other unit.
+    external: tuple[tuple[str, Mapping[str, float]], ...] = ()
 
     @property
     def balanced(self) -> bool:
@@ -816,9 +819,9 @@ class _Verifier:
         x = np.array(self.e.x, dtype=np.float64)
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
-        residual = fresh.backend.residual(x, context)
-        if residual.status != "ok" or residual.values is None:
-            reason = f"fresh residual: {residual.status}"
+        residual, status = _asked(lambda: fresh.backend.residual(x, context))
+        if status != "ok" or residual.values is None:
+            reason = f"fresh residual: {status}"
             return (
                 [
                     unsupported(
@@ -838,8 +841,18 @@ class _Verifier:
         }
         opened = self._opened_rows(residual, swaps, routes)
         self.state_sha256 = residual.state_sha256
-        jac = fresh.backend.jacobian(x, context)
-        regularity = self._regularity(fresh, residual, jac, swaps, opened)
+        jac, status = _asked(lambda: fresh.backend.jacobian(x, context))
+        if status == "ok":
+            regularity = self._regularity(fresh, residual, jac, swaps, opened)
+        else:
+            # the rows on what the revision declares read the Jacobian; a refused one holds zeros
+            reason = f"fresh jacobian: {status}"
+            opened.rows.append(
+                unsupported(
+                    id="declared.all", category="residual", subject="flowsheet", reason=reason
+                )
+            )
+            regularity = _unscreened("fresh_jacobian_unavailable")
         # after `_regularity`, which adds the declared rows to `opened.rows`
         rows = compared_tolerances(
             opened.rows, fresh.compiled, self.e.row_tolerance, self.e.kind_tolerance
@@ -1112,8 +1125,9 @@ class _Verifier:
         self._point_rows(built[0], fresh)
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
-        found = fresh.backend.residual(np.array(self.e.x, dtype=np.float64), context)
-        if found.status != "ok" or found.values is None:
+        x = np.array(self.e.x, dtype=np.float64)
+        found, status = _asked(lambda: fresh.backend.residual(x, context))
+        if status != "ok" or found.values is None:
             return None
         return {row: float(v) for row, v in zip(found.equation_ids, found.values, strict=True)}
 
@@ -1239,6 +1253,9 @@ class _Verifier:
         point's fresh opening was refused."""
         if trigger[0] == "port":
             present = _dormant([self.at[v] for v in ports[key[0]][trigger[1]]])
+        elif trigger[0] == "ports":
+            found = [_dormant([self.at[v] for v in ports[key[0]][port]]) for port in trigger[1:]]
+            present = all(found)
         elif trigger[0] == "phase_inactive":
             point = f"{key[0]}#{trigger[1]}"
             if point in refused:
@@ -1511,6 +1528,8 @@ class _Verifier:
         name = unit.instance
         if unit.conserved is not None and "elements" in unit.conserved.points.values():
             return self._element_balances(unit, inlets, outlets)
+        if unit.external:
+            return self._external_balances(unit, inlets, outlets)
         absent = next((xi for xi, _ in unit.reactions if xi not in self.at), None)
         if absent is not None:
             return [
@@ -1539,6 +1558,27 @@ class _Verifier:
                 )
             )
         return found
+
+    def _external_balances(
+        self, unit: UnitTerms, inlets: Sequence[StreamSlots], outlets: Sequence[StreamSlots]
+    ) -> list[CheckResult]:
+        """Check (3) of an external unit: Σ_out - Σ_in of each row it conserves, within the flow
+        tolerance. No row of the unit states it (X27 design note, sections 5.1 and 9)."""
+        return [
+            evaluated(
+                id=f"material_balance.{unit.instance}.{name}",
+                category="material_balance",
+                subject=unit.instance,
+                value=math.fsum(
+                    sign * row[c] * self.at[amount]
+                    for sign, streams in ((1.0, outlets), (-1.0, inlets))
+                    for s in streams
+                    for c, amount in zip(s.components, s.amounts, strict=True)
+                ),
+                tolerance=KIND_TOLERANCE["molar_flow"],
+            )
+            for name, row in unit.external
+        ]
 
     def _element_balances(
         self, unit: UnitTerms, inlets: Sequence[StreamSlots], outlets: Sequence[StreamSlots]
@@ -2364,6 +2404,16 @@ def certify(
         verifier.claims,
         tuple(verifier.energy_units()),
     )
+
+
+def _asked(evaluate: Callable[[], Any]) -> tuple[Any, str]:
+    """A fresh evaluation with its status; `None` with the typed reason where the external model of
+    a unit has failed (review 2 of X27, ruling (a) 4)."""
+    try:
+        found = evaluate()
+    except BlockFailedError as failed:
+        return None, f"{failed.coded.code}({', '.join(failed.coded.params.values())})"
+    return found, str(found.status)
 
 
 def _unscreened(reason: str) -> RegularityEvidence:

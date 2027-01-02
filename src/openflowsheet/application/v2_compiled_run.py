@@ -112,7 +112,8 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Final
@@ -136,6 +137,17 @@ from openflowsheet.application.v2_controllers import (
     sink_start,
 )
 from openflowsheet.application.v2_dynamic_units import DynamicUnit, inlets_by_side, layout_refusal
+from openflowsheet.application.v2_external import (
+    ExternalRun,
+    convention_refusals,
+    distinct,
+    external_balances,
+    external_builder,
+    external_sessions,
+    external_start,
+    for_verifier,
+    is_external,
+)
 from openflowsheet.application.v2_fresh_compile import (
     connection_documents,
     fresh_record,
@@ -195,7 +207,7 @@ from openflowsheet.application.v2_start_order import next_start
 from openflowsheet.application.v2_tear_seeds import TearSeed, hint_seeds
 from openflowsheet.application.v2_templates import flattened
 from openflowsheet.compile.casadi_backend import compile_problem
-from openflowsheet.compile.spec import DomainError
+from openflowsheet.compile.spec import BlockFailedError, DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.boundary import (
@@ -290,6 +302,7 @@ from openflowsheet.units_v2.energy import (
     port_reads,
     port_values,
 )
+from openflowsheet.units_v2.external_unit import ExternalUnit
 from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.rates import is_kinetic, single_phase_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
@@ -356,6 +369,15 @@ class _StartFailedError(DomainError):
     def __init__(self, instance: str, x: npt.NDArray[np.float64], error: DomainError) -> None:
         self.instance, self.x = instance, x
         super().__init__(f"start: {instance}: {error}")
+
+
+class _StartBlockedError(BlockFailedError):
+    """A `BlockFailedError` out of an external unit's start, with the start's state so far.
+    No `DomainError`: a later start must not go on after it."""
+
+    def __init__(self, x: npt.NDArray[np.float64], error: BlockFailedError) -> None:
+        self.x = x
+        super().__init__(error.coded, str(error))
 
 
 def _unavailable(construct: str, foundation: str) -> Coded:
@@ -534,11 +556,14 @@ def _builder(
     `mode_unsupported(<mode>)`: the route's runs are steady, a dynamic document's binder
     (`v2_dynamic`) asks for each instance's own mode."""
     try:
-        manifest = registry.resolve("unit_model", model_id, version).document["payload"]
+        entry = registry.resolve("unit_model", model_id, version)
+        manifest = entry.document["payload"]
         if manifest["execution"]["class"] == "cape_open":
             return _unavailable("cape_open", "X15")
         if mode not in manifest["modes"]:
             return Coded("mode_unsupported", {"mode": mode})
+        if is_external(entry):
+            return external_builder(registry, entry)
         found = registry.factory("unit_model", model_id, version)
     except (KeyError, ValueError) as unheld:
         raise AssertionError(
@@ -703,6 +728,7 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
                 nodes,
             ),
             path=plug_path(instance["id"], reactions, nodes, parameters),
+            external=external_balances(unit, wiring),
         )
     )
 
@@ -1736,7 +1762,7 @@ def _outlet_states(
         (inlet,), (outlet,) = terms.inlets, terms.outlets
         state = states[inlet]
         new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
-    elif terms.model_id in _STARTS:  # W4-F3's own start rules
+    elif terms.model_id in _STARTS or isinstance(unit.model, ExternalUnit):  # W4-F3's own rules
         new = _own_start(problem, unit, terms, decl, states, fixed, values)
     elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
         new = _flash_start(problem, unit, terms, decl, states, fixed, values)
@@ -1812,7 +1838,11 @@ def _own_start(
     of `values`), which `run_v2_compiled` ends as the contract's first opening ends
     (DECISION W3-RV3-1)."""
     try:
+        if isinstance(unit.model, ExternalUnit):
+            return external_start(problem, unit, states, fixed, values)
         return _STARTS[terms.model_id](problem, unit, terms, decl, states, fixed, values)
+    except BlockFailedError as error:
+        raise _StartBlockedError(_filled(problem, states, dict(values)), error) from error
     except DomainError as error:
         raise _StartFailedError(
             terms.instance, _filled(problem, states, dict(values)), error
@@ -2590,6 +2620,7 @@ def compile_v2(
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
     topology = _topology(parsed, material)
+    _refuse_unconventional(topology, material)
     try:
         solver = material.fresh()
     except CompositionRefusedError as refused:
@@ -2613,6 +2644,19 @@ def compile_v2(
     )
 
 
+def _locked_records(material: _Material) -> dict[str, Mapping[str, Any]]:
+    """Each component's locked record."""
+    lock = material.lock
+    return {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
+
+
+def _refuse_unconventional(topology: _Topology, material: _Material) -> None:
+    """The refusal of an external unit whose reacting components have no formation enthalpy."""
+    refused = convention_refusals(topology.units, _locked_records(material))
+    if refused:
+        raise V2RunRefusedError(refused)
+
+
 def evidence_at(
     compilation: V2Compilation,
     x: tuple[float, ...],
@@ -2629,11 +2673,13 @@ def evidence_at(
     compiled = problem.compiled
     parts = (topology.units, topology.forms)
 
+    checking = _for_verifier(topology)
+
     def fresh_compile(fresh: _Fresh) -> FreshCompile:
-        return fresh_record(_compile(parsed, topology, fresh, lock_sha, templates), *parts)
+        return fresh_record(_compile(parsed, checking, fresh, lock_sha, templates), *parts)
 
     def pinned_compile(fresh: _Fresh, pinned: Mapping[str, Pin]) -> FreshCompile:
-        free = replace(topology, signals=unsunk(topology.signals, pinned))
+        free = replace(checking, signals=unsunk(topology.signals, pinned))
         return pinned_record(_compile(parsed, free, fresh, lock_sha, templates), *parts, pinned)
 
     label_tolerance, label_nominal = _label_scales(compiled, policy, saturated_rows(topology.units))
@@ -2671,6 +2717,12 @@ def evidence_at(
     )
 
 
+def _for_verifier(topology: _Topology) -> _Topology:
+    """`topology` with its external units asking the verifier's own sessions."""
+    units = for_verifier(topology.units)
+    return topology if units is topology.units else replace(topology, units=units)
+
+
 def _solved_from(problem: V2Problem, start: npt.NDArray[np.float64]) -> ContractResult:
     """The contract's solve of `problem` from `_start`'s state, its labelled ĥ re-seeded."""
     start = problem.reactivate(start, reactivation.labelled_at(problem, start))
@@ -2689,14 +2741,47 @@ def run_v2_compiled(
     `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
     (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
     `PolicyScalesError` for a policy without a constant the run needs. Template instances are
-    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13)."""
+    flattened first, from `store`'s revisions (`v2_templates.flattened`, ADR 0065 D13). The models
+    of its external units run from here to the end of the certificate (`v2_external`)."""
     compilation = compile_v2(revision, store, policy)
+    with _sessions(compilation.topology.units) as external:
+        return _run_compiled(compilation, check_policy, external)
+
+
+@contextmanager
+def _sessions(units: Sequence[UnitToCompile]) -> Iterator[ExternalRun]:
+    """`external_sessions`, with a fault of the opening as the run's refusal (review 2 of X27,
+    ruling (a)); a fault within the run is not one."""
+    with ExitStack() as stack:
+        try:
+            external = stack.enter_context(external_sessions(units))
+        except BlockFailedError as failed:
+            raise V2RunRefusedError((failed.coded,)) from failed
+        yield external
+
+
+def _blocked(failed: BlockFailedError, x: npt.NDArray[np.float64]) -> ContractResult:
+    """The result of a run whose external model has failed before any solve ended, at the state
+    `x`, or at the start's state so far."""
+    at = failed.x if isinstance(failed, _StartBlockedError) else x
+    return ContractResult("EVALUATION_ERROR", at, (), (), (), str(failed), Counters())
+
+
+def _run_compiled(
+    compilation: V2Compilation, check_policy: CheckPolicy | None, external: ExternalRun
+) -> V2CompiledRun:
+    """The solve, the later starts and the certificate of `run_v2_compiled`."""
     settling: dict[str, str] = {}  # the last later start's, by tank (`V2Problem.settling`)
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
+    start: npt.NDArray[np.float64] = np.zeros(len(problem.variable_ids))
+    faults: list[Coded] = []  # of a block whose model has failed
     try:
         start = _start(problem)
         result = _solved_from(problem, start)
+    except BlockFailedError as failed:
+        result = _blocked(failed, start)
+        faults.append(failed.coded)
     except StatePointRefusedError as refused:
         # a point the material model refuses at an opening (`specification_degenerate`,
         # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
@@ -2707,13 +2792,18 @@ def run_v2_compiled(
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
     else:
-        again = repropagated(
-            (start, result, problem.discarded),
-            lambda: compilation.again(settling),
-            _start,
-            _solved_from,
-            _refilled if any(terms.model_id == CSTR for terms in topology.terms) else None,
-        )
+        try:
+            again = repropagated(
+                (start, result, problem.discarded),
+                lambda: compilation.again(settling),
+                _start,
+                _solved_from,
+                _refilled if any(terms.model_id == CSTR for terms in topology.terms) else None,
+            )
+        except BlockFailedError as failed:  # the first result stands, but for its outcome
+            again = None
+            faults.append(failed.coded)
+            result = replace(result, outcome="EVALUATION_ERROR", message=str(failed))
         if again is not None:
             compilation, problem, result = again
     compiled, model = problem.compiled, problem.model
@@ -2746,6 +2836,7 @@ def run_v2_compiled(
     notices = _notices(parsed, material, compilation.provider, boundaries)
     notices += regime_notices(result.outcome, evidence.claimed)
     notices += solve_notices(problem, result, evidence.resting, settling)
+    notices += distinct((*faults, *external.faults))
     return V2CompiledRun(
         result, problem, certified, state, lock_sha, artifacts, evidence, lock, notices, boundaries
     )
@@ -2781,8 +2872,7 @@ def _notices(
     """ADR 0065 Amendment 9-6's notices on the locked records and the composition's convention,
     then each method boundary's (F4-BND D6, `BoundaryReport.as_notice`) with its consumer's
     bridges (Q2.R8, `anchor_bridged`; each distinct one once: a bridge is its method's)."""
-    lock = material.lock
-    records = {c: lock.record(sha) for s in material.substreams for c, sha in lock.components(s)}
+    records = _locked_records(material)
     convention = provider.describe_method().convention
     reactions = reaction_heat_notices(revision.document, records, convention)
     found = [*reactions]

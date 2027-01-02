@@ -37,7 +37,6 @@ from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
 from openflowsheet.std.heater import Heater  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
-from openflowsheet.units_v2 import binding  # noqa: E402
 from openflowsheet.units_v2.energy import connected  # noqa: E402
 from openflowsheet.units_v2.types import ContributionV2, OwnedVariable, algebraic_row  # noqa: E402
 from openflowsheet.verify.v2_certificate import certify  # noqa: E402
@@ -59,12 +58,6 @@ def app(tmp_path_factory: pytest.TempPathFactory) -> Iterator[LocalApplication]:
     root = tmp_path_factory.mktemp("x27") / "p"
     with LocalApplication.create(root, project_id="x27-wo2") as found:
         yield found
-
-
-@pytest.fixture
-def admitted(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Admission lets an external unit pass, as it will with X27-WO5."""
-    monkeypatch.setattr(binding, "_external_refusals", lambda *_: [])
 
 
 # -- the flowsheets -------------------------------------------------------------------------------
@@ -248,7 +241,7 @@ def test_a_block_that_refuses_its_inputs_is_a_refused_trial(
 # -- the tolerance --------------------------------------------------------------------------------
 
 
-def test_a_row_tolerance_converges_where_the_kinds_cannot(admitted: None) -> None:
+def test_a_row_tolerance_converges_where_the_kinds_cannot() -> None:
     kind = route._tolerance(F6_COMPILED_V1, "molar_flow")  # noqa: SLF001
     nominal = route._nominal(F6_COMPILED_V1, "molar_flow")  # noqa: SLF001
     assert not _run(_recycle(_sieve("A", noise=1e-6))).result.converged
@@ -292,7 +285,7 @@ def _moved(document: dict[str, Any]) -> dict[str, Any]:
     return dict(certify(evidence).certificate.as_document())
 
 
-def test_a_state_a_third_off_is_not_verified_without_a_word(admitted: None) -> None:
+def test_a_state_a_third_off_is_not_verified_without_a_word() -> None:
     """Review X27-R1, M1: the probe. The balance holds and the block's rows are within 1 mol/s."""
     assert _moved(_alone(_external("A")))["verification_status"] == "FAILED"
     found = _moved(_alone(_external("A", tolerance=1.0)))
@@ -330,7 +323,7 @@ def test_a_tolerance_of_the_kind_or_tighter_is_any_units(tolerance: float) -> No
     assert (found["verification_status"], found["limitations"]) == ("VERIFIED", [])
 
 
-def test_the_verifiers_tolerance_is_the_fresh_compiles_own(admitted: None) -> None:
+def test_the_verifiers_tolerance_is_the_fresh_compiles_own() -> None:
     """Review X27-R1, ruling 3: a solver that hands over another number is not believed."""
     run = _run(_alone(_external("A", tolerance=1e-5)))
     rows = [f"A.toy_n[{c}]" for c in cycle.COMPONENTS]
@@ -347,7 +340,7 @@ def test_the_verifiers_tolerance_is_the_fresh_compiles_own(admitted: None) -> No
     assert found["verification_status"] == "FAILED"
 
 
-def test_a_row_keeps_its_own_scale_while_a_form_is_open(admitted: None) -> None:
+def test_a_row_keeps_its_own_scale_while_a_form_is_open() -> None:
     document = _recycle(_external("A", tolerance=1e-5))
     problem = route.compile_v2(document, cm._store(), F6_COMPILED_V1).problem  # noqa: SLF001
     closed = (problem.row_ids, problem.row_tolerance, problem.scaling.row)
@@ -365,7 +358,7 @@ def test_a_row_keeps_its_own_scale_while_a_form_is_open(admitted: None) -> None:
     assert (problem.row_ids, problem.row_tolerance, problem.scaling.row) == closed
 
 
-def test_a_noisy_run_is_public_and_replays(app: LocalApplication, admitted: None) -> None:
+def test_a_noisy_run_is_public_and_replays(app: LocalApplication) -> None:
     run, _ = _solved(app, _recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     assert run.verdict == VERIFIED
     assert run.replay()[1:] == ("MATCH", ())
@@ -464,13 +457,6 @@ def test_a_block_with_the_name_of_its_units_state_point_is_refused(
     with pytest.raises(route.V2RunRefusedError) as refused:
         _run(_alone(_sieve("A")))
     assert refused.value.refusals == (_invalid("f#feed", "id_repeated"),)
-
-
-def test_a_registered_external_unit_is_refused_at_admission(app: LocalApplication) -> None:
-    """Until X27-WO5 builds it: by the public `validate`, not by a private function."""
-    assert refusals(app, commit(app, _alone(_external("A")))) == {
-        "construct_unavailable(external_unit, X27-WO5)"
-    }
 
 
 def test_a_faulty_block_ends_the_public_solve_with_its_code(
@@ -619,7 +605,7 @@ def test_the_optimiser_refuses_it_as_every_v2_revision(app: LocalApplication) ->
         assert found.reasons[0].code == "REVISION_UNBOUND"
 
 
-def test_the_stream_table_recompiles_the_block(app: LocalApplication, admitted: None) -> None:
+def test_the_stream_table_recompiles_the_block(app: LocalApplication) -> None:
     run = solve(app, _recycle(_external("A", noise=1e-6, tolerance=1e-5)))
     table = app.get_stream_table(run.result["job_id"]).value
     assert table["verification_status"] == "VERIFIED"
