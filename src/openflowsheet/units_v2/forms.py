@@ -98,6 +98,8 @@ def selected(
     kind = form.trigger[0]
     if kind == "port":
         return port_dormant(port_amounts[form.trigger[1]])
+    if kind == "ports":  # ADR 0084: every listed port
+        return all(port_dormant(port_amounts[port]) for port in form.trigger[1:])
     if kind == "phase_inactive":
         return (form.trigger[1], form.trigger[2]) in inactive
     raise ValueError(f"form {form.id!r}: trigger {form.trigger!r} is not one of D7's")

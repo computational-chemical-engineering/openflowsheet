@@ -139,6 +139,7 @@ from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.signals import SignalRow, probe_row_id, sunk
 from openflowsheet.units_v2.types import (
     ContributionV2,
+    Label,
     PointInput,
     RawRead,
     RowSpecV2,
@@ -648,8 +649,8 @@ def _label_target(
     for a form triggered by an outlet port of one connection, that connection; else the
     unit-owned `x[<field>]` of its one label (std.flash's ĥ_D); else `None` (refused)."""
     outlets = [layouts[c] for c in unit.outlets]
-    if len(outlets) == 1:
-        return outlets, None
+    if len(outlets) == 1 or all(Label(*label).variable is not None for label in form.labels):
+        return outlets, None  # a label that names its variable reads no outlet
     if form.trigger[0] == "port":
         found = [
             layouts[c.connection]

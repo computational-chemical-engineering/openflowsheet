@@ -100,11 +100,10 @@ class ExternalRefusal(DomainError):  # noqa: N818 - a refused trial, as `DomainE
 
 
 class ExternalFault(BlockFailedError):  # noqa: N818 - named for what it is, as its kin
-    """The model's side has failed, and no other state can help: `coded` is the typed reason."""
+    """The model's side has failed, and no other state can help."""
 
     def __init__(self, coded: Coded, words: str) -> None:
-        super().__init__(f"{_call_text(coded)}: {words}")
-        self.coded = coded
+        super().__init__(coded, f"{_call_text(coded)}: {words}")
 
 
 class ExternalAnswerError(ExternalFault):
@@ -529,7 +528,8 @@ class ExternalCalls:
     unit and run, and another for the verifier; compiles of one run may share it."""
 
     def __init__(self, model: ExternalModel) -> None:
-        self._model = model
+        #: Replaced by the route when it has opened the session: a compile asks nothing.
+        self.model = model
         self._known: dict[tuple[Question, bool], ExternalAnswer] = {}
         self.made: list[ExternalCall] = []
 
@@ -537,7 +537,7 @@ class ExternalCalls:
         """The answer to exactly `question`; with the purpose `jacobian`, one with derivatives."""
         key = (question, purpose == "jacobian")
         if key not in self._known:
-            self._known[key] = self._model(question, purpose)
+            self._known[key] = self.model(question, purpose)
             self.made.append(ExternalCall(purpose, question, self._known[key]))
         return self._known[key]
 
@@ -725,6 +725,9 @@ class ExternalBlock:
         for port in self.interface.inlets:
             if not port.rests and not flows[port.name].any():
                 raise self._leaves(RangeLeft(f"{port.name}.n_total", 0.0, 0.0))
+        for name, value in scalars.items():
+            if name.endswith((".T", ".P")) and value is not None and value <= 0.0:
+                raise self._leaves(RangeLeft(name, value, 0.0))
         for left in _left(self._call, scalars, flows):
             raise self._leaves(left)
 

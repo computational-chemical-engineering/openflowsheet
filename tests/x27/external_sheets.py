@@ -213,7 +213,7 @@ def heated(k0: float, rise: float) -> tuple[str, list[float]]:
     measured from 300 K). The outcome and the lengths of the steps."""
 
     def model(question: Any, purpose: str) -> ExternalAnswer:
-        k = k0 * np.exp(0.02 * question[2])
+        k = k0 * np.exp(0.02 * (question[2] - 300.0))
         slip, down = float(np.exp(-k)), float(-np.exp(-k) * k * 0.02)
         y = [slip, 1 - slip, question[2], question[3]]
         j = [[None, None, down, 0], [None, None, -down, 0], [None, None, 1, 0], [None, None, 0, 1]]
@@ -231,12 +231,12 @@ def heated(k0: float, rise: float) -> tuple[str, list[float]]:
     block = ExternalBlock("R1#ext", interface, ExternalCalls(model))
 
     def residual(x: Any) -> Evaluation:
-        got = np.array(block.values([1.0, 0.0, x[0], 1e5]))[:2]
+        got = np.array(block.values([1.0, 0.0, x[0] + 300.0, 1e5]))[:2]
         return Evaluation("ok", tuple(float(v) for v in np.r_[x[0] - rise, x[1:] - got]))
 
     def jacobian(x: Any) -> Any:
         j = np.eye(3)
-        j[1:, 0] = -filled(block, [1.0, 0.0, x[0], 1e5])[:2, 2]
+        j[1:, 0] = -filled(block, [1.0, 0.0, x[0] + 300.0, 1e5])[:2, 2]
         return sp.csc_matrix(j)
 
     names, rows = ("T", "c", "d"), ("row T", "row c", "row d")
@@ -253,6 +253,6 @@ def heated(k0: float, rise: float) -> tuple[str, list[float]]:
         {"c": 0.0, "d": 0.0},
     )
     trace = Trace()
-    start = np.r_[0.0, np.array(block.values([1.0, 0.0, 0.0, 1e5]))[:2]]
+    start = np.r_[0.0, np.array(block.values([1.0, 0.0, 300.0, 1e5]))[:2]]
     found = solve_newton(problem, start, POLICY, trace=trace)
     return found.outcome, [float(e.alpha) for e in trace.events if e.kind == "step_accepted"]

@@ -23,6 +23,7 @@ from typing import Any, Literal, Protocol
 
 from openflowsheet.compile.structure_v2 import check_structure_sources
 from openflowsheet.compiled import DifferentialPair, RowAccumulation
+from openflowsheet.registry.tokens import Coded
 from openflowsheet.serialize import differential_map_problem
 
 #: The physical kind of a variable or a row, used to assign it a registered scale.
@@ -112,11 +113,15 @@ class DomainError(ValueError):
 
 class BlockFailedError(RuntimeError):
     """Raised by a block that can answer no more, whatever the state: its external model ran out of
-    time, or its process is gone (X27 section 9).
+    time, or its process is gone (X27 section 9). `coded` is the typed reason.
 
     It leaves `residual` and `jacobian` of the compiled problem as it is, so that no caller takes
     it for a refused trial, which a solver answers with a shorter step.
     """
+
+    def __init__(self, coded: Coded, text: str) -> None:
+        super().__init__(text)
+        self.coded = coded
 
 
 @dataclass(frozen=True)
