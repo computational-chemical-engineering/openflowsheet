@@ -328,7 +328,125 @@ def test_a_crash_is_seen_although_a_process_holds_the_output(tmp_path: Path) -> 
                 os.kill(left, KILL)
 
 
+EMPTIES: Final = """
+import os, sys
+from ofs_unit import serve
+from model import ShiftReactor
+
+class Empties(ShiftReactor):
+    def calculate(self, u):
+        for name in os.listdir():
+            try:
+                os.remove(name)
+            except OSError:
+                pass  # Windows keeps a file that is open
+        sys.stderr.flush()
+        os._exit(3)
+
+serve(Empties)
+"""
+
+
+def test_a_crash_in_an_emptied_directory_is_a_crash(tmp_path: Path) -> None:
+    """Review 2, M1: the error output is gone with the directory's files. The compiled problem
+    raises the fault; its status `error` would be a refused trial."""
+    change = {"command": ["{python}", "empties.py"]}
+    place = kids.package(tmp_path / "p", files={"empties.py": EMPTIES}, change=change)
+    with kids.session(place, limits=SessionLimits(end_s=30.0)) as model:
+        problem, context = _problem(_block(model))
+        for _ in range(2):
+            with pytest.raises(ExternalFault, match=r"external_crashed\(R1\): exit code 3"):
+                problem.residual(np.array([*kids.STATE, *([0.0] * 16)]), context)
+
+
+@pytest.mark.parametrize("error", [RuntimeError, FileNotFoundError, MemoryError, RecursionError])
+@pytest.mark.parametrize(
+    "place", ["_interrupted", "written", "read_line", "read_answer", "take", "ask", "terminate"]
+)
+def test_whatever_fails_in_a_question_is_a_fault(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    children: list[ChildProcess],
+    place: str,
+    error: type[Exception],
+) -> None:
+    """Review 2, M1: the class is closed. Each step of a question fails in turn."""
+
+    def failing(*given: Any) -> Any:
+        if given == ({"message": "close"},):  # the thread's own, after the fault
+            return b""
+        raise error("no such thing")
+
+    with kids.session(kids.package(tmp_path / "p")) as model:
+        problem, context = _problem(_block(model))
+        with monkeypatch.context() as patch:
+            owner = {"take": model.limits.calls, "ask": model._exchange}.get(place, session)  # noqa: SLF001
+            patch.setattr(ChildProcess if place == "terminate" else owner, place, failing)
+            if place == "terminate":  # the first fault is told, although the end fails too
+                patch.setattr(session, "read_line", lambda line: {})
+            with pytest.raises(ExternalFault) as found:
+                problem.residual(np.array([*kids.STATE, *([0.0] * 16)]), context)
+        assert found.value is model.fault
+        code, words = _code(found)[0], str(found.value)
+        if place == "terminate":
+            assert code == INVALID
+        else:
+            assert code == "external_crashed" and f"{error.__name__}: no such thing" in words
+        assert children[0].process.returncode is not None
+
+
+@pytest.mark.parametrize("kind", [KeyboardInterrupt, SystemExit])
+def test_the_end_of_the_program_leaves_as_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, children: list[ChildProcess], kind: Any
+) -> None:
+    def failing(*given: Any) -> Any:
+        raise kind
+
+    with kids.session(kids.package(tmp_path / "p")) as model:
+        monkeypatch.setattr(session, "read_line", failing)
+        with pytest.raises(kind):
+            model(kids.STATE, "trial")
+        assert model.fault is None and children[0].process.returncode is not None
+
+
+def test_whatever_fails_at_the_start_is_a_fault(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, children: list[ChildProcess]
+) -> None:
+    place = kids.package(tmp_path / "p")
+    (tmp_path / "p-R2").write_text("a file, no directory")
+    with pytest.raises(ExternalFault) as found:
+        kids.session(place, "R2")
+    assert _code(found)[0] == "external_start_failed" and children == []
+
+    def failing(line: bytes) -> Any:
+        raise RuntimeError("no such thing")
+
+    monkeypatch.setattr(session, "read_line", failing)
+    with pytest.raises(ExternalFault) as found:
+        kids.session(place)
+    reason = "RuntimeError: no such thing"
+    assert _code(found) == ("external_start_failed", {"unit": "R1", "reason": reason})
+
+
 # -- the ends of a session ------------------------------------------------------------------------
+
+
+def test_ctrl_c_twice_leaves_no_child(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, children: list[ChildProcess]
+) -> None:
+    """Review 2, N3: the second comes while the child has its time between TERM and KILL."""
+    model = kids.session(kids.faulty(tmp_path / "p", "deaf"))
+    process, wait = children[0].process, children[0].process.wait
+
+    def interrupted(timeout: float | None = None) -> int:
+        if timeout is not None:
+            raise KeyboardInterrupt
+        return wait()
+
+    monkeypatch.setattr(process, "wait", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        model.close()
+    assert process.returncode is not None
 
 
 def test_an_orderly_end(tmp_path: Path, children: list[ChildProcess]) -> None:
@@ -337,8 +455,11 @@ def test_an_orderly_end(tmp_path: Path, children: list[ChildProcess]) -> None:
     assert SessionLimits().end_s == 2.0
     assert children[0].process.returncode == 0  # by itself, not by a signal
     model.close()  # once more does nothing
-    with pytest.raises(RuntimeError, match="the session of R1 has ended"):
-        model(kids.STATE, "trial")
+    assert model.fault is None
+    for _ in range(2):  # a question to a dead child is a fault, no refused trial
+        with pytest.raises(ExternalFault, match="the session has ended") as found:
+            model(kids.STATE, "trial")
+        assert _code(found) == ("external_crashed", {"unit": "R1"})
 
 
 def test_an_interrupt_ends_the_child(tmp_path: Path, children: list[ChildProcess]) -> None:
@@ -357,6 +478,8 @@ def test_an_interrupt_ends_the_child(tmp_path: Path, children: list[ChildProcess
             with pytest.raises(JobInterrupted):  # and so is each question after it
                 model(kids.STATE, "trial")
         timer.join()
+        with pytest.raises(ExternalFault, match="the session has ended"):  # outside the job
+            model(kids.STATE, "trial")
 
 
 HOST: Final = """

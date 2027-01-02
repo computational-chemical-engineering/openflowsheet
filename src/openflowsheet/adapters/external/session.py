@@ -17,6 +17,10 @@ the path of a solve: `external_timeout`, `external_crashed`, `external_answer_in
 and `external_open_refused`. The first fault stays: each later question raises it again, without a
 new child. A cooperative interrupt (`INTERRUPT_CHECK`) is looked for before each question and while
 an answer is awaited; it ends the child and propagates.
+
+Nothing else leaves a session: any other exception within a question is `external_crashed`, and at
+the start `external_start_failed`. Past the session it would be an error of the evaluation, which
+the solver takes for a refused trial. A question after the end is `external_crashed` too.
 """
 
 from __future__ import annotations
@@ -174,17 +178,18 @@ class ExternalSession:
         self._call_s = self.limits.call_s or program.limit_s(CALL_LIMIT_S)
         self._asked = 0
         self._ended = False
-        directory.mkdir(parents=True, exist_ok=True)
-        self._directory = directory.resolve()
-        self._child = self._spawn()
-        self._exchange = _Exchange(self._child)
-        opened = False  # a fault or an interrupt until then
-        try:
-            self._greet()
-            opened = True
-        finally:
-            if not opened:
-                self._end()
+        with self._typed("external_start_failed"):
+            directory.mkdir(parents=True, exist_ok=True)
+            self._directory = directory.resolve()
+            self._child = self._spawn()
+            self._exchange = _Exchange(self._child)
+            opened = False  # a fault or an interrupt until then
+            try:
+                self._greet()
+                opened = True
+            finally:
+                if not opened:
+                    self._end()
 
     @property
     def pid(self) -> int:
@@ -236,17 +241,18 @@ class ExternalSession:
         """The model's answer to u `question`, by `linearize` for the purpose `jacobian`."""
         if self.fault is not None:
             raise self.fault
-        answered = False
-        try:
-            _interrupted()  # first: after an interrupt, each further question is interrupted too
-            if self._ended:
-                raise RuntimeError(f"the session of {self.unit} has ended")
-            answer = self._called(question, purpose == "jacobian")
-            answered = True
-            return answer
-        finally:
-            if not answered:  # a fault, or the job's interrupt
-                self._end()
+        with self._typed("external_crashed"):
+            answered = False
+            try:
+                _interrupted()  # first: after an interrupt, each further question is interrupted
+                if self._ended:
+                    self._fail("external_crashed", "the session has ended")
+                answer = self._called(question, purpose == "jacobian")
+                answered = True
+            finally:
+                if not answered:  # a fault, or the job's interrupt
+                    self._end()
+        return answer
 
     def _called(self, question: Question, slopes: bool) -> ExternalAnswer:
         if not self.limits.calls.take():
@@ -300,10 +306,12 @@ class ExternalSession:
         kill chain. Does nothing when the session has ended."""
         if self._ended:
             return
-        self._exchange.finish()
-        with suppress(subprocess.TimeoutExpired):
-            self._child.process.wait(timeout=self.limits.end_s)
-        self._end()
+        try:
+            self._exchange.finish()
+            with suppress(subprocess.TimeoutExpired):
+                self._child.process.wait(timeout=self.limits.end_s)
+        finally:  # also when Ctrl-C ends the wait
+            self._end()
 
     def __enter__(self) -> ExternalSession:
         return self
@@ -324,9 +332,15 @@ class ExternalSession:
         if self._ended:
             return
         self._ended = True
-        self._child.terminate()
-        self._child.close()
-        self._exchange.join()
+        try:
+            self._child.terminate()
+        finally:
+            process = self._child.process
+            if process.poll() is None:  # a second Ctrl-C, between TERM and KILL
+                process.kill()
+                process.wait()
+            self._child.close()
+            self._exchange.join()
 
     def _crashed(self) -> NoReturn:
         """The child's output has ended within an answer: the child is gone, or soon will be."""
@@ -338,12 +352,30 @@ class ExternalSession:
         self._fail("external_crashed", words + self._last_words())
 
     def _last_words(self) -> str:
-        """The last line of the child's error output, for a person."""
-        with open(self._directory / STDERR_FILE, "rb") as stream:
-            size = stream.seek(0, 2)
-            stream.seek(max(0, size - TAIL))
-            lines = stream.read().decode("utf-8", errors="replace").strip().splitlines()
+        """The last line of the child's error output, for a person; none when the model has removed
+        the file, which is in its own directory."""
+        try:
+            with open(self._directory / STDERR_FILE, "rb") as stream:
+                size = stream.seek(0, 2)
+                stream.seek(max(0, size - TAIL))
+                lines = stream.read().decode("utf-8", errors="replace").strip().splitlines()
+        except OSError:
+            return ""
         return f"; its last words: {shown(lines[-1])}" if lines else ""
+
+    @contextmanager
+    def _typed(self, code: str) -> Iterator[None]:
+        """Whatever else fails is a fault `code`, unless there is one already (module docstring)."""
+        try:
+            yield
+        except ExternalFault:
+            raise
+        except Exception as error:
+            if self.fault is not None:
+                raise self.fault from error
+            words = f"{type(error).__name__}: {shown(str(error))}"
+            params = {"reason": words} if code == "external_start_failed" else {}
+            self._fail(code, f"the exchange failed: {words}", **params)
 
     def _changed(self, words: str) -> NoReturn:
         self.fault = ExternalFault(Coded("external_environment_changed"), f"{self.unit}: {words}")
