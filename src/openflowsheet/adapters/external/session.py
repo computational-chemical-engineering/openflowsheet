@@ -178,11 +178,13 @@ class ExternalSession:
         self._directory = directory.resolve()
         self._child = self._spawn()
         self._exchange = _Exchange(self._child)
+        opened = False  # a fault or an interrupt until then
         try:
             self._greet()
-        except BaseException:
-            self._end()
-            raise
+            opened = True
+        finally:
+            if not opened:
+                self._end()
 
     @property
     def pid(self) -> int:
@@ -234,14 +236,17 @@ class ExternalSession:
         """The model's answer to u `question`, by `linearize` for the purpose `jacobian`."""
         if self.fault is not None:
             raise self.fault
+        answered = False
         try:
             _interrupted()  # first: after an interrupt, each further question is interrupted too
             if self._ended:
                 raise RuntimeError(f"the session of {self.unit} has ended")
-            return self._called(question, purpose == "jacobian")
-        except BaseException:
-            self._end()
-            raise
+            answer = self._called(question, purpose == "jacobian")
+            answered = True
+            return answer
+        finally:
+            if not answered:  # a fault, or the job's interrupt
+                self._end()
 
     def _called(self, question: Question, slopes: bool) -> ExternalAnswer:
         if not self.limits.calls.take():

@@ -344,7 +344,7 @@ def test_an_orderly_end(tmp_path: Path, children: list[ChildProcess]) -> None:
 def test_an_interrupt_ends_the_child(tmp_path: Path, children: list[ChildProcess]) -> None:
     """The cooperative check of a job is heard while the model computes."""
     cancel = threading.Event()
-    limits = SessionLimits(call_s=600.0)
+    limits = SessionLimits(call_s=60.0)
     with kids.session(kids.faulty(tmp_path / "p", "hang_calculate"), limits=limits) as model:
         timer = threading.Timer(0.5, cancel.set)
         timer.start()

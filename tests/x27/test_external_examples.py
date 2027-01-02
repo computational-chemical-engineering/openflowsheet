@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -14,11 +15,10 @@ import numpy as np
 import pytest
 
 ROOT: Final = Path(__file__).resolve().parents[2]
-for entry in ("tests/x27", "tests", "docs/design/prototypes/x27"):
+for entry in ("tests/x27", "tests"):
     sys.path.insert(0, str(ROOT / entry))
 
 import external_children as kids  # type: ignore[import-not-found]  # noqa: E402
-import recycle  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.units_v2.external_block import ExternalBlock, ExternalCalls  # noqa: E402
 
@@ -68,6 +68,34 @@ def test_the_exchange_in_its_readme(place: Path) -> None:
                 assert answer[member] == value
 
 
+#: The prototype's own closed form: states in, f and its Jacobian out. It runs in a process of its
+#: own, since `recycle.py` changes the package's Newton core where it is imported.
+PROTOTYPE: Final = """
+import json, sys
+import numpy as np
+import recycle
+states = [np.array(u) for u in json.load(sys.stdin)]
+found = [[np.array(recycle._F(u)).tolist(), np.array(recycle._J(u)).tolist()] for u in states]
+json.dump(found, sys.stdout)
+"""
+GASES: Final = ("CO", "H2O", "CO2", "H2", "N2", "H2S")
+FEED: Final = np.array(kids.FEED)
+
+
+def _prototype(states: list[tuple[float, ...]]) -> Any:
+    places = [str(ROOT / "src"), str(ROOT / "docs/design/prototypes/x27")]
+    run = subprocess.run(
+        [sys.executable, "-B", "-c", PROTOTYPE],
+        input=json.dumps(states),
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(places)},
+    )
+    return json.loads(run.stdout)
+
+
 def _ordered(answer: Any, outputs: tuple[str, ...]) -> Any:
     """Rows in the prototype's order, put in that of `outputs`."""
     names = [f"{port}.{what}" for port in ("retentate", "permeate") for what in _stream()]
@@ -75,13 +103,13 @@ def _ordered(answer: Any, outputs: tuple[str, ...]) -> Any:
 
 
 def _stream() -> list[str]:
-    return [*(f"n.{c}" for c in recycle.C), "T", "P"]
+    return [*(f"n.{c}" for c in GASES), "T", "P"]
 
 
 def _states(count: int) -> Any:
     random = np.random.default_rng(1)
     while count:
-        n = recycle.FEED * random.uniform(0.5, 2.0, recycle.NU)
+        n = FEED * random.uniform(0.5, 2.0, len(GASES))
         t, p = random.uniform(500.0, 1000.0), random.uniform(1e6, 4e6)
         volume = 10.0 ** random.uniform(-3.0, 0.3)
         if n[0] <= 0.97 * n[1] and p > 4000.0 * n.sum() ** 2 * volume:
@@ -96,11 +124,12 @@ def test_the_shift_reactor_is_the_prototypes(tmp_path: Path) -> None:
         outputs = model.opening.outputs
         scale = np.array([1.0 if ".n." in o else 650.0 if o[-1] == "T" else 20e5 for o in outputs])
         typical = np.array([1.0] * 6 + [650.0, 20e5, 1.0])
-        for u in _states(100):
+        states = list(_states(100))
+        for u, (values, slopes) in zip(states, _prototype(states), strict=True):
             answer = model(u, "jacobian")
-            exact = _ordered(recycle._F(np.array(u)), outputs).ravel()  # noqa: SLF001
+            exact = _ordered(values, outputs).ravel()
             assert np.abs((np.array(answer.y) - exact) / scale).max() <= 1e-13
-            slope = _ordered(recycle._J(np.array(u)), outputs)  # noqa: SLF001
+            slope = _ordered(slopes, outputs)
             error = np.abs(np.array(answer.jacobian) - slope) * typical / scale[:, None]
             assert error.max() <= 1e-10
 
