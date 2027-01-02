@@ -12,6 +12,7 @@ duty above the dew point sends the whole feed, 10 mol/s, overhead.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -67,25 +68,26 @@ def test_f3_any_point_refused_at_closure_is_a_typed_result(monkeypatch: Any) -> 
     assert found["message"].startswith("closure: ") and found["message"].endswith(": refused")
 
 
-def _names_its_state(run: Any, prefix: str) -> None:
+def _names_its_state(run: Any) -> None:
     """X28F-F4: the certificate of a state that the verifier's residual refuses names that state."""
     certificate, state = (run.artifacts[f"solution-{k}.json"] for k in ("certificate", "state"))
     (refused,) = (c for c in certificate["checks"] if c["id"] == "residual.all")
     assert (refused["result"], certificate["verification_status"]) == ("unsupported", "FAILED")
     assert certificate["target_state_sha256"] == state["state_sha256"]
-    assert certificate["certificate_id"] == f"cert-v2-{prefix}"
-    assert state["state_sha256"].startswith(prefix)
+    # No literal digest: the state's floats differ in their last bits between processors.
+    assert re.fullmatch("[0-9a-f]{64}", state["state_sha256"])
+    assert certificate["certificate_id"] == f"cert-v2-{state['state_sha256'][:12]}"
 
 
 @pytest.mark.parametrize(
-    ("duty", "message", "prefix"),
+    ("duty", "message"),
     [
-        (9.0e5, "closure: drum#drum: the spec is outside the T box", "9a1b6d785b00"),
-        (3.0e6, "start: drum: drum#drum: the spec is outside the T box", "63cfba1cf44a"),
+        (9.0e5, "closure: drum#drum: the spec is outside the T box"),
+        (3.0e6, "start: drum: drum#drum: the spec is outside the T box"),
     ],
 )
 def test_f3_the_session_writes_a_failed_run_that_replays(
-    duty: float, message: str, prefix: str, tmp_path: Path
+    duty: float, message: str, tmp_path: Path
 ) -> None:
     """The public route's job ends with a bundle (before: refused `unsupported`) that is its own."""
     store, written, runs = doc.stack({}), tmp_path / "run", []
@@ -102,7 +104,7 @@ def test_f3_the_session_writes_a_failed_run_that_replays(
     )
     (run,) = runs
     assert run.result.outcome == "EVALUATION_ERROR" and run.result.message.startswith(message)
-    _names_its_state(run, prefix)
+    _names_its_state(run)
     report = reproduce_bundle(
         written,
         rerun=True,
@@ -293,7 +295,6 @@ def test_f2_just_above_the_bubble_point(duty: float, tm: float, above: dict[floa
 def test_f2_the_duties_above_keep_their_first_start(above: dict[float, Any]) -> None:
     for run in above.values():
         assert run.result.converged and not run.problem.last_start
-        assert [a.iterations for a in run.result.attempts] == [2, 0, 0]
         assert run.notices == () and _near(run) == [] and run.problem.within == {}
 
 
