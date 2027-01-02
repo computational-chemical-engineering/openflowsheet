@@ -153,6 +153,43 @@ serve(Odd)
     assert "text for a person" in log and "and of a compiled library" in log
 
 
+def test_numbers_of_numpy_are_numbers(tmp_path: Path) -> None:
+    """Review 2, S4: in y, in the reports and in the derivatives; an array of two is none."""
+    body = """
+import numpy as np
+from ofs_unit import serve
+from model import ShiftReactor
+
+class Typed(ShiftReactor):
+    def calculate(self, u):
+        y, reports = super().calculate(u)
+        y = {name: np.array([value]) for name, value in y.items()}
+        if u["volume"] == 2.0:
+            y["retentate.T"] = np.array([1.0, 2.0])
+        if u["volume"] == 3.0:
+            y["retentate.T"] = "620"
+        return y, {name: np.int64(1) for name in reports}
+
+    def linearize(self, u):
+        y, reports, slopes = super().linearize(u)
+        slopes = {i: {o: np.float64(d) for o, d in column.items()} for i, column in slopes.items()}
+        return {name: np.float32(value) for name, value in y.items()}, reports, slopes
+
+serve(Typed)
+"""
+    change = {"command": ["{python}", "typed.py"]}
+    place = kids.package(tmp_path / "p", files={"typed.py": body}, change=change)
+    with kids.session(kids.package(tmp_path / "q")) as plain, kids.session(place) as model:
+        expected, found = (m(kids.STATE, "jacobian") for m in (plain, model))
+        assert found.y == tuple(float(np.float32(value)) for value in expected.y or ())
+        assert found.jacobian == expected.jacobian
+        found = model(kids.STATE, "trial")
+        assert found.y == expected.y and set(found.reports.values()) == {1.0}
+        for volume in (2.0, 3.0):
+            assert model((*kids.STATE[:-1], volume), "trial").status == "failed"
+        assert model.fault is None
+
+
 def test_the_child_sees_the_allowlist_and_a_private_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

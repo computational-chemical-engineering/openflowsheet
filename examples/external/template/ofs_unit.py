@@ -241,8 +241,8 @@ class Session:
         if set(y) != set(self._opened.outputs):
             wrong = sorted(set(y) ^ set(self._opened.outputs))
             raise ValueError(f"these outputs are missing or unknown: {wrong}")
-        checked(y)
-        return [y[name] for name in self._opened.outputs]
+        found = checked(y)
+        return [found[name] for name in self._opened.outputs]
 
     def _matrix(self, slopes):
         """Rows as the outputs, columns as the inputs, `None` in a column that is not offered."""
@@ -259,11 +259,15 @@ class Session:
 
 
 def checked(numbers):
-    """`numbers` itself, when each is finite or `None`."""
+    """`numbers` as floats of Python, when each is finite or `None`. A number of NumPy, or an array
+    with one number in it, has the method `item`."""
+    found = {}
     for name, value in numbers.items():
-        if value is not None and not math.isfinite(value):
+        number = value.item() if hasattr(value, "item") else value
+        if number is not None and not math.isfinite(number):
             raise ValueError(f"{name} is not a finite number")
-    return numbers
+        found[name] = None if number is None else float(number)
+    return found
 
 
 def told(error):
