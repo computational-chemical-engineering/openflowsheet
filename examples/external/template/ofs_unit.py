@@ -28,6 +28,9 @@ that you do not offer.
 When there is no answer, raise `OutOfRange(quantity)`, `NotConverged("why")`, or `BadSetting("why")`
 in `__init__`. Any other exception is reported as a failure at this state. You may print: what you
 print goes to the error output, since the standard output carries the messages.
+
+A model that starts a program of its own does so with `run(["/full/path/program", "case.txt"])` in
+place of `subprocess.run`, so that the program ends when the calculation is stopped.
 """
 
 import hashlib
@@ -35,6 +38,8 @@ import json
 import math
 import os
 import queue
+import signal
+import subprocess
 import sys
 import threading
 import traceback
@@ -44,6 +49,8 @@ PROTOCOL = "ofs-unit-v1"
 DESCRIPTION = Path(__file__).resolve().with_name("external-unit.json")
 #: How long a calculation may go on after the flowsheet program has gone, in seconds.
 LEFT_ALONE_S = 1.0
+#: The programs that `run` waits for.
+RUNNING = []
 
 
 class OutOfRange(Exception):
@@ -270,6 +277,35 @@ def checked(numbers):
     return found
 
 
+def run(command, **options):
+    """Start a program of your own and wait for it. `options` are those of `subprocess.Popen`, for
+    example `stdout=subprocess.PIPE, text=True`; the result is that of `subprocess.run`. The
+    program's input is empty, unless you give `stdin`. When the flowsheet program stops the
+    calculation or goes away, your program is killed; what that one started itself is not."""
+    in_main = threading.current_thread() is threading.main_thread()  # no other may have a handler
+    before = signal.signal(signal.SIGTERM, stop) if in_main else None
+    try:
+        process = subprocess.Popen(command, **{"stdin": subprocess.DEVNULL, **options})
+        RUNNING.append(process)
+        try:
+            output, errors = process.communicate()
+        finally:
+            process.kill()  # does nothing when it has ended
+            process.wait()
+            RUNNING.remove(process)
+    finally:
+        if in_main:
+            signal.signal(signal.SIGTERM, before or signal.SIG_DFL)
+    return subprocess.CompletedProcess(command, process.returncode, output, errors)
+
+
+def stop(*signal_and_frame):
+    """End this process at once, and the programs that `run` waits for before it."""
+    for process in list(RUNNING):
+        process.kill()
+    os._exit(1 if signal_and_frame else 0)
+
+
 def told(error):
     return f"{type(error).__name__}: {error}"
 
@@ -313,7 +349,7 @@ def read_messages(channel, messages):
     finally:
         messages.put(None)
     threading.Event().wait(LEFT_ALONE_S)
-    os._exit(0)
+    stop()
 
 
 def serve(model_class):

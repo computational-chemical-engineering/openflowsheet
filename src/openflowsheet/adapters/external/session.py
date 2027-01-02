@@ -15,8 +15,10 @@ child at once and is an `ExternalFault`, no refused trial, since a clock or a cr
 the path of a solve: `external_timeout`, `external_crashed`, `external_answer_invalid`,
 `external_call_limit`; at the start also `external_start_failed`, `external_environment_changed`
 and `external_open_refused`. The first fault stays: each later question raises it again, without a
-new child. A cooperative interrupt (`INTERRUPT_CHECK`) is looked for before each question and while
-an answer is awaited; it ends the child and propagates.
+new child. On POSIX only the child itself is ended: a program that the model has started computes
+on unless the model ends it, as `run` of the template's `ofs_unit.py` does; on Windows the job ends
+it. A cooperative interrupt (`INTERRUPT_CHECK`) is looked for before each question and while an
+answer is awaited; it ends the child and propagates.
 
 Nothing else leaves a session: any other exception within a question is `external_crashed`, and at
 the start `external_start_failed`. Past the session it would be an error of the evaluation, which

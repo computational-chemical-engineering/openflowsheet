@@ -628,6 +628,64 @@ serve(Busy)
     _until(lambda: ended(pid), 20.0)
 
 
+HELPER: Final = """
+import subprocess, sys
+from ofs_unit import run, serve
+from model import ShiftReactor
+
+HELPER = "import os, time; open('helper.pid', 'w').write(f'{os.getpid()} '); time.sleep(600)"
+
+class Helped(ShiftReactor):
+    def calculate(self, u):
+        if u["volume"] == 1.0:
+            run([sys.executable, "-c", HELPER])
+        done = run([sys.executable, "-c", "print(input())"], stderr=subprocess.DEVNULL)
+        assert done.returncode == 1  # its input is empty
+        done = run([sys.executable, "-c", "print(0.5)"], stdout=subprocess.PIPE, text=True)
+        y, reports = super().calculate(u)
+        return {**y, "retentate.T": float(done.stdout)}, reports
+
+serve(Helped)
+"""
+
+
+def _helped(place: Path) -> Path:
+    change = {"command": ["{python}", "helped.py"]}
+    return kids.package(place, files={"helped.py": HELPER}, change=change)
+
+
+def _helper(directory: Path) -> int:
+    """The id of the program that the model waits for, once it runs."""
+    place = directory / "helper.pid"
+    _until(lambda: place.exists() and place.read_text().endswith(" "), 60.0)
+    return int(place.read_text())
+
+
+def test_a_program_of_the_model_ends_at_the_time_limit(tmp_path: Path) -> None:
+    """Review 2, ruling (d). On Windows the job ends the program, on POSIX the model's `run`."""
+    with kids.session(_helped(tmp_path / "p"), limits=SessionLimits(call_s=60.0)) as model:
+        answer = model((*kids.STATE[:-1], 2.0), "trial")
+        assert answer.status == "ok" and 0.5 in (answer.y or ())
+    place = _helped(tmp_path / "q")
+    with kids.session(place, limits=SessionLimits(call_s=2.0)) as model:
+        with pytest.raises(ExternalFault, match=r"external_timeout\(R1\)"):
+            model(kids.STATE, "trial")
+        _until(lambda: ended(_helper(tmp_path / "q-R1")), 1.0)
+
+
+def test_a_program_of_the_model_ends_when_the_host_is_killed(tmp_path: Path) -> None:
+    place = _helped(tmp_path / "p")
+    code = HOST.format(places=[str(ROOT / "tests/x27"), str(ROOT / "src")], place=str(place))
+    host = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    try:
+        helper = _helper(tmp_path / "p-R1")
+        assert not ended(helper)
+    finally:
+        host.kill()
+        host.communicate()
+    _until(lambda: ended(helper), 1.0 + SPARE_S)  # the template waits 1 s for a late answer
+
+
 def _until(holds: Any, limit_s: float) -> None:
     deadline = time.monotonic() + limit_s
     while not holds():
