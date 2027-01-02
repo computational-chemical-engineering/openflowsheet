@@ -85,7 +85,11 @@ __all__ = [
     "Limits",
     "REGISTERED_PLATFORM_IDS",
     "UNSUPPORTED_PLATFORM",
+    "child_command",
+    "crash_text",
+    "exit_status",
     "launch",
+    "platform_refusal",
     "scrubbed_environment",
 ]
 
@@ -221,6 +225,16 @@ def request_line(request: Mapping[str, Any]) -> tuple[bytes, str]:
     return line.encode("utf-8"), digest
 
 
+def platform_refusal() -> str | None:
+    """Why this platform starts no child, or `None`: a Windows whose gates have not passed."""
+    if is_windows() and platform_id() not in REGISTERED_PLATFORM_IDS:
+        return (
+            f"{UNSUPPORTED_PLATFORM}: external-subprocess-v1 refuses Windows on "
+            f"{platform.machine()}, where its gates have not passed"
+        )
+    return None
+
+
 def _unavailable(message: str) -> LaunchResult:
     return LaunchResult("environment_unavailable", None, None, message)
 
@@ -250,11 +264,9 @@ def launch(
     and records its end in `progress`, also when an interrupt propagates. A child that ended within
     its deadline other than with `EXIT_OK` ends as `_exit_failure` reads its exit.
     """
-    if is_windows() and platform_id() not in REGISTERED_PLATFORM_IDS:  # refused before spawn
-        return _unavailable(
-            f"{UNSUPPORTED_PLATFORM}: external-subprocess-v1 refuses Windows on "
-            f"{platform.machine()}, where its gates have not passed"
-        )
+    refusal = platform_refusal()  # before spawn
+    if refusal is not None:
+        return _unavailable(refusal)
     if not program.environment_root.is_dir():
         return _unavailable(
             f"environment_unavailable: no environment at {program.environment_root}"
@@ -371,10 +383,10 @@ def _reap_and_record(
         # is the child's own answer or the launcher's signal, never the lifeline's.
         child.close()
     progress.wall_s = clock() - started
-    progress.exit_code, progress.signal = _exit(child.process.returncode)
+    progress.exit_code, progress.signal = exit_status(child.process.returncode)
 
 
-def _exit(returncode: int | None) -> tuple[int | None, int | None]:
+def exit_status(returncode: int | None) -> tuple[int | None, int | None]:
     """`(exit_code, signal)`: a negative return code is a signal (POSIX `Popen`)."""
     if returncode is None:
         return None, None
@@ -419,11 +431,16 @@ def _exit_failure(
         return "protocol_error", "protocol_error: self_deadline (the child's own deadline)"
     if returncode == EXIT_ENVIRONMENT_MISMATCH:
         return "environment_mismatch", f"environment_mismatch: {_last_line(stderr_path)}"
+    return "crashed", f"crashed: {crash_text(exit_code, signal_number)}"
+
+
+def crash_text(exit_code: int | None, signal_number: int | None) -> str:
+    """How a child ended, in words: by `signal_number`, else with `exit_code`."""
     if signal_number is not None:
-        return "crashed", f"crashed: killed by signal {signal_number}"
+        return f"killed by signal {signal_number}"
     if exit_code is not None and exit_code >= _NTSTATUS_ERROR:
-        return "crashed", f"crashed: exit code {exit_code} (0x{exit_code:08X})"
-    return "crashed", f"crashed: exit code {exit_code}"
+        return f"exit code {exit_code} (0x{exit_code:08X})"
+    return f"exit code {exit_code}"
 
 
 def _last_line(path: Path) -> str:
