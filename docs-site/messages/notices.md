@@ -431,15 +431,15 @@ At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the
 
 **Kind:** Notice: not a failure.
 
-- **Summary:** The calculation did not succeed from any of its usual starts. It was solved from the first start again, with the flows that blocked it kept at zero for a step.
-- **Why:** In the first calculation a flow reached zero and the next step would have made it negative, so the calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards. This helps where a flow falls steeply, for example a reactant that is almost used up. The result is checked as every other.
+- **Summary:** The calculation did not succeed from any of its usual starts. It was solved from the first start again, with other rules for a flow that is zero or nearly zero.
+- **Why:** In the first calculation one of two things happened: a flow reached zero and the next step would have made it negative, or a flash was so close to the point where a phase appears that it left out a trace of that phase. The calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards; and such a trace keeps its outlet. This helps where a flow falls steeply, for example a reactant that is almost used up, and where a flash has only just a second phase. The result is checked as every other.
 - **Do:** Nothing is needed. To make the calculation shorter, give starting values that are nearer to this result.
 
 Example:
 
 ```text
-The calculation did not succeed from any of its usual starts. It was solved from the first start again, with the flows that blocked it kept at zero for a step.
-  Why:     In the first calculation a flow reached zero and the next step would have made it negative, so the calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards. This helps where a flow falls steeply, for example a reactant that is almost used up. The result is checked as every other.
+The calculation did not succeed from any of its usual starts. It was solved from the first start again, with other rules for a flow that is zero or nearly zero.
+  Why:     In the first calculation one of two things happened: a flow reached zero and the next step would have made it negative, or a flash was so close to the point where a phase appears that it left out a trace of that phase. The calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards; and such a trace keeps its outlet. This helps where a flow falls steeply, for example a reactant that is almost used up, and where a flash has only just a second phase. The result is checked as every other.
   Do:      Nothing is needed. To make the calculation shorter, give starting values that are nearer to this result.
   Kind:    Notice: not a failure.
   Code:    last_start_used (openflowsheet explain last_start_used)
