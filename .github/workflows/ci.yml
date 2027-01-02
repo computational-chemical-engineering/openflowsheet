@@ -203,6 +203,7 @@ jobs:
             export OPENFLOWSHEET_REQUIRE_BROWSER=1
             OPENFLOWSHEET_BROWSER="$(command -v google-chrome || command -v chromium || true)"
             export OPENFLOWSHEET_BROWSER
+            export OPENFLOWSHEET_F7_LONG=1  # F7's long drum runs (POST080 ruling 2, B2): this leg only
           fi
           if [ "${{ runner.os }}" != "Linux" ]; then
             unset OPENFLOWSHEET_REQUIRE_COOLPROP  # X07a: the extra is not installed on this leg

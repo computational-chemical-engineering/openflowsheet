@@ -38,7 +38,9 @@ The session runs the build lane; the design lane runs as subagents at the highes
 
 Token usage is a constraint. These rules cut it without dropping a review, a gate, or a design-lane ruling:
 
-- **At most 2 agents at a time.** Let running agents finish; never stop one mid-work to save tokens.
+- **The number of agents is set by the orchestrating session together with `hub-tue`** (the user, 2027-01-01; replaces
+  "at most 2 agents at a time"). The ceiling of the moment is in `docs/LINE08_STATE.md`. Start an agent only for work
+  that other work waits for. Let running agents finish; never stop one mid-work to save tokens.
 - **Never resume a large-context agent for a follow-up.** Each follow-up rereads the agent's whole context, often
   400–500k tokens. Ask a fresh design agent with a tight brief instead: the question, the measured facts, and the
   `file:line` anchors it needs.

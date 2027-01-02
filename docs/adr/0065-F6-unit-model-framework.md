@@ -1250,8 +1250,8 @@ exit tests). It changes no result of an existing unit.
 
 ## Amendment 15 (Proposed, 2027-01-01, X28F): the third start and the last start
 
-**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.3 and 8; R-1470, R-1471). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
-The repair X28F-F4 of the same package (R-1469) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
+**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.3 and 8; R-1474, R-1475). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
+The repair X28F-F4 of the same package (R-1473) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
 
 *Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
 A converged result of the third start has the notice `empty_start_used`, unless the flowsheet has a `std.cstr` (these had this start, without a notice, in 0.8.0). When the first solve ended `BOUND_BLOCKED` and no start converged, one last start follows, with or without a tear: the first start's state on a fresh compile, with K03 5.3 (f) and (g).

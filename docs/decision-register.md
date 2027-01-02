@@ -23837,7 +23837,51 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A copy that must differ from the vetted component in any value, note or citation; a vetted file whose vetting is withdrawn or holds for one path only; or a yes to X13-Q9. Evidence: `tests/test_t08_w2_inventory.py`, `test_a32_v2_a_copy_under_a_users_source_passes_only_if_nothing_else_differs`.
 
-## R-1469: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; proposed)
+## R-1466: one green CI push run at the cut commit K3 before the records are re-taken (2027-01-01; accepted)
+
+(2027-01-01; POST080; RP amendment A-19, §17.12; design lane, `docs/derivations/POST080-rulings.md` section 3; **accepted, card `ofs-09-release-rules`**, A.) RP §5.3 gains precondition (P7) and §12 its stop: before the first re-take of §7.1, one push run of `ci.yml` at K3 has concluded `success` in every job that a push starts. It runs beside the local full gate. At 0.8.0 a red first candidate cost 3 h 43 min and one full run. Step 1, the push run at C, stays the only record.
+
+**Rejected.** A run after the local gate: 3 h more per release. J beside the run: a repair in `src/` throws J away. A run before K3 in its place: it does not judge the version commit.
+
+**What would reopen it.** A release in which the run at K3 costs calendar time, or a candidate that goes red on a fault that a green run at K3 should have shown.
+
+## R-1467: M02's G3 (f) measures the self-deadline from the moment the child sets it (2027-01-01; accepted)
+
+(2027-01-01; POST080; M02 note §10.1 and §14.8; design lane, `docs/derivations/POST080-rulings.md` section 1; **accepted, card `ofs-09-release-rules`**, A.) (f) reads: exit 71 between 1.95 and 2.5 s after the child has set its deadline, in place of 3 s or less after the spawn. The start-up time is recorded and not judged. (c), 2.5 s after the TERM, stands as registered. The controls K1 and K2 in `tests/test_m02_kill_chain.py` show that a longer grace and a longer margin fail. Verdicts up to 0.8.0 stand on the old text.
+
+**Rejected.** The test's 7.0 s from the spawn: it lets a deadline counted two to five times pass. The old 3.0 s: it judges the start-up of the host. A second try after a miss: it hides one.
+
+**No longer shown.** That a child sets its deadline within a second of its spawn. Not shown before or now: that the real reactor child ends itself on time.
+
+**What would reopen it.** A miss of either bound on any platform: a finding for the design lane, never a wider bound.
+
+## R-1468: after 0.8, three steps to 1.0 in place of the lines 0.9, 0.10 and 1.0 (2027-01-01; accepted)
+
+(2027-01-01; LINE08; ADR 0057 Amendment 4; **accepted, card `ofs-road-to-1-0`**, C.) The steps are ordered by what other work waits for (`docs/roadmap/roadmap.md`, "After 0.8"). X27 (external models) and X28 (optimisation of `std.*` flowsheets) join step 1. X18 to X21, X23, X25 and X26 stay in scope and are released when ready; 1.0 does not wait for them. Packages merge when ready; one or two releases come before 1.0.
+
+**Rejected.** All fields as a condition of 1.0 (option A). The lines as they were, with the interface added to 0.9 (option B).
+
+**What would reopen it.** A package of step 2 or 3 that turns out to need one of the fields that 1.0 no longer waits for, or a field that cannot be added after 1.0 without a breaking change (the format check FIT found none).
+
+## R-1469: what counts as a case and as a comparison for 1.0 (2027-01-01; accepted)
+
+(2027-01-01; CENSUS; `docs/roadmap/1.0-census-ruling.md` with its Amendment 1; review `docs/reviews/CENSUS-review.md`; **accepted, card `ofs-10-evidence-2`**, A.) The definitions of a case, a comparison and a family hold with the defaults of U1 to U5: at least 50 of the 100 cases on real components, and one comparison on real components in each of five families. `scripts/case_census.py` counts `benchmarks/case-census.yaml` by them, and a generator check keeps `docs/roadmap/1.0-census.md` with it. The plan of section 6 starts with rows 1 and 2.
+
+**Rejected** (sections 3 and 4 of the ruling). States that only test a property method or a phase equilibrium as cases; the same flowsheet with other values as a second case; an integrator that is given our own equations as a comparison.
+
+**What would reopen it.** A family in which no independent implementation can be run on a registered state.
+
+## R-1470: the comparisons of rows 1 and 2, and how a tool's control is judged (2027-01-02; accepted)
+
+(2027-01-02; CMP-R12; `docs/derivations/CMP-R12-registration.md` with Amendment 1; review `docs/reviews/CMP-R12-review.md`.) Eight pairs on real components, two power cases and four reactor cases, with IDAES and, for the power cases, TESPy. All eight `AGREE`, the largest difference 9.5e-4 of the tolerance; nine controls `DISAGREE`, seven run in a tool and two by substitution. The census then counts 39 comparisons, 8 on real components, in 2 of the 5 families that R-1469 asks. A tool on the IF97 equations is checked against IF97's own T(p, h), since that equation and h(p, T) differ by up to 25 mK by their release.
+
+**Rejected.** The control by substitution for TESPy, which does not show that the tool's own run carries its property method into the record. To let both TESPy pairs fall by a check that no correct control can meet.
+
+**What this does not show.** Agreement with a plant. TESPy's water is CoolProp's, whose constants this project shares.
+
+**What would reopen it.** A new version of either tool, or a change of a registered expectation.
+
+## R-1473: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; proposed)
 
 (2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO1.) Text: `docs/design/X28F-bound.md` section 5; `docs/X28F_DECISIONS.md` "WO1". Extends DECISION W3-RV3-1 (`docs/W3_DECISIONS.md`). (a) `target_state_sha256` and `certificate_id` take the state hash of the verifier's residual answer before its status is tested: a refused answer has the hash too, and K04 A02 asks for it. (b) A `DomainError` out of `_flash_start` ends the run `EVALUATION_ERROR`, `start: <unit>: <reason>`, no attempt, no later start, certified `FAILED`; the public job has a bundle, where it was refused `unsupported`.
 
@@ -23849,7 +23893,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A start of one of those units that raises out of the entry. Evidence: `tests/f6/test_cold_recycle.py`.
 
-## R-1470: the third start, from empty tears, is for every flowsheet with a declared tear (X28-F1) (2027-01-01; proposed)
+## R-1474: the third start, from empty tears, is for every flowsheet with a declared tear (X28-F1) (2027-01-01; proposed)
 
 (2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO2.) Text: ADR 0065 Amendment 15; `docs/design/X28F-bound.md` sections 3, 4.1 and 4.3; `docs/X28F_DECISIONS.md` "WO2". Amends R-1252, whose condition "with a `std.cstr`" goes.
 
@@ -23863,7 +23907,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A run that converged at 0.8.0 and has other bytes now. Evidence: `tests/f6/test_cold_recycle.py`, `tests/f6/test_repropagated_start.py`, the ledger in `docs/X28F_DECISIONS.md`.
 
-## R-1471: a last start holds the flows that block Newton at their bound for a step, and judges the state after it by the next Newton step (K03 5.3 (f), (g); X28F) (2027-01-01; proposed)
+## R-1475: a last start holds the flows that block Newton at their bound for a step, and judges the state after it by the next Newton step (K03 5.3 (f), (g); X28F) (2027-01-01; proposed)
 
 (2027-01-01; X28F; design lane, X28F-BOUND Revision 3; card `ofs-09-solver-core`, signed A by the user 2027-01-01; built by X28F-WO3.) Text: K03 5.3 (f) and (g); ADR 0065 Amendment 15; `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; `docs/X28F_DECISIONS.md` "WO3". The independent check: `docs/derivations/X28F-check.md`.
 

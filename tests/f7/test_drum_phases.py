@@ -109,7 +109,6 @@ def _vessel(changes: Any, inputs: Any) -> RunResult:
     return run(given, opening, StepSettings(2.0))
 
 
-@long_run
 def test_a_liquid_drained_faster_than_it_forms_ends_the_run() -> None:
     """The liquid valve fully open under `valve` (`F7-rulings.md` 3.2): 108 mol/s leave as soon as
     there is liquid. Neither set holds, and the slide guard ends the run: the second firing is

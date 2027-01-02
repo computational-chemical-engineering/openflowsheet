@@ -81,7 +81,7 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
   `PASS files=403 F0 rc=0: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/tmp/x28f-wide/corpus-identity.log) | 2077 passed, 2 skipped, 13 xfailed, 15 warnings in 3329.87s (0:55:29);2168 passed, 3 skipped, 13 xfailed, 16 warnings in 3302.09s (0:55:02);2129 passed, 2 skipped, 3 xfailed, 98 warnings in 3956.38s (1:05:56);2437 passed, 28 skipped, 2 xfailed, 20 warnings in 3649.50s (1:00:49);`
 - `codehealth diff --base fd624feea --head HEAD`: DIFF PASS, 1 touched file, debt 4.00 -> 4.00. `ruff check .` and `ruff format --check .` clean.
 
-## WO1: F4 and F5, built (`docs/design/X28F-bound.md` section 5; R-1469)
+## WO1: F4 and F5, built (`docs/design/X28F-bound.md` section 5; R-1473)
 
 - **F4.** `verify/v2_certificate.py`, `compiled_checks`: `state_sha256` is taken directly after the residual call. **F5.** `application/v2_compiled_run.py`: `_own_start` takes the start rule as its first
   argument, and `_outlet_states` gives it `_flash_start` too. The unit, terms and declaration go in as the one `item` that `_outlet_states` has: with nine arguments the debt rose by 1.00, so it falls by 1.00.
@@ -95,9 +95,9 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
 
   900 kW and 3 MW through the session: `exact_replay`, `MATCH`, nothing tampered. The strict xfail is a plain test.
 - **The dynamic route** calls `_start_unit` too (`v2_time_start.start_guess`). It catches `DomainError`, of which `_StartFailedError` is one, and reports the outcome only: unchanged.
-- Register numbers R-1469 and R-1470 are taken past R-1466 to R-1468, which `docs/LINE08_STATE.md` gives to other branches; check them at the merge.
+- Register numbers R-1473 and R-1474 are taken past R-1466 to R-1468, which `docs/LINE08_STATE.md` gives to other branches; check them at the merge.
 
-## WO2: the third start for every declared tear, built (`docs/design/X28F-bound.md` sections 4.1 step 4 and 4.3; R-1470)
+## WO2: the third start for every declared tear, built (`docs/design/X28F-bound.md` sections 4.1 step 4 and 4.3; R-1474)
 
 - **Change.** `application/v2_compiled_run.py`, `run_v2_compiled`: `refilled` is `_refilled if problem.discarded or settles else None`, `settles` being "the flowsheet has a `std.cstr`". `v2_repropagation.py`: text only.
   Its guard (`not (discarded or refilled)`) stays: step 5 of section 4.1, for which it would go, is WO3.
@@ -129,7 +129,7 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
   `codehealth diff --base 48c03cce7`: DIFF PASS, debt 44.30 -> 43.30.
 - **Wide run** at d73672d73: `x28fb-wide rc=0 | PASS files=443 F0 rc=0: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/tmp/x28fb-wide/corpus-identity.log) | 4777 passed, 34 skipped, 3 deselected, 20 xfailed, 59 warnings in 6951.48s (1:55:51);5406 passed, 2 skipped, 1 deselected, 8 xfailed, 91 warnings in 8177.81s (2:16:17); | log /home/eajfpeters/.cache/line07/x28fb-wide.log`
 
-## WO2b: a result found from empty recycles says so (2fd97f2e3; ADR 0065 Amendment 15, R-1470)
+## WO2b: a result found from empty recycles says so (2fd97f2e3; ADR 0065 Amendment 15, R-1474)
 
 - **Change.** `application/v2_run_report.py`, `start_notices`: `empty_start_used` where the reported problem is the third start's (`V2Problem.refilling`; a run reports such a problem only when it converged) and no unit is a `std.cstr`. It is appended to the run's notices.
   WO3 can add its code in the same function. `CSTR` moved to `v2_repropagation.py`, beside `SPLITTER`. `start_source` and the attempt records are as they were.
@@ -141,7 +141,7 @@ B changes D9 at openings and at closure, which is the phase controller's contrac
 - **Gates.** `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. `tests/test_msg_*`, `test_generator_checks`, `test_generated_paths`, `test_t08_w2_inventory`: 268 passed, 3 xfailed.
   `test_cold_recycle`, `test_repropagated_start`, `test_x13_recycle`, `test_x13_second_start`: 85 passed, 1 xfailed. `ruff`, `mypy` (718 files) clean. `codehealth diff --base 8cf95ba8a`: DIFF PASS, debt 37.30 -> 37.30.
 
-## WO3: the last start with held blockers, built (K03 5.3 (f), (g); `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; R-1471; card `ofs-09-solver-core` A)
+## WO3: the last start with held blockers, built (K03 5.3 (f), (g); `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; R-1475; card `ofs-09-solver-core` A)
 
 - **Core** (`numerics/newton.py`). `Problem.hold_blocked`, default `None`. The step of an iterate is formed in one method (`_bounded_step`), so a state that (g) refuses goes on without a second factorization. `phase/contract.py` passes the option on.
 - **Route.** `repropagated` takes one composition callable, `composed(last=True)` for the last start's problem (`V2Compilation.again`); `V2Problem.hold_blocked` is `None` unless `last_start`. The caught refusal and `phase_routing` are not touched (WO4).
