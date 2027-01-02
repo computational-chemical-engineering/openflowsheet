@@ -13047,6 +13047,78 @@ harvest:
   class: P
   to: []
   note: 'release-candidate item: step 18 (release_gate.py --line 0.7 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[0]
+  sha256: 538b2e7a484555f86ef3d7805a2221faf31e310525948534ba6665bcbce666f9
+  class: P
+  to: []
+  note: 'registration section 12; stands beside the comparison count in docs/roadmap/1.0-census.md'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[1]
+  sha256: f6f0e62bf4f24e0161137815fbd3b9bbf8ba413316719a65e45f0a32aa71ab80
+  class: P
+  to: []
+  note: 'registration section 12 and section 3'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[2]
+  sha256: f77185b1dd8d8b961b2507b2750d876d63d9a9f47278f17ba11b84dd7254370a
+  class: P
+  to: []
+  note: 'registration section 12'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[3]
+  sha256: 50fe654f90c3a7d130ceca61ae86c64c0e25ce736e2e236837fcd074349a7a75
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[4]
+  sha256: f57b130cfcbf6ed935cb2f27fcc42b86221d1fc52bae5f9972275ec1dcac438c
+  class: P
+  to: []
+  note: 'process note: no verdict and no human sign-off yet'
+- manifest: evidence/CMP-R12/682e6db50d6df4d63cc461b378bbc2e2ca2df793/manifest.json
+  item: limitations[5]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[0]
+  sha256: ab5df4ef92d5be4da120ac262c281ca3eeb80e7a762daf5d7df3caf93be8fd43
+  class: P
+  to: []
+  note: 'registration section 12; stands beside the comparison count in docs/roadmap/1.0-census.md'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[1]
+  sha256: f6f0e62bf4f24e0161137815fbd3b9bbf8ba413316719a65e45f0a32aa71ab80
+  class: P
+  to: []
+  note: 'registration section 12 and section 3'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[2]
+  sha256: f77185b1dd8d8b961b2507b2750d876d63d9a9f47278f17ba11b84dd7254370a
+  class: P
+  to: []
+  note: 'registration section 12'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[3]
+  sha256: 50fe654f90c3a7d130ceca61ae86c64c0e25ce736e2e236837fcd074349a7a75
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[4]
+  sha256: c21fa2e4d235d321c876a3b9c58cc809e48806d97d7d4f2a19a280ee17380833
+  class: P
+  to: []
+  note: 'process note: no human sign-off yet'
+- manifest: evidence/CMP-R12/bcfa6c84cddf41c77cec66eb8f0ab98405cb6d9a/manifest.json
+  item: limitations[5]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
 - manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
   item: limitations[0]
   sha256: 4dbac8a232fc9a501fdd6273ca05616725e1f45bfe72a86dd1e57ffbc7931626

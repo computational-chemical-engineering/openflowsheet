@@ -1,0 +1,82 @@
+{
+ "what": "CMP-R12: this project's values for the six registered cases",
+ "generator": "scripts/cmp_r12_comparison.py --ours",
+ "cases": {
+  "TH-C1": {
+   "route": "benchmarks/s11/thermal/TH-C1.json, policy T06_REVISION_V2",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "W_pump": 72.48740658841477,
+    "Q_boiler": 54752.49787667207,
+    "W_turbine": -15905.094362301697,
+    "Q_condenser": -38859.16489251985,
+    "efficiency": 0.2891668429698976,
+    "T_pump_outlet": 318.48829610975537,
+    "T_turbine_outlet": 318.9563289239362,
+    "beta_turbine_outlet": 0.9017413551233159,
+    "T_condenser_outlet": 318.9563289239362
+   }
+  },
+  "FB-04": {
+   "route": "benchmarks/f5/fb04/revision.json, v2 route, policy F6_COMPILED_V1",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "W_turbine": -1091880.2976597717,
+    "T_turbine_outlet": 364.9079988854087,
+    "beta_turbine_outlet": 0.933093792218471
+   }
+  },
+  "EQ3": {
+   "route": "std.gibbs_reactor from a revision, v2 route, policy F6_COMPILED_V1",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "n_CH4": 0.49800806610398424,
+    "n_H2O": 2.181541000859507,
+    "n_CO": 0.18552486865153767,
+    "n_CO2": 0.316467065244478,
+    "n_H2": 1.8224428669325248,
+    "Q": 102424.0223451003
+   }
+  },
+  "AD2": {
+   "route": "std.gibbs_reactor from a revision, v2 route, policy F6_COMPILED_V1",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "n_CH4": 0.830740742078497,
+    "n_H2O": 2.676740583885677,
+    "n_CO": 0.015259099728682548,
+    "n_CO2": 0.15400015819282054,
+    "n_H2": 0.8617779319573298,
+    "T_outlet": 837.241952684278
+   }
+  },
+  "AD1": {
+   "route": "std.gibbs_reactor from a revision, v2 route, policy F6_COMPILED_V1",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "n_CO": 0.10679248335339757,
+    "n_H2O": 2.1067924833533977,
+    "n_CO2": 0.8932075166466023,
+    "n_H2": 0.8932075166466023,
+    "T_outlet": 825.9506607281803
+   }
+  },
+  "EQ4": {
+   "route": "std.gibbs_reactor from a revision, v2 route, policy F6_COMPILED_V1",
+   "outcome": "CONVERGED",
+   "verification": "VERIFIED",
+   "quantities": {
+    "n_N2": 0.5781347608249586,
+    "n_H2": 1.7344042824748762,
+    "n_NH3": 0.8437304783500827,
+    "n_Ar": 0.1,
+    "Q": -33272.504624224115
+   }
+  }
+ }
+}

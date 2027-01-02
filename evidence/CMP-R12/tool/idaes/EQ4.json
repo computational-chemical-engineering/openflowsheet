@@ -1,0 +1,132 @@
+{
+ "tool": "IDAES",
+ "version": "2.13.0",
+ "fingerprint": {
+  "pip_freeze_sha256": "dfeec96faebeb6bedab5eb1c069df7344282d0002fe92fb191f2c55c73af82c6",
+  "idaes_data_bin_tree": "370a694825da3be3d7b0e68742bf2e704918260b05fa0f6c54d4d61458d1144d",
+  "ipopt_sha256": "8f8711b709b5f265ff7cb8b352c037bb999d88628384be8390f26530f08de94e"
+ },
+ "case_file_sha256": "7b70f85a3310cf577451591dee386fe4b0c9cd69af9500467cf713a7ee852d8c",
+ "case": "EQ4",
+ "control": null,
+ "kind": "reactor",
+ "row": "2",
+ "runs": {
+  "A": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-08,
+     "constr_viol_tol": 1e-08,
+     "max_iter": 500
+    },
+    "displace": 0.0
+   },
+   "start": "0.5 mol/s of every reacting species at the given or the feed's T",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "n_N2": 0.5781347608394748,
+    "n_H2": 1.7344042825184245,
+    "n_NH3": 0.8437304783210504,
+    "n_Ar": 0.1,
+    "Q": -33272.50462275022
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "in": {
+      "flow": {
+       "N2": 1.0,
+       "H2": 3.0,
+       "NH3": 0.0,
+       "Ar": 0.1
+      },
+      "P": 15198750.0,
+      "T": 600.0,
+      "h": 8871.553156096343
+     },
+     "out": {
+      "flow": {
+       "N2": 0.5781347608394748,
+       "H2": 1.7344042825184245,
+       "NH3": 0.8437304783210504,
+       "Ar": 0.1
+      },
+      "P": 15198750.0,
+      "T": 700.0,
+      "h": 952.2747722817363,
+      "s": 152.65909688512434
+     }
+    },
+    "Q": -33272.50462275022,
+    "g": {
+     "N2": -120365.2989263808,
+     "H2": -71391.11897729145,
+     "NH3": -167269.3279291276,
+     "Ar": -103298.95900345036
+    }
+   }
+  },
+  "B": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-10,
+     "constr_viol_tol": 1e-09,
+     "max_iter": 500
+    },
+    "displace": 0.01
+   },
+   "start": "0.5 mol/s of every reacting species at the given or the feed's T",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "n_N2": 0.5781347608394748,
+    "n_H2": 1.734404282518424,
+    "n_NH3": 0.8437304783210504,
+    "n_Ar": 0.1,
+    "Q": -33272.50462275022
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "in": {
+      "flow": {
+       "N2": 1.0,
+       "H2": 3.0,
+       "NH3": 0.0,
+       "Ar": 0.1
+      },
+      "P": 15198750.0,
+      "T": 600.0,
+      "h": 8871.553156096343
+     },
+     "out": {
+      "flow": {
+       "N2": 0.5781347608394748,
+       "H2": 1.734404282518424,
+       "NH3": 0.8437304783210504,
+       "Ar": 0.1
+      },
+      "P": 15198750.0,
+      "T": 700.0,
+      "h": 952.2747722817344,
+      "s": 152.65909688512437
+     }
+    },
+    "Q": -33272.50462275022,
+    "g": {
+     "N2": -120365.2989263808,
+     "H2": -71391.11897729145,
+     "NH3": -167269.3279291276,
+     "Ar": -103298.95900345036
+    }
+   }
+  }
+ }
+}
