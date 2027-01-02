@@ -441,6 +441,8 @@ def test_a_description_is_refused_for_its_reason(name: str, tmp_path: Path) -> N
         ["{python}", "-c", "import model; model.run"],
         ["octave-cli", "--config=/etc/model.conf"],
         ["/opt/tool/bin/solver"],
+        ["octave-cli", "--config=C:\\tool\\model.conf"],
+        ["C:/tool/bin/solver.exe"],
     ],
 )
 def test_a_command_may_name_what_is_not_the_packages(command: list[str], tmp_path: Path) -> None:
