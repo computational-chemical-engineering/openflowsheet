@@ -23890,3 +23890,13 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **What this does not show.** That the formats of these constructs are right for the later work; that is the FIT page's ruling R2, by reading.
 
 **What would reopen it.** The work package that computes one of them: its refusal is then lifted, which is an addition.
+
+## R-1472: a unit may rest on an external model, by a description and a block of its own (2027-01-02; accepted)
+
+(2027-01-02; X27, ADR 0084, card `ofs-x27-external-models` A; `docs/design/X27-external-models.md`; review `docs/reviews/X27-review1.md`; log `docs/X27_DECISIONS.md`.) On `main`: work orders WO1 and WO2. The description `external-unit-v1` is a closed document with the digest of every file it lists; a path in it is absolute by the rule of either system, so that one description means the same on Windows and POSIX. A unit may bring a block that is no CasADi expression, and a row tolerance of its own, which the certificate names when it is above its kind's. No user can place an external unit yet: the compiler refuses one, typed, until WO5.
+
+**Rejected.** An interface per tool: no tool's name stands in the core. A looser tolerance without a word in the certificate.
+
+**What this does not show.** That a real reactor model converges in a flowsheet: gates G2 to G21 belong to later work orders.
+
+**What would reopen it.** A model that the description cannot express, found by WO8 or WO9.
