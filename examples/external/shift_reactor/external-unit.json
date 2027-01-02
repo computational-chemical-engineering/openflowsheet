@@ -1,0 +1,77 @@
+{
+  "format": "external-unit-v1",
+  "id": "example.shift_membrane_reactor",
+  "version": "1.0.0",
+  "title": "Water-gas shift reactor with a hydrogen membrane",
+  "level": "efficient",
+  "command": ["{python}", "model.py"],
+  "files": ["model.py", "ofs_unit.py"],
+  "components": [
+    {"name": "CO", "formula": "CO"},
+    {"name": "H2O", "formula": "H2O"},
+    {"name": "CO2", "formula": "CO2"},
+    {"name": "H2", "formula": "H2"},
+    {"name": "N2", "formula": "N2"},
+    {"name": "H2S", "formula": "H2S"}
+  ],
+  "ports": [
+    {
+      "name": "feed",
+      "kind": "material",
+      "direction": "inlet",
+      "presence": "required",
+      "zero_flow": "refused",
+      "pressure": "given"
+    },
+    {
+      "name": "retentate",
+      "kind": "material",
+      "direction": "outlet",
+      "presence": "required",
+      "zero_flow": "accepted",
+      "pressure": "returned"
+    },
+    {
+      "name": "permeate",
+      "kind": "material",
+      "direction": "outlet",
+      "presence": "required",
+      "zero_flow": "accepted",
+      "pressure": "returned"
+    }
+  ],
+  "thermal": "temperature",
+  "conserves": "elements",
+  "parameters": [
+    {
+      "name": "volume",
+      "quantity_kind": "volume",
+      "default": 1.0,
+      "movable": true,
+      "integer": false,
+      "data_range": null,
+      "call_range": {"min": 0.001, "max": 10.0}
+    }
+  ],
+  "ranges": {
+    "data": [{"quantity": "feed.T", "min": 550.0, "max": 750.0}],
+    "call": [
+      {"quantity": "feed.T", "min": 500.0, "max": 1000.0},
+      {"quantity": "feed.P", "min": 500000.0, "max": 5000000.0},
+      {"quantity": "feed.n_total", "min": 0.01, "max": 50.0},
+      {"quantity": "feed.n.CO/feed.n.H2O", "min": 0.0, "max": 0.98}
+    ]
+  },
+  "nominal": {"n_total": {"feed": 4.12, "retentate": 4.0, "permeate": 1.0}},
+  "repeatability": 1e-10,
+  "element_defect": 1e-09,
+  "derivatives": {"method": "exact", "inputs": "all"},
+  "grid_error": {
+    "quantity": "retentate.n.CO",
+    "value": 0.0,
+    "unit": "mol/s",
+    "how": "A closed form: the model has no grid."
+  },
+  "time": {"typical_s": 0.001, "limit_s": 10.0},
+  "reports": ["converted"]
+}
