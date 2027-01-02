@@ -601,3 +601,14 @@ def test_g8_the_time_of_an_exchange(tmp_path: Path) -> None:
         took = sorted(model.seconds)
     print(f"G8: median {1e3 * statistics.median(took):.3f} ms, 95 % {1e3 * took[950]:.3f} ms")
     assert took[100] <= OVERHEAD_S
+
+
+def test_a_line_without_end_is_not_read_to_its_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session, "LINE_LIMIT", 1500)
+    with kids.session(kids.package(tmp_path / "p")) as model:
+        assert model(kids.STATE, "trial").status == "ok"
+        with pytest.raises(ExternalFault, match="a line of more than 1500 bytes") as found:
+            model(kids.STATE, "jacobian")  # about 3 kB
+        assert _code(found)[1]["reason"] == "line_length"
