@@ -337,8 +337,9 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
                     witness,
                     report.trial_set,
                     report.reason,
-                    report.near_threshold,
-                    report.tm_min,
+                    # ADR 0065 Amendment 15: the held set stands, the flash finds a phase less
+                    report.near_threshold or point_id in problem.within,
+                    problem.within.get(point_id, report.tm_min),
                 ),
                 _reaction_entry(problem, point_id, result),
             )

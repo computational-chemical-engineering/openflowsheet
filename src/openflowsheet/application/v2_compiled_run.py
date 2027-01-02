@@ -242,6 +242,7 @@ from openflowsheet.phase.contract import (
 )
 from openflowsheet.phase.labels import label
 from openflowsheet.phase.reuse import EXACT_REUSE
+from openflowsheet.phase.types import EquilibriumResult
 from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
@@ -1028,6 +1029,25 @@ def _raw_reads(compiled: CompiledUnitsV2) -> tuple[tuple[str, frozenset[RawRead]
     )
 
 
+#: A flash's tm nearer to 0 has a sign that is rounding (`docs/derivations/X28F-check.md`).
+_TM_ROUNDING: Final = 1e-12
+
+
+def _held_set_stands(opened: Assignment, holds: Sequence[str], flash: EquilibriumResult) -> bool:
+    """ADR 0065 Amendment 15 on D9: whether the phases that a routed point `holds` answer for its
+    routing, not its `flash`: the `opened` assignment is of that set, the flash has dropped a phase
+    of it and added none, and the flash's tm says that the dropped phase belongs there (below 0 by
+    more than rounding) within its own tolerance."""
+    stability = flash.stability
+    return (
+        set(opened.order) == set(holds)
+        and {p.phase.render() for p in flash.phases} < set(holds)
+        and stability.near_threshold
+        and stability.tm_min is not None
+        and stability.tm_min < -_TM_ROUNDING
+    )
+
+
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
     nominals and row tolerances from the policy (module docstring), lower bounds 0 on every
@@ -1098,6 +1118,9 @@ class V2Problem:
         self.refilling = False
         #: Whether this is the problem of the last start (`v2_repropagation`): `hold_blocked` is on.
         self.last_start = False
+        #: In the last start only: each routed point whose held set stands against its flash
+        #: (`_held_set_stands`), with that flash's tm at the last `phase_routing`.
+        self.within: dict[str, float] = {}
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1317,14 +1340,23 @@ class V2Problem:
         self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
-        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring)."""
+        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring). In the
+        last start the open assignment instead, where `_held_set_stands`; `within` says so."""
         routed = self.compiled.routed[instance]
         result = self.model.discover(routed.point, self.point_inputs(routed.point, x))
         phases = [
             Phase(p.phase.render(), p.phase.family, p.character, p.q, 1.0 / p.v)
             for p in result.phases
         ]
-        return route(routed.routing, phases)
+        found = route(routed.routing, phases)
+        self.within.pop(routed.point, None)
+        opened = self._assignments.get(instance) if self.last_start else None
+        if opened is None or not _held_set_stands(
+            opened, self.model.signature(routed.point) or (), result
+        ):
+            return found
+        self.within[routed.point] = float(result.stability.tm_min or 0.0)
+        return replace(found, assignment=opened)
 
     def open_routing(self, instance: str, assignment: Assignment) -> None:
         """D9: the assignment the routed rows of `instance` follow until the next opening."""
