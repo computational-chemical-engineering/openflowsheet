@@ -2517,16 +2517,16 @@ The command of the external model names the file model.py, which is not in `file
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** Component &lt;c&gt; flows into unit &lt;unit&gt;, but its external model does not know it.
-- **Why:** The instance's `component_map` maps the flowsheet's components to those that the model knows.
-- **Do:** Map &lt;c&gt; to a component of the model, or keep it out of the unit.
+- **Why:** A component of the flowsheet is a component of the model when the two have the same name.
+- **Do:** Give the component the name that it has in the model, or keep &lt;c&gt; out of the unit.
 - **Parameters:** `unit` (unit), `c` (element)
 
 Example:
 
 ```text
 Component 'Ar' flows into unit 'R1', but its external model does not know it.
-  Why:     The instance's `component_map` maps the flowsheet's components to those that the model knows.
-  Do:      Map 'Ar' to a component of the model, or keep it out of the unit.
+  Why:     A component of the flowsheet is a component of the model when the two have the same name.
+  Do:      Give the component the name that it has in the model, or keep 'Ar' out of the unit.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    external_component_unknown (openflowsheet explain external_component_unknown)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_component_unknown
@@ -2815,6 +2815,28 @@ The external model of unit 'R1' refused the connected ports, components, setting
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    external_open_refused (openflowsheet explain external_open_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_open_refused
+```
+
+<a id="external_parameter_out_of_range"></a>
+
+## `external_parameter_out_of_range`: A parameter is outside the range of the external model
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Parameter &lt;parameter&gt; of unit &lt;unit&gt; is &lt;value&gt;; its external model may be called only up to the limit &lt;limit&gt;, both in SI units.
+- **Why:** The description of the model gives for each parameter the range in which the model may be called.
+- **Do:** Give &lt;parameter&gt; a value within the range of the model.
+- **Parameters:** `unit` (unit), `parameter` (text), `value` (number), `limit` (number)
+
+Example:
+
+```text
+Parameter volume of unit 'R1' is 0; its external model may be called only up to the limit 0.001000, both in SI units.
+  Why:     The description of the model gives for each parameter the range in which the model may be called.
+  Do:      Give volume a value within the range of the model.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    external_parameter_out_of_range (openflowsheet explain external_parameter_out_of_range)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#external_parameter_out_of_range
 ```
 
 <a id="external_path_outside_package"></a>
@@ -4671,13 +4693,25 @@ The extension acme.slurry-mixer does not run on linux-aarch64.
 
 <a id="port_unconnected"></a>
 
-## `port_unconnected`: Port unconnected
+## `port_unconnected`: A port that needs a connection has none
 
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
-*No plain-language explanation is written yet; the summary is the technical one.*
+- **Summary:** Port &lt;port&gt; of unit &lt;instance&gt; needs a connection, and no stream or signal is connected to it.
+- **Why:** The model of the unit reads this port in every calculation.
+- **Do:** Connect port &lt;port&gt;, or replace the unit by a model without it.
+- **Parameters:** `instance` (unit), `port` (text)
 
-- **Summary:** Refused: port unconnected.
+Example:
+
+```text
+Port feed of unit 'R1' needs a connection, and no stream or signal is connected to it.
+  Why:     The model of the unit reads this port in every calculation.
+  Do:      Connect port feed, or replace the unit by a model without it.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    port_unconnected (openflowsheet explain port_unconnected)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#port_unconnected
+```
 
 <a id="port_unsupported"></a>
 
