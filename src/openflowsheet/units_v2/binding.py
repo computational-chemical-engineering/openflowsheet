@@ -31,7 +31,16 @@ F6WO6-S1 ruling 2.4; one it does not wrap, with a phase-selecting point, is refu
 `property_methods` when the instance's method set (its override's, F4-BND §4.1, else the
 revision's default) is not one registered `property_method` (ADR 0062 D11; F6-WO5), with the
 refusals of `revision_v2.validate.method_overrides` (a `side`, an object form, an unknown
-instance, an instance overridden twice). `admit` takes the flattened revision
+instance, an instance overridden twice).
+
+What a definition that a material connection uses holds and the run does not carry (FIT-1,
+`docs/roadmap/1.0-format-fit.md` section 5; one that no connection uses is not refused):
+`construct_unavailable(substreams:<definition>, X19)` for more than one substream,
+`construct_unavailable(attribute:<kind>, X19)` for an attribute, its kind registered or not, and
+`construct_unavailable(conserved_basis:<definition>, X18)` for a group basis, with or without
+fast reactions, also when every group is exactly its component.
+
+`admit` takes the flattened revision
 (`units_v2.templates`): a template instance left in it is `template_unavailable(<hash>)`. An
 instance of a model the registry does not hold is F2's to refuse
 (`validation_context` has no facts for it).
@@ -78,10 +87,14 @@ A `{signal: c}` target is the signal's variable `<c>~s` (ADR 0065 D10, `units_v2
 
 `energy_connections(document, registry)` resolves the energy connections (ADR 0065 D10,
 `units_v2.energy`): each end's port with its sigma, from the port's direction in the unit's
-manifest. `admit` refuses a port of multiplicity 1 in the manifest, of any kind, and every energy
-port, with more than one end
+manifest. `admit` refuses a port of multiplicity 1 or `optional` in the manifest, of any kind,
+and every energy port, with more than one end
 `port_multiplicity_unsupported(<c>, <instance>.<port>)`, once per connection after the first (or
 for the one that joins the port to itself).
+
+An external unit (ADR 0084), an `optional` port and a trigger of several ports are not built yet
+(X27-WO5): `construct_unavailable`. An external unit's streams must also be plain, else
+`external_stream_unsupported(<instance>, <port>)` (`external_stream_refusals`).
 
 `signal_rows(revision)` resolves the signal connections from a probe into a parameter or a
 specification (ADR 0065 D10, `units_v2.signals`): the probe target as a specification's
@@ -110,6 +123,7 @@ from openflowsheet.material.layout import ComponentFacts
 from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.revision_v2.definitions import used_definitions
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
@@ -330,6 +344,41 @@ def _sets_unbuilt(document: Mapping[str, Any], reacting: Mapping[str, bool]) -> 
     ]
 
 
+def _definition_unbuilt(definition: Mapping[str, Any]) -> list[Coded]:
+    """What one material definition holds that the run does not carry (module docstring)."""
+    name, substreams = definition["id"], definition["substreams"]
+    found = []
+    if len(substreams) > 1:
+        found.append(_unavailable(f"substreams:{name}", "X19"))
+    for substream in substreams:
+        found += [_unavailable(f"attribute:{a['kind']}", "X19") for a in substream["attributes"]]
+        if "groups" in substream["conserved_basis"]:
+            found.append(_unavailable(f"conserved_basis:{name}", "X18"))
+    return found
+
+
+def _materials_unbuilt(document: Mapping[str, Any]) -> list[Coded]:
+    """`_definition_unbuilt` of every used definition, and what the used definitions may not say
+    together: the run has one `mixed` substream, with one id over all of them, and a reaction's
+    scope names substreams that they hold."""
+    definitions = used_definitions(document)
+    found = [refused for d in definitions for refused in _definition_unbuilt(d)]
+    found += [
+        _unavailable(f"substream_kind:{d['id']}:{d['substreams'][0]['kind']}", "X19")
+        for d in definitions
+        if len(d["substreams"]) == 1 and d["substreams"][0]["kind"] != "mixed"
+    ]
+    ids = {s["id"] for d in definitions for s in d["substreams"]}
+    if len(ids) > 1 and all(len(d["substreams"]) == 1 for d in definitions):
+        found.append(_unavailable(f"substream_ids:{'+'.join(sorted(ids))}", "X19"))
+    found += [
+        _unavailable(f"reaction_scope:{reaction_set['id']}", "X19")
+        for reaction_set in document.get("reaction_sets", [])
+        if any(not ids.issuperset(r["scope"]) for r in reaction_set["reactions"])
+    ]
+    return found
+
+
 def _unbuilt(
     document: Mapping[str, Any],
     reacting: Mapping[str, bool] = MappingProxyType({}),
@@ -338,7 +387,7 @@ def _unbuilt(
     """The constructs the route does not build (module docstring); `reacting` is `_reacting`'s:
     the `references` of its instances are admitted, and the reaction sets `_set_unbuilt` does not
     refuse."""
-    found = _sets_unbuilt(document, reacting)
+    found = [*_sets_unbuilt(document, reacting), *_materials_unbuilt(document)]
     for instance in document["instances"]:
         if "template" in instance:
             sha = instance["template"]["revision"]
@@ -465,20 +514,20 @@ def energy_connections(
 def _single_ports(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
 ) -> set[tuple[str, str]]:
-    """The (instance, port) of each registered instance's ports of multiplicity 1."""
+    """The (instance, port) of each registered instance's ports of at most one connection."""
     return {
         (instance["id"], port["name"])
         for instance in document["instances"]
         if (entry := units.get((instance["model"]["id"], instance["model"]["version"]))) is not None
         for port in entry.document["payload"]["ports"]
-        if port["multiplicity"] == 1
+        if port["multiplicity"] in (1, "optional")
     }
 
 
 def _multiplicity_refusals(
     document: Mapping[str, Any], units: Mapping[tuple[str, str], Registered]
 ) -> list[Coded]:
-    """The energy ports and the ports of multiplicity 1 with more than one end (module
+    """The energy ports and the ports of at most one connection with more than one end (module
     docstring)."""
     found: list[Coded] = []
     single, taken = _single_ports(document, units), set[tuple[str, str]]()
@@ -491,6 +540,67 @@ def _multiplicity_refusals(
                 params = {"connection": connection["id"], "port": ".".join(at)}
                 found.append(Coded("port_multiplicity_unsupported", params))
             taken.add(at)
+    return found
+
+
+def _external_constructs(manifest: Mapping[str, Any]) -> Iterator[str]:
+    """The constructs of ADR 0084 that `manifest` declares and the route does not build yet
+    (X27-WO5): the external process itself, an optional port, and a trigger of several ports."""
+    if manifest["execution"]["class"] == "external_process":
+        yield "external_unit"
+    if any(port["multiplicity"] == "optional" for port in manifest["ports"]):
+        yield "optional_port"
+    if any("ports" in form["trigger"] for form in manifest["zero_flow_forms"]):
+        yield "trigger_of_ports"
+
+
+def _plain_stream(definition: Mapping[str, Any], amount_bases: Mapping[str, str]) -> bool:
+    """Whether version 1 of an external unit takes the material `definition`: one `mixed`
+    substream, the true basis, no attribute and no component on another basis than `mol` (a
+    component absent from `amount_bases` is judged on `mol`)."""
+    substreams = definition.get("substreams", ())
+    if len(substreams) != 1:
+        return False
+    (only,) = substreams
+    checks = (
+        only["kind"] == "mixed",
+        only["conserved_basis"].get("preset") == "true",
+        not only["attributes"],
+        all(amount_bases.get(name, "mol") == "mol" for name in only["components"]),
+    )
+    return all(checks)
+
+
+def external_stream_refusals(
+    document: Mapping[str, Any],
+    instance: str,
+    amount_bases: Mapping[str, str] = MappingProxyType({}),
+) -> list[Coded]:
+    """`external_stream_unsupported(<instance>, <port>)` for each material port of the external
+    unit `instance` whose stream is not plain (`_plain_stream`)."""
+    definitions = {d["id"]: d for d in document["materials"]["definitions"]}
+    found = []
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            endpoint = connection[end]
+            if endpoint.get("instance") != instance:
+                continue
+            definition = definitions.get(connection["definition"])
+            if definition is not None and not _plain_stream(definition, amount_bases):
+                params = {"unit": instance, "port": endpoint["port"]}
+                found.append(Coded("external_stream_unsupported", params))
+    return found
+
+
+def _external_refusals(
+    document: Mapping[str, Any], instance: str, manifest: Mapping[str, Any]
+) -> list[Coded]:
+    constructs = list(_external_constructs(manifest))
+    found = [_unavailable(construct, "X27-WO5") for construct in constructs]
+    if "external_unit" in constructs:
+        found.extend(external_stream_refusals(document, instance))
     return found
 
 
@@ -864,6 +974,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
             refusals.append(_legacy_refusal(model["id"]))
             continue
         manifest = unit.document["payload"]
+        refusals.extend(_external_refusals(document, instance["id"], manifest))
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
         if role is not None:
             refusals.append(role)

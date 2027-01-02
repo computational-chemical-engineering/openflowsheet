@@ -23881,6 +23881,26 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A new version of either tool, or a change of a registered expectation.
 
+## R-1471: a version 2 document that the run cannot compute is refused at admission (2027-01-02; accepted)
+
+(2027-01-02; FIT; `docs/roadmap/1.0-format-fit.md`; review `docs/reviews/FIT-review.md`; the amendments of ADR 0062 and ADR 0068 are Proposed.) Refused typed, `construct_unavailable`, before the solve: another substream kind than `mixed`, more than one substream, substream ids that differ between used definitions, attributes, group bases, a reaction scope without its substream, an adsorbed phase in a stream, amounts in kg or segment-mol. A definition that no stream names is ignored. In 0.8.0 a substream of kind `solid` was computed as the fluid and could end `VERIFIED`; the changelog and the limitations page say so.
+
+**Rejected.** To compute them now: that is the work of X18 to X20. A notice in place of a refusal: a verified wrong number stays. A release 0.8.1 for this alone: no example or corpus document has such a stream.
+
+**What this does not show.** That the formats of these constructs are right for the later work; that is the FIT page's ruling R2, by reading.
+
+**What would reopen it.** The work package that computes one of them: its refusal is then lifted, which is an addition.
+
+## R-1472: a unit may rest on an external model, by a description and a block of its own (2027-01-02; accepted)
+
+(2027-01-02; X27, ADR 0084, card `ofs-x27-external-models` A; `docs/design/X27-external-models.md`; review `docs/reviews/X27-review1.md`; log `docs/X27_DECISIONS.md`.) On `main`: work orders WO1 and WO2. The description `external-unit-v1` is a closed document with the digest of every file it lists; a path in it is absolute by the rule of either system, so that one description means the same on Windows and POSIX. A unit may bring a block that is no CasADi expression, and a row tolerance of its own, which the certificate names when it is above its kind's. No user can place an external unit yet: the compiler refuses one, typed, until WO5.
+
+**Rejected.** An interface per tool: no tool's name stands in the core. A looser tolerance without a word in the certificate.
+
+**What this does not show.** That a real reactor model converges in a flowsheet: gates G2 to G21 belong to later work orders.
+
+**What would reopen it.** A model that the description cannot express, found by WO8 or WO9.
+
 ## R-1473: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; proposed)
 
 (2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO1.) Text: `docs/design/X28F-bound.md` section 5; `docs/X28F_DECISIONS.md` "WO1". Extends DECISION W3-RV3-1 (`docs/W3_DECISIONS.md`). (a) `target_state_sha256` and `certificate_id` take the state hash of the verifier's residual answer before its status is tested: a refused answer has the hash too, and K04 A02 asks for it. (b) A `DomainError` out of `_flash_start` ends the run `EVALUATION_ERROR`, `start: <unit>: <reason>`, no attempt, no later start, certified `FAILED`; the public job has a bundle, where it was refused `unsupported`.

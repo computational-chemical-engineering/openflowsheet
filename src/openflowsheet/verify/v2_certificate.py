@@ -158,6 +158,7 @@ from openflowsheet.units_v2.signals import signal_variable_id
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
+    Limitation,
     dormant,
     evaluated,
     unsupported,
@@ -214,6 +215,7 @@ from openflowsheet.verify.stream_point import (
 from openflowsheet.verify.v2_controller import Controllers, RegimeRow
 from openflowsheet.verify.v2_energy import HEAT, WORK, connected_inputs
 from openflowsheet.verify.v2_heat import HeatInterval, HeatReads, heat_direction_checks
+from openflowsheet.verify.v2_row_tolerance import compared_tolerances, raised_tolerances
 from openflowsheet.verify.v2_signal import Solved, signal_checks
 from openflowsheet.verify.v2_sink import Pin, pins, sink_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
@@ -315,6 +317,8 @@ class V2Evidence:
     variable_ids: tuple[str, ...]
     x: tuple[float, ...]
     row_tolerance: Mapping[str, float]
+    #: The policy's tolerance of each row's kind: `row_tolerance`'s, except for a row with its own.
+    kind_tolerance: Mapping[str, float]
     row_nominal: Mapping[str, float]
     column_nominal: Mapping[str, float]
     solver_model: MaterialModel
@@ -565,6 +569,8 @@ class _Verifier:
         #: each sourced connection's source.
         self.phase_points: dict[str, PhasePoint] = {}
         self.sources: dict[str, StreamSource] = {}
+        #: The limitations `row_tolerance_raised` (`v2_row_tolerance`).
+        self.raised: list[Limitation] = []
         #: Each derived specification's x[X] - r/J, by id (`own_specifications`).
         self.corrected: dict[str, float] = {}
 
@@ -785,6 +791,7 @@ class _Verifier:
         built = self.e.fresh_material()
         model = built[0]
         fresh = self.e.fresh_compile(built)
+        self.raised = raised_tolerances(fresh.compiled, self.e.row_tolerance, self.e.kind_tolerance)
         points, refused, evaluations, floats = self._point_rows(model, fresh)
         self.recomposed_floats = floats
         self.evaluations = evaluations
@@ -833,7 +840,11 @@ class _Verifier:
         opened = self._opened_rows(residual, swaps, routes)
         jac = fresh.backend.jacobian(x, context)
         regularity = self._regularity(fresh, residual, jac, swaps, opened)
-        return opened.rows, points, regularity
+        # after `_regularity`, which adds the declared rows to `opened.rows`
+        rows = compared_tolerances(
+            opened.rows, fresh.compiled, self.e.row_tolerance, self.e.kind_tolerance
+        )
+        return rows, points, regularity
 
     def _swaps(
         self, fresh: FreshCompile, rows: Sequence[str], controllers: Controllers
@@ -2340,7 +2351,7 @@ def certify(
         transformations={},
         derivative_provenance={},
         independence_qualifications=(),
-        limitations=tuple(limitations),
+        limitations=(*limitations, *verifier.raised),
         statements=STATEMENTS,
         phase_report=evidence.phase_report,
     )

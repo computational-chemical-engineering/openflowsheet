@@ -124,6 +124,7 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
+from openflowsheet.application.confinement import adsorbed_refusals
 from openflowsheet.application.plugin_identity import misdeclared
 from openflowsheet.application.revision_context import revision_context
 from openflowsheet.application.v2_controllers import (
@@ -186,6 +187,7 @@ from openflowsheet.application.v2_repropagation import (
     repropagated,
     start_source,
 )
+from openflowsheet.application.v2_row_tolerance import tolerance_refusals
 from openflowsheet.application.v2_run_report import (
     _evidence_points,
     _label_scales,
@@ -254,6 +256,7 @@ from openflowsheet.records.stack import StoreStack
 from openflowsheet.registry import FactoryRefusedError, Registry, default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
+from openflowsheet.revision_v2.definitions import used_definitions
 from openflowsheet.run.solution_state import document_v2
 from openflowsheet.thermo import (
     FlashRequest,
@@ -481,7 +484,7 @@ def _material(revision: RevisionV2, store: StoreStack, scales: EnergyScales) -> 
     descriptor = registry.resolve("property_method", document["property_methods"]["default"])
     overrides = resolve_overrides(document, registry, descriptor)
     members: dict[str, tuple[str, ...]] = {}
-    for definition in document["materials"]["definitions"]:
+    for definition in used_definitions(document):
         for substream in definition.get("substreams", ()):
             members.setdefault(substream["id"], tuple(substream["components"]))
     components = [(c["id"], c["record"]) for c in document["component_set"]["components"]]
@@ -1047,9 +1050,10 @@ def _held_set_stands(opened: Assignment, holds: Sequence[str], flash: Equilibriu
 
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
-    nominals and row tolerances from the policy (module docstring), lower bounds 0 on every
-    carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
-    (instance, form) in plan order and `phase_routing` per routed instance (module docstring)."""
+    nominals and row tolerances from the policy (module docstring) or a row's own
+    (`_own_tolerances`), lower bounds 0 on every carried amount, the signature's coordinates
+    `phase_set` per point, `zero_flow_form` per (instance, form) in plan order and
+    `phase_routing` per routed instance (module docstring)."""
 
     def __init__(
         self,
@@ -1074,8 +1078,14 @@ class V2Problem:
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
         self.row_nominal = {r: _nominal(policy, k) for r, k in row_kinds.items()}
         self.column_nominal = {v: _nominal(policy, topology.kinds[v]) for v in self.variable_ids}
-        self.scaling = Scaling(column=self.column_nominal, row=self.row_nominal)
-        self.row_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        #: The policy's tolerance of each declared row's kind, whatever the row's own is.
+        self.kind_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        refused = tolerance_refusals(compiled, topology.units, self.kind_tolerance)
+        if refused:
+            raise V2RunRefusedError(refused)
+        self.row_tolerance = dict(self.kind_tolerance)
+        row_scale = self._own_tolerances(compiled)
+        self.scaling = Scaling(column=self.column_nominal, row=row_scale)
         self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
         #: The opened forms' label rows by the index of the row each replaces (module docstring).
         self._swap: dict[int, zero_flow.LabelRow] = {}
@@ -1125,6 +1135,19 @@ class V2Problem:
         self.trial_map: TrialMap | None = self._trial if cyclic else None
         #: W3 rulings §22.5 (S4-a′): the columns K03 §5.3 (e) may pin.
         self.exact_columns = _exact_columns(topology.specifications)
+
+    def _own_tolerances(self, compiled: CompiledUnitsV2) -> dict[str, float]:
+        """Each row's own tolerance (`RowSpecV2.tolerance`) written over its kind's, and the
+        solver's row scales: the kind's nominal, times own over kind's tolerance for such a row, so
+        that noise the tolerance allows does not decide the line search (X27 design section 5.3).
+        The verifier's nominal stays the kind's (`declared_nominal`)."""
+        scale = dict(self.row_nominal)
+        for row in self.row_ids:
+            own = compiled.rows[row].tolerance
+            if own is not None:
+                scale[row] *= own / self.row_tolerance[row]
+                self.row_tolerance[row] = own
+        return scale
 
     @property
     def hold_blocked(self) -> Mapping[str, float] | None:
@@ -1334,7 +1357,10 @@ class V2Problem:
             **{r: v for r, v in tolerance.items() if r not in swapped},
             **{r: _tolerance(self.policy, k) for r, k in added.items()},
         }
-        self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
+        kept = {r: v for r, v in scaling.row.items() if r not in swapped}
+        self.scaling = Scaling(
+            column=scaling.column, row={**kept, **{r: self.row_nominal[r] for r in added}}
+        )
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
         """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring). In the
@@ -2563,7 +2589,10 @@ def _admitted_revision(
         parsed, templates = flattened(authored, store)
     except TemplateRefusedError as refused:
         raise V2RunRefusedError(refused.refusals) from refused
-    refusals = (*admit(parsed), *loop_refusals(parsed.document))
+    # `store` is `None`, as `flattened` allows, where no record is read (a caller that brings
+    # its own method): there is then no record to refuse by.
+    adsorbed = () if store is None else adsorbed_refusals(parsed, store)
+    refusals = (*admit(parsed), *adsorbed, *loop_refusals(parsed.document))
     if refusals:
         raise V2RunRefusedError(refusals)
     return parsed, templates
@@ -2662,6 +2691,7 @@ def evidence_at(
         # the declared rows' (the fresh compile's), not an opened form's label rows: the same
         # dicts when no form is open (DECISION F6-W5b1c-4)
         row_tolerance=problem.declared_tolerance,
+        kind_tolerance=problem.kind_tolerance,
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=problem.model,

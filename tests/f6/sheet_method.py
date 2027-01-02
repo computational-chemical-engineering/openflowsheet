@@ -535,6 +535,7 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
         variable_ids=problem.variable_ids,
         x=tuple(float(v) for v in result.x),
         row_tolerance=problem.declared_tolerance,
+        kind_tolerance=problem.kind_tolerance,
         row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=model,

@@ -216,3 +216,12 @@ The alternative `|CMP-R12` is appended to `properties.work_package.pattern` in `
 before `)$` and after Amendment 13's `|CH08`, with `CMPR12_ALTERNATIVE` in `tests/test_evidence_manifests.py`. Additive:
 every id the previous pattern accepts is still accepted, and no other id is admitted (`CMP`, `CMP-R1`, `CMP-R13` and
 `cmp-r12` stay refused).
+
+## Amendment 15 (2027-01-02, by D3): `FIT`
+
+The package FIT (solids, polymers and electrolytes against the version 2 formats; branch `wp/FIT`;
+`docs/reviews/FIT-review.md`) has its own evidence package (`evidence/FIT/<commit>/`). The alternative `|FIT` is appended
+to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 14's
+`|CMP-R12`, with `FIT_ALTERNATIVE` in `tests/test_evidence_manifests.py`.
+Additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`FI`, `FITT` and `fit`
+stay refused).

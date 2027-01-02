@@ -76,6 +76,7 @@ from openflowsheet.orchestrator.dynamic_policy import F7_DYNAMIC_V1, DynamicPoli
 from openflowsheet.records.lock import data_lock_sha256
 from openflowsheet.registry import default_registry
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import unit_blocks
 from openflowsheet.units_v2.binding import admit, owner_of, signal_models, signal_rows, v2_units
 from openflowsheet.units_v2.compile import specification_row_id, specification_value_id
 from openflowsheet.units_v2.holdups import DYNAMIC_FOUNDATION
@@ -336,6 +337,11 @@ def _compiled(
         solver = material.fresh()
         lock = data_lock_sha256(material.lock.document)
         compiled = route._compile(run.revision, topology, solver, lock, templates)
+        if brought := unit_blocks.brought(compiled.spec.blocks, compiled.rows):
+            # the time steps and the trajectory's checks know no such unit (ADR 0083 D8)
+            raise route.V2RunRefusedError(
+                [route._unavailable(construct, DYNAMIC_FOUNDATION) for construct in brought]
+            )
     except route.V2RunRefusedError as error:
         raise DynamicRefusedError([located(c, run.revision) for c in error.refusals]) from error
     except CompositionRefusedError as error:

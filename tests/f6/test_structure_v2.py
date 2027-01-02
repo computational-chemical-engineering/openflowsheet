@@ -411,7 +411,17 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 70343f4a (CH08 and F7-WO11: `units_v2/compile.py` in stages and with its refusal of carried
 #: names, `units_v2/holdups.py` with those names, `phase/stability.py` in steps; no computed bit
 #: moves; old 7b22066b; `docs/CH08_DECISIONS.md` "CH08-PIN").
-COMPILER_SHA256_PIN = "70343f4aaf71274a3c8e5c20000706b70bf1cbc2707175ea9153ce63530e2765"
+#: -> d76c30c6 (X27-WO1: `units_v2/binding.py` refuses the constructs of ADR 0084 at admission and
+#: `units_v2/types.py` says so; no computed bit moves; old 70343f4a; `docs/X27_DECISIONS.md`
+#: "X27-WO1-PIN").
+#: -> 9e2ddf9f (X27-WO2: a unit's own blocks and a row's own tolerance, and
+#: `units_v2/unit_blocks.py`, which joins the set; no computed bit moves; old
+#: 70343f4a; `docs/X27_DECISIONS.md` "X27-WO2-PIN").
+#: -> fd2eb9eb (the merge of X27-WO2 into X27: both changes together, nothing else; no computed bit
+#: moves; `docs/X27_DECISIONS.md` "X27-MRG-PIN").
+#: -> 38e97f7b (X27-FIX3: `units_v2/unit_blocks.py` names a fault of a block by a code of its own;
+#: no computed bit moves; old fd2eb9eb; `docs/X27_DECISIONS.md` "X27-FIX3-PIN").
+COMPILER_SHA256_PIN = "38e97f7bfa9a5be5f72212ec0b1bc1733625a03cbf99154dacebf592d423aaff"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

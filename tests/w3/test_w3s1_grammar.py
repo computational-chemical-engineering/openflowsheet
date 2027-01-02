@@ -10,7 +10,8 @@ pyrolysis: feed 6 (EDC at 515.15 K, 26 atm) -> probe -> sink on the five W3 reco
 
 - Each refusal of 9-1 to 9-3 through `run_v2_compiled`, exact code and params: `references_invalid`
   x 5 reasons, `parameter_quantity_invalid` x 4, `parameter_missing` x 2,
-  `construct_unavailable(parameter_index:..., F6)` (two substreams).
+  `construct_unavailable(parameter_index:..., F6)` (two substreams; since FIT-1 below admission
+  only).
 - E-F6-17 (9-4): a coefficient -1 -> -2 moves `configuration_sha256` and `model_version`; a split
   value 1 -> 0.5 moves only `constants_sha256`; a renamed map key and a changed `key` move
   `configuration_sha256`.
@@ -274,10 +275,37 @@ def test_two_substreams_are_construct_unavailable(served: Registry) -> None:
     document["materials"]["definitions"].append(split)
     (s7,) = [c for c in document["connections"] if c["id"] == "S7"]
     s7["definition"] = "vcm2"
+    refused = Coded("construct_unavailable", {"construct": "substreams:vcm2", "foundation": "X19"})
+    assert _refusals(document) == [refused]  # FIT-1 F1: admission, before the compiler
+    parsed = parse(document)
+    material = route._material(parsed, stack(), route.energy_scales(F6_COMPILED_V1.as_document()))
     expected = Coded(
         "construct_unavailable", {"construct": "parameter_index:R.split", "foundation": "F6"}
     )
-    assert _refusals(document) == [expected]
+    with pytest.raises(V2RunRefusedError) as below:  # the compiler's own refusal, still there
+        topology = route._topology(parsed, material)
+        lock = data_lock_sha256(material.lock.document)
+        route._compile(parsed, topology, material.fresh(), lock)
+    assert list(below.value.refusals) == [expected]
+
+
+def test_a_scope_of_an_unused_substream_is_construct_unavailable(served: Registry) -> None:
+    """FIT-2: the validator takes a scope from a definition that no connection uses; the run reads
+    no scope, so a reaction would act in `mixed` without a word."""
+    document = _document()
+    (definition,) = document["materials"]["definitions"]
+    unused = copy.deepcopy(definition)
+    unused["id"] = "unused"
+    unused["substreams"][0]["id"] = "elsewhere"
+    document["materials"]["definitions"].append(unused)
+    (reaction_set,) = document["reaction_sets"]
+    for reaction in reaction_set["reactions"]:
+        reaction["scope"] = ["elsewhere"]
+    refused = Coded(
+        "construct_unavailable",
+        {"construct": f"reaction_scope:{reaction_set['id']}", "foundation": "X19"},
+    )
+    assert _refusals(document) == [refused]
 
 
 # -- the admitted path ------------------------------------------------------------------------

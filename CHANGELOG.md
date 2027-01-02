@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Flowsheets that the program cannot compute are refused before the solve, with a message that names the construct
+  (`construct_unavailable`).** In 0.8.0 a version 2 document with a stream whose substream is of kind `solid` was
+  computed as a fluid and could end `VERIFIED`: solids got the enthalpy of the fluid. A stream on a group basis
+  (`conserved_basis` with `groups`) with no fast reactions was computed with each group as the component of the same
+  id; when the groups are not exactly the components, the numbers can be wrong, and the certificate then ends `FAILED`.
+  Other such documents ended in a program error without a message: more than one substream, substream ids that differ
+  between definitions, an adsorbed phase (the sorbent of an isotherm set in a stream), and an attribute of a kind that
+  a plugin registers. Amounts on a `kg` or segment-mol basis were accepted by the check and refused only by the run.
+  **Is your document affected?** Look at the material definitions that a stream names, and at the component records:
+  any substream of a kind other than `mixed`, more than one substream, substream ids that are not the same everywhere,
+  any entry in `attributes`, `groups` in `conserved_basis`, a sorbent among a substream's components, or a component
+  record whose `amount_basis` is not `mol`. A result that 0.8.0 gave for a `solid` substream is not right; do not use
+  it.
+- **A definition that no stream names is ignored.** In 0.8.0 one could stop a good flowsheet with a program error
+  (it added a substream id) or with `carried_components_mismatch` (it stood first and held fewer components).
+
 ### Flowsheets of `std.*` units in which a flow goes to zero (X28F)
 
 A steady run that converged in 0.8.0 from its usual starts gives the same numbers. These runs failed in 0.8.0 and are repaired:

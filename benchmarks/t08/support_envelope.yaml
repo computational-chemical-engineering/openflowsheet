@@ -13119,3 +13119,93 @@ harvest:
   class: P
   to: []
   note: 'no requirement id is mapped'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[0]
+  sha256: 4dbac8a232fc9a501fdd6273ca05616725e1f45bfe72a86dd1e57ffbc7931626
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[1]
+  sha256: 15234e17fd4a1a63e78d5f8a413e40d2e01fb479a4db988bc12aa2a79c554594
+  class: P
+  to: []
+  note: 'said to a user in CHANGELOG.md and docs-site/guide/limitations.md'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[2]
+  sha256: 8cfddb796b89dd1446c5f8bdb1cbb254eb9258740e328dc5f5fceed1d6aecfc6
+  class: P
+  to: []
+  note: 'the run refuses each of them by its construct; the fields are X18, X19 and X20'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[3]
+  sha256: f011861302f5dab144e10cbd7890990f4ae0810adba077dcad6ee56a629a0401
+  class: P
+  to: []
+  note: 'waits for the user: rule R1 (2) and two proposed amendments'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[4]
+  sha256: 0deac8ade86f1feb3260d907496ccad35de0e14410a59904432352bbae37d8d7
+  class: P
+  to: []
+  note: 'process note: no human sign-off'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[5]
+  sha256: edf54a9c9247f0a2b40082ac265a4c3e04d979c20010f2b629795817b9c0da09
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[0]
+  sha256: 12a833e806790187f659dab9c84469e72a3825bac83fa19981b7581b6bc57147
+  class: P
+  to: []
+  note: 'nothing of X27 is usable yet: the later work orders'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[1]
+  sha256: 43f08cadeb8ccd3be034ab16cb8db7dfed837ea3e42e194711cb20b7d94748a2
+  class: P
+  to: []
+  note: 'process note: the gates of the later work orders are not run'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[2]
+  sha256: c4ecffe227d29802327d9fea831c90d4cec72afe2997b5d0577d806678b88f48
+  class: P
+  to: []
+  note: 'process note: an open point for WO5; no external unit can be placed, so no user meets the limitation yet'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[3]
+  sha256: 9fabcc6ad4acd9c586093685b6c256c2a140461518228072085571d87b66acad
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[4]
+  sha256: ed130a22872b77332b3e8052e1806fab0308167f124fa4f41338f6c839e89e50
+  class: P
+  to: []
+  note: 'process note: the full suite was not run at this head'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[5]
+  sha256: 0a06aff799b97ba4e2c58f0bf8927e2f234357448cb92ada85c5e19056062681
+  class: P
+  to: []
+  note: 'process note: numbers of older commits not repeated'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[6]
+  sha256: a2b81078e0252482822c612ca18b88750f426c162cf70fa0a224aaa35e8d833e
+  class: P
+  to: []
+  note: 'process note: the repairs of the review are not reviewed again'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[7]
+  sha256: 8361fa9cb70e19dc5e9c6386c710b23a9895c4d0ec0775a53416c9373e0af54a
+  class: P
+  to: []
+  note: 'process note: no human sign-off yet'
+- manifest: evidence/X27/04e5bc0d547c729075a2109caba82d78bb917de1/manifest.json
+  item: limitations[8]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: 'no requirement id is mapped'

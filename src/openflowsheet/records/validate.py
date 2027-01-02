@@ -31,7 +31,6 @@ from openflowsheet.records.model import (
     PHASE_CLASSES,
     VOLATILE,
     CoreProperty,
-    element_symbols,
     phase_class,
     pointer,
     record_schema,
@@ -39,17 +38,15 @@ from openflowsheet.records.model import (
 from openflowsheet.records.normalize import quantities, schema_invalid
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KIND_SI_UNITS
+from openflowsheet.units.formula import formula_counts
 
 if TYPE_CHECKING:
     from openflowsheet.registry import Registry
 
 #: D3, D7: a CAS registry number (its check digit is checked apart) and an InChIKey; the
-#: three patterns here are whole-string (`fullmatch`), so a trailing newline never passes.
+#: two patterns here are whole-string (`fullmatch`), so a trailing newline never passes.
 CAS: re.Pattern[str] = re.compile(r"(\d{2,7})-(\d{2})-(\d)")
 INCHIKEY: re.Pattern[str] = re.compile(r"[A-Z]{14}-[A-Z]{10}-[A-Z]")
-#: D7: a formula read as element symbols with optional counts (`CH3OH`), in any order.
-_FORMULA: re.Pattern[str] = re.compile(r"(?:[A-Z][a-z]?[0-9]*)+")
-_FORMULA_TERM: re.Pattern[str] = re.compile(r"([A-Z][a-z]?)([0-9]*)")
 
 
 def validate(
@@ -221,20 +218,6 @@ def _formula_errors(record: Mapping[str, Any]) -> list[Coded]:
     if formula_counts(formula) == elements:
         return []
     return [Coded("formula_elements_invalid", {"component": str(record["id"])})]
-
-
-def formula_counts(formula: str) -> dict[str, int] | None:
-    """The element counts a formula states (`CH3OH`: C 1, H 4, O 1); `None` when it is not a
-    sequence of element symbols with optional counts."""
-    if _FORMULA.fullmatch(formula) is None:
-        return None
-    counts: dict[str, int] = {}
-    symbols = element_symbols()
-    for symbol, count in _FORMULA_TERM.findall(formula):
-        if symbol not in symbols:
-            return None
-        counts[symbol] = counts.get(symbol, 0) + (int(count) if count else 1)
-    return counts
 
 
 def _anchor_errors(record: Mapping[str, Any]) -> list[Coded]:

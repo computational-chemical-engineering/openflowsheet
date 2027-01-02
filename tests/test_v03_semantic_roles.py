@@ -185,8 +185,19 @@ def _a29_failures(document: Document) -> list[str]:
     return _schema_failures(document)
 
 
+#: The format check's solids document (`docs/roadmap/1.0-format-fit.md`) shows that the schema has
+#: no quantity kind `length` or `velocity` yet, so it must fail with these two errors and no other.
+SHOWN_INVALID = "docs/design/prototypes/fit/solids.json"
+
+
 def test_a29_no_corpus_document_fails_the_schema() -> None:
     failing = {path: _a29_failures(document) for path, document in CORPUS.items()}
+    shown = failing.pop(SHOWN_INVALID)
+    assert [message.split(":")[0] for message in shown] == [
+        "/instances/1/parameters/growth_rate",
+        "/materials/definitions/1/substreams/1/grids/0/quantity_kind",
+    ]
+    assert "'kind': 'velocity'" in shown[0] and ": 'length' is not one of" in shown[1]
     assert {path: messages for path, messages in failing.items() if messages} == {}
 
 
@@ -320,8 +331,13 @@ LOWER = "src/openflowsheet/revision_v2/lower.py"
 ADMISSION = "src/openflowsheet/units_v2/admission.py"
 BINDING = "src/openflowsheet/units_v2/binding.py"
 #: Where the role is a declared name, never read from an instance (ADR 0065 D15, the restated
-#: A31 (a)): the manifest member `semantic_roles` and the F1 kind `semantic_role`.
-DECLARING = ("src/openflowsheet/units_v2/manifest.py", "src/openflowsheet/registry/descriptor.py")
+#: A31 (a)): the manifest member `semantic_roles` and the F1 kind `semantic_role`; the manifest
+#: that `registry/external.py` writes for an external model (ADR 0084) declares the former.
+DECLARING = (
+    "src/openflowsheet/units_v2/manifest.py",
+    "src/openflowsheet/registry/descriptor.py",
+    "src/openflowsheet/registry/external.py",
+)
 STD = "src/openflowsheet/std/"
 #: The packages that contain the text nowhere (the restated A31 (a)).
 FORBIDDEN = ("compile", "numerics", "phase", "material", "orchestrator", "verify", "run")

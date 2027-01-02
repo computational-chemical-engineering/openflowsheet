@@ -857,6 +857,14 @@ F6_SATB_MOVED: Final = {
     "F1-replay-1": "bb2deaa6fabc1dd9093e881751347205fb7bac884f7f0eb65f72787653715ba8",
     "F5D-cold-1": "e19825272a0988b6f6970946eaf8ab57a1b19b99909cb27e66d1a0ba7b223f58",
 }
+#: Re-taken for X27-WO2 (`docs/X27_DECISIONS.md` "X27-WO2-PIN"): `model_version` follows
+#: `compiler_sha256` (70343f4a -> 9e2ddf9f), nothing else: with 70343f4a forced every sample keeps
+#: the pin below, x_sha256 equal on all four. F4 unmoved.
+X27_WO2_MOVED: Final = {
+    "F1-cold-1": "481d31d73849afed9790b2175e53ad87dbfe155503312c6708971b46529133e4",
+    "F1-replay-1": "481d31d73849afed9790b2175e53ad87dbfe155503312c6708971b46529133e4",
+    "F5D-cold-1": "2a21bfcfa5174c20de6e778b424de5ddc03454db0659bf7504e2a5262b9d9a0e",
+}
 #: Re-taken for CH08 (`docs/CH08_DECISIONS.md` "CH08-PIN"): `model_version` follows
 #: `compiler_sha256` (7b22066b -> 70343f4a), nothing else: with 7b22066b forced every sample keeps
 #: the pin below, x_sha256 equal on all four. F4 unmoved.
@@ -864,6 +872,14 @@ CH08_MOVED: Final = {
     "F1-cold-1": "c49f33c1f7b9ed0c26b6c644ca904f0d85964a276f385ae5c0f320195822a683",
     "F1-replay-1": "c49f33c1f7b9ed0c26b6c644ca904f0d85964a276f385ae5c0f320195822a683",
     "F5D-cold-1": "6a35a90b2241e8c7f087ffd5146de4ba9ef788ef729c1653b4c9eb860decf119",
+}
+#: Re-taken for X27-WO1 (`docs/X27_DECISIONS.md` "X27-WO1-PIN"): `model_version` follows
+#: `compiler_sha256` (70343f4a -> d76c30c6), nothing else: with `units_v2/{binding,types}.py` of
+#: 70343f4a every sample keeps CH08's pin, x_sha256 equal on all four. F4 unmoved.
+X27_MOVED: Final = {
+    "F1-cold-1": "6f9e3c5923c78b9f2708d9214dc8c5dbf067bb92d1e4b459b151fb290e8df019",
+    "F1-replay-1": "6f9e3c5923c78b9f2708d9214dc8c5dbf067bb92d1e4b459b151fb290e8df019",
+    "F5D-cold-1": "d5e976b4f107d75430d1bba07f02667eb0697e4df7a0c7261d5762327b8e8c92",
 }
 #: Re-taken for TX-MRG (`docs/TX_DECISIONS.md` "TX-MRG-PIN"), the merge of `main` into TX.
 #: `model_version` follows `compiler_sha256` (875b9656 -> 7b22066b), nothing else: with `main`'s
@@ -1099,9 +1115,29 @@ MERGE_F4_F5_MOVED: Final = {
     "F1-replay-1": "1df6680dc375002685effdc9f37a4e2e93fe2a754a369487ad09534b3e2f6ab3",
     "F5D-cold-1": "07788f2d27883aef2fcd0cb1d25d10f58a934d8fa6076ce9beeee8eb08fdab20",
 }
+#: Re-taken for the merge of X27-WO2 into X27 (`docs/X27_DECISIONS.md` "X27-MRG-PIN"):
+#: `model_version` follows `compiler_sha256` (9e2ddf9f and d76c30c6 -> fd2eb9eb), nothing else: with
+#: 9e2ddf9f forced every sample keeps X27-WO2's pin, x_sha256 equal on all four. F4 unmoved.
+X27_MRG_MOVED: Final = {
+    "F1-cold-1": "91e91e96bbe5b3638a7ac29c3274b70a53de7375b4b6763821aee6e59e345110",
+    "F1-replay-1": "91e91e96bbe5b3638a7ac29c3274b70a53de7375b4b6763821aee6e59e345110",
+    "F5D-cold-1": "642c725531a6eefb8e9cb687765887ab7abb920726b5c507e997dff52e7bfd0f",
+}
+#: Re-taken for X27-FIX3 (`docs/X27_DECISIONS.md` "X27-FIX3-PIN"): `model_version` follows
+#: `compiler_sha256` (fd2eb9eb -> 38e97f7b), nothing else: with fd2eb9eb forced every sample keeps
+#: the pin above, x_sha256 equal on all four. F4 unmoved.
+X27_FIX3_MOVED: Final = {
+    "F1-cold-1": "eeecc17cd8d67bbc952f69576d1b77ef687d85d1c53bbada63e43522992ccc6f",
+    "F1-replay-1": "eeecc17cd8d67bbc952f69576d1b77ef687d85d1c53bbada63e43522992ccc6f",
+    "F5D-cold-1": "b17a4e1351e069f9c89db75d22c219f40c93c9c2ce71f3df2cba4ae6f503411e",
+}
 #: Each fresh sample's expected certificate digest: the first table holding its key, newest first
 #: (both parents' chains of the W3-MM5 merge kept, interleaved by date), else the reference's.
 CERTIFICATE_MOVED: Final = (
+    X27_FIX3_MOVED,
+    X27_MRG_MOVED,
+    X27_MOVED,
+    X27_WO2_MOVED,
     CH08_MOVED,
     TX_MRG_MOVED,
     SCALE_B2_MOVED,

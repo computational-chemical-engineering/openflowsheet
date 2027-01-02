@@ -330,3 +330,17 @@ old schema rejects a v2 run's table, where today it gets a refusal. **Acceptance
 
 **A5. Two clauses (F6-INTEG).** "`transport=True` on a v2 bundle is refused, `construct_unavailable(stream_table:transport, unassigned)`."
 and "Each stream is evaluated by the property method of its producer; `property_method` and `convention` are that method's."
+
+## Amendment FIT-1 (Proposed, 2027-01-01): the phase qualifier of the stream table
+
+**Status: Proposed.** It changes a frozen schema (plan 2.2), so it needs acceptance before a merge. Work order
+FIT-1 of `docs/roadmap/1.0-format-fit.md`.
+
+The FIT page (item A4): "The pattern (`stream-table.schema.json:400`) refuses `CaCO3,calcite` and
+`model=langmuir-co2`, which ADR 0062 D6 allows (run). `stream_table_v2.py:226` writes such a qualifier for an
+adsorbed phase, so a table of such a run breaks its own schema (read, not run)". And F6: "The qualifier pattern of
+the stream table accepts exactly what `PhaseId` accepts".
+
+`$defs/phase_id/properties/qualifier` takes ADR 0062 D6's grammar, `cid | cid "," form | "model=" mid`, anchored at
+the end by `(?![\s\S])` so that a trailing newline is refused. Migration: none, every qualifier of the old pattern
+that `PhaseId` accepts is still accepted, and no written table held another. `stream-table-v1` keeps its version.
