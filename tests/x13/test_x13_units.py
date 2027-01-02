@@ -3,7 +3,9 @@ A7, A12, A13, A14 and A24, with the evidence of ADR 0082 and the notice `trace_u
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,6 +14,7 @@ from x13_support import REFERENCE
 
 GIBBS, EQUILIBRIUM = "std.gibbs_reactor", "std.equilibrium_reactor"
 FLOW = 3.1e-8
+CMP_R12 = Path(__file__).resolve().parents[2] / "benchmarks" / "cmp" / "r12_registration.json"
 
 
 def _feed(case: dict[str, Any]) -> dict[str, float]:
@@ -57,6 +60,20 @@ def test_duty_at_a_given_temperature() -> None:
     _amounts_within(found, case, FLOW)
     expected = float(case["duty_W_from_the_feed_at_the_same_T_and_P"])
     assert found.state()[f"{UNIT}~Q[duty]"] == pytest.approx(expected, rel=0, abs=1e-2)
+
+
+def test_eq4_ammonia_with_an_inert() -> None:
+    """CMP.A12: EQ4 from 600 K: Q = -33272.504624 W within 4e-3 W, a tenth of the registered
+    tolerance; the amounts within X13.A12's bound. ln phi dropped errs by 2975 W."""
+    case = REFERENCE["equilibrium"]["EQ4"]
+    found = _verified(
+        document(GIBBS, case["species"], [(_feed(case), 600.0)], case["P"], temperature=case["T"])
+    )
+    _amounts_within(found, case, FLOW)
+    registered = json.loads(CMP_R12.read_text(encoding="utf-8"))["cases"]["EQ4"]
+    assert (float(registered["P"]), float(registered["T_out"])) == (case["P"], case["T"])
+    expected = float(registered["expected"]["Q"])
+    assert found.state()[f"{UNIT}~Q[duty]"] == pytest.approx(expected, rel=0, abs=4e-3)
 
 
 @pytest.mark.parametrize("name", ["AD1", "AD2"])

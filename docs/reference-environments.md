@@ -370,3 +370,46 @@ Build time 38 s and 36 s (warm download via PyPI, `--no-cache-dir`). Every recor
 **Licence (S09 §2.1).** Both `LICENSE.txt` files (biosteam, thermosteam) state the University of Illinois/NCSA Open Source License, an OSI-approved permissive licence. The wheel METADATA says "MIT", which is inconsistent: MIT applied only to versions 0.1-0.9, and the `LICENSE.txt` text governs. Nothing of BioSTEAM is redistributed: the environment is git-ignored.
 
 **aarch64.** The same `.in` resolves for `--python-platform aarch64-manylinux_2_28` to the same 63 distributions at the same versions (compiled 2026-10-26; the hashes differ for the binary wheels). This is a statement of installability, not a run: no aarch64 environment was built.
+
+## 10. The CMP-R12 steam cycle and turbine reference: TESPy 0.12.4
+
+**Package:** CMP-R12, work order 1 part B (registration `docs/derivations/CMP-R12-registration.md` section 9). **Recorded:** 2027-01-01, branch `wp/CMP-R12`.
+
+| Tool | Status | Route |
+| --- | --- | --- |
+| TESPy 0.12.4 | **builds, `pip check` passes** | CPython 3.13.5, hash-locked closure of 25 distributions, CoolProp 8.0.0 (pinned in the `.in` file, because TESPy asks only for 8.0.0 or later), numpy 2.6.0, scipy 1.18.1, pandas 3.1.2 |
+
+**Host:** the x86-64 workstation of section 2 (Linux 6.12.86, Debian 13, glibc 2.41, Python 3.13.5; `uv` 0.13.5 for the lock only, no compiler). Runs are made on this host only; CI re-classifies committed records without TESPy installed.
+
+**Reproduction:**
+
+```bash
+scripts/build-reference-envs.sh tespy [log-file]    # -> .venv-tespy/ (git-ignored, about 460 MB)
+```
+
+The lock `spikes/references/tespy-requirements.lock` pins every distribution by hash; it was compiled from `tespy-requirements.in` with `uv pip compile --generate-hashes --python-version 3.13 --python-platform x86_64-manylinux_2_28`. TESPy's wheel has the sha256 `711a100cb48e5aba05f632dc16a0859191a766250760c22b452c4f4bca716cca`.
+
+**Build route.** All 25 distributions are wheels, installed with `--only-binary=:all: --require-hashes --no-deps --no-cache-dir`, so nothing is compiled and no build requirement is fetched. None of them enters `requirements*.lock` or `pyproject.toml` on account of TESPy. TESPy's optional `iapws` engine (GPL-3) is not installed.
+
+**Fingerprint, two consecutive builds from nothing (2027-01-01), identical:**
+
+```
+[.venv-tespy] pip freeze sha256: 715a8e9a9a7211533502bfdeec9d38e5d1775b8d363cb32ef1bacf5fe6ab4b05
+[.venv-tespy] python: Python 3.13.5
+```
+
+Build time 20 s and 21 s. Every TESPy record of CMP-R12 carries this fingerprint.
+
+**Licences, each from the distribution's own metadata** (License-Expression, else the License field or the classifier). Nothing is redistributed: the environment is git-ignored.
+
+| Licence | Distributions |
+| --- | --- |
+| MIT | tespy 0.12.4, CoolProp 8.0.0, CoolPlot 1.8.0, fluprodia 4.4, fonttools 4.69.1, platformdirs 4.16.0, pyparsing 3.3.4, tabulate 0.10.0 |
+| MIT-CMU | pillow 13.0.0 |
+| BSD ("BSD-3-Clause") | contourpy 1.4.0, flexparser 0.4, MarkupSafe 3.0.4, pandas 3.1.2, Pint 0.26.2, python-dateutil 4.0.0 |
+| BSD ("BSD License", no clause count) | cycler 0.12.1, flexcache 0.3, Jinja2 3.1.6, kiwisolver 1.5.1, scipy 1.18.1 |
+| BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0 | numpy 2.6.0 |
+| Apache-2.0 OR BSD-2-Clause | packaging 26.4 |
+| Apache-2.0 | tzdata 2026.6 |
+| PSF-2.0 | typing_extensions 4.16.0 |
+| Python Software Foundation License (classifier; its own agreement for versions 1.3.0 and later) | matplotlib 3.11.2 |

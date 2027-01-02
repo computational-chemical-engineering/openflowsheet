@@ -1,0 +1,132 @@
+{
+ "tool": "IDAES",
+ "version": "2.13.0",
+ "fingerprint": {
+  "pip_freeze_sha256": "dfeec96faebeb6bedab5eb1c069df7344282d0002fe92fb191f2c55c73af82c6",
+  "idaes_data_bin_tree": "370a694825da3be3d7b0e68742bf2e704918260b05fa0f6c54d4d61458d1144d",
+  "ipopt_sha256": "8f8711b709b5f265ff7cb8b352c037bb999d88628384be8390f26530f08de94e"
+ },
+ "case_file_sha256": "7b70f85a3310cf577451591dee386fe4b0c9cd69af9500467cf713a7ee852d8c",
+ "case": "AD1",
+ "control": null,
+ "kind": "reactor",
+ "row": "2",
+ "runs": {
+  "A": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-08,
+     "constr_viol_tol": 1e-08,
+     "max_iter": 500
+    },
+    "displace": 0.0
+   },
+   "start": "0.5 mol/s of every reacting species at the given or the feed's T",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "n_CO": 0.10679248335415044,
+    "n_H2O": 2.1067924833541505,
+    "n_CO2": 0.8932075166458496,
+    "n_H2": 0.8932075166458497,
+    "T_outlet": 825.950660732277
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "in": {
+      "flow": {
+       "CO": 1.0,
+       "H2O": 3.0,
+       "CO2": 0.0,
+       "H2": 0.0
+      },
+      "P": 100000.0,
+      "T": 600.0,
+      "h": -198911.3695587179
+     },
+     "out": {
+      "flow": {
+       "CO": 0.10679248335415044,
+       "H2O": 2.1067924833541505,
+       "CO2": 0.8932075166458496,
+       "H2": 0.8932075166458497
+      },
+      "P": 100000.0,
+      "T": 825.950660732277,
+      "h": -198911.3695587179,
+      "s": 227.51093236526714
+     }
+    },
+    "Q": 0.0,
+    "g": {
+     "CO": -307968.2658586053,
+     "H2O": -413109.47733996715,
+     "CO2": -593684.5741189764,
+     "H2": -127393.16907959603
+    }
+   }
+  },
+  "B": {
+   "setting": {
+    "ipopt": {
+     "tol": 1e-10,
+     "constr_viol_tol": 1e-09,
+     "max_iter": 500
+    },
+    "displace": 0.01
+   },
+   "start": "0.5 mol/s of every reacting species at the given or the feed's T",
+   "initializer": "",
+   "converged": true,
+   "termination": "optimal",
+   "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+   "dof": 0,
+   "quantities": {
+    "n_CO": 0.10679248335415109,
+    "n_H2O": 2.1067924833541514,
+    "n_CO2": 0.8932075166458489,
+    "n_H2": 0.8932075166458487,
+    "T_outlet": 825.9506607322783
+   },
+   "raw": {
+    "basis": "mol/s, J/mol",
+    "streams": {
+     "in": {
+      "flow": {
+       "CO": 1.0,
+       "H2O": 3.0,
+       "CO2": 0.0,
+       "H2": 0.0
+      },
+      "P": 100000.0,
+      "T": 600.0,
+      "h": -198911.3695587179
+     },
+     "out": {
+      "flow": {
+       "CO": 0.10679248335415109,
+       "H2O": 2.1067924833541514,
+       "CO2": 0.8932075166458489,
+       "H2": 0.8932075166458487
+      },
+      "P": 100000.0,
+      "T": 825.9506607322783,
+      "h": -198911.3695587179,
+      "s": 227.51093236526722
+     }
+    },
+    "Q": 0.0,
+    "g": {
+     "CO": -307968.26585860556,
+     "H2O": -413109.47733996745,
+     "CO2": -593684.5741189767,
+     "H2": -127393.16907959625
+    }
+   }
+  }
+ }
+}

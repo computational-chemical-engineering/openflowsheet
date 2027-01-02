@@ -1,0 +1,458 @@
+{
+ "what": "IDAES on unregistered probe states (CMP-R12 section 5). No registered state.",
+ "idaes": "2.13.0",
+ "settings": {
+  "1": {
+   "A": {
+    "ipopt": {
+     "tol": 1e-08,
+     "constr_viol_tol": 1e-06,
+     "max_iter": 500
+    },
+    "displace": 0.0
+   },
+   "B": {
+    "ipopt": {
+     "tol": 1e-10,
+     "constr_viol_tol": 1e-07,
+     "max_iter": 500
+    },
+    "displace": 0.01
+   }
+  },
+  "2": {
+   "A": {
+    "ipopt": {
+     "tol": 1e-08,
+     "constr_viol_tol": 1e-08,
+     "max_iter": 500
+    },
+    "displace": 0.0
+   },
+   "B": {
+    "ipopt": {
+     "tol": 1e-10,
+     "constr_viol_tol": 1e-09,
+     "max_iter": 500
+    },
+    "displace": 0.01
+   }
+  }
+ },
+ "probes": {
+  "PROBE-W1": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "values": {
+     "W_pump": 226.4553431195863,
+     "Q_boiler": 112225.64665095061,
+     "W_turbine": -30847.791459991917,
+     "Q_condenser": -79613.79921602109,
+     "efficiency": 0.27285506504687135,
+     "T_pump_outlet": 320.4697287131631,
+     "T_turbine_outlet": 333.20796037308946,
+     "beta_turbine_outlet": 0.9372675099034026,
+     "T_condenser_outlet": 333.20796037308946
+    },
+    "error_in_tolerances": {
+     "W_pump": 1.66e-08,
+     "Q_boiler": 1.42e-07,
+     "W_turbine": 6.32e-09,
+     "Q_condenser": 1.3e-07,
+     "efficiency": 3.24e-08,
+     "T_pump_outlet": 4.95e-08,
+     "T_turbine_outlet": 8.19e-08,
+     "beta_turbine_outlet": 4.44e-10,
+     "T_condenser_outlet": 8.19e-08
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "values": {
+     "W_pump": 226.45534311947063,
+     "Q_boiler": 112225.64665095074,
+     "W_turbine": -30847.791459991924,
+     "Q_condenser": -79613.7992160211,
+     "efficiency": 0.2728550650468721,
+     "T_pump_outlet": 320.46972871316353,
+     "T_turbine_outlet": 333.20796037308946,
+     "beta_turbine_outlet": 0.9372675099034028,
+     "T_condenser_outlet": 333.20796037308946
+    },
+    "error_in_tolerances": {
+     "W_pump": 5.34e-09,
+     "Q_boiler": 1.43e-07,
+     "W_turbine": 6.5e-09,
+     "Q_condenser": 1.3e-07,
+     "efficiency": 3.18e-08,
+     "T_pump_outlet": 4.49e-08,
+     "T_turbine_outlet": 8.19e-08,
+     "beta_turbine_outlet": 2.22e-10,
+     "T_condenser_outlet": 8.19e-08
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 1.13e-08,
+   "control": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "values": {
+     "W_pump": 226.24667182191104,
+     "Q_boiler": 112225.85532224829,
+     "W_turbine": -30847.791459991917,
+     "Q_condenser": -79613.79921602109,
+     "efficiency": 0.27285641709071845,
+     "T_pump_outlet": 320.4683396404137,
+     "T_turbine_outlet": 333.20796037308946,
+     "beta_turbine_outlet": 0.9372675099034026,
+     "T_condenser_outlet": 333.20796037308946
+    },
+    "distance_to_the_case_in_tolerances": {
+     "W_pump": 20.4,
+     "Q_boiler": 1.71,
+     "W_turbine": 6.32e-09,
+     "Q_condenser": 1.3e-07,
+     "efficiency": 1.06,
+     "T_pump_outlet": 13.9,
+     "T_turbine_outlet": 8.19e-08,
+     "beta_turbine_outlet": 4.44e-10,
+     "T_condenser_outlet": 8.19e-08
+    },
+    "error_in_tolerances": {
+     "W_pump": 0.0135
+    }
+   }
+  },
+  "PROBE-W2": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "values": {
+     "W_turbine": -633104.4975981183,
+     "T_turbine_outlet": 372.7559288971273,
+     "beta_turbine_outlet": 0.8848092764641237
+    },
+    "error_in_tolerances": {
+     "W_turbine": 1.26e-07,
+     "T_turbine_outlet": 5.34e-08,
+     "beta_turbine_outlet": 5.13e-08
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "values": {
+     "W_turbine": -633104.4975981184,
+     "T_turbine_outlet": 372.7559288971273,
+     "beta_turbine_outlet": 0.8848092764641234
+    },
+    "error_in_tolerances": {
+     "W_turbine": 1.26e-07,
+     "T_turbine_outlet": 5.34e-08,
+     "beta_turbine_outlet": 5.11e-08
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 2.22e-10
+  },
+  "PROBE-R1": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.6351919417031062,
+     "n_H2O": 1.9022735998327298,
+     "n_CO": 0.13188971642651745,
+     "n_CO2": 0.43291834187037626,
+     "n_H2": 1.3273425167610577,
+     "Q": 82417.35446414682
+    },
+    "error_in_tolerances": {
+     "n_CH4": 5.63e-07,
+     "n_H2O": 6.06e-07,
+     "n_CO": 5.2e-07,
+     "n_CO2": 4.32e-08,
+     "n_H2": 1.73e-06,
+     "Q": 8.36e-06
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.6351919417031071,
+     "n_H2O": 1.9022735998327318,
+     "n_CO": 0.13188971642651776,
+     "n_CO2": 0.43291834187037515,
+     "n_H2": 1.3273425167610542,
+     "Q": 82417.35446414677
+    },
+    "error_in_tolerances": {
+     "n_CH4": 5.63e-07,
+     "n_H2O": 6.07e-07,
+     "n_CO": 5.2e-07,
+     "n_CO2": 4.35e-08,
+     "n_H2": 1.73e-06,
+     "Q": 8.36e-06
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 9.6e-10,
+   "control": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.6339689844221595,
+     "n_H2O": 1.9001400202273568,
+     "n_CO": 0.13220205138303767,
+     "n_CO2": 0.4338289641948027,
+     "n_H2": 1.331922010928324,
+     "Q": 82439.24615708496
+    },
+    "distance_to_the_case_in_tolerances": {
+     "n_CH4": 331.0,
+     "n_H2O": 577.0,
+     "n_CO": 84.4,
+     "n_CO2": 246.0,
+     "n_H2": 1240.0,
+     "Q": 237.0
+    },
+    "error_in_tolerances": {
+     "n_CH4": 5.64e-07,
+     "n_H2O": 6.07e-07,
+     "n_CO": 5.21e-07,
+     "n_CO2": 4.26e-08,
+     "n_H2": 1.73e-06,
+     "Q": 8.32e-06
+    }
+   }
+  },
+  "PROBE-R2": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.8280822307218428,
+     "n_H2O": 2.168917971388505,
+     "n_CO": 0.012753509944819445,
+     "n_CO2": 0.1591642593333377,
+     "n_H2": 0.7749175671678082,
+     "T_outlet": 791.0457140433118
+    },
+    "error_in_tolerances": {
+     "n_CH4": 7.92e-07,
+     "n_H2O": 1.4e-06,
+     "n_CO": 1.82e-07,
+     "n_CO2": 6.11e-07,
+     "n_H2": 2.99e-06,
+     "T_outlet": 1.36e-07
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.8280822307218445,
+     "n_H2O": 2.1689179713885096,
+     "n_CO": 0.01275350994482023,
+     "n_CO2": 0.15916425933333528,
+     "n_H2": 0.7749175671678014,
+     "T_outlet": 791.0457140433102
+    },
+    "error_in_tolerances": {
+     "n_CH4": 7.93e-07,
+     "n_H2O": 1.4e-06,
+     "n_CO": 1.82e-07,
+     "n_CO2": 6.11e-07,
+     "n_H2": 2.99e-06,
+     "T_outlet": 1.34e-07
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 1.91e-09,
+   "control": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CH4": 0.8278064731460109,
+     "n_H2O": 2.168263966944138,
+     "n_CO": 0.012651020652116138,
+     "n_CO2": 0.15954250620187305,
+     "n_H2": 0.7761230867638397,
+     "T_outlet": 790.3896547423957
+    },
+    "distance_to_the_case_in_tolerances": {
+     "n_CH4": 76.6,
+     "n_H2O": 182.0,
+     "n_CO": 28.5,
+     "n_CO2": 105.0,
+     "n_H2": 335.0,
+     "T_outlet": 656.0
+    },
+    "error_in_tolerances": {
+     "n_CH4": 7.96e-07,
+     "n_H2O": 1.41e-06,
+     "n_CO": 1.81e-07,
+     "n_CO2": 6.15e-07,
+     "n_H2": 3e-06,
+     "T_outlet": 1.35e-07
+    }
+   }
+  },
+  "PROBE-R3": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CO": 0.17296896447502097,
+     "n_H2O": 1.172968964475021,
+     "n_CO2": 0.827031035524979,
+     "n_H2": 0.827031035524979,
+     "T_outlet": 833.8085696057931
+    },
+    "error_in_tolerances": {
+     "n_CO": 5.14e-07,
+     "n_H2O": 5.14e-07,
+     "n_CO2": 5.14e-07,
+     "n_H2": 5.14e-07,
+     "T_outlet": 4.79e-06
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CO": 0.17296896447501992,
+     "n_H2O": 1.17296896447502,
+     "n_CO2": 0.8270310355249801,
+     "n_H2": 0.82703103552498,
+     "T_outlet": 833.8085696057904
+    },
+    "error_in_tolerances": {
+     "n_CO": 5.14e-07,
+     "n_H2O": 5.14e-07,
+     "n_CO2": 5.14e-07,
+     "n_H2": 5.14e-07,
+     "T_outlet": 4.79e-06
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 2.73e-09,
+   "control": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_CO": 0.17334208846646806,
+     "n_H2O": 1.1733420884664678,
+     "n_CO2": 0.826657911533532,
+     "n_H2": 0.8266579115335321,
+     "T_outlet": 834.5180083800102
+    },
+    "distance_to_the_case_in_tolerances": {
+     "n_CO": 124.0,
+     "n_H2O": 124.0,
+     "n_CO2": 124.0,
+     "n_H2": 124.0,
+     "T_outlet": 709.0
+    },
+    "error_in_tolerances": {
+     "n_CO": 5.17e-07,
+     "n_H2O": 5.17e-07,
+     "n_CO2": 5.17e-07,
+     "n_H2": 5.17e-07,
+     "T_outlet": 4.79e-06
+    }
+   }
+  },
+  "PROBE-R4": {
+   "A": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_N2": 0.5979184251043014,
+     "n_H2": 1.293755275312904,
+     "n_NH3": 0.8041631497913974,
+     "n_Ar": 0.2,
+     "Q": -31792.968618117455
+    },
+    "error_in_tolerances": {
+     "n_N2": 2.84e-06,
+     "n_H2": 8.51e-06,
+     "n_NH3": 5.67e-06,
+     "n_Ar": 0.0,
+     "Q": 2.43e-05
+    }
+   },
+   "B": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_N2": 0.5979184251043012,
+     "n_H2": 1.2937552753129038,
+     "n_NH3": 0.8041631497913976,
+     "n_Ar": 0.2,
+     "Q": -31792.968618109946
+    },
+    "error_in_tolerances": {
+     "n_N2": 2.84e-06,
+     "n_H2": 8.51e-06,
+     "n_NH3": 5.67e-06,
+     "n_Ar": 0.0,
+     "Q": 2.45e-05
+    }
+   },
+   "largest_change_between_settings_in_tolerances": 1.8e-07,
+   "control": {
+    "converged": true,
+    "message": "Ipopt 3.13.2\\x3a Optimal Solution Found",
+    "dof": 0,
+    "initializer": "",
+    "values": {
+     "n_N2": 0.6125018865948495,
+     "n_H2": 1.3375056597845485,
+     "n_NH3": 0.7749962268103011,
+     "n_Ar": 0.2,
+     "Q": -29641.70350940379
+    },
+    "distance_to_the_case_in_tolerances": {
+     "n_N2": 3940.0,
+     "n_H2": 11800.0,
+     "n_NH3": 7880.0,
+     "n_Ar": 0.0,
+     "Q": 51500.0
+    },
+    "error_in_tolerances": {
+     "n_N2": 2.8e-06,
+     "n_H2": 8.39e-06,
+     "n_NH3": 5.59e-06,
+     "n_Ar": 0.0,
+     "Q": 2.32e-05
+    }
+   }
+  }
+ }
+}

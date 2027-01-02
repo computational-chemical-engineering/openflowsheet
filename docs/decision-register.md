@@ -23870,3 +23870,13 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **Rejected** (sections 3 and 4 of the ruling). States that only test a property method or a phase equilibrium as cases; the same flowsheet with other values as a second case; an integrator that is given our own equations as a comparison.
 
 **What would reopen it.** A family in which no independent implementation can be run on a registered state.
+
+## R-1470: the comparisons of rows 1 and 2, and how a tool's control is judged (2027-01-02; accepted)
+
+(2027-01-02; CMP-R12; `docs/derivations/CMP-R12-registration.md` with Amendment 1; review `docs/reviews/CMP-R12-review.md`.) Eight pairs on real components, two power cases and four reactor cases, with IDAES and, for the power cases, TESPy. All eight `AGREE`, the largest difference 9.5e-4 of the tolerance; nine controls `DISAGREE`, seven run in a tool and two by substitution. The census then counts 39 comparisons, 8 on real components, in 2 of the 5 families that R-1469 asks. A tool on the IF97 equations is checked against IF97's own T(p, h), since that equation and h(p, T) differ by up to 25 mK by their release.
+
+**Rejected.** The control by substitution for TESPy, which does not show that the tool's own run carries its property method into the record. To let both TESPy pairs fall by a check that no correct control can meet.
+
+**What this does not show.** Agreement with a plant. TESPy's water is CoolProp's, whose constants this project shares.
+
+**What would reopen it.** A new version of either tool, or a change of a registered expectation.
