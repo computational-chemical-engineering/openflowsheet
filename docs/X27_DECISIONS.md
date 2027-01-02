@@ -87,3 +87,147 @@ Input: `docs/reviews/X27-review1.md`, brief `docs/briefs/X27-FIX3.md`. One commi
 
 **Gates.** Wide run x27fix3 at fca65b25e, all of `tests`, 946 files: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`, 0 rows moved; 29805 passed, 2 failed, 123 skipped, 240 deselected, 30 xfailed. The two failures were lists of sites: `test_v03_semantic_roles` did not name `registry/external.py` among the files that declare `semantic_roles` (since X27-WO1, whose full suite was not run), and the register of global state did not hold the `@cache` of `units/formula.py`. Both entries were added; the two files then pass, the suite was not run again. The mutants were run again on that commit: 20 of 20 caught. `codehealth diff` against 5c1a50944: PASS, debt 48.30 -> 48.30. `ruff`, `mypy`, the message catalogue's and the pages' checks pass. Tests marked `nlp` were deselected and did not run.
 - **Confirmed by the orchestrator (2027-01-02):** S2 by the exact element balance (`reaction_element_imbalance`), the rule that a revision's own reactions have; it is stricter than a mass balance. That every external unit will carry `row_tolerance_raised` once the floors of 5.3 are in: to be looked at in WO5, whether the limitation then still tells the user something.
+
+## X27-WO3: the block of an external unit, with its projection (2027-01-02)
+
+Code: `units_v2/external_block.py`. Tests: `tests/x27/test_external_{projection,block,newton}.py`, with the prototype's flowsheets in `tests/x27/external_sheets.py`, which drive the block itself (limits included), not the bare projection. Nothing released imports the file: no pin moves, and the compiler's digest does not cover it (WO5 must, section 13, (b)).
+
+**What WO4 to WO6 find.** The model is a callable `(question, purpose) -> ExternalAnswer`, purpose `trial`, `difference` or `jacobian`. `ExternalCalls(model)` is the exact cache and keeps the distinct calls in order (`made`); the route makes one per unit and run, and another for the verifier (ruling 1). `ExternalBlock.checked(u)` gives an answer with its three tests, each `{at, value, limit}`, and what passed, also when it is refused; `data_left`, `refused_ranges` (for `external_range_limits`) and `replaced_columns` (step 3) are beside it. A refusal is `ExternalRefusal`, a `DomainError`, with its typed code; an answer that breaks the contract is `ExternalAnswerError`, which is no refused trial and has no code yet.
+
+**Finding 1, a place where the note is wrong. Repaired by the rule of X27-DC3 (next entry).** Claim 1 has p > 0 only while |q_c| < F_c. The limit of a correction allows |q_c| up to m d Σf more, so a trace may get a correction larger than itself and a p below 0, while all three tests pass. It happens where a trace is the only component that can take the roundoff of the balances, about 1e-16 mol/s. *Measured:* a feed of 3 H2O, 1 CO2 and 1e-17 mol/s of H2, no reaction, ε = 1e-6, starts at the feed: p of H2 down to -4.3e-16 mol/s, 14 of 40 solves `BOUND_BLOCKED` by H2; with 1e-20 mol/s 12 of 40; with CO in place of H2 18 and 13 of 40. From 1e-15 mol/s on, and at 0, none. `fix2.py`'s `project` gives the same numbers (bit-identical). *Repair tried, in a copy:* w_c = 1 where |q_c| ≥ F_c, in the values and so in the derivative. All of these cases then converge, with at most 8.4e-15 mol/s left open, and every other test of WO3 passes unchanged. It is a change of step 1, so the design lane decides. Until then the case is `test_a_trace_that_alone_can_close_the_rows`, a strict expected failure.
+
+**Choices** (each reversible; 1 and 2 in commits of their own):
+- **X27-WO3-1, `null` for the T of an outlet without flow.** Accepted: the value is the T of the first inlet with flow, derivative 1. `null` for a stream that flows is a fault. Alternative: refuse `null`, so every model must invent a temperature.
+- **X27-WO3-2, a difference that starts a stream** (an inlet at rest, whose T is the label 0): the model gets the typical T, moved into the `call` range of that T. Where the `call` range admits no flow as small, the model has no derivative there and the column is 0; the projection closes it. Alternative: refuse the derivative, which would end a run with a zero sweep.
+- **Step back.** A difference turns round for a range and for an answer that is not `ok`. When both directions are refused the derivative is refused, with the first reason.
+- **Ranges.** Ends included. A ratio is compared as a against limit times b, so b = 0 is no division. T and composition of a stream without flow are not judged. A `call` range of an outlet's quantity can only be judged on the answer, and is then refused the same way. A parameter's own `call_range` counts beside `ranges`.
+- **The order of the refusals:** negative flow, defect, correction, left open. All values are in mol/s.
+- **The question is the key:** the T of a stream without flow is not part of it, and -0.0 is 0.0.
+- **All inlets at zero:** P is the first given pressure of u, the first inlet's when that is given.
+- **A parameter without a typical value above 0** (default `null` or 0, and a `call_range` of no width) is a `ValueError` of the interface.
+- **Not in the block:** the option `workers` and the budget of distinct calls (WO4, WO6).
+
+**Open:** the record (`external-calls.schema.json`) has no member for the columns that step 3 replaced, which 5.2 wants noted (WO6).
+
+**Measured**
+| Gate | Result |
+| --- | --- |
+| G4, against 60 digits (this test's own algebra, two inlets, T, P and a volume, an inert of 0.02 and of 1e-9 mol/s) | largest scaled error 4.4e-16 and 6.7e-16 (limit 1e-9); values 5.7e-16. With differences at ε = 1e-8: 6.0e-5 |
+| G4, claim 2 for random df, 161528 flow columns | open by at most 9.1e-12 mol/s per mol/s (limit 1e-11); at most 9 of 20460 above 1e-12 (limit 0.1 %); no entry of an input above 0 in the row of a flow 0 |
+| G4, an absent inert | 1 to 1e-12 |
+| Claim 1 against rationals | 196 cases: values 5.3e-15, derivative 1.1e-14 |
+| Claim 3 | 2314 cases, largest gap to the quotient 1.8e-5 (limit 2e-5). DC2's 3a against rationals at traces of 1, 1e-4, 1e-8: 1.1e-5, 7.3e-6, 7.3e-6; **at 1e-12: 2.4e-4**, where DC2 had 2.2e-4. The limit 2e-5 of section 13 is that of `one_sided`, which has no traces; the test at 1e-12 asks for 3e-4 |
+| G19 | inert: 960 of 960 `CONVERGED`, balance ≤ 2.9e-15 mol/s. 600 random recycles: 598 `CONVERGED`, 2 `BOUND_BLOCKED`, both by a flow that the model gives above 0; balance ≤ 5.3e-14 mol/s |
+| G20 | 10000 exact splitters and 10000 exact reactors: 0 refused, 0 notices. 5a, the wrong models and the lines of F7: each as in `measured.txt` |
+| Others | DC2's 3b (10 × 40), 3c (4), equal and empty outlets (120), DC1's ten (400, the permeate truly first): all converged |
+| Against `fix2.py` | 3110 random cases: values, derivative, tests and notices bit-identical |
+| Time, 17 inputs, one core | 0.36 ms values, 0.55 ms derivative, 0.05 ms from the cache |
+
+The margin of claim 2 is small: 9.1e-12 against 1e-11, set by the threshold of step 3. Another BLAS may give another last digit; if a CI leg exceeds it, that is this line, not a new fault.
+
+**Mutants** (30, each in a copy of the tree; all fail). Step 0: no cleaning; df of a cleaned flow kept; no flow may enter; any input lets one enter; nothing passes; no κ; df of a passed component 0; always outlet 1. Steps 1 to 3: weights F for √F; one pass; w left out of ρ and of dp; an entering component weighs 0; shared evenly; step 3 left out; without its zero. Limits: E_e, q⁰ and m d Σf left out; defect over the inlets only; defect after step 0; 0.1 to 1; 1e-3 to 1e-2; the third test left out; a negative flow cleaned. Block: cache on rounded inputs; sign of a backward difference; T of a stream without flow sent; typical without the nominal flow; T of the last inlet at zero feed. A 31st is equivalent and was replaced: df for |df| in the share h of an entering component, since step 0 (b) lets only a positive df enter.
+
+**Gates.** F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `tests/x27`, `test_t07_global_state`, `test_v03_semantic_roles`, `test_generator_checks`, `f6/test_structure_v2`: 398 passed, 1 xfailed. `codehealth diff` PASS, debt 0.00 to 0.00. `ruff` and `mypy` clean. The full suite was not run.
+
+## X27-DC3 and its rule (2027-01-02)
+
+The remedy of finding 1, w = 1 where |q| >= F, was refuted by `docs/reviews/X27-DC3.md`: from about 130 mol/s on it refuses exact models, and it still blocked 14 of 960. Built instead, as the check words it: the right-hand side as A (n - F); w = 1 only where q <= -F; the limit of "Left open" with the correction of those components. The strict expected failure is now a plain test, with the trace at the feed and at its steady flow, and DC3's exact models G1 and G2 are tests.
+Four wrong versions each fail a test: both signs (5 tests), A n - A F (4), no allowance (3), no rule (5). The bit-identity with `fix2.py` of WO3 no longer holds: step 1 differs from it in the roundoff.
+
+## X27-WO4: the session with an external model, the template and the example (2027-01-02)
+
+Code: `adapters/external/session.py` (`ExternalSession`, `SessionLimits`, `CallBudget`), `unit_messages.py` (what is written and what is believed of an answer), `unit_program.py` (the command line), `package_child.py` (the bootstrap of a Python model); `compile/spec.py` (`BlockFailedError`) and `compile/casadi_backend.py`; `units_v2/external_block.py` (`ExternalFault`). Examples: `examples/external/{template,shift_reactor}/`. Tests: `tests/x27/test_external_{session,messages,examples}.py`, `test_block_failure.py`.
+
+**What WO5 and WO6 find.**
+- `ExternalSession(unit, ExternalProgram(description, package, python, environment_root), Opening(...), directory, limits)` is the model that `ExternalCalls` takes. It starts at once (`hello`, `open`), is a context manager, and has `fingerprint`, `seconds` (one per answered call, in the order of `ExternalCalls.made`) and `fault`. One `CallBudget` in the `SessionLimits` of every session of a run. The verifier gets a session and an `ExternalCalls` of its own.
+- **The route does not catch an `ExternalFault` yet.** It leaves `run_v2_compiled` as it is, and a job then ends `internal_error`. The outcome `EVALUATION_ERROR` with the code is WO5's: a clause in `run_v2_compiled` alone is not enough, since the certificate that follows evaluates the same dead block and raises again. `verify/` and the start of a unit can raise it too.
+- The purpose `start` and `verifier` of the record are not purposes of `ExternalCalls`.
+
+**Finding 1, the seam to the run.** Section 9 wants `EVALUATION_ERROR`. But a status `error` of the backend is no way there: `V2Problem._declared_residual` and `_csc` turn every status but `ok` into a `DomainError`, so a crash would be a refused trial. Hence an exception of its own that no layer between the block and the route catches (tested at the first evaluation, within Newton's iteration and in a Jacobian).
+
+**Choices** (each reversible):
+- **X27-WO4-1, the form of a request.** Section 4.2 names the messages but not the member that carries the name: `{"message": "calculate", ...}`.
+- **X27-WO4-2, codes.** New: `external_answer_invalid(<unit>, <reason>)` (NaN, other text on stdout, a wrong length, an unknown member, the names of `open`), `external_start_failed(<unit>, <reason>)`, `external_open_refused(<unit>, <problem>)`, `external_call_limit(<unit>, <limit>)`. An unreadable answer ends the child, since what follows it may answer anything. `ExternalAnswerError` of WO3 has the first code and is no `ValueError` any more.
+- **X27-WO4-3, the files at the start.** `hello` compares the description only. The host also compares the digest of each listed file before it starts the child: `external_environment_changed`. Own commit. Alternative: leave it to the registration.
+- **X27-WO4-4, the module path of a Python model.** The launcher's `-I` hides the files beside a script, so a model could not import its own `ofs_unit.py`. `package_child.py` puts the package, and nothing else, in front; on Windows it runs under `windows_child.py`, whose bytes do not change (the reactor's fingerprint holds them). The working directory is the private one; an argument of `command` that is a file of the package becomes its absolute path. An option of the interpreter other than `-m` is refused.
+- **X27-WO4-5, the start's 120 s** hold for `hello` and `open` together. `close` gives the child 2 s (K6), then the kill chain.
+- **X27-WO4-6, the budget** counts the questions that reach a session, for all units of a run and for values and derivatives alike. Whether the verifier's calls count is the route's choice.
+- **X27-WO4-7, unknown members** of an answer, and reports that the description does not name, are faults: a misspelt `reports` would else pass in silence (corrected by review 2, N4: a misspelt `J` would not, `_matrix` faults "without J"). Alternative: ignore them, which lets a later protocol add members.
+
+**Measured** (TR09, shared)
+| Gate | Result |
+| --- | --- |
+| G8, 24 inputs, 1000 calls of a model that only copies, the template's loop included | median 0.127 ms, 95 % 0.144 ms (limit 1 ms); the test judges the tenth percentile, which load does not move |
+| G8, children | one for two compiles of a run with values and derivatives, one more for the verifier |
+| G9, crash, abort, NaN, text on stdout, wrong length, negative flow, defect 10 δ | each its code within 2 ms |
+| G9, hang in a call with a limit of 2 s; in `hello` and in `open` with 3 s | `external_timeout` after 2.005 s; within 3.1 s |
+| G9, children left | 0 after every test of the file, those that ignore `close` and TERM included |
+| Start to the end of `open`, and the orderly end | 35 ms, 7 ms |
+| The shift reactor against the prototype, 100 states | values 1e-13 and derivatives 1e-10, scaled (limits of the test) |
+
+Run on Linux x86-64 only. The tests have no mark for a platform; macOS and Windows are CI's.
+
+**Mutants**, 32 of 32 caught by the four test files of this work order, in a copy of the tree whose unchanged state passes (99 tests). An earlier run is void: its copy failed without a mutant.
+| Mutant | First test that fails |
+| --- | --- |
+| the limit of a call 10 s later | `test_g9_a_call_that_hangs` |
+| the start has the limit of a call | `test_g9_a_start_that_hangs` |
+| the description's limit is not read | `test_the_limit_is_the_descriptions` |
+| the digest is not compared | `test_g9_a_fault_at_the_start` |
+| the protocol is not compared | `test_g9_a_fault_at_the_start` |
+| the child hashes CR LF as it stands | `test_a_checkout_with_crlf_has_the_same_digest` |
+| a file that changed is accepted | `test_a_file_that_changed_since_the_registration` |
+| the first fault does not stay | `test_g9_a_call_that_hangs` |
+| a fault leaves the child running | `test_g9_a_call_that_hangs` |
+| a fault at the start leaves the child running | `test_g9_a_fault_at_the_start` |
+| `close` does not ask, it only waits | `test_a_refused_trial_goes_on` |
+| no KILL after TERM | `test_a_child_that_ignores_close_and_term_is_killed` |
+| calls are not counted | `test_the_budget_is_of_the_run` |
+| one call more than the limit | `test_the_budget_is_of_the_run` |
+| the whole environment is inherited | `test_the_child_sees_the_allowlist_and_a_private_directory` |
+| a dead child is not noticed while its output is open | `test_a_crash_is_seen_although_a_process_holds_the_output` |
+| no cooperative check while waiting | `test_an_interrupt_ends_the_child` |
+| no cooperative check before a question | `test_an_interrupt_ends_the_child` |
+| NaN is read | `test_g9_a_fault_ends_the_run_with_its_code` |
+| infinity is accepted | `test_g9_a_fault_ends_the_run_with_its_code` |
+| an answer to another question | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the length of y is not compared | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the names of `open` are not compared | `test_g9_a_fault_at_the_start` |
+| a text is shown as it is | `test_a_refused_trial_goes_on` |
+| half a line is an answer | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the length of a line is not judged | `test_a_line_without_end_is_not_read_to_its_end` |
+| the template calculates on when it is left alone | `test_the_child_goes_when_the_program_is_killed` |
+| other text reaches the template's channel | `test_a_refused_trial_goes_on` |
+| bytecode is written in the package | `test_the_child_sees_the_allowlist_and_a_private_directory` |
+| the platform is not asked | `test_an_unregistered_platform` |
+| the backend keeps the failure to itself | `test_g9_the_fault_leaves_the_compiled_problem_typed` |
+| the failure of a derivative is not caught | `test_the_failure_leaves_the_backend_as_it_is` |
+
+**Found by the wider run.** Importing the prototype `recycle.py` in a test replaced the Newton core for every later test of the process (ten failures elsewhere); it now runs in a process of its own. `except BaseException` is not allowed outside `application/` (`tests/test_t07_interrupt.py`), so the session cleans up in `finally`.
+
+**Not covered:** on POSIX a process that the model itself starts is not in the kill chain, as with the launcher; the session notices the model's own end although such a process holds its output. On Windows the job ends it.
+
+**X27-WO4-PIN.** `compiler_sha256` 38e97f7b -> 195809d9 (`compile/spec.py`, `compile/casadi_backend.py`); PERF-2's certificates of F1 (c16da654) and F5D (d4352360) follow. Control: with 38e97f7b forced in this code all four samples give their old digests and the same `x_sha256`.
+
+## X27-FIX5: the repairs of review 2 (2027-01-02)
+
+Input: `docs/reviews/X27-review2.md`, whose labels are used. Each item is a commit of its own.
+
+- **M1.** `_typed` in `session.py`: what leaves `__call__` is an `ExternalFault`, a `KeyboardInterrupt`, a `SystemExit`, **or the job's `JobInterrupted`**, which the brief's list leaves out: it is the cooperative cancellation, a `BaseException`, and WO4's tests hold it. The test lets each of seven steps of a question fail with four exceptions (28 cases). At the start the same holds with `external_start_failed`.
+- **N3** came with it: `_end` kills a child that a second Ctrl-C has left between TERM and KILL, and `close` ends the child when Ctrl-C ends its wait.
+- **S1 moves no pin.** The review and the brief expect one, and X27-WO4-PIN names `compile/casadi_backend.py`, but that file is not in `COMPILER_MODULES`: `compiler_sha256` is 195809d9 before and after, and PERF-2's certificates hold. WO4's pin moved by `compile/spec.py` alone. So no control was needed. A `JobInterrupted` still leaves a callback as CasADi's text; the solver's next event raises it, as before.
+- **S2.** A directory that is not empty is `external_start_failed`, with a reason; an empty one is taken.
+- **S3.** The size is asked of the open file, so a model that removes the file does not escape the limit. 64 MiB for a run, not for a call.
+  *Incident:* at 03:25 a model of this item's own test filled the shared `/tmp` with 48 GB. It was the mutant "no limit while waiting", not the product: the test's model wrote without end, so without the check nothing stopped it before the call's 60 s (48 GB is 0.8 GB/s), and from that mutant on every run failed in its first test. This is inferred from the order of the runs; the folder is gone. The test's model now writes 4 MB and no more, with a limit of 1 MB. The mutants after that point and the wide run beside it were void and were run again.
+  *How far beyond the limit a model can come:* the size is looked at every 0.2 s (`POLL_S`), and a model here writes 1.8 to 2.8 GB/s (measured, 150 MB each), so some 0.5 GB; one that ignores TERM has 2 s more, some 5 GB. **Not limited:** what is written between two questions, until the next one, and what a program that the model left behind writes after the end (POSIX).
+  *`RLIMIT_FSIZE` is not taken:* it holds for every file of the model and its programs, so 64 MiB would forbid an ordinary result file of a detailed model; Windows has none; and it would change `child_process.py`. A hard limit for the error output alone is a pipe that the host drains into the file up to the limit. That is a change of the exchange, for the design lane: proposed for WO5.
+- **S4.** `checked` uses `item()`, not `float(value)` alone: NumPy has announced that `float` of an array of one number will be an error. A text is still no number.
+- **S5.** `private_input` copies the descriptor of `sys.stdin`, not 0: on Windows `windows_child.py` has moved it already.
+- **Ruling (d).** "Gone within 1 s after the fault" is tested as it stands. After the host is killed the template first waits its `LEFT_ALONE_S` of 1 s, as for its own calculation, so the program of the model goes after 1 s, not within it. Left: a TERM in the moment between the start of the program and its entry in the list. The tests are not marked POSIX: on Windows the job must give the same result.
+- **S7.** The seventh mutant, the typical duty, does not make a step too small, as the review says: `_difference` takes max(|u|, typical) itself. It changes only a weight of the projection, so the test asks `_typical` directly.
+
+**X27-FIX5-KINDS, stopped: each of `length`, `area` and `mass` needs more than its entry.** The list is in `quantity.schema.json`, which `list_models` serves, so a kind moves the served tool list (f4776213 -> 36b10752; without the kinds and their sentence it is f4776213 again). `tests/test_rel_v17_record.py::test_no_link_follows_the_carry_of_the_newest_line` forbids a link after c_33: the signed card `ofs-08-rel080-v17-carry` names c_14 to c_33, and a link more leaves the V17 record of 0.8. That is the user's to decide, not a build choice. No nominal and no policy is needed for a parameter; a row or a column of such a kind would need both. *Ready on the local branch `wp/X27-KINDS` (f672c2c60):* the entries in `units`, `units.json` and the quantity schema, X04's reference, and the strip `tests/x27_schema_support.py`. *Still to do there:* the link c_34 with its register entry; the strip in `test_m02_schemas`, `test_m04_study_job`, `test_t07_w5e_application_results`, `test_t08_w2_surface_digest`, `test_m07a_surface_chain` and `test_x06_mcp_http` (152 of its tests fail until then); `compiler_sha256` 195809d9 -> 0f02bd7f with the control and PERF-2's certificates; the carry of the 0.9 line. My choice: one link for all three, with the next change of the served list that the 0.9 line makes anyway. Until then the template's page tells an author to take `dimensionless` and to put the unit in the name, `tube_length_m`; `test_the_page_of_the_template_says_what_there_is` fails when the kinds arrive.
+
+**WO5 takes from review 2:** ruling (a), with S8; ruling (c); N1 (for the kit, WO7); N5; section 6, items 1 to 7.
+
+**Gates.** At 062c9ebc6: `tests/x27`, the backend, interrupt, pin, message and generator checks: 1726 passed, 9 skipped, 1 deselected, 3 xfailed. `ruff` and `mypy` clean; `codehealth diff` against wp/X27 PASS, debt 8.20 to 8.00. F0 PASS at 28c17ca83 (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); after it only a test changed. Mutants: 22 of 22 caught, each by the test of its item: the seven survivors of review 2, and fifteen of the repairs. Linux only; macOS and Windows are CI's.

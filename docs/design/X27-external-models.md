@@ -59,6 +59,7 @@ species; an outlet in the two-phase region of one pure component (T and P do not
 ### 4.2 The messages
 One request line, one answer line, in order. Numbers are JSON numbers in shortest round-trip form; NaN and infinity are not allowed; `null` means "not defined". The child writes nothing else to stdout.
 1. `hello {protocol}` gives `{protocol, description_sha256, fingerprint: {<name>: <version>}}`. Another description or protocol ends the run: `external_environment_changed`.
+   The host reads `protocol` first, and nothing else when it is another one; the members of every message are closed. Answer in the protocol that `hello` names, or give your own name and expect the end.
 2. `open {ports, components, molar_masses, settings, constants}` gives `{status, problems, inputs, outputs}`. This is CAPE-OPEN's "validate". `ports` lists the **connected** ports only; `settings` are the parameters
    that do not move; `constants` is the chosen set. `inputs` and `outputs` are the ordered names of the vectors u and y.
 3. `calculate {id, u}` gives `{id, status, y, reports}`.
@@ -134,7 +135,7 @@ typical_i is section 7's, always above 0.
 0. **Clean.** (a) A flow |f_jc| ≤ d Σf becomes exactly 0. A flow below -d Σf is refused: `external_negative_flow(<unit>, <outlet>, <component>, <value>)` (R2).
    (b) The derivative of a cleaned flow, or of a flow that is 0, becomes 0 too: df_jci = 0 for every input i, **except** where i is a component flow that is itself exactly 0 and df_jci typical_i > d Σf (it enters).
    (c) A component of which nothing is left (F_c = Σ_j f_jc = 0) but that has 0 < n_c ≤ m d Σf κ_c **passes** to the outlet J: f_Jc = n_c, and df_Jci = dn_ci, 0 in the other outlets. J is the outlet with the largest flow, the first on a tie; κ_c is the largest Σ_c' |A_ec'| / |A_ec| over the rows e that hold c, fixed per unit. From here on f and F are the flows after step 0.
-1. **Values.** s_c = √F_c. v is the smallest solution of A diag(s) v = b - A F, and q_c = s_c v_c. Then p_jc = f_jc w_c with w_c = 1 + q_c/F_c; w_c = 1 and p_jc = 0 where F_c = 0. This is f_jc (1 + a_c·λ) with M λ = b - A F, M = A diag(F) Aᵀ.
+1. **Values.** s_c = √F_c. v is the smallest solution of A diag(s) v = A (n - F), formed from the differences n_c - F_c and not as b - A F, and q_c = s_c v_c. Then p_jc = f_jc w_c with w_c = 1 + q_c/F_c, **but w_c = 1 where q_c ≤ -F_c** (DC3); w_c = 1 and p_jc = 0 where F_c = 0. Step 2 uses this w. This is f_jc (1 + a_c·λ) with M λ = b - A F, M = A diag(F) Aᵀ.
 2. **Derivative,** per input i, with dF_ci = Σ_j df_jci and D_ci = Σ_j |df_jci|: ρ_i = A dn_i - Σ_c a_c w_c dF_ci. The weights are s_ci² = F_c where F_c > 0, and **d · typical_i · D_ci where F_c = 0**: the flow that an absent component has an instant after the change. q_i from A diag(s_i) v = ρ_i as in 1, and dp_jci = w_c df_jci + h_jci q_ci, with h = f_jc/F_c where F_c > 0,
    else |df_jci|/D_ci (0 where D_ci = 0). All inputs by which nothing absent enters share one factorisation.
 3. **Pass-through.** When a column i still leaves |A Σ_j dp_ji - A dn_i| > 1e-12 (1 + max_e Σ_c |A_ec| · max_c D_ci), the model's derivative lets nothing out of a component that enters. The column is then replaced: that component passes to the outlet J (dp = 1 there, 0 elsewhere; for T, P, the duty and a parameter the whole column is 0). The record notes it. A wrong derivative
@@ -149,11 +150,11 @@ Each small system: rows of A diag(s) scaled to norm 1 (1 where it is 0), pseudo-
 components are absent; 0.05 ms for the limits (run).
 
 Claims. 1 was confirmed by DC1, 2 to 4 by DC2 for the algebra of steps 1 to 3. Step 0 only hands another f and another df to that algebra, so they hold with it:
-1. Where b - A F lies in span{a_c : F_c > 0}: A Σ_j p_j = b, p is unique, p_jc = 0 where f_jc = 0, and p_jc > 0 where f_jc > 0 while |q_c|/F_c < 1.
+1. (Corrected by DC3.) Where b - A F lies in span{a_c : F_c > 0} and q_c > -F_c for all of these c: A Σ_j p_j = b and p is unique. Always p_jc > 0 where f_jc > 0 and p_jc = 0 where f_jc = 0. A component with q_c ≤ -F_c keeps p_jc = f_jc and leaves row e open by |A_ec q_c|, with |q_c| ≤ (|q⁰_c| + m d Σf)/0.9.
 2. A Σ_j dp_ji = A dn_i for **any** df, also where components are absent and M is singular. (Every a_c with w_c dF_ci ≠ 0 has a weight above 0, so ρ_i is out of reach only when A dn_i itself is; step 3 takes those columns. With step 0 an input i with n_i > 0 is out of reach only if the model loses it, which the limits refuse, or at the kink where two reactants in exact
    proportion are both used up; the run may then end `BOUND_BLOCKED` (not run).)
 3. dp is the derivative of p where every component with D_ci > 0 flows, cleaned flows included (both are 0). Where an absent component enters, it is the one-sided derivative, to the relative size of the correction.
-4. Let B = A (Σ_j n_j - Σ_k n_k) at a state. By 1 and 2 the flow rows, summed with A, read dB = -B. So a step α leaves (1 - α) B, and after any number of steps B = B_0 Π(1 - α). Landings on a bound differ from x + α d by roundoff only, and `trial_map` and `settle` move no flow. **B is 0 at the end if it was 0 at the start, also after a shortened last step, and else after the
+4. Let B = A (Σ_j n_j - Σ_k n_k) at a state. By 1 and 2 the flow rows, summed with A, read dB = -B. So a step α leaves (1 - α) B, and after any number of steps B = B_0 Π(1 - α). Landings on a bound differ from x + α d by roundoff only, and `trial_map` and `settle` move no flow. **|B| is at most the largest |A Σp - b| of the states passed (DC3), which is roundoff unless a component has q_c ≤ -F_c. Without such a component B is 0 at the end if it was 0 at the start, also after a shortened last step, and else after the
    first full step.** τ, the errors of f and the errors of df do not enter.
 
 **Refusals of a call.** At a trial state a refused trial; at the attempt's first state it ends the attempt. Each call's three numbers are in the record. F⁰_c is Σ_j f_jc **before** step 0.
@@ -161,7 +162,7 @@ Claims. 1 was confirmed by DC1, 2 to 4 by DC2 for the algebra of steps 1 to 3. S
 | --- | --- | --- |
 | Defect of row e: \|b - A F⁰\|_e | δ · max(Σ_c \|A_ec\| n_c, Σ_c \|A_ec\| Σ_j \|f_jc\|) + E_e | `external_balance_defect(<unit>, <row>, <value>)` |
 | Correction of c with F_c > 0: \|q_c\| | 0.1 F_c + \|q⁰_c\| + m d Σf | `external_correction_limit(<unit>, <component>, <value>)` |
-| Left open: \|A Σ_j p_j - b\|_e | max(3.1e-10 mol/s (1 % of the flow tolerance), 1e-14 of the max above) + E_e | `external_balance_defect(<unit>, <row>, <value> mol/s)` |
+| Left open: \|A Σ_j p_j - b\|_e | max(3.1e-10 mol/s (1 % of the flow tolerance), 1e-14 of the max above) + E_e + Σ \|A_ec q_c\| over the c with q_c ≤ -F_c (DC3) | `external_balance_defect(<unit>, <row>, <value> mol/s)` |
 
 **The allowances are what step 0 can remove.** It takes at most d Σf from each of the m C flows, so at most **E_e = m d Σf Σ_c |A_ec|** from row e. q⁰ is the correction that step 0 itself causes: the solution of step 1 for the right-hand side A (F⁰ - F), a second column of the same solve. An exact model has A F⁰ = b, so its whole correction is q⁰, and it passes whatever its
 traces are. Of 10000 exact splitters and 10000 exact reactors with traces down to 1e-18, Revision 1 refused 2572 and 2242; now none, and none gets a notice (run).
@@ -247,7 +248,7 @@ The prototype's model has one heat capacity for all components, and θ was -25, 
 
 ## 9. Process, record, replay, certificate
 **Process.** One child per unit and run, in the isolation profile `external-subprocess-v1` with its environment allowlist, one thread, private directory, lifeline and kill chain (`adapters/external/launcher.py`), on all four platforms. A call that passes `limit_s`, or a crash, ends the run: `EVALUATION_ERROR`, `external_timeout(<unit>)` or `external_crashed(<unit>)`. Neither is
-ever a refused trial, since a clock must not steer the path. `not_converged` and `failed` at a trial state are refused trials; the first state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
+ever a refused trial, since a clock must not steer the path. On POSIX only the child is ended: **a program that the model has started computes on, unless the model itself ends it**, as `run` of the template's `ofs_unit.py` does (ruling (d) of review 2). `not_converged` and `failed` at a trial state are refused trials; the first state ends the attempt with the model's own sentence. Budget: 2000 distinct calls per run (`max_external_calls`).
 
 **Cache.** Key: the exact bits of u, the unit, values or Jacobian. First answer counts, for the whole run.
 **Record.** `external-calls.jsonl` in the bundle: per unit the description, its SHA-256, the file digests, the fingerprint, the platform, settings, constant set with misfit; then per distinct call in order: purpose (`start`, `trial`, `difference`, `jacobian`, `verifier`), u, status, y, J, the three tests of 5.2 (each `{at, value, limit}` of the row or component with the largest value over limit, or `null`), the components that step 0 (c) passed through with their outlet, reports, seconds (never compared). y is the model's own answer,
@@ -372,3 +373,4 @@ Each ends with its tests, codehealth 9.0 or higher for new files, and a line in 
 - **H3** (B_0 ≠ 0 in series): opening in flow order; `external_ring`. New beside it: the closing rule, for the restart that DC2 read.
 - **H4:** risk F9 and gate G21, not solved here. **H5:** the threshold of step 3 is 1e-12 instead of 1e-9. **H6:** floors for typical_i (section 7).
 - The replay projects the recorded y again (section 9). Step 3 passes to the outlet with the largest flow, not to outlet 1, which may be empty. New gates: G19 to G21. Risk F7 (two units that feed each other) is closed by H3.
+- **After WO3 and DC3** (`docs/reviews/X27-DC3.md`): a trace that alone can close the rows took their roundoff and got a flow below 0. Step 1, the limit of "Left open", and claims 1 and 4 are changed in 5.2. *Still open:* a trace fed at 1e-16 mol/s or less into a recycle whose bulk reacts can end `BOUND_BLOCKED` (39 of 720; at 1e-15 none of 640); above some 7000 mol/s the remainder can pass the certificate's 3.1e-8 mol/s, and the run then converges without a certificate. Neither gives a wrong result.

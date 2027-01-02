@@ -4328,6 +4328,99 @@ entries:
     - params:
         unit: R1
 
+  # X27-WO4: `units_v2/external_block.py` and `adapters/external/session.py`.
+  - code: external_answer_invalid
+    family: refusal
+    kind: bug
+    complete: true
+    title: The external model gave an answer that cannot be read
+    args:
+    - unit
+    - reason
+    params:
+      unit:
+        type: unit
+        label: unit
+      reason:
+        type: text
+        label: fault
+    summary: 'The external model of unit {unit} gave an answer that breaks the rules of the exchange: {reason!raw}. The run ended.'
+    why: Each answer is one line of JSON with the members, the lengths and the finite numbers that the rules ask for. Any other text on the standard output of the model breaks the exchange too.
+    action: Repair the model. Text for a person goes to its error output, and a state without a solution gets the status `not_converged` or `failed`.
+    examples:
+    - params:
+        unit: R1
+        reason: y_length
+
+  - code: external_start_failed
+    family: refusal
+    kind: input
+    complete: true
+    title: The external model could not be started
+    args:
+    - unit
+    - reason
+    params:
+      unit:
+        type: unit
+        label: unit
+      reason:
+        type: text
+        label: reason
+    summary: 'The process of the external model of unit {unit} could not be started: {reason!raw}.'
+    why: A model runs as a child process, with the command in its description and the environment that its registration names.
+    action: Check that the environment exists and that the command can be run there.
+    examples:
+    - params:
+        unit: R1
+        reason: no program julia
+
+  - code: external_open_refused
+    family: refusal
+    kind: input
+    complete: true
+    title: The external model does not accept its settings
+    args:
+    - unit
+    - problem
+    params:
+      unit:
+        type: unit
+        label: unit
+      problem:
+        type: text
+        label: the model's own words
+    summary: 'The external model of unit {unit} refused the connected ports, components, settings or constants: {problem!raw}'
+    why: Before the first call, the model checks what does not change during the run.
+    action: Change the unit as the model's words say.
+    examples:
+    - params:
+        unit: R1
+        problem: stages must be a whole number
+
+  - code: external_call_limit
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The run asked the external models too often
+    args:
+    - unit
+    - limit
+    params:
+      unit:
+        type: unit
+        label: unit
+      limit:
+        type: text
+        label: largest number of calls
+    summary: The run ended at unit {unit}, because it had used all {limit!raw} calls of external models.
+    why: A run may make a limited number of different calls, so that a solution that does not come ends within a known time.
+    action: Give a better start, or a model with derivatives, which needs fewer calls.
+    examples:
+    - params:
+        unit: R1
+        limit: '2000'
+
   # X27-FIX3 (review X27-R1, M1): `application/v2_row_tolerance.py`.
   - code: row_tolerance_unsupported
     family: refusal

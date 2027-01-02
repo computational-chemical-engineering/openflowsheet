@@ -110,6 +110,15 @@ class DomainError(ValueError):
     """
 
 
+class BlockFailedError(RuntimeError):
+    """Raised by a block that can answer no more, whatever the state: its external model ran out of
+    time, or its process is gone (X27 section 9).
+
+    It leaves `residual` and `jacobian` of the compiled problem as it is, so that no caller takes
+    it for a refused trial, which a solver answers with a shorter step.
+    """
+
+
 @dataclass(frozen=True)
 class EquationSpec:
     """One residual row: its id, how it accumulates, and how to build it."""
