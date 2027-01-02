@@ -23900,3 +23900,13 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 **What this does not show.** That a real reactor model converges in a flowsheet: gates G2 to G21 belong to later work orders.
 
 **What would reopen it.** A model that the description cannot express, found by WO8 or WO9.
+
+## R-1477: an external model runs as a child of its own, and its answer is projected onto the element balances (2027-01-02; accepted)
+
+(2027-01-02; X27, ADR 0084, card `ofs-x27-external-models` A; `docs/design/X27-external-models.md` 4.2 to 4.5, 5.2 and 9; checks `docs/reviews/X27-DC3.md`; review `docs/reviews/X27-review2.md` with its rulings (a) to (d); log `docs/X27_DECISIONS.md`.) On `main`: work orders WO3 and WO4. One child per unit and run, one more for the verifier. A fault of the model (crash, hang, a wrong answer) ends the run with its code and is never a refused trial step. A member of an answer that the protocol does not know is a fault; `hello` names the protocol first. The projection closes the balances to rounding and refuses a model that is too far off. Still no unit that a user can place: WO5.
+
+**Rejected.** To accept an answer that does not close its elements and report it. To ignore unknown members: a misspelt one would pass without a word. A file size limit by the system for the error output: it would also hold for a model's own result files.
+
+**What this does not show.** That real reactor models keep the rules (WO8, WO9). The limit of the error output is looked at five times a second, so a fast writer passes it by about 0.5 GB; a hard limit is WO5b's.
+
+**What would reopen it.** A model that is right and is refused; a fault that ends as a refused step.
