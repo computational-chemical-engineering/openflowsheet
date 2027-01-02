@@ -366,6 +366,14 @@ def test_a_start_below_its_bound_stays_blocked() -> None:
     same_end(found, solved(off(made), (-0.5, 0.0))[0])
 
 
+def test_the_record_of_a_held_step_is_of_the_step_taken() -> None:
+    """x0 asks -9 and is held, x1 takes 2: the recorded norm is 2."""
+    made = problem(lambda x: (x[0] + 9, x[1] - 2), lambda _: np.eye(2), (0,), 2)
+    _, trace = solved(made, (0.0, 0.0))
+    (first, *_) = (e for e in trace.events if e.kind == "step_accepted")
+    assert (first.message, first.step_inf_scaled) == ("held(x0)", 2.0)
+
+
 def test_flows_behind_held_ones_land_with_the_first_trial() -> None:
     """(c) and (d) in a held step: two outlets, 1 and 5 mol/s, whose inlets are held at 0."""
     x = np.array([0.0, 0.0, 1.0, 5.0])
@@ -379,8 +387,6 @@ def test_flows_behind_held_ones_land_with_the_first_trial() -> None:
     solve_newton(made, x, POLICY, trace=trace, opening=np.ones(4))
     (first, *_) = (e for e in trace.events if e.kind == "step_accepted")
     assert first.message == "held(x0, x1)"
-    # The record is of the step taken: the held entries, -9 and -1, are 0 in it.
-    assert first.step_inf_scaled == pytest.approx(5.0)
     found, _ = solved(made, x, opening=np.ones(4))
     assert found.x.tolist() == [0.0, 0.0, 0.0, 0.0]
 
