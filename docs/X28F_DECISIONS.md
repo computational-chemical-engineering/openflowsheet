@@ -217,3 +217,5 @@ A converged run composes no further problem, as in WO3. So a failed run costs on
 
 **The known limitation** (changelog, `docs-site/guide/limitations.md`). Its sizes are those of the second check (`docs/derivations/X28F-check.md`, Revision 2, 5). What a user can do was not measured before: `trace_again.py`, seeds 11 and 12, 80 runs with main flows that start too low. 37 traces are off by more than 3.1e-8 mol/s, all `VERIFIED`; solved again with their own result as the recycle's hint, all 37 are within 1e-12.
 A balance over the plant does not find the error: it closes to 3e-19 mol/s in the wrong results too. Without a reaction of the trace the 18 runs of `check/trace_today.py opening` and `reuse` are right.
+
+**Found by the generator checks.** `case_census` (new on main) names rows of `docs/derivations/X13-spec.md` by line, and WO2's added line had moved them by one: 49 errors. That line is now joined to the one above it; no word changes, and the check passes.
