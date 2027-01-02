@@ -424,7 +424,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 195809d9 (X27-WO4: `compile/spec.py` and `compile/casadi_backend.py`, a block that can answer
 #: no more leaves with its own exception; no computed bit moves; old 38e97f7b;
 #: `docs/X27_DECISIONS.md` "X27-WO4-PIN").
-COMPILER_SHA256_PIN = "195809d92ac87a1e7041a88875ca2f46537b27c24b677975c4c476054239a92b"
+#: -> 7247c239 (X27-WO5a: admission of external units, a trigger of several ports, a block's
+#: failure with its code; no computed bit moves; old 195809d9; `docs/X27_DECISIONS.md`
+#: "X27-WO5a-PIN").
+COMPILER_SHA256_PIN = "7247c2395cf6e17682f05d3ded9989dadfe880266ff25e5f3e628c31d8863a79"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
