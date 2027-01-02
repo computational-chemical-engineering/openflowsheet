@@ -343,7 +343,7 @@ def test_a_fault_ends_the_run_with_its_code(
         assert len(opened) == 2
         assert check(run, "residual.all")["reason"] == f"fresh residual: {code}(R)"
         # without the name of its state the bundle of this run would read as tampered
-        state = json.loads(run.artifacts["solution-state.json"])
+        state = run.artifacts["solution-state.json"]
         assert document["target_state_sha256"] == state["state_sha256"] != ""
     else:
         assert run.result.outcome == "EVALUATION_ERROR"
