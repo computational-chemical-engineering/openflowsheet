@@ -139,6 +139,33 @@ def test_the_budget_of_the_run_ends_exactly_at_convergence(
     assert [n.code for n in run.notices] == ["external_call_limit"]
 
 
+def test_two_units_in_series_have_their_own_children_and_one_budget(
+    plant: Plant, opened: Opened
+) -> None:
+    """The retentate of the first is the feed of the second; the result is the closed form's."""
+    first = plant.add()
+    second = {**flow.reactor(MODEL, volume=0.5), "id": "R2"}
+    document = flow.alone(first)
+    document["instances"] += [second, flow.sink("k3")]
+    next(c for c in document["connections"] if c["id"] == "RET")["to"] = {
+        "instance": "R2",
+        "port": "feed",
+    }
+    document["connections"] += [
+        flow.joined("RET2", ("R2", "retentate"), ("k1", "inlet")),
+        flow.joined("PER2", ("R2", "permeate"), ("k3", "inlet")),
+    ]
+    run = x13.run(document)
+    assert status(run) == "VERIFIED"
+    assert len(opened) == 4
+    assert len({id(session.limits.calls) for session in opened}) == 2
+    one = flow.law(flow.T_FEED, flow.P_IN, flow.FEED)
+    into = [one[f"retentate.n.{c}"] for c in flow.GASES]
+    two = flow.law(one["retentate.T"], one["retentate.P"], into, 0.5)
+    at = [run.state()[flow.amount("RET2", c)] for c in flow.GASES]
+    assert at == pytest.approx([two[f"retentate.n.{c}"] for c in flow.GASES], rel=1e-8)
+
+
 # -- zero flows (G5) ------------------------------------------------------------------------------
 
 

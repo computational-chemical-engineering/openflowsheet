@@ -286,6 +286,19 @@ def test_a_range_of_an_outlet_is_judged_on_the_answer() -> None:
     assert len(model.asked) == 1
 
 
+@pytest.mark.parametrize(("name", "at"), [("a.T", 2), ("a.P", 3)])
+@pytest.mark.parametrize("value", [0.0, -1.0])
+def test_n5_a_flowing_stream_has_a_temperature_and_a_pressure_above_0(
+    name: str, at: int, value: float
+) -> None:
+    """Refused by the block itself, also without a range: the model is not asked."""
+    model = Linear()
+    u = [*U[:at], value, *U[at + 1 :]]
+    left = refusal(linear(model), u).left
+    assert left == (name, value, 0.0)
+    assert model.asked == []
+
+
 def test_the_data_ranges_refuse_nothing() -> None:
     limits = (Range("a.T", 310.0, 500.0), Range("two.x.O2", 0.5, 1.0), Range("one.T", 0.0, 400.0))
     block = linear(data=limits)
