@@ -139,6 +139,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple, cast
 import numpy as np
 import scipy.sparse as sp
 
+from openflowsheet.canonical import state_sha256
 from openflowsheet.compile.spec import BlockFailedError, DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.model import (
@@ -820,8 +821,13 @@ class _Verifier:
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
         residual, status = _asked(lambda: fresh.backend.residual(x, context))
-        if residual is not None:
-            self.state_sha256 = residual.state_sha256  # every answer has it, a refused one too
+        # every answer has it, a refused one too; where a unit's external model has failed there is
+        # no answer, and the certificate names its state all the same
+        self.state_sha256 = (
+            state_sha256(x, fresh.backend.metadata.variable_ids)
+            if residual is None
+            else residual.state_sha256
+        )
         if status != "ok" or residual.values is None:
             reason = f"fresh residual: {status}"
             return (
