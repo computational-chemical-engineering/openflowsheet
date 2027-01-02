@@ -455,6 +455,18 @@ def test_an_unregistered_platform(
     assert children == []
 
 
+def test_a_file_that_changed_since_the_registration(
+    tmp_path: Path, children: list[ChildProcess]
+) -> None:
+    given = kids.program(kids.package(tmp_path / "p"))
+    with open(tmp_path / "p" / "model.py", "a", encoding="utf-8") as stream:
+        stream.write("# a word more\n")
+    with pytest.raises(ExternalFault, match=r"the file model\.py is not") as found:
+        ExternalSession("R1", given, kids.opening(given), tmp_path / "d")
+    assert _code(found) == ("external_environment_changed", {})
+    assert children == []
+
+
 # -- the budget, and G8 ---------------------------------------------------------------------------
 
 

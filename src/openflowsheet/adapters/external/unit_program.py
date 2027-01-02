@@ -16,6 +16,7 @@ from typing import Final
 
 from openflowsheet.adapters.external.launcher import ChildProgram, child_command
 from openflowsheet.registry.external import ExternalDescription, ExternalDescriptionError
+from openflowsheet.registry.selfhash import SelfHashUnavailableError, file_sha
 
 __all__ = ["PACKAGE_CHILD", "ExternalProgram"]
 
@@ -50,6 +51,18 @@ class ExternalProgram:
         # no `absolute` of a link's target: a virtual environment is found by the link's own place
         child = ChildProgram(self.python.absolute(), PACKAGE_CHILD, directory)
         return [*child_command(child, handshake=False), str(package), *given]
+
+    def moved_files(self) -> tuple[str, ...]:
+        """The files of the package that are no longer those of the description's digests."""
+        return tuple(
+            name for name, digest in self.description.files.items() if self._sha(name) != digest
+        )
+
+    def _sha(self, name: str) -> str | None:
+        try:
+            return file_sha(self.package, name)
+        except SelfHashUnavailableError:
+            return None
 
     def limit_s(self, default: float) -> float:
         """The description's own time limit of a call, else `default`."""

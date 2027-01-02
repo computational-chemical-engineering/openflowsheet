@@ -7,7 +7,8 @@ is a new one. The child runs in the isolation profile `external-subprocess-v1` o
 its environment, its platforms, and the kill chain of `ChildProcess`. It differs in the exchange:
 the standard output is a pipe, and the messages are those of `unit_messages.py`.
 
-**The start** is eager: the child says `hello` with the digest of its description, and `open` gives it the ports and the settings.
+**The start** is eager: the files of the package are still those of the description, the child says
+`hello` with the digest of its description, and `open` gives it the ports and the settings.
 
 **The end.** `close` asks the child to end, and ends it when it does not. Every fault ends the
 child at once and is an `ExternalFault`, no refused trial, since a clock or a crash must not steer
@@ -196,6 +197,9 @@ class ExternalSession:
         refusal = platform_refusal()
         if refusal is not None:
             self._fail("external_start_failed", "nothing was started", reason=refusal)
+        moved = self.program.moved_files()
+        if moved:
+            self._changed(f"the file {moved[0]} is not the one that was registered")
         root = self.program.environment_root or self._directory
         environment = scrubbed_environment(self._directory, root)
         with open(self._directory / STDERR_FILE, "wb") as stderr:
