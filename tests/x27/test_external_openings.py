@@ -139,6 +139,8 @@ def test_g18_a_stored_state_is_opened_in_flow_order(
     run = gates.run_from(document, x)
     good(run)
     assert v2_external.open_balance(base.problem, starts.began[0]) <= 1e-12
+    at = dict(zip(run.problem.variable_ids, starts.began[0], strict=True))
+    assert at["E2~x[t_in_feed]"] == pytest.approx(at["E1~x[t_out_retentate]"], abs=1e-4)
 
 
 def test_a_torn_outlet_takes_the_answer_and_not_its_hint(plant: Plant, starts: Starts) -> None:
