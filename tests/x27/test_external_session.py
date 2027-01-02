@@ -94,7 +94,7 @@ def test_answers_are_the_models_own_bit_for_bit(tmp_path: Path) -> None:
         assert len(model.seconds) == 2 and min(model.seconds) > 0.0
     law = kids.law(kids.SHIFT)
     u = dict(zip(model.opening.inputs, kids.STATE, strict=True))
-    y, reports, slopes = law.ShiftReactor.linearize(law.ShiftReactor.__new__(law.ShiftReactor), u)
+    y, reports, slopes = law.ShiftReactor(model.opening).linearize(u)
     assert found.status == again.status == "ok"
     assert found.y == again.y == tuple(y[name] for name in model.opening.outputs)
     assert found.reports == reports and found.jacobian is None
