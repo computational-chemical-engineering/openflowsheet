@@ -23923,3 +23923,19 @@ A held step leaves the rows that read the held flow open within their tolerance,
 **Known width.** The temperature of a stream is not judged on the v2 route, since a specific enthalpy has no kind tolerance. A trace in a nearly closed loop after a full Newton step has the same error, in every solve of today: not touched. 125 of X27's 400 rough starts still fail. A run that fails costs one more solve.
 
 **What would reopen it.** A run that converged before and has other bytes now; an accepted state of the last start that is off by more than twice a tolerance. Evidence: `tests/test_x28f_hold_blocked.py`, `tests/x13/test_x28f_last_start.py`, the ledger in `docs/X28F_DECISIONS.md`.
+
+## R-1476: in the last start the phases that a unit holds keep their outlets where its flash leaves one out within its tolerance (ADR 0065 D9; X28-F2; X28F) (2027-01-02; proposed)
+
+(2027-01-02; X28F; design lane, X28F-BOUND Revision 3; card `ofs-09-solver-core`, signed A by the user 2027-01-01; built by X28F-WO4.) Text: ADR 0065 Amendment 15; `docs/design/X28F-bound.md` 4.1 and 4.4; `docs/X28F_DECISIONS.md` "WO4". The independent check: `docs/derivations/X28F-check.md` (5; Revision 2, 3).
+
+**Why.** Just above a bubble point a drum held two phases, with 4.3e-8 mol/s of vapour, while the flash that routes its outlets found the liquid alone at tm -9.58e-9, within its tolerance of 1e-8. The vapour outlet then had no phase to take its enthalpy from, and the run was refused `reactivation_seed_unavailable`. tm < 0 says that the second phase belongs there, so the held set is the better of the two answers.
+
+**The rule.** The open assignment stands where it is of the held set, the flash finds a proper part of that set, and its tm is below -1e-12 and within its tolerance. Only in the last start, which a first solve that is refused with this code alone now gets too. The closure's stability test is unchanged and judges the set.
+
+**Ruling: such a result can be `VERIFIED`, always with the limitation `near_threshold`.** The point's stability entry takes the flash's tm. The state beside it, where the flash's one phase is the answer, has the same limitation today. In the cases measured the word is `UNVERIFIED`, from the rank test alone.
+
+**Rejected.** Only the re-seed reads the held set: certificate `FAILED`, vapour 0. The held set at every disagreement: it also stood where the flash was sure of one phase (tm +0.11 to +0.22), and with one phase against another the whole stream would change its port. tm below 0 without the margin: near a critical point a tm of -2e-16 to -4e-16 has no sign, and the flash was the nearer one. A restart in the flash's set: not run; it is the first attempt's set, so a recurrence.
+
+**Known width.** One component with a trace of another (1e-6 mol/s of VC in 10 of EDC) and a vapour of 3e-8 to 1e-6 mol/s ends `ACTIVE_SET_CYCLING` as before. The held set is as exact as its own solve, which near a critical point was off by 2e-3 mol/s at worst.
+
+**What would reopen it.** A run that converged before and has other bytes now; a result of the last start whose flash disagrees and that lacks the limitation. Evidence: `tests/f6/test_held_set_routing.py`, `tests/f6/test_cold_recycle.py`, the ledger in `docs/X28F_DECISIONS.md`.

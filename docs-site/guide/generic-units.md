@@ -174,8 +174,10 @@ liquid goes back. It does not use the values of the hint: a flowsheet with more 
 another one than the hint meant, so check that the result is the state you want. Such a result has the notice
 [`empty_start_used`](../messages/notices.md#empty_start_used), except in a flowsheet with a `std.cstr`. Where a flow
 that reached zero stopped the first calculation and nothing else succeeded, the run is solved once more from its first
-start with such flows kept at zero for a step; that result has the notice
-[`last_start_used`](../messages/notices.md#last_start_used). A run that converges is checked by its certificate as
+start with such flows kept at zero for a step. The same is done where a flash so close to the start of boiling or
+condensing that it leaves out a trace of the second phase stopped it. That result has the notice
+[`last_start_used`](../messages/notices.md#last_start_used). `near_threshold` on a point's stability check means that
+the number of phases there is decided within the tolerance: the flash alone may find one phase less. A run that converges is checked by its certificate as
 every other, from whichever start.
 
 With a `std.cstr` in the loop, give the hint on the recycle, not on the mixed feed of the reactor, with the flows and
