@@ -7,13 +7,16 @@ failure named in `RETRY` with one more pass of the same propagation, each tear a
 first pass discarded, on a fresh compile, model and problem, and one new solve with its own attempt
 budget. Where that gave no converged result there is a third start: one propagation with the tears
 empty, after which each tear takes the state that its source gave in this same propagation
-(X13-rulings 12; ADR 0065 Amendment 15). When the phase that a recycle carries leaves, its flow is
-0 at the answer, and this start is the answer. A splitter gives each branch its part there
+(X13-rulings 12; ADR 0065 Amendment 15). When the phase that a recycle carries leaves, its flow is 0
+at the answer, and this start is the answer. A splitter gives each branch its part there
 (`parted_states`; X13-rulings 14). Where nothing converged and the first solve ended
 `BOUND_BLOCKED`, there is a last start: the first start's state again, no propagation, on a fresh
 problem whose blocked steps hold the blockers at their bound (`V2Problem.last_start`; K03 5.3 (f)
-and (g)). A later result is used only when it converged; otherwise the run reports the first,
-unchanged. A run whose first solve converges never comes here.
+and (g)), and whose routing keeps the phase set that a point holds where its flash leaves a phase
+out within its tolerance (`V2Problem.phase_routing`; ADR 0065 D9). A first solve that is refused
+`reactivation_seed_unavailable` has this start alone (`after_refusal`). A later result is used only
+when it converged; otherwise the run reports the first, or raises its refusal, unchanged. A run
+whose first solve converges never comes here.
 
 A problem with a `std.cstr` gets the second pass without a tear too: each tank starts there at the
 end of its own start-up (`v2_reactor_start.settled_extents`; X13-spec 3.2), in the third start on
@@ -37,7 +40,7 @@ import numpy as np
 import numpy.typing as npt
 
 from openflowsheet.material.model import StatePointRefusedError
-from openflowsheet.numerics.solve_record import SolveOutcome
+from openflowsheet.numerics.solve_record import Counters, SolveOutcome
 from openflowsheet.phase.contract import ContractResult
 from openflowsheet.units_v2.compile import UnitToCompile
 
@@ -46,7 +49,9 @@ __all__ = [
     "REPROPAGATED",
     "RETRY",
     "SPLITTER",
+    "Composed",
     "StartSource",
+    "after_refusal",
     "emptied",
     "merged",
     "parted_states",
@@ -113,6 +118,20 @@ def repropagated[Made, Problem](
     if found is None and result.outcome == "BOUND_BLOCKED":
         found = later.ended(*composed(last=True), lambda _: x0.copy())
     return found
+
+
+def after_refusal[Made, Problem](
+    x0: npt.NDArray[np.float64],
+    composed: Composed[Made, Problem],
+    solved: Callable[[Problem, npt.NDArray[np.float64]], ContractResult],
+) -> tuple[Made, Problem, ContractResult] | None:
+    """The last start of a run whose first solve, from `x0`, was refused at a re-seed
+    (`reactivation_seed_unavailable`): the only later start of such a run. `None` where it is
+    refused too or gives no converged result: the first refusal stands. The refused solve leaves no
+    attempt and no count."""
+    refused = ContractResult("EVALUATION_ERROR", x0, (), (), (), "", Counters())
+    later = _Later(composed, solved, refused)
+    return later.ended(*composed(last=True), lambda _: x0.copy())
 
 
 @dataclass

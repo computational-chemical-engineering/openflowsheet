@@ -179,7 +179,9 @@ from openflowsheet.application.v2_reactor_start import (
 from openflowsheet.application.v2_repropagation import (
     CSTR,
     SPLITTER,
+    Composed,
     StartSource,
+    after_refusal,
     parted_states,
     repropagated,
     start_source,
@@ -2698,6 +2700,24 @@ def _solved_from(problem: V2Problem, start: npt.NDArray[np.float64]) -> Contract
     return solve(problem, start, problem.policy, trace=Trace())
 
 
+def _first_solve(
+    compilation: V2Compilation,
+    start: npt.NDArray[np.float64],
+    composed: Composed[V2Compilation, V2Problem],
+) -> tuple[V2Compilation, V2Problem, ContractResult]:
+    """`compilation`'s problem solved from `start`; where D8 refuses a re-seed of it, the converged
+    result of the last start (`after_refusal`), else that refusal (ADR 0065 Amendment 15)."""
+    try:
+        return compilation, compilation.problem, _solved_from(compilation.problem, start)
+    except V2RunRefusedError as refused:
+        if any(coded.code != reactivation.CODE for coded in refused.refusals):
+            raise
+        held = after_refusal(start, composed, _solved_from)
+        if held is None:
+            raise
+        return held
+
+
 def run_v2_compiled(
     revision: RevisionV2 | Mapping[str, Any],
     store: StoreStack,
@@ -2715,9 +2735,10 @@ def run_v2_compiled(
     settling: dict[str, str] = {}  # the last later start's, by tank (`V2Problem.settling`)
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
+    composed = partial(compilation.again, settling)
     try:
         start = _start(problem)
-        result = _solved_from(problem, start)
+        compilation, problem, result = _first_solve(compilation, start, composed)
     except StatePointRefusedError as refused:
         # a point the material model refuses at an opening (`specification_degenerate`,
         # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
@@ -2731,7 +2752,7 @@ def run_v2_compiled(
         settles = any(terms.model_id == CSTR for terms in topology.terms)
         again = repropagated(
             (start, result, problem.discarded),
-            partial(compilation.again, settling),
+            composed,
             _start,
             _solved_from,
             _refilled if problem.discarded or settles else None,
