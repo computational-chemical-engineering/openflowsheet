@@ -1247,3 +1247,22 @@ exit tests). It changes no result of an existing unit.
   which asserts exactly that failure; admitted only if (a) the unit's mole rows exclude the pattern at every solution, (b) the failing evaluation follows from 7-1 itself, so that no choice of
   trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
   and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.
+
+## Amendment 15 (Proposed, 2027-01-01, X28F): the third start and the last start
+
+**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.4 and 8; R-1474, R-1475, R-1476). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
+The repair X28F-F4 of the same package (R-1473) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
+
+*Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
+A converged result of the third start has the notice `empty_start_used`, unless the flowsheet has a `std.cstr` (these had this start, without a notice, in 0.8.0). When the first solve ended `BOUND_BLOCKED` and no start converged, or when it was refused `reactivation_seed_unavailable`, one last start follows, with or without a tear: the first start's state on a fresh compile, with K03 5.3 (f) and (g) and the next rule.
+A result is used only when it converged, and that of the last start then has the notice `last_start_used`; else the run reports the first, or its refusal, unchanged."
+
+*D9 continues:* "In the last start the open assignment stands where it is of the held set, the flash of the routed point finds a proper part of that set, and the flash's least tm is below -1e-12 and within its tolerance (`near_threshold`, at most 1e-8 in size). The stability test at closure judges the set.
+Where this is so at the end, the point's stability entry takes the flash's tm and `near_threshold`, so the certificate has that limitation; its status does not change."
+
+- The outcomes that lead to a later start stay those of Amendment 12. `start_source` keeps its two values.
+- The third start drops the values of the hint. A flowsheet with several steady states may end at another one than the hint meant; only a run that failed before can.
+- The last start makes no propagation and keeps the hint. (f) and (g) are on in no other start. Card `ofs-09-solver-core`, signed A by the user on 2027-01-01, approves it (X28F-WO3).
+- A first solve that is refused has the last start only, no second or third one, and only when `reactivation_seed_unavailable` is every refusal's code. The same card approves it, with the rule on D9 (X28F-WO4).
+- Why the held set answers: tm < 0 says that the flash's smaller set is not stable, and that the phase it left out belongs there. The flash leaves it out because tm is within its tolerance. Nearer to 0 than 1e-12 the sign of tm is rounding. Where the flash is sure, adds a phase or finds another one, its own routing stays.
+- Such a result can be `VERIFIED`, always with the limitation `near_threshold` on `phase_admissibility.<point>.stability`: the number of phases is decided within the tolerance (ADR 0007 D2.4).

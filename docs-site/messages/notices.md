@@ -204,6 +204,28 @@ A value of kind molar_flow is too large to show in mol/h, so it is shown only in
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#display_out_of_range
 ```
 
+<a id="empty_start_used"></a>
+
+## `empty_start_used`: The result was found with the recycle streams empty at the start
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The calculation did not succeed from the given starting values. It was solved from empty recycle streams instead.
+- **Why:** A recycle needs starting values, and from the given ones the run did not converge. It was then started as a plant is started, with no flow in the recycle streams. The flows that you gave as starting values for the recycles were not used. The result is checked as every other, but where a flowsheet has several steady states it can be another one than your starting values meant.
+- **Do:** If the flowsheet can have several steady states, check that this is the one you want: solve again with an 'initialization_hint' on the recycle that is nearer to that state, and compare.
+- **See also:** [`steady_state_not_unique_checked`](#steady_state_not_unique_checked)
+
+Example:
+
+```text
+The calculation did not succeed from the given starting values. It was solved from empty recycle streams instead.
+  Why:     A recycle needs starting values, and from the given ones the run did not converge. It was then started as a plant is started, with no flow in the recycle streams. The flows that you gave as starting values for the recycles were not used. The result is checked as every other, but where a flowsheet has several steady states it can be another one than your starting values meant.
+  Do:      If the flowsheet can have several steady states, check that this is the one you want: solve again with an 'initialization_hint' on the recycle that is nearer to that state, and compare.
+  Kind:    Notice: not a failure.
+  Code:    empty_start_used (openflowsheet explain empty_start_used)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#empty_start_used
+```
+
 <a id="entropy_datum"></a>
 
 ## `entropy_datum`: A component's entropy is set to zero in its anchor phase
@@ -533,6 +555,27 @@ At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the
   Kind:    Notice: not a failure.
   Code:    indicator_untracked (openflowsheet explain indicator_untracked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
+```
+
+<a id="last_start_used"></a>
+
+## `last_start_used`: The result was found at the last attempt, with another way of stepping
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The calculation did not succeed from its usual start or starts. It was solved from the first start again, with other rules for a flow that is zero or nearly zero.
+- **Why:** In the first calculation one of two things happened: a flow reached zero and the next step would have made it negative, or a flash was so close to the point where a phase appears that it left out a trace of that phase. The calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards; and such a trace keeps its outlet. This helps where a flow falls steeply, for example a reactant that is almost used up, and where a flash has only just a second phase. The result is checked as every other.
+- **Do:** Nothing is needed. To make the calculation shorter, give starting values that are nearer to this result.
+
+Example:
+
+```text
+The calculation did not succeed from its usual start or starts. It was solved from the first start again, with other rules for a flow that is zero or nearly zero.
+  Why:     In the first calculation one of two things happened: a flow reached zero and the next step would have made it negative, or a flash was so close to the point where a phase appears that it left out a trace of that phase. The calculation stopped there. In the last attempt such a flow stays at zero while the other values take their step, and it can rise again afterwards; and such a trace keeps its outlet. This helps where a flow falls steeply, for example a reactant that is almost used up, and where a flash has only just a second phase. The result is checked as every other.
+  Do:      Nothing is needed. To make the calculation shorter, give starting values that are nearer to this result.
+  Kind:    Notice: not a failure.
+  Code:    last_start_used (openflowsheet explain last_start_used)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#last_start_used
 ```
 
 <a id="method_boundary"></a>

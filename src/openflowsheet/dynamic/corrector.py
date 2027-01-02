@@ -35,7 +35,7 @@ from openflowsheet.dynamic.operators import step_operator
 from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.material.model import SetChangedError
 from openflowsheet.numerics.linear import LinearSolveFailedError, solve_linear
-from openflowsheet.numerics.newton import _released
+from openflowsheet.numerics.released_set import released_set as _released
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:

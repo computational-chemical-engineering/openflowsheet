@@ -192,6 +192,7 @@ Reasons, measurements and the engineer's work: `docs/derivations/X13-rulings.md`
 - **1-5** (exit test E-X13-7; R-1234). Read "E-F6-9's generator over all dormancy patterns" with ADR 0065 note 14-2: the one registered exception is the outlet-only pattern of the equilibrium units.
 - **1-6** (exit tests; R-1236). **E-X13-13:** X13.A42 to A47.
 - **1-7** (D8; R-1250, R-1251; D08-X13-R6). `rate_beyond_resolution` is also `std.pfr`'s, by the reverse flow of one element, on converged and on failed runs. No new code.
-- **1-8** (D6; R-1252; D08-X13-R6). A flowsheet with a `std.cstr` and a declared tear has a third start after a failed second one, with the tears empty (spec 3.2). `start_source` keeps its two values. **E-X13-14:** X13.A48 to A51.
+- **1-8** (D6; R-1252; D08-X13-R6). A flowsheet with a `std.cstr` and a declared tear has a third start after a failed second one, with the tears empty (spec 3.2). `start_source` keeps its two values.
+  *Proposed, 2027-01-01 (X28F, R-1474):* the condition "with a `std.cstr`" goes: ADR 0065 Amendment 15 gives this start to every flowsheet with a declared tear. **E-X13-14:** X13.A48 to A51.
 - **1-9** (D8, check ids; R-1290; X13-REVIEW M1). One more check: `isothermal.<unit>` for an `isothermal` `std.pfr`. It passes iff |H(ξ_N, T_R) − (Ḣ_I + Q)| is within the unit's energy tolerance, H from
   the verifier's own march. V7 takes T_R from the state and the energy balance closes for any T_R, because Q is free; without this row nothing ties T_R to the outlet.

@@ -167,13 +167,24 @@ such a run needs the template revision in the project: the bundle names it and d
 ## Recycles
 
 A recycle needs a starting guess: give one connection of the loop an `initialization_hint` with values for its
-state. A loop without one is refused. With a `std.cstr` in the loop, give the hint on the recycle, not on the mixed
-feed of the reactor, with the flows and the temperature that you expect after the reaction. If the run does not
-converge from the hint, it is started again as a plant is: with the recycle empty, so that the reactor ignites on its
-own feed and the recycle fills from it. With the hint on the mixed feed there is no such start: empty, it would leave
-the reactor without a feed. The run can then converge or fail, and a small change of a value can decide which. A run
-that fails says so with the notice [`steady_state_not_found`](../messages/notices.md#steady_state_not_found); a run
-that converges is checked by its certificate as every other.
+state. A loop without one is refused. If the run does not converge from the hint, it is started again: first from the
+state that the units of the loop give for that connection, then as a plant is started, with the recycle empty. The
+empty start finds the answer of a loop whose recycle stops, such as a flash that evaporates all of its feed while its
+liquid goes back. It does not use the values of the hint: a flowsheet with more than one steady state can then end at
+another one than the hint meant, so check that the result is the state you want. Such a result has the notice
+[`empty_start_used`](../messages/notices.md#empty_start_used), except in a flowsheet with a `std.cstr`. Where a flow
+that reached zero stopped the first calculation and nothing else succeeded, the run is solved once more from its first
+start with such flows kept at zero for a step. The same is done where a flash so close to the start of boiling or
+condensing that it leaves out a trace of the second phase stopped it. That result has the notice
+[`last_start_used`](../messages/notices.md#last_start_used). `near_threshold` on a point's stability check means that
+the number of phases there is decided within the tolerance: the flash alone may find one phase less. A run that converges is checked by its certificate as
+every other, from whichever start.
+
+With a `std.cstr` in the loop, give the hint on the recycle, not on the mixed feed of the reactor, with the flows and
+the temperature that you expect after the reaction. With the recycle empty the reactor ignites on its own feed and the
+recycle fills from it. With the hint on the mixed feed the empty start does not help: it would leave the reactor
+without a feed. The run can then converge or fail, and a small change of a value can decide which. A run that fails
+says so with the notice [`steady_state_not_found`](../messages/notices.md#steady_state_not_found).
 
 ## What is not available
 

@@ -486,7 +486,7 @@ start discarded the state of a tear, there is one propagation more with those te
 what the feeds bring. In this propagation, and in no other, `std.splitter` gives each branch its part of the inlet, not a copy of it
 (D08-X13-R7, ruling 14; W9): with the whole outlet in the recycle Newton's matrix is singular. Then each tear takes the state that its source gave in this same propagation, and one solve starts there. It is used only if it
 converges, with the attempts and counters of all three solves; `start_source` stays `initializer_repropagated`. A refusal or a numerical failure on the way ends it and
-the run reports its first result. So a run that converges at the first or the second start is unchanged to the bit. Not covered: a tear that is the mixed inlet of the tank.
+the run reports its first result. So a run that converges at the first or the second start is unchanged to the bit. Not covered: a tear that is the mixed inlet of the tank. *Proposed, 2027-01-01 (X28F, R-1474):* "the flowsheet has a `std.cstr`" goes from the condition: ADR 0065 Amendment 15 gives this start to every flowsheet with a declared tear. For a flowsheet with a tank nothing changes.
 
 A stop, or a last solve that fails, gives the notice `steady_state_not_found(<instance>, <reason>)` on the failed run: `exhausted` (a component is used
 up while its declared rate stays positive: on this path the law has no steady state, KC8), `domain`, `steps`, or `flowsheet` (the tank has a state,

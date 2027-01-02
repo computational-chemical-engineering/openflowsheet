@@ -49,21 +49,23 @@ sibling (ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point w
 zero (W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is refused
 `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A first solve
-that fails with an outcome of `v2_repropagation.RETRY` is answered once: the start is repeated on
+that fails with an outcome of `v2_repropagation.RETRY` is answered: the start is repeated on
 a fresh problem with each tear at the outlet state the first pass discarded, and solved again; the
 second result is used only when it converged (`repropagated`; D08-SCALE §5.1). In that pass each
-`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). The third
-start, from empty tears, is such a pass in which `std.splitter` gives each branch its part of the
-inlet's amounts (`parted_states`; X13-rulings 14). A derived
+`std.cstr` starts at the end of its own start-up, without a tear too (X13-spec 3.2). Where the
+second start gave no converged result either, a flowsheet with a tear gets a third, from empty
+tears (X13-rulings 12; ADR 0065 Amendment 15): such a pass in which `std.splitter` gives each
+branch its part of the inlet's amounts (`parted_states`; X13-rulings 14). A derived
 specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
 W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
 routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
 from the XP point at (n_D, X*, P_D) on the detached sibling, Q from the drum's energy balance
 (W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the material model
 refuses at an opening (`StatePointRefusedError`) is the run's typed refusal (`V2RunRefusedError`),
-as one refused at compile. A `DomainError` out of a unit's own start (`_STARTS`) ends the run as
-the contract's first opening does: `EVALUATION_ERROR`, no attempt, the message `start: <instance>:
-<error>`, x the start's state so far (0.0 where it did not reach), certified (DECISION W3-RV3-1).
+as one refused at compile. A `DomainError` out of a unit's own start (`_own_start`: `_STARTS`, a
+routed drum) ends the run as the contract's first opening does: `EVALUATION_ERROR`, no attempt,
+the message `start: <instance>: <error>`, x the start's state so far (0.0 where it did not reach),
+certified (DECISION W3-RV3-1).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -114,6 +116,7 @@ import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -175,8 +178,11 @@ from openflowsheet.application.v2_reactor_start import (
     start_extents,
 )
 from openflowsheet.application.v2_repropagation import (
+    CSTR,
     SPLITTER,
+    Composed,
     StartSource,
+    after_refusal,
     parted_states,
     repropagated,
     start_source,
@@ -226,6 +232,7 @@ from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedEr
 from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
+from openflowsheet.models.lifted_tolerance import KIND_TOLERANCE
 from openflowsheet.numerics.newton import TrialMap
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import Counters, SolvePolicy, Trace
@@ -239,6 +246,7 @@ from openflowsheet.phase.contract import (
 )
 from openflowsheet.phase.labels import label
 from openflowsheet.phase.reuse import EXACT_REUSE
+from openflowsheet.phase.types import EquilibriumResult
 from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
@@ -350,7 +358,7 @@ class V2RunRefusedError(ValueError):
 
 
 class _StartFailedError(DomainError):
-    """A `DomainError` out of a unit's own start (`_STARTS`; DECISION W3-RV3-1): the unit
+    """A `DomainError` out of a unit's own start (`_own_start`; DECISION W3-RV3-1): the unit
     instance, the start's state where it stopped (`_filled`), and the error's text."""
 
     def __init__(self, instance: str, x: npt.NDArray[np.float64], error: DomainError) -> None:
@@ -1026,6 +1034,20 @@ def _raw_reads(compiled: CompiledUnitsV2) -> tuple[tuple[str, frozenset[RawRead]
     )
 
 
+#: A flash's tm nearer to 0 has a sign that is rounding (`docs/derivations/X28F-check.md`).
+_TM_ROUNDING: Final = 1e-12
+
+
+def _held_set_stands(opened: Assignment, holds: Sequence[str], flash: EquilibriumResult) -> bool:
+    """ADR 0065 Amendment 15 on D9: whether the phases that a routed point `holds` answer for its
+    routing, not its `flash`: the `opened` assignment is of that set, the flash has dropped a phase
+    of it and added none, and the flash's tm says that the dropped phase belongs there (below 0 by
+    more than rounding) within its own tolerance."""
+    found, tm = {p.phase.render() for p in flash.phases}, flash.stability.tm_min
+    dropped = found < set(holds) == set(opened.order)
+    return dropped and flash.stability.near_threshold and (tm or 0.0) < -_TM_ROUNDING
+
+
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
     nominals and row tolerances from the policy (module docstring) or a row's own
@@ -1101,6 +1123,11 @@ class V2Problem:
         self.settling: dict[str, str] | None = None
         #: Whether `_start` is the third start's propagation, from empty tears (`_refilled`).
         self.refilling = False
+        #: Whether this is the problem of the last start (`v2_repropagation`): `hold_blocked` is on.
+        self.last_start = False
+        #: In the last start only: each routed point whose held set stands against its flash
+        #: (`_held_set_stands`), with that flash's tm at the last `phase_routing`.
+        self.within: dict[str, float] = {}
         #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
         #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
         cyclic = _cyclic(topology.terms)
@@ -1121,6 +1148,17 @@ class V2Problem:
                 scale[row] *= own / self.row_tolerance[row]
                 self.row_tolerance[row] = own
         return scale
+
+    @property
+    def hold_blocked(self) -> Mapping[str, float] | None:
+        """K03 §5.3 (f) and (g), in the last start only: the tolerance of every variable whose kind
+        has one in `KIND_TOLERANCE`."""
+        if not self.last_start:
+            return None
+        kinds = self.topology.kinds
+        return {
+            v: KIND_TOLERANCE[kinds[v]] for v in self.variable_ids if kinds[v] in KIND_TOLERANCE
+        }
 
     @property
     def declared_tolerance(self) -> Mapping[str, float]:
@@ -1325,14 +1363,23 @@ class V2Problem:
         )
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
-        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring)."""
+        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring). In the
+        last start the open assignment instead, where `_held_set_stands`; `within` says so."""
         routed = self.compiled.routed[instance]
         result = self.model.discover(routed.point, self.point_inputs(routed.point, x))
         phases = [
             Phase(p.phase.render(), p.phase.family, p.character, p.q, 1.0 / p.v)
             for p in result.phases
         ]
-        return route(routed.routing, phases)
+        found = route(routed.routing, phases)
+        self.within.pop(routed.point, None)
+        opened = self._assignments.get(instance) if self.last_start else None
+        if opened is None or not _held_set_stands(
+            opened, self.model.signature(routed.point) or (), result
+        ):
+            return found
+        self.within[routed.point] = float(result.stability.tm_min or 0.0)
+        return replace(found, assignment=opened)
 
     def open_routing(self, instance: str, assignment: Assignment) -> None:
         """D9: the assignment the routed rows of `instance` follow until the next opening."""
@@ -1737,9 +1784,9 @@ def _outlet_states(
         state = states[inlet]
         new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
     elif terms.model_id in _STARTS:  # W4-F3's own start rules
-        new = _own_start(problem, unit, terms, decl, states, fixed, values)
+        new = _own_start(_STARTS[terms.model_id], problem, item, states, fixed, values)
     elif terms.instance in problem.compiled.routed:  # a routed drum (std.flash, std.decanter)
-        new = _flash_start(problem, unit, terms, decl, states, fixed, values)
+        new = _own_start(_flash_start, problem, item, states, fixed, values)
     elif problem.refilling and terms.model_id == SPLITTER:
         new = parted_states(unit, states)
     elif copies := _copies(unit, terms):
@@ -1798,21 +1845,22 @@ def _filled(
 
 
 def _own_start(
+    rule: Callable[..., dict[str, tuple[float, ...]]],
     problem: V2Problem,
-    unit: UnitToCompile,
-    terms: UnitTerms,
-    decl: UnitDeclaration,
+    item: tuple[UnitToCompile, UnitTerms, UnitDeclaration],
     states: Mapping[str, tuple[float, ...]],
     fixed: Mapping[str, float],
     values: dict[str, float],
 ) -> dict[str, tuple[float, ...]]:
-    """The unit's `_STARTS` branch. A `DomainError` out of it (a property or state evaluation
-    the material model refuses at the start's state, e.g. `_target_flow`'s XP point at a
-    negative amount) is `_StartFailedError`, with the start's state so far (`_filled` on a copy
-    of `values`), which `run_v2_compiled` ends as the contract's first opening ends
-    (DECISION W3-RV3-1)."""
+    """The unit's start by `rule`, its `_STARTS` entry or `_flash_start`. A `DomainError` out of it
+    (a property or state evaluation the material model refuses at the start's state, e.g.
+    `_target_flow`'s XP point at a negative amount, or a drum whose duty puts it outside the
+    method's T box) is `_StartFailedError`, with the start's state so far (`_filled` on a copy of
+    `values`), which `run_v2_compiled` ends as the contract's first opening ends (DECISION
+    W3-RV3-1, X28F-F5)."""
+    unit, terms, decl = item
     try:
-        return _STARTS[terms.model_id](problem, unit, terms, decl, states, fixed, values)
+        return rule(problem, unit, terms, decl, states, fixed, values)
     except DomainError as error:
         raise _StartFailedError(
             terms.instance, _filled(problem, states, dict(values)), error
@@ -2301,9 +2349,6 @@ def _unit_code_seen(
     return seen
 
 
-#: The unit that a second start settles (`v2_reactor_start.settled_extents`).
-CSTR: Final = "std.cstr"
-
 _STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
     SEPARATOR: _separator_start,
     "std.conversion_reactor": _reactor_start,
@@ -2570,14 +2615,17 @@ class V2Compilation:
     boundary_keys: Mapping[str, tuple[str, str]]
     boundaries: tuple[BoundaryReport, ...]
 
-    def again(self, settling: dict[str, str]) -> tuple[V2Compilation, V2Problem]:
-        """This compilation on another fresh composition with its problem: a second or a third
-        start's (`repropagated`), which tells `settling` how each tank's start-up ends."""
+    def again(
+        self, settling: dict[str, str], *, last: bool = False
+    ) -> tuple[V2Compilation, V2Problem]:
+        """This compilation on another fresh composition with its problem: a later start's
+        (`repropagated`), which tells `settling` how each tank's start-up ends. `last`: the last
+        start's, which makes no start-up."""
         made = self.material.fresh()
         lock_sha = self.data_lock_sha256
         compiled = _compile(self.parsed, self.topology, made, lock_sha, self.templates)
         problem = V2Problem(compiled, made[0], self.topology, self.policy)
-        problem.settling = settling
+        problem.settling, problem.last_start = settling, last
         return replace(self, provider=made[1], problem=problem), problem
 
 
@@ -2677,6 +2725,24 @@ def _solved_from(problem: V2Problem, start: npt.NDArray[np.float64]) -> Contract
     return solve(problem, start, problem.policy, trace=Trace())
 
 
+def _first_solve(
+    compilation: V2Compilation,
+    start: npt.NDArray[np.float64],
+    composed: Composed[V2Compilation, V2Problem],
+) -> tuple[V2Compilation, V2Problem, ContractResult]:
+    """`compilation`'s problem solved from `start`; where D8 refuses a re-seed of it, the converged
+    result of the last start (`after_refusal`), else that refusal (ADR 0065 Amendment 15)."""
+    try:
+        return compilation, compilation.problem, _solved_from(compilation.problem, start)
+    except V2RunRefusedError as refused:
+        if any(coded.code != reactivation.CODE for coded in refused.refusals):
+            raise
+        held = after_refusal(start, composed, _solved_from)
+        if held is None:
+            raise
+        return held
+
+
 def run_v2_compiled(
     revision: RevisionV2 | Mapping[str, Any],
     store: StoreStack,
@@ -2694,9 +2760,10 @@ def run_v2_compiled(
     settling: dict[str, str] = {}  # the last later start's, by tank (`V2Problem.settling`)
     parsed, material = compilation.parsed, compilation.material
     problem, topology = compilation.problem, compilation.topology
+    composed = partial(compilation.again, settling)
     try:
         start = _start(problem)
-        result = _solved_from(problem, start)
+        compilation, problem, result = _first_solve(compilation, start, composed)
     except StatePointRefusedError as refused:
         # a point the material model refuses at an opening (`specification_degenerate`,
         # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
@@ -2707,12 +2774,13 @@ def run_v2_compiled(
         # (FINDING W3-RV2-F1 (b), DECISION W3-RV3-1)
         result = ContractResult("EVALUATION_ERROR", failed.x, (), (), (), str(failed), Counters())
     else:
+        settles = any(terms.model_id == CSTR for terms in topology.terms)
         again = repropagated(
             (start, result, problem.discarded),
-            lambda: compilation.again(settling),
+            composed,
             _start,
             _solved_from,
-            _refilled if any(terms.model_id == CSTR for terms in topology.terms) else None,
+            _refilled if problem.discarded or settles else None,
         )
         if again is not None:
             compilation, problem, result = again

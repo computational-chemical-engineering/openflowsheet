@@ -2,7 +2,8 @@
 
 E-F6-15's column (`scripts/f6_scaling.py`) at six stages with 6 mol/s of EDC in the liquid feed:
 the hinted start needs three Newton iterations, the re-propagated one two. An iteration limit of 2
-therefore fails the first solve and not the second (A1); a limit of 1 fails both (A2)."""
+therefore fails the first solve and not the second (A1); a limit of 1 fails both, and the third,
+from empty tears (A2)."""
 
 from __future__ import annotations
 
@@ -122,6 +123,14 @@ def test_a1_the_second_start_converges_and_says_so(rescued: _Session) -> None:
     assert run.result.nearest.attempt == 1
 
 
+def test_a1_a_converged_second_start_composes_no_third(rescued: _Session) -> None:
+    """The flowsheet has tears: it would get a third start after a failed second."""
+    assert rescued.solves.problems[0].discarded
+    assert len(rescued.solves.problems) == 2
+    assert not rescued.run.problem.refilling
+    assert "empty_start_used" not in {n.code for n in rescued.run.notices}
+
+
 def test_a1_every_later_read_is_the_second_problems(rescued: _Session) -> None:
     run, (failed, used) = rescued.run, rescued.solves.problems
     assert run.problem is used
@@ -158,7 +167,7 @@ def _certified(run: Any) -> str:
     return json.dumps([run.artifacts, [n.code for n in run.notices]], sort_keys=True, default=str)
 
 
-def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a2_three_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
     document, store = _case(monkeypatch)
 
     def run() -> Any:
@@ -169,7 +178,9 @@ def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPa
         today = run()
     solves = _recorded(monkeypatch)
     ours = run()
-    assert [r.outcome for r in solves.results] == ["BUDGET_EXHAUSTED"] * 2
+    assert [r.outcome for r in solves.results[:2]] == ["BUDGET_EXHAUSTED"] * 2
+    # How the third one ends within its one iteration depends on the processor's rounding.
+    assert [r.converged for r in solves.results] == [False] * 3
     assert ours.result is solves.results[0]
     assert ours.problem is solves.problems[0]
     assert ours.start_source == "initializer"
@@ -181,6 +192,8 @@ def test_a2_two_failures_report_the_first_unchanged(monkeypatch: pytest.MonkeyPa
     )
     assert ours.result.counters == today.result.counters
     assert _certified(ours) == _certified(today)
+    assert solves.problems[2].refilling
+    assert "empty_start_used" not in {n.code for n in ours.notices}
 
 
 # -- the trigger, without a solve --
@@ -305,8 +318,8 @@ def test_a_pass_that_moves_nothing_is_not_solved() -> None:
 def _thrice(
     second: Callable[..., Any], third: Callable[..., Any], tears: Any = TEAR
 ) -> tuple[Any, list[Any]]:
-    """`repropagated` for a flowsheet with a unit that settles: the solve of the second start is
-    `second`, of the third `third`; and the tears that each pass was given."""
+    """`repropagated` with the third start given: the solve of the second start is `second`, of the
+    third `third`; and the tears that each pass was given."""
     given: list[Any] = []
 
     def passed(by: float) -> Callable[..., Any]:
@@ -352,3 +365,63 @@ def test_no_third_start_after_a_converged_second_or_without_a_tear() -> None:
 def test_a_third_start_that_fails_reports_the_first(third: Callable[..., Any]) -> None:
     found, given = _thrice(lambda: FAILED, third)
     assert found is None and len(given) == 2
+
+
+# --- the last start, from the first start's state (ADR 0065 Amendment 15) ---
+
+
+BLOCKED: Final = replace(FIRST, outcome="BOUND_BLOCKED")
+
+
+def _with_a_last(
+    first: ContractResult = BLOCKED,
+    tears: Any = TEAR,
+    ends: tuple[ContractResult, ...] = (FAILED, FAILED, SECOND),
+) -> tuple[Any, list[tuple[str, Any]]]:
+    """`repropagated` with every start given; the problem and the state of each solve."""
+    given: list[tuple[str, Any]] = []
+
+    def solved(problem: str, x: Any) -> ContractResult:
+        given.append((problem, x))
+        return ends[len(given) - 1]
+
+    found = repropagated(
+        (X, first, tears),
+        lambda *, last=False: ("made last", "last") if last else ("made", "fresh"),
+        lambda *_: X + 1.0,
+        solved,
+        (lambda *_: X + 2.0) if tears else None,
+    )
+    return found, given
+
+
+def test_a_last_start_has_the_first_ones_state_and_the_attempts_of_all() -> None:
+    found, given = _with_a_last()
+    assert [(problem, x.tolist()) for problem, x in given] == [
+        ("fresh", [2.0, 3.0]),
+        ("fresh", [3.0, 4.0]),
+        ("last", [1.0, 2.0]),
+    ]
+    assert given[-1][1] is not X
+    assert found[:2] == ("made last", "last")
+    assert [a.attempt for a in found[2].attempts] == list(range(8))
+    assert [a.opening_source for a in found[2].attempts].count(REPROPAGATED) == 3
+
+
+def test_a_last_start_without_a_tear_follows_the_first() -> None:
+    found, given = _with_a_last(tears={}, ends=(SECOND,))
+    assert [problem for problem, _ in given] == ["last"]
+    assert found[2].converged
+
+
+@pytest.mark.parametrize("outcome", sorted(RETRY - {"BOUND_BLOCKED"}))
+def test_only_a_blocked_first_solve_gets_a_last_start(outcome: Any) -> None:
+    found, given = _with_a_last(replace(FIRST, outcome=outcome))
+    assert found is None
+    assert len(given) == 2
+
+
+def test_a_last_start_comes_after_the_others_and_may_fail() -> None:
+    assert len(_with_a_last(ends=(SECOND,))[1]) == 1
+    assert len(_with_a_last(ends=(FAILED, SECOND))[1]) == 2
+    assert _with_a_last(ends=(FAILED, FAILED, FAILED))[0] is None

@@ -13276,3 +13276,68 @@ harvest:
   class: P
   to: []
   note: 'no requirement id is mapped'
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[0]
+  sha256: 1cb6e07552e07aeafbb7e431b3da95ff68cfa8e49ebb805d73656bd973a02764
+  class: E
+  to:
+  - L05
+  note: "a defect a user can reach: VERIFIED is on residuals"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[1]
+  sha256: 293be2ec4e7fab7612fa9c8d0218577bc19f95fe348c02a9f3f1e3a943442743
+  class: E
+  to:
+  - L05
+  note: "user-facing: the known limitation of the changelog and the guide (L05)"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[2]
+  sha256: 92f17f3b9283d703f225ab88f18f639df4d208aa964de7d54a7ca32837c47e79
+  class: E
+  to:
+  - L20
+  note: "user-facing: starts that still fail"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[3]
+  sha256: bcf306a5503c23f190eb40bdc3f997cbf024213640559409a8e082f2a60e1738
+  class: E
+  to:
+  - L20
+  note: "user-facing: a failed run takes longer"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[4]
+  sha256: 7f35219b5363e11d680471a173c4a70a9265ae5612a384c69a66d51851ca765e
+  class: E
+  to:
+  - L20
+  note: "user-facing: a case that ends ACTIVE_SET_CYCLING"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[5]
+  sha256: 2850a75725555a2c3420c1ff7408e9fb0d648c00bd133ec6ca0494c521326506
+  class: P
+  to: []
+  note: "process note: CI has not run at this head"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[6]
+  sha256: 23e50100d722bb818319f8cb54cf333d38363e6d444040b38c1779013ca5b912
+  class: P
+  to: []
+  note: "process note: tests that depend on which start wins"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[7]
+  sha256: 882b3f1f7e537b3e0b3a043062135c0964372d309597c9e1134647e073b86970
+  class: P
+  to: []
+  note: "process note: not reviewed again, wide run not repeated"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[8]
+  sha256: 8361fa9cb70e19dc5e9c6386c710b23a9895c4d0ec0775a53416c9373e0af54a
+  class: P
+  to: []
+  note: "process note: no human sign-off yet"
+- manifest: evidence/X28/62b9c9c73752be8afc8181ea9308d608b1203f3d/manifest.json
+  item: limitations[9]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: "no requirement id is mapped"

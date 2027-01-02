@@ -1,0 +1,118 @@
+{
+  "work_package": "X28",
+  "commit": "62b9c9c73752be8afc8181ea9308d608b1203f3d",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "X28 on wp/X28F: the solver faults X28-F1 to X28-F3 and X28F-F4, F5 (a third start from empty tears, a held step in a last start, the held set's routing, typed ends); design note docs/design/X28F-bound.md. The optimiser's package X28 is not in it",
+    "case_hash": "305468f5ac48cb2b335ae0e70a14bad69d99ab53973ba01b8cf35eee031de9ee",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_x28f_hold_blocked.py tests/f6/test_cold_recycle.py tests/f6/test_held_set_routing.py tests/f6/test_repropagated_start.py tests/x13/test_x28f_last_start.py tests/test_t07_w5e_application_results.py tests/test_msg_*.py tests/test_case_census.py: 392 passed, 3 xfailed (at 62b9c9c73)",
+      "cwd": ".claude/worktrees/x28f",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python scripts/generator_checks.py --affected da083b80b: 32 PASS, 0 FAIL, 0 UNMET of 32 due (at 62b9c9c73)",
+      "cwd": ".claude/worktrees/x28f",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python scripts/corpus_identity.py --check: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (at 62b9c9c73)",
+      "cwd": ".claude/worktrees/x28f",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PYTHONPATH=src python scripts/registry_builtin.py --check: clean (at 02e62d3dc; src is the same at 62b9c9c73)",
+      "cwd": ".claude/worktrees/x28f",
+      "exit_code": 0
+    },
+    {
+      "cmd": "ruff check .; ruff format --check .; mypy: all clean (at 62b9c9c73)",
+      "cwd": ".claude/worktrees/x28f",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "G1",
+      "description": "F0: every registered row of M1 to M9 as recorded (at 62b9c9c73)",
+      "result": "pass"
+    },
+    {
+      "id": "G2",
+      "description": "ledger of the base against the head: 953 runs in both, 801 converged before, 0 moved; of 152 that failed before, 147 have the same bytes and 5 are exceptions whose text has an object's address (X28F-WO4, at 92550eb71, before main was merged into the branch). The review repeated 349 converging runs at 401984afc: 0 moved (docs/X28F_DECISIONS.md; docs/reviews/X28F-review.md section 4)",
+      "result": "pass"
+    },
+    {
+      "id": "G3",
+      "description": "the wrong versions of the rule fail their tests: tests/test_x28f_hold_blocked.py, tests/f6/test_held_set_routing.py, tests/f6/test_cold_recycle.py, tests/x13/test_x28f_last_start.py (at 62b9c9c73)",
+      "result": "pass"
+    },
+    {
+      "id": "G4",
+      "description": "a converged run composes no further problem; a failed run costs at most two more solves, 0.2 to 6.5 s in the cases timed (X28F-WO4, last commit in src then e764f0148) (docs/X28F_DECISIONS.md)",
+      "result": "pass"
+    },
+    {
+      "id": "REVIEW.M1-M2-S3-S4-N1-N3",
+      "description": "the repairs named by the independent review, and its survivor 2 (X28F-FIX2); two wrong versions (the v2 route hands over flows only; the record of a held step keeps the held entries) each fail their test (docs/X28F_DECISIONS.md, X28F-FIX2)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/design/X28F-bound.md",
+      "sha256": "305468f5ac48cb2b335ae0e70a14bad69d99ab53973ba01b8cf35eee031de9ee",
+      "description": "design note: rule, gates, work orders"
+    },
+    {
+      "path": "docs/reviews/X28F-review.md",
+      "sha256": "7dc59a54e0c0adf7eab93b86338af9bcb0c04a5064d9161b66c99ae1a1d635c2",
+      "description": "independent design-lane review of the package"
+    },
+    {
+      "path": "docs/X28F_DECISIONS.md",
+      "sha256": "abe0b8714dbd1429b8b2b26843e2c2151e6f2464eee8fc04df1fa626f26256c1",
+      "description": "build decisions and numbers"
+    },
+    {
+      "path": "src/openflowsheet/numerics/newton.py",
+      "sha256": "08315d5db3d68f0daab50f906b0f775e3e30ac350fdeea97a7b43b9fec96b50f",
+      "description": "the held step and the judgement of a state (K03 5.3 (f), (g))"
+    },
+    {
+      "path": "src/openflowsheet/application/v2_compiled_run.py",
+      "sha256": "ab832e7213033c1ad7599eabbc0fe1ffb6755e877429a374a91cdacbc2f7dd8f",
+      "description": "the gate of the last start and its routing"
+    },
+    {
+      "path": "src/openflowsheet/application/v2_repropagation.py",
+      "sha256": "2640e168a6f7521c83b413b98eb89397177b9901dcdd3cd8114a8563f231d55a",
+      "description": "the third and the last start"
+    },
+    {
+      "path": "src/openflowsheet/phase/contract.py",
+      "sha256": "d4be07bb95fee64ca3309d8a8562b9f267d17785b56c7304740f3bbe91ee677d",
+      "description": "a DomainError in the closure is a typed end"
+    }
+  ],
+  "limitations": [
+    "Review S1, not built, open for the user: the last start judges only a state reached by a held step or after a refused one, so it accepts wrong states that the rule could refuse. In 70 trace tanks with the last start alone, 1 of 25 that it solved was off by 1.93e-7 mol/s and VERIFIED; with every state judged, 0 of 25 (measured by the review at 401984afc). S2, open with it: the judgement does not pass from one attempt to the next; no case was met.",
+    "Known fault, also in 0.8.0: in a recycle with a purge of a thousandth or less, a trace that reacts can be wrong although VERIFIED. Measured by the review with a std.cstr whose outlet returns: at most 1.7e-7 mol/s at a purge of 1/1000 and 2.6e-6 mol/s at 1/10 000; where less than about 1e-9 mol/s is fed, up to 29 times the true flow. Public text in the changelog and the guide.",
+    "125 of 400 rough starts of X27 still fail (X28F-WO4, last commit in src then e764f0148).",
+    "A run that fails takes longer than in 0.8.0, by at most two more solves.",
+    "One component with a trace of another (1e-6 mol/s of VC in 10 of EDC), a vapour of 3e-8 to 1e-6 mol/s, ends ACTIVE_SET_CYCLING, as before (design note section 7).",
+    "CI has not run at this head. CI run 53267943226 at 401984afc, job default-install (another x86-64 processor, other last bits), failed in two tests that were too strict, the product right in both: tests/f6/test_cold_recycle.py (a literal digest of computed floats) and tests/x13/test_x28f_last_start.py (the usual start converged). Both are repaired in the tests; the repairs have not run on that processor. The site job of the same head (53267943224) failed on a link of the changelog; the link is changed, and the site was not built here (mkdocs is not in the environment).",
+    "Some tests still depend on which start reaches the answer, and passed CI run 53267943226: the notices of tests/f6/test_cold_recycle.py by duty, and tests/x13/test_x28f_last_start.py test_control_tolerances_of_0_refuse_it (forcing the last start there converges, so the control needs the usual order).",
+    "The repairs after the review (X28F-FIX2) are not reviewed again. The wide run (11536 passed, 49 skipped, 30 xfailed, started at 28cbdb667) was not repeated at this head.",
+    "No human sign-off is recorded.",
+    "requirements is empty: this manifest claims evidence for no D or A requirement of the plan."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}
