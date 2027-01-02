@@ -16,7 +16,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 - The way to 1.0: card `ofs-road-to-1-0` C, `docs/roadmap.md` (ADR 0057 Amendment 4). Aim for 0.9: the end of January, no fixed date; the release itself waits for the user.
 - On `main` and pushed since the release: POST080, census (R-1469), comparison rows 1 and 2 (R-1470), FIT (R-1471), X27 WO1 to WO4 (R-1472, R-1477). Later local commits on `main` are records only.
 - **Next free register number: R-1478** (R-1473 to R-1476 are on wp/X28F). Evidence ids: ADR 0059, its last amendment.
-- **No agent runs.** Background: two watchers of CI runs, in this session only; after a restart, look at the runs by their number.
+- **Runs now:** X27-WO5b (`opus-engineer`, worktree x27w5, brief `docs/briefs/X27-WO5b.md` there). Background: watchers of CI runs, in this session only; after a restart, look at the runs by their number.
 
 ## Next action
 
