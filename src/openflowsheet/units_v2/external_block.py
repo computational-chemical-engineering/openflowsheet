@@ -828,7 +828,7 @@ class ExternalBlock:
         question = self._question(u)
         got = self._accepted(question)
         typical = self._typical(u)
-        slope = self._model_slope(u, question, got.y, typical)
+        slope = self._model_slope(u, question, got, typical)
         slope[at.product], replaced = project_derivative(
             self.interface.conserved,
             got.projected,
@@ -854,16 +854,16 @@ class ExternalBlock:
             found[i] = known.get(name, float(found[i]))
         return found
 
-    def _model_slope(self, u: Array, question: Question, y: Array, typical: Array) -> Array:
+    def _model_slope(self, u: Array, question: Question, got: Checked, typical: Array) -> Array:
         """dy/du of the model itself: its own columns, differences for those it does not give, 0
         for the temperature of a stream without flow."""
-        slope = self._offered(question)
+        slope = self._offered(question, got)
         slope[:, [t for t in self._at.feed_t if question[t] is None]] = 0.0
         for i in np.flatnonzero(np.isnan(slope).any(0)):
-            slope[:, i] = self._difference(u, y, int(i), float(typical[i]))
+            slope[:, i] = self._difference(u, got.y, int(i), float(typical[i]))
         return slope
 
-    def _offered(self, question: Question) -> Array:
+    def _offered(self, question: Question, got: Checked) -> Array:
         """The model's derivative, a column of NaN where it offers none."""
         shape = (len(self.output_ids), len(self.input_ids))
         nothing = np.full(shape, np.nan)
@@ -879,8 +879,13 @@ class ExternalBlock:
         absent = np.array([[value is None for value in row] for row in given])
         offered = ~absent.all(0)
         # an outlet without flow may have no temperature, and then no derivative of it
-        undefined = absent & offered
-        undefined[[i for i in range(shape[0]) if i not in self._at.product_t]] = False
+        empty = [
+            t
+            for t, flows in zip(self._at.product_t, got.projected.flows, strict=True)
+            if not flows.any()
+        ]
+        undefined = np.zeros_like(absent)
+        undefined[empty] = absent[empty] & offered
         slope[undefined] = 0.0
         if not np.isfinite(slope[:, offered]).all():
             words = "a derivative is not finite"

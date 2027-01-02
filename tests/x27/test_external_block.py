@@ -539,6 +539,13 @@ def test_typical_values_off_the_feed() -> None:
     assert steps == pytest.approx([2e-4 * v for v in typical], rel=1e-6)
 
 
+def test_the_typical_duty_is_at_least_the_duty_itself() -> None:
+    """Section 7: max(|Q|, 1e3 J/mol times the nominal flow of the inlets)."""
+    for duty, expected in ((50.0, 7e3), (-7e3, 7e3), (-2e6, 2e6)):
+        u = np.array([*U[:8], duty, U[9]])
+        assert linear()._typical(u)[8] == expected  # noqa: SLF001
+
+
 def test_a_difference_turns_round_at_the_end_of_a_range() -> None:
     model = Linear()
     block = linear(model, parameters=(Movable("s", 0.25, 0.0, 0.25),))
@@ -599,6 +606,20 @@ def test_null_columns_are_filled_by_differences() -> None:
     nominal = np.array([1, 1, 300, 1, 1, 300, 1e5, 1e5])
     assert np.abs((got - exact) * size / nominal[:, None]).max() < 2e-4
     assert [p for _, p in model.asked] == ["trial", "jacobian"] + ["difference"] * 8
+
+
+@pytest.mark.parametrize("row", [2, 5])
+def test_an_outlet_that_flows_has_a_derivative_of_its_temperature(row: int) -> None:
+    """Review 2, N2: `null` there was read as 0."""
+
+    def slope(u: Any) -> Any:
+        given: list[list[Any]] = _exact_linear(u).tolist()
+        given[row][1] = None
+        return given
+
+    with pytest.raises(ExternalAnswerError, match="a derivative is not finite") as found:
+        linear(Linear(slope=slope), linearizes=True).jacobian(U)
+    assert dict(found.value.coded.params)["reason"] == "j_not_finite"
 
 
 @pytest.mark.parametrize(
