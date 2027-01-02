@@ -1,0 +1,759 @@
+{
+ "edits": [
+  {
+   "operation": "set",
+   "path": [
+    "schema_version"
+   ],
+   "value": 2
+  },
+  {
+   "operation": "set",
+   "path": [
+    "convention"
+   ],
+   "value": "ELEMENTAL-ref-v1"
+  },
+  {
+   "operation": "set",
+   "path": [
+    "component_set"
+   ],
+   "value": {
+    "components": [
+     {
+      "id": "CO",
+      "record": "a95271ae504bcde88ce2e88a866d1e0c7d9f8820613c2c1c9adf121316294fa0"
+     },
+     {
+      "id": "H2O",
+      "record": "5ed03966b1e932b7af55e287baf884d96972ef0c8a54631fc0e9a1f9d017cfce"
+     },
+     {
+      "id": "CO2",
+      "record": "51b345e4b8e5b24a179b85a4225329156cb5a6015ec943ab16f5d3414d4ae0d8"
+     },
+     {
+      "id": "H2",
+      "record": "8d92f31c99b57b7d70f6d87e049a4b962d77d86b8b9852398eec3604aa914485"
+     },
+     {
+      "id": "N2",
+      "record": "86a5b7c41cd25b9a8e44dcdd3d09fced04eafdffa9ec347f6619006f6912d8c1"
+     }
+    ],
+    "parameter_sets": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "materials"
+   ],
+   "value": {
+    "thermal_coordinate": "h_mass",
+    "definitions": [
+     {
+      "id": "fluid",
+      "template": "mat-v1",
+      "thermal_coordinate": "h_mass",
+      "substreams": [
+       {
+        "id": "fluid",
+        "kind": "mixed",
+        "components": [
+         "CO",
+         "H2O",
+         "CO2",
+         "H2",
+         "N2"
+        ],
+        "conserved_basis": {
+         "preset": "true"
+        },
+        "grids": [],
+        "attributes": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "reaction_sets"
+   ],
+   "value": []
+  },
+  {
+   "operation": "set",
+   "path": [
+    "property_methods"
+   ],
+   "value": {
+    "default": "cubic.pr-v1",
+    "overrides": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "instances"
+   ],
+   "value": [
+    {
+     "id": "f",
+     "model": {
+      "id": "std.feed",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "feed",
+     "parameters": {
+      "t_spec": {
+       "kind": "temperature",
+       "unit": "K",
+       "value": 620.0,
+       "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "meaning": "temperature",
+       "role": "fixed"
+      },
+      "p_spec": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 2000000.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "pressure",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "m",
+     "model": {
+      "id": "std.mixer",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "mixer",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "R",
+     "model": {
+      "id": "example.shift_membrane_reactor",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "other",
+     "parameters": {
+      "volume": {
+       "kind": "volume",
+       "unit": "m3",
+       "value": 1.0,
+       "dimension": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "volume",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "sep",
+     "model": {
+      "id": "std.component_separator",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "separator",
+     "parameters": {
+      "split_top": {
+       "CO": {
+        "kind": "dimensionless",
+        "unit": "1",
+        "value": 1.0,
+        "dimension": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "meaning": "dimensionless",
+        "role": "fixed"
+       },
+       "H2O": {
+        "kind": "dimensionless",
+        "unit": "1",
+        "value": 0.5,
+        "dimension": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "meaning": "dimensionless",
+        "role": "fixed"
+       },
+       "CO2": {
+        "kind": "dimensionless",
+        "unit": "1",
+        "value": 0.1,
+        "dimension": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "meaning": "dimensionless",
+        "role": "fixed"
+       },
+       "H2": {
+        "kind": "dimensionless",
+        "unit": "1",
+        "value": 1.0,
+        "dimension": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "meaning": "dimensionless",
+        "role": "fixed"
+       },
+       "N2": {
+        "kind": "dimensionless",
+        "unit": "1",
+        "value": 1.0,
+        "dimension": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "meaning": "dimensionless",
+        "role": "fixed"
+       }
+      },
+      "p_top": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 2000000.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "pressure",
+       "role": "fixed"
+      },
+      "p_bottom": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 2000000.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "pressure",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "sp",
+     "model": {
+      "id": "std.splitter",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "splitter",
+     "parameters": {
+      "split_fraction": {
+       "kind": "dimensionless",
+       "unit": "1",
+       "value": 0.95,
+       "dimension": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "dimensionless",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "k1",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "k2",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "k3",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "connections"
+   ],
+   "value": [
+    {
+     "id": "F",
+     "kind": "material",
+     "from": {
+      "instance": "f",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "m",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "S",
+     "kind": "material",
+     "from": {
+      "instance": "m",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "R",
+      "port": "feed"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "RET",
+     "kind": "material",
+     "from": {
+      "instance": "R",
+      "port": "retentate"
+     },
+     "to": {
+      "instance": "sep",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "PER",
+     "kind": "material",
+     "from": {
+      "instance": "R",
+      "port": "permeate"
+     },
+     "to": {
+      "instance": "k1",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "TOP",
+     "kind": "material",
+     "from": {
+      "instance": "sep",
+      "port": "top"
+     },
+     "to": {
+      "instance": "sp",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "BOT",
+     "kind": "material",
+     "from": {
+      "instance": "sep",
+      "port": "bottom"
+     },
+     "to": {
+      "instance": "k2",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    },
+    {
+     "id": "REC",
+     "kind": "material",
+     "from": {
+      "instance": "sp",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "m",
+      "port": "inlet"
+     },
+     "definition": "fluid",
+     "initialization_hint": {
+      "REC@fluid~n[CO]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 0.7072110832436374,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "molar_flow",
+       "role": "fixed"
+      },
+      "REC@fluid~n[H2O]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 1.8150376363501879,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "molar_flow",
+       "role": "fixed"
+      },
+      "REC@fluid~n[CO2]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 0.0854922832348731,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "molar_flow",
+       "role": "fixed"
+      },
+      "REC@fluid~n[H2]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 1.1346500023613275,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "molar_flow",
+       "role": "fixed"
+      },
+      "REC@fluid~n[N2]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 0.0539352099191621,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "molar_flow",
+       "role": "fixed"
+      },
+      "REC~T": {
+       "kind": "temperature",
+       "unit": "K",
+       "value": 620.0,
+       "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "meaning": "temperature",
+       "role": "fixed"
+      },
+      "REC~P": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 2000000.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "pressure",
+       "role": "fixed"
+      }
+     }
+    },
+    {
+     "id": "PUR",
+     "kind": "material",
+     "from": {
+      "instance": "sp",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "k3",
+      "port": "inlet"
+     },
+     "definition": "fluid"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "specifications"
+   ],
+   "value": [
+    {
+     "id": "n_f_CO",
+     "target": {
+      "variable": "F@fluid~n[CO]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 1.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "n_f_H2O",
+     "target": {
+      "variable": "F@fluid~n[H2O]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 3.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "n_f_CO2",
+     "target": {
+      "variable": "F@fluid~n[CO2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.05,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "n_f_H2",
+     "target": {
+      "variable": "F@fluid~n[H2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.05,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "n_f_N2",
+     "target": {
+      "variable": "F@fluid~n[N2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.02,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "t_TOP",
+     "target": {
+      "derived": "T",
+      "version": "1.0.0",
+      "stream": "TOP"
+     },
+     "kind": "temperature",
+     "unit": "K",
+     "value": 620.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    },
+    {
+     "id": "t_BOT",
+     "target": {
+      "derived": "T",
+      "version": "1.0.0",
+      "stream": "BOT"
+     },
+     "kind": "temperature",
+     "unit": "K",
+     "value": 620.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "the example"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "sections"
+   ],
+   "value": {}
+  },
+  {
+   "operation": "set",
+   "path": [
+    "provenance"
+   ],
+   "value": {
+    "actor": "X27",
+    "operation": "create",
+    "timestamp": "2026-12-25T00:00:00Z"
+   }
+  }
+ ],
+ "expected_revision": null,
+ "idempotency_key": "x27-shift-recycle",
+ "new_revision_id": "shift-recycle"
+}

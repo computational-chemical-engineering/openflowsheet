@@ -12,7 +12,8 @@ This example shows what the template does not:
   from its own converged matrix: dy/du = -(dR/dy)^-1 dR/du;
 - **a range of a ratio**, `feed.n.CO/feed.n.H2O`: more CO than steam would form carbon;
 - **an outlet pressure that the model computes**, with `OutOfRange` when none would be left;
-- **a trace**, H2S, which is carried through exactly.
+- **a trace**, H2S, which is carried through exactly;
+- **components that may be absent**: N2 and H2S only pass through, so a flowsheet need not have them.
 
 The reactor converts CO + H2O to CO2 + H2. CO2, H2 and a little N2 pass the membrane. The gas heats
 up, and both outlets have the same temperature. The equations are at the top of `model.py`. They are

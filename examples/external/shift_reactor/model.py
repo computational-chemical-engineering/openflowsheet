@@ -40,7 +40,7 @@ def remaining(entering, made, da, s):
 
 def outlets(u):
     """All outputs and the converted CO, for real or complex inputs."""
-    n = {c: u[f"feed.n.{c}"] for c in COMPONENTS}
+    n = {c: u.get(f"feed.n.{c}", 0.0) for c in COMPONENTS}
     t, p, volume = u["feed.T"], u["feed.P"], u["volume"]
     total = sum(n.values())
     da = 8.0 * cmath.exp(-6000.0 * (1.0 / t - 1.0 / 650.0)) * volume / total
@@ -70,12 +70,14 @@ def outlets(u):
 
 class ShiftReactor:
     def __init__(self, opened):
-        if sorted(opened.components) != sorted(COMPONENTS):
-            raise ValueError(f"the model needs all of its components: {', '.join(COMPONENTS)}")
+        missing = sorted({"CO", "H2O", "CO2", "H2"} - set(opened.components))
+        if missing:  # N2 and H2S only pass through, so a flowsheet need not have them
+            raise ValueError(f"the model needs the components of its reaction: {missing}")
+        self.outputs = opened.outputs
 
     def calculate(self, u):
         y, converted = outlets(u)
-        values = {name: value.real for name, value in y.items()}
+        values = {name: y[name].real for name in self.outputs}
         if values["retentate.P"] <= 0.0:
             raise OutOfRange("feed.n_total")  # the pressure drop is above the pressure
         for name, value in values.items():
@@ -88,7 +90,7 @@ class ShiftReactor:
         slopes = {}
         for name, value in u.items():
             moved, _ = outlets({**u, name: complex(value, STEP)})
-            slopes[name] = {output: complex(v).imag / STEP for output, v in moved.items()}
+            slopes[name] = {output: complex(moved[output]).imag / STEP for output in self.outputs}
         return y, reports, slopes
 
 

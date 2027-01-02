@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openflowsheet-external-example"
+version = "1.0.0"
+description = "Example: the external model shift_reactor as a unit of OpenFlowsheet. Install it with -e."
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = ["openflowsheet"]
+
+[project.entry-points."openflowsheet.extensions"]
+example = "openflowsheet_external_example:package"
+
+[tool.setuptools]
+py-modules = ["openflowsheet_external_example"]
