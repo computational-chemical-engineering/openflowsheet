@@ -14,7 +14,7 @@ import re
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -101,6 +101,12 @@ def _digest(root: Path, module: str, path: str) -> str:
         raise ExternalDescriptionError("external_file_missing", path=path) from None
 
 
+def _is_absolute(text: str) -> bool:
+    """Whether `text` is an absolute path on any system: a description that one system admits is
+    admitted on every other."""
+    return PurePosixPath(text).is_absolute() or PureWindowsPath(text).is_absolute()
+
+
 def _looks_like_a_path(text: str, program: bool) -> bool:
     """Whether an argument of `command` is meant as a file of the package: it starts with `./` or
     `../`, or ends with a suffix. A `program` without `/` is looked up by the system."""
@@ -129,7 +135,7 @@ def _commanded(package: Path, command: Sequence[str]) -> Iterator[tuple[str, Pat
             continue
         module = before == "-m"
         place = _place(package, text, module)
-        outside = module or Path(text).is_absolute()
+        outside = module or _is_absolute(text)
         if place.is_file() or (not outside and _looks_like_a_path(text, index == 0)):
             yield text, place
 
@@ -141,7 +147,7 @@ def _check_command(package: Path, command: Sequence[str], files: Collection[str]
     for given, place in _commanded(package, command):
         path = place.resolve()
         if not path.is_relative_to(package):
-            if Path(given).is_absolute():
+            if _is_absolute(given):
                 continue
             raise ExternalDescriptionError("external_path_outside_package", path=given)
         if not path.is_file():
