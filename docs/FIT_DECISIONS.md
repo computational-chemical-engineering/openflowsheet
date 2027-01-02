@@ -16,7 +16,7 @@
 - **Runs (at `cefdf929e`).** `wide.sh` over f4 to f7, prisma, x13, x17, w3, tx, the ST, F2, F8, T07, T08-W2, surface
   chain, V03 and schema tests: 9081 passed, 2 failed (the w3 test above, and item 3), F0 PASS with 0 rows moved.
 
-## Open, for the design review
+## Open, for the design review (1 and 2 closed by FIT-2, below)
 
 1. **No public run with an adsorbed phase ends.** The X08 records with the sorbent `S1` in the substream and the
    isotherm set (`tests/prisma/test_isotherm_admission.py`, the A27 equality case) are admitted as `compiled`.
@@ -37,3 +37,27 @@
 
 - **Item 3, settled.** `test_a29_no_corpus_document_fails_the_schema` now names `solids.json` and demands exactly its two errors (`velocity`, `length`); every other document must have none, as before. Rejected: to leave the prototypes out of the corpus, and to change the document. When X19 adds the two kinds, the test fails and the entry goes.
 - **Items 1 and 2** go to the design pass for R1 to R4: a typed end for an adsorbed phase that the method does not know, and for an unused definition that adds a substream.
+
+## FIT-2 (2027-01-02): the repairs of the review
+
+- **Built** (`docs/reviews/FIT-review.md` section 2): A (`used_definitions`; the rules on kind, ids and scope in
+  `units_v2/binding.py`), B (`_material` reads the used definitions only), C and S1
+  (`application/confinement.py` `confined_ids` and `adsorbed_refusals`, called by `compiled_findings` and
+  `_admitted_revision`). No file is in `COMPILER_MODULES`.
+- **Open item 1 closed:** an adsorbed phase is refused `adsorbed_phase:<component>`. The run that would compute it is
+  the adsorption package's; `material/model.py` is not changed.
+- **Open item 2 closed:** an unused definition is ignored, without a notice.
+- **DECISION FIT-2-ids:** `substream_ids:` lists each distinct id once. Alternative: one per definition. Reversible by:
+  the one line in `_materials_unbuilt`.
+- **One expectation changed:** the A27 equality case of `tests/prisma/test_isotherm_admission.py` is now `refused`
+  with `adsorbed_phase:S1` only; its `confined` equality stays. That document never ran.
+- **Texts:** ADR 0062 Amendment FIT-A1 (Proposed), the rulings R1 to R4 on the FIT page (**R1 (2) waits for the
+  user**), `CHANGELOG.md` and `docs-site/guide/limitations.md`.
+- **Tests seen to fail before the repair** (new tests over the tree at `8de598fc4`): 10, being the review's tests 1,
+  2, 3 (three of four), 4, 5 and 7. Its controls and test 6 pass before and after.
+- **DECISION FIT-2-home:** `used_definitions` is defined in `revision_v2/definitions.py`, not in
+  `units_v2/binding.py` as the review's A says; `binding` imports it. In `binding`, `confinement`'s import of it made
+  two new import-cycle edges, which CI's `codehealth diff` fails. Reversible by: moving the function back.
+- **`fit.py` output re-taken:** the polymer sheet is now also refused `amount_basis:PS:segment_mol` (S1's rule; two
+  strings in `docs/design/prototypes/fit/output.json`).
+

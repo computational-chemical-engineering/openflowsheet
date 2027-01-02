@@ -49,6 +49,13 @@ row of the support matrix has its own section in [Limitations](../messages/limit
 
 ## Known limitations worth knowing first
 
+- A version 2 flowsheet computes one `mixed` substream per stream, with the same id everywhere, no attributes, no group
+  basis, no adsorbed phase and amounts in mol. Any other is refused
+  [`construct_unavailable`](../messages/refusals.md#construct_unavailable). **Version 0.8.0 did not refuse all of
+  these:** a substream of kind `solid` was computed as a fluid and could end [`VERIFIED`](../messages/statuses.md#VERIFIED), and a group basis without fast
+  reactions, whose groups are not the components, could give wrong numbers, with a certificate that ends [`FAILED`](../messages/statuses.md#FAILED). Check a document run with 0.8.0:
+  in the material definitions that its streams name, look for a substream `kind` other than `mixed` and for `groups` in
+  `conserved_basis` (changelog).
 - A [`VERIFIED`](../messages/statuses.md#VERIFIED) certificate certifies residuals at registered tolerances; the solution-error bound
   is recorded, not promised. Energy checks share the property provider with the solver.
 - Bitwise reproduction is reported, never promised across platforms.
