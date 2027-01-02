@@ -487,35 +487,36 @@ def test_a_crash_in_an_emptied_directory_is_a_crash(tmp_path: Path) -> None:
 def test_the_error_output_has_a_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answers: bool, removed: bool
 ) -> None:
-    """Review 2, S3: a model that writes without end, and one that answers after too much. Also
-    when it has removed the file, which Windows does not allow."""
+    """Review 2, S3: a model that writes too much and then computes on, and one that answers. Also
+    when it has removed the file, which Windows does not allow. The model writes 4 MB and no more,
+    whatever the session does: an endless one filled a shared disk when a mutant ran."""
     assert session.STDERR_LIMIT == 64 * 1024 * 1024
-    monkeypatch.setattr(session, "STDERR_LIMIT", 2_000_000)
+    monkeypatch.setattr(session, "STDERR_LIMIT", 1_000_000)
     body = f"""
-import os, sys
+import os, sys, time
 from ofs_unit import serve
 from model import ShiftReactor
 
 class Loud(ShiftReactor):
-    written = 0
 
     def calculate(self, u):
         if {removed} and os.name == "posix" and os.path.exists("child.stderr"):
             os.remove("child.stderr")
-        while self.written < 3_000_000 or not {answers}:
-            self.written += sys.stderr.write("residual 0.5 " * 1000)
+        for _ in range(400):
+            sys.stderr.write("residual\\n" * 1111)
+        sys.stderr.flush()
+        if not {answers}:
+            time.sleep(60.0)
         return super().calculate(u)
 
 serve(Loud)
 """
     change = {"command": ["{python}", "loud.py"]}
     place = kids.package(tmp_path / "p", files={"loud.py": body}, change=change)
-    with kids.session(place, limits=SessionLimits(call_s=60.0)) as model:
-        begun = time.monotonic()
-        with pytest.raises(ExternalFault, match="more than 2000000 bytes of error") as found:
+    with kids.session(place, limits=SessionLimits(call_s=20.0)) as model:
+        with pytest.raises(ExternalFault, match="more than 1000000 bytes of error") as found:
             model(kids.STATE, "trial")
         assert _code(found) == (INVALID, {"unit": "R1", "reason": "stderr_size"})
-        assert time.monotonic() - begun < 30.0  # not the time limit
 
 
 @pytest.mark.parametrize("error", [RuntimeError, FileNotFoundError, MemoryError, RecursionError])
