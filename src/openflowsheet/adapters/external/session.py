@@ -24,9 +24,9 @@ from __future__ import annotations
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from types import TracebackType
@@ -77,17 +77,6 @@ LINE_LIMIT: Final = 64 * 1024 * 1024
 TAIL: Final = 4096
 
 
-@dataclass(frozen=True)
-class SessionLimits:
-    """Seconds: for the start (`hello` and `open` together), for a call (`None`: the
-    description's), for the child to end by itself, and from TERM to KILL."""
-
-    start_s: float = START_LIMIT_S
-    call_s: float | None = None
-    end_s: float = END_LIMIT_S
-    kill_grace_s: float = KILL_GRACE_S
-
-
 class CallBudget:
     """The distinct calls that a run has left; its external units share one."""
 
@@ -101,6 +90,19 @@ class CallBudget:
             return False
         self.used += 1
         return True
+
+
+@dataclass(frozen=True)
+class SessionLimits:
+    """Seconds: for the start (`hello` and `open` together), for a call (`None`: the
+    description's), for the child to end by itself, and from TERM to KILL. `calls`: what the run
+    has left, one object for all of its sessions."""
+
+    start_s: float = START_LIMIT_S
+    call_s: float | None = None
+    end_s: float = END_LIMIT_S
+    kill_grace_s: float = KILL_GRACE_S
+    calls: CallBudget = field(default_factory=CallBudget)
 
 
 class _Exchange:
@@ -157,22 +159,17 @@ class ExternalSession:
         program: ExternalProgram,
         opening: Opening,
         directory: Path,
-        *,
         limits: SessionLimits | None = None,
-        budget: CallBudget | None = None,
-        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.unit = unit
         self.program = program
         self.opening = opening
         self.limits = limits or SessionLimits()
-        self.budget = budget or CallBudget()
         #: The versions that the child gave of itself, and the seconds of each answered call.
         self.fingerprint: Mapping[str, str] = {}
         self.seconds: list[float] = []
         #: The fault that ended the session.
         self.fault: ExternalFault | None = None
-        self._clock = clock
         self._reports = tuple(program.description.document.get("reports", ()))
         self._call_s = self.limits.call_s or program.limit_s(CALL_LIMIT_S)
         self._asked = 0
@@ -216,7 +213,7 @@ class ExternalSession:
 
     def _greet(self) -> None:
         """`hello` and `open`, within one limit."""
-        deadline = self._clock() + self.limits.start_s
+        deadline = time.monotonic() + self.limits.start_s
         request = {"message": "hello", "protocol": PROTOCOL}
         with self._reading():
             hello = read_hello(read_line(self._answer(request, deadline)))
@@ -247,16 +244,16 @@ class ExternalSession:
             raise
 
     def _called(self, question: Question, slopes: bool) -> ExternalAnswer:
-        if not self.budget.take():
-            limit = str(self.budget.limit)
+        if not self.limits.calls.take():
+            limit = str(self.limits.calls.limit)
             self._fail("external_call_limit", "no call of the run is left", limit=limit)
         self._asked += 1
         kind = "linearize" if slopes else "calculate"
         request = {"message": kind, "id": self._asked, "u": list(question)}
-        begun = self._clock()
+        begun = time.monotonic()
         with self._reading():
             line = self._answer(request, begun + self._call_s)
-            took = self._clock() - begun
+            took = time.monotonic() - begun
             found = read_answer(read_line(line), self._asked, self.opening, self._reports, slopes)
         self.seconds.append(took)
         return found
@@ -266,7 +263,7 @@ class ExternalSession:
         self._exchange.ask(written(request))
         while (line := self._awaited(self._child.process.poll() is not None)) is None:
             _interrupted()
-            if self._clock() >= deadline:
+            if time.monotonic() >= deadline:
                 self._fail("external_timeout", "no answer within the time limit")
         if len(line) >= LINE_LIMIT:
             raise BadAnswerError("line_length", f"a line of more than {LINE_LIMIT} bytes")

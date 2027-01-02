@@ -4,6 +4,7 @@ exception. Nothing between the block and the route takes it for a refused trial.
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 from typing import Any, Final
 
@@ -17,6 +18,7 @@ for place in ("tests/x27",):
 import test_unit_block as sheets  # type: ignore[import-not-found]  # noqa: E402
 import toy_sieve  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.application.jobs.interrupt import JobInterrupted, interruptible  # noqa: E402
 from openflowsheet.compile.casadi_backend import compile_parametric_twin  # noqa: E402
 from openflowsheet.compile.spec import BlockFailedError, DomainError  # noqa: E402
 
@@ -88,3 +90,21 @@ def test_the_failure_ends_a_solve_in_its_first_call(
     with monkeypatch.context() as patch:
         _fail_from(patch, method, call, DomainError("outside"))
         assert not sheets._run(document).result.converged  # noqa: SLF001
+
+
+@pytest.mark.parametrize("call", [1, 4])
+def test_a_cancelled_job_ends_as_cancelled(monkeypatch: pytest.MonkeyPatch, call: int) -> None:
+    """A block hears the cancellation while it waits for its model. CasADi keeps the exception to
+    itself; the solver's next event raises it, so the run does not end with an outcome."""
+    cancel, answer, asked = threading.Event(), toy_sieve.SieveBlock.values, []
+
+    def waiting(self: Any, inputs: Any) -> Any:
+        asked.append(inputs)
+        if len(asked) >= call:
+            cancel.set()
+            raise JobInterrupted("cancel_requested")
+        return answer(self, inputs)
+
+    monkeypatch.setattr(toy_sieve.SieveBlock, "values", waiting)
+    with interruptible(cancel, None), pytest.raises(JobInterrupted):
+        sheets._run(sheets._recycle(sheets._sieve("A")))  # noqa: SLF001

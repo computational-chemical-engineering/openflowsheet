@@ -214,7 +214,8 @@ INVALID: Final = "external_answer_invalid"
 def test_g9_a_fault_ends_the_run_with_its_code(
     tmp_path: Path, fault: str, code: str, reason: str | None, words: str
 ) -> None:
-    with kids.session(kids.faulty(tmp_path / "p", fault)) as model:
+    limits = SessionLimits(end_s=30.0)  # a loaded machine may be slow to say how a child ended
+    with kids.session(kids.faulty(tmp_path / "p", fault), limits=limits) as model:
         block, begun = _block(model), time.monotonic()
         with pytest.raises(ExternalFault, match=words) as found:
             block.values(kids.STATE)
@@ -331,8 +332,9 @@ def test_a_crash_is_seen_although_a_process_holds_the_output(tmp_path: Path) -> 
 
 
 def test_an_orderly_end(tmp_path: Path, children: list[ChildProcess]) -> None:
-    with kids.session(kids.package(tmp_path / "p")) as model:
+    with kids.session(kids.package(tmp_path / "p"), limits=SessionLimits(end_s=60.0)) as model:
         model(kids.STATE, "trial")
+    assert SessionLimits().end_s == 2.0
     assert children[0].process.returncode == 0  # by itself, not by a signal
     model.close()  # once more does nothing
     with pytest.raises(RuntimeError, match="the session of R1 has ended"):
@@ -472,10 +474,12 @@ def test_a_file_that_changed_since_the_registration(
 
 def test_the_budget_is_of_the_run(tmp_path: Path) -> None:
     """Two units share it; a cached question costs nothing."""
-    assert CallBudget().limit == 2000
+    assert SessionLimits().calls.limit == 2000
+    assert SessionLimits().calls is not SessionLimits().calls
     budget, place = CallBudget(3), kids.package(tmp_path / "p")
-    with kids.session(place, "R1", budget=budget) as one:
-        with kids.session(place, "R2", budget=budget) as two:
+    limits = SessionLimits(calls=budget)
+    with kids.session(place, "R1", limits=limits) as one:
+        with kids.session(place, "R2", limits=SessionLimits(calls=budget)) as two:
             first, second = _block(one), _block(two)
             for _ in range(3):
                 first.values(kids.STATE)

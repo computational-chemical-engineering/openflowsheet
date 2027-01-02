@@ -137,9 +137,11 @@ def package(
     files: Mapping[str, str] | None = None,
     change: Mapping[str, Any] | None = None,
 ) -> Path:
-    """A copy of the example `source` in `place`, with `files` written over it and the members
-    `change` of its description replaced. Every file of it is listed."""
+    """A copy of the example `source` in `place`, its line ends LF on every platform, with `files`
+    written over it and the members `change` of its description replaced. Every file is listed."""
     shutil.copytree(source, place, ignore=shutil.ignore_patterns("__pycache__", "README.md"))
+    for copied in place.iterdir():
+        copied.write_bytes(copied.read_bytes().replace(b"\r\n", b"\n"))
     for name, text in (files or {}).items():
         (place / name).write_text(text, encoding="utf-8", newline="\n")
     path = place / "external-unit.json"
