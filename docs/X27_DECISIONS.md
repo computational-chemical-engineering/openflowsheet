@@ -231,3 +231,72 @@ Input: `docs/reviews/X27-review2.md`, whose labels are used. Each item is a comm
 **WO5 takes from review 2:** ruling (a), with S8; ruling (c); N1 (for the kit, WO7); N5; section 6, items 1 to 7.
 
 **Gates.** At 062c9ebc6: `tests/x27`, the backend, interrupt, pin, message and generator checks: 1726 passed, 9 skipped, 1 deselected, 3 xfailed. `ruff` and `mypy` clean; `codehealth diff` against wp/X27 PASS, debt 8.20 to 8.00. F0 PASS at 28c17ca83 (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); after it only a test changed. Mutants: 22 of 22 caught, each by the test of its item: the seven survivors of review 2, and fifteen of the repairs. Linux only; macOS and Windows are CI's.
+
+## X27-WO5a: the external unit in a flowsheet, the ordinary run (2027-01-02)
+
+Brief: `docs/briefs/X27-WO5a.md`. New: `units_v2/external_unit.py` (the unit) and `application/v2_external.py` (the sessions of a run, the start, the refusals). Dispatch is on the class `external_process` of a registered model without a factory of its own; no model id and no tool's name stands in the code.
+
+**Choices.** Each names its alternative; a choice can be undone in the named function.
+
+- **X27-WO5-1.** A component of the flowsheet is a component of the model when the two have the same name. The instance of a revision is closed and frozen and has no `component_map`, which the text of `external_component_unknown` named; the text is corrected. Alternative: the member in the revision's schema, for the design lane. (`binding._unknown_components`)
+- **X27-WO5-2.** A movable parameter of a kind that the default policy does not scale (a volume) is a variable and a row of kind `dimensionless` with the number in SI units. Alternative: a nominal and a tolerance per kind in the policy, which changes its digest. (`registry.external.parameter_kind`)
+- **X27-WO5-3.** The nominal pressure of the pressure rows' tolerance is the typical pressure of the description, else the largest upper limit of a `call` range of a pressure, else 1e5 Pa. (`external_unit._nominal_pressure`)
+- **X27-WO5-4.** `{python}` is the interpreter of OpenFlowsheet until a registration can name another (WO7). (`v2_external._program`)
+- **X27-WO5-5.** The flow tolerance rests on the sum of the nominal flows of the connected inlets, so an absent sweep does not loosen it. (`external_unit.tolerances`)
+- **X27-WO5-6.** The manifest always has one energy port: `duty`, or the description's own name for it. A second one is refused (`external_description_invalid`), and a material port named `duty` beside it too (`external_name_repeated`).
+- **X27-WO5-7.** A range that names an optional port without a stream or a component that is not carried is not judged. A setting is judged once, at admission: new code `external_parameter_out_of_range`.
+- **X27-WO5-8.** The certificate's check (3) gets the balances of an external unit now: per conserved row, Σ out - Σ in within the flow tolerance 3.1e-8 mol/s (`material_balance.<unit>.<row>`). The design gives this check to WO6, with the verifier's own projection, but without it check (3) tests each component, and every reactor fails. WO6 may replace `v2_certificate._external_balances`.
+- **X27-WO5-9.** The temperatures that the unit's points read are written again with their own values when an outlet is seeded (`reseed`). Without it an empty outlet was refused, `reactivation_seed_unavailable(PER)`, as no seed freed them.
+- **X27-WO5-10.** The example model `shift_reactor` no longer asks for N2 and H2S: no record of H2S is in the repository, and the two only pass through. Its description, and so its digest in the README, is unchanged. The tests use argon as the trace.
+- **X27-WO5-11.** A model with the class and a factory of its own (the tests' toy) keeps that factory, and its bundle can be opened: nothing runs outside the process.
+- **X27-WO5-12.** A registration for the example is a package with an entry point, installed with `pip install -e examples/external`: the public way, without the command of WO7.
+
+**Lines of `application/v2_compiled_run.py` for the merge with wp/X28F.** Each is one call; the functions are new.
+
+| Where | Change |
+| --- | --- |
+| `_builder` | `if is_external(entry): return external_builder(registry, entry)` |
+| `_outlet_states`, the branch of `_STARTS` | `or isinstance(unit.model, ExternalUnit)` |
+| `_own_start` | the call of `external_start`; `except BlockFailedError` -> `_StartBlockedError` |
+| `compile_v2` | `_refuse_unconventional(topology, material)`; `_notices` now uses `_locked_records` too |
+| `evidence_at` | `checking = _for_verifier(topology)`, used by the two fresh compiles; `units=with_balances(...)` |
+| `run_v2_compiled` | its body after `compile_v2` is now `_run_compiled`, called within `with _sessions(...)` |
+| `_run_compiled` | `except BlockFailedError` at the first solve and around `repropagated`; `notices += distinct(...)` |
+
+`_solved_from` and `repropagated` themselves are untouched.
+
+**Left for later, seen here.**
+
+- *WO5b:* from a poor start the first Newton step of the recycle at purge 0.005 goes out of the feasible set (`BOUND_BLOCKED`, one iteration); see G2. A port that starts to flow again has T = 0 from its form at rest, so "feed back to 1" needs the reactivation of T_in as well as of h.
+- *WO6:* a bundle with an external unit is refused (`construct_unavailable(external_record, X27-WO6)`) for a reopening, a stream table and a rerun. So a user has no stream table of such a run: the example reads `solution-state.json`. The notices of the data ranges, of a large shift and of a correction are WO6's too.
+- *Not done:* the orchestrator's addition, an external reactor with `std.flash` and a recycle with purge against a registered reference.
+
+The choices above are not each a commit of their own, as the brief asks: they came in the commits of their files. X27-WO5-10 and -12 are 2a2f727ed.
+
+**`row_tolerance_raised`, item 6.** Measured on the recycle at purge 0.05, tolerance used against the largest residual of these rows in the certificate:
+
+| Repeatability | Flow, mol/s | T, K | P, Pa |
+| --- | --- | --- | --- |
+| 1e-10 | 4.1e-7; 8.9e-16 | 1e-4; 1.1e-13 | 0.5; 0 |
+| 1e-6 | 4.1e-5; 6.8e-7 | 0.01; 3.6e-4 | 50; 2.7 |
+
+For every external unit it appears three times, also for an exact model, as the least tolerance of 5.3 (a share of 1e-7) is above the policy's 1e-9. There it tells the user nothing that he can act on. At a stated repeatability above 1e-8 the numbers are the model's own and do. *Proposed rule, not built:* give it for an external unit only when 10 times the stated repeatability, not the least share, sets the tolerance; the numbers of the others can go into the limitation `external_model` of WO6. Nothing is removed here.
+
+**X27-WO5a-PIN.** `compiler_sha256` 195809d9 -> 7247c239 (`compile/spec.py`, `registry/__init__.py`, `units_v2/compile.py`, `forms.py`, `types.py`); PERF-2's certificates of F1 (add5e197) and F5D (a4b963c4) follow. Control: with 195809d9 forced in this code all four samples give their old digests and the same `x_sha256`.
+
+**Gates.** All runs on the public function `run_v2_compiled` with `F6-compiled-v1`; `tests/x27/external_gates.py` makes G2, G3 and G16.
+
+| Gate | Result |
+| --- | --- |
+| G1 | F0 PASS, 0 rows move; no pin but X27-WO5a-PIN |
+| G2 | **Missed from the prototype's own start** (two passes round the loop): purge 0.5 in 4 and 0.05 in 8 iterations, purge 0.005 `BOUND_BLOCKED` after 1. From a hint of 20 passes met at all three: 2, 4 and 5 iterations, flows within 3.5e-11 |
+| G3 | **Missed from the prototype's start:** 160 of 240, all 80 at purge 0.005 `BOUND_BLOCKED`. From 20 passes 240 of 240 `CONVERGED` and `VERIFIED`, element balance at most 3.6e-15 mol/s and 4.2e-16 relative |
+| G5, without "feed back to 1" | met: no sweep, zero sweep, all feeds zero; the first two have different `model_version` |
+| G6 | met: Q 7263.36 W to 1e-6 relative; θ -44.5915 K, 8e-13 K from the hand calculation, \|Q\| at most 1e-6 W. The model's heat of reaction is its own 41.2 kJ/mol at a constant heat capacity, so some 8 % off, not 5 % |
+| G16 | 240 of 240, each absent flow exactly 0.0, the empty outlet in `permeate_dormant` |
+
+*The start of G2 and G3.* The criteria name none, so the verdict is the orchestrator's. From one pass purge 0.005 is blocked too; from three it takes 13 iterations in three attempts, from five 11, from ten 6. Cause, as far as measured at purge 0.05 from one pass: the Jacobian agrees with differences, and the full Newton step asks for a negative CO flow. That it is the coordinate h per mass, which the prototype did not have, is a guess.
+
+*G16's feeds* are CO 0.3 to 1, water 1 to 2 and the rest 0.3 to 3 times the prototype's. A first set, all 0.3 to 3, was wrong for this law: water could run out below 0 and outlets pass 1000 K, where the records end. Its runs failed `stream_point_refused`, and it was replaced before the gate's run.
+
+**Checks.** The directly affected files of f6, f7, schema, message, registry, bundle and generator tests: 3160 passed, 68 skipped, 4 xfailed, 6 failed (the two pins, the generated page; repaired since and run again). `tests/x27` with those: 560 passed, 8 skipped, 1 failed, a test that built the example model without its constructor; repaired, 98 passed in its file and the example's. Not run: the rest of f4 to f7 (some 3 hours on one core), macOS, Windows; for CI. `ruff`, `mypy` clean; `codehealth diff` against wp/X27-WO4 PASS, debt 93.60 to 93.60. Mutants: 20 of 20 caught; the same tests pass in the copy without a mutant (112).
