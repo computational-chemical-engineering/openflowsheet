@@ -10,7 +10,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 
 ## Position (2027-01-02, about 11:45Z; clock `date -u`)
 
-(run `scripts/wo_ledger.py`)
+`WO-LEDGER 0.8: wo 204 (merged 177, judged-pass 1, running 0, briefed 0, open 1, moved 5, dropped 0, judged-miss 20); exits 14 (met 11, partly 2, open 0, moved 1); line items 6 (met 6, open 0); problems 0`
 
 - 0.8.0 is released (tag v0.8.0 on fb2aa630f, 2027-01-01 13:41Z; log `docs/REL080_DECISIONS.md`). Session OpenFlowSheet works on 0.9 since then; hub is reached through `hub-tue`; jobs run with owner `OpenFlowSheet`.
 - The way to 1.0: card `ofs-road-to-1-0` C, `docs/roadmap.md` (ADR 0057 Amendment 4). Aim for 0.9: the end of January, no fixed date; the release itself waits for the user.
