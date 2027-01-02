@@ -23901,7 +23901,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A model that the description cannot express, found by WO8 or WO9.
 
-## R-1473: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; proposed)
+## R-1473: a certificate names its state also where the verifier's residual refuses it, and a routed drum whose start is refused ends as any unit's own start (X28F-F4, X28F-F5) (2027-01-01; accepted 2027-01-02)
 
 (2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO1.) Text: `docs/design/X28F-bound.md` section 5; `docs/X28F_DECISIONS.md` "WO1". Extends DECISION W3-RV3-1 (`docs/W3_DECISIONS.md`). (a) `target_state_sha256` and `certificate_id` take the state hash of the verifier's residual answer before its status is tested: a refused answer has the hash too, and K04 A02 asks for it. (b) A `DomainError` out of `_flash_start` ends the run `EVALUATION_ERROR`, `start: <unit>: <reason>`, no attempt, no later start, certified `FAILED`; the public job has a bundle, where it was refused `unsupported`.
 
@@ -23913,7 +23913,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A start of one of those units that raises out of the entry. Evidence: `tests/f6/test_cold_recycle.py`.
 
-## R-1474: the third start, from empty tears, is for every flowsheet with a declared tear (X28-F1) (2027-01-01; proposed)
+## R-1474: the third start, from empty tears, is for every flowsheet with a declared tear (X28-F1) (2027-01-01; accepted 2027-01-02)
 
 (2027-01-01; X28F; design lane, X28F-BOUND; built by X28F-WO2.) Text: ADR 0065 Amendment 15; `docs/design/X28F-bound.md` sections 3, 4.1 and 4.3; `docs/X28F_DECISIONS.md` "WO2". Amends R-1252, whose condition "with a `std.cstr`" goes.
 
@@ -23927,7 +23927,7 @@ the other three, on GitHub runners; repeatability on one machine only. They do n
 
 **What would reopen it.** A run that converged at 0.8.0 and has other bytes now. Evidence: `tests/f6/test_cold_recycle.py`, `tests/f6/test_repropagated_start.py`, the ledger in `docs/X28F_DECISIONS.md`.
 
-## R-1475: a last start holds the flows that block Newton at their bound for a step, and judges the state after it by the next Newton step (K03 5.3 (f), (g); X28F) (2027-01-01; proposed)
+## R-1475: a last start holds the flows that block Newton at their bound for a step, and judges the state after it by the next Newton step (K03 5.3 (f), (g); X28F) (2027-01-01; accepted 2027-01-02)
 
 (2027-01-01; X28F; design lane, X28F-BOUND Revision 3; card `ofs-09-solver-core`, signed A by the user 2027-01-01; built by X28F-WO3.) Text: K03 5.3 (f) and (g); ADR 0065 Amendment 15; `docs/design/X28F-bound.md` 4.1 step 5 and 4.2; `docs/X28F_DECISIONS.md` "WO3". The independent check: `docs/derivations/X28F-check.md`.
 
@@ -23944,7 +23944,7 @@ A held step leaves the rows that read the held flow open within their tolerance,
 
 **What would reopen it.** A run that converged before and has other bytes now; an accepted state of the last start that is off by more than twice a tolerance. Evidence: `tests/test_x28f_hold_blocked.py`, `tests/x13/test_x28f_last_start.py`, the ledger in `docs/X28F_DECISIONS.md`.
 
-## R-1476: in the last start the phases that a unit holds keep their outlets where its flash leaves one out within its tolerance (ADR 0065 D9; X28-F2; X28F) (2027-01-02; proposed)
+## R-1476: in the last start the phases that a unit holds keep their outlets where its flash leaves one out within its tolerance (ADR 0065 D9; X28-F2; X28F) (2027-01-02; accepted 2027-01-02)
 
 (2027-01-02; X28F; design lane, X28F-BOUND Revision 3; card `ofs-09-solver-core`, signed A by the user 2027-01-01; built by X28F-WO4.) Text: ADR 0065 Amendment 15; `docs/design/X28F-bound.md` 4.1 and 4.4; `docs/X28F_DECISIONS.md` "WO4". The independent check: `docs/derivations/X28F-check.md` (5; Revision 2, 3).
 

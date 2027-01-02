@@ -1,6 +1,6 @@
 # X28F-BOUND: flows that reach zero in a Newton step
 
-**Status: Proposed, Revision 3, 2027-01-01** (design lane, `architect`; briefs `docs/briefs/X28F-BOUND.md`, `X28F-FIX1.md`). Branch `wp/X28F`. The user approves WO3 and WO4 before they are built: they touch the Newton core
+**Status: Accepted, Revision 3, 2027-01-02** (Decision Desk `ofs-09-solver-core`, option A; built and reviewed, `docs/reviews/X28F-review.md`) (design lane, `architect`; briefs `docs/briefs/X28F-BOUND.md`, `X28F-FIX1.md`). Branch `wp/X28F`. The user approves WO3 and WO4 before they are built: they touch the Newton core
 and the phase controller's contract. Findings and causes: `docs/X28F_DECISIONS.md`. [M] = measured here; the scripts are in `docs/design/prototypes/x28f/`.
 
 **Revision 3 [R3]** (orchestrator) takes the corrections of the second check (`docs/derivations/X28F-check.md`, "Revision 2", 365832467): a state after a refused one is judged too; the bound has its conditions; the temperature is named as not judged; the D9 rule asks tm < -1e-12; WO3 has two more tests. No rule is new. It also adds one notice, so that a result says when it came from the last start.

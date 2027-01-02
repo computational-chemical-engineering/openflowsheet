@@ -1248,9 +1248,9 @@ exit tests). It changes no result of an existing unit.
   trigger removes it, and (c) a test shows that a run presented with it ends in a refusal or a failed certificate. One is registered: outlet dormant and an inlet flowing, `std.gibbs_reactor`
   and `std.equilibrium_reactor`, clause "evaluations with a label input": the point's amounts are the inlets', and it reads the outlet's ĥ, which 7-1 labels.
 
-## Amendment 15 (Proposed, 2027-01-01, X28F): the third start and the last start
+## Amendment 15 (Accepted, 2027-01-02, X28F): the third start and the last start
 
-**Status: Proposed, 2027-01-01** (X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.4 and 8; R-1474, R-1475, R-1476). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
+**Status: Accepted, 2027-01-02** (Decision Desk `ofs-09-solver-core`, option A, signed by the user 2027-01-01; merged after CI 53295556572; X28F; `docs/design/X28F-bound.md` sections 4.1 to 4.4 and 8; R-1474, R-1475, R-1476). It changes no result of a run that converges at its first, its second or, with a `std.cstr`, its third start.
 The repair X28F-F4 of the same package (R-1473) is not part of it and can: where the verifier's residual refuses a state, `certificate_id` and `target_state_sha256` name that state now, also for a converged solve whose certificate is `FAILED`.
 
 *Item 4 of Amendment 12 continues:* "When the second start gave no converged result and the first start discarded the state of a tear, a third start follows, with the tears empty (X13-rulings 12), for every flowsheet.
