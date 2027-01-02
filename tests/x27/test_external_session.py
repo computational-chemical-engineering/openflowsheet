@@ -447,7 +447,9 @@ def test_a_crash_is_seen_although_a_process_holds_the_output(tmp_path: Path) -> 
                 model(kids.STATE, "trial")
         finally:
             left = int((tmp_path / "p-R1" / "left.pid").read_text())
-            if not ended(left):
+            if WINDOWS:  # the job of the child ends it
+                _until(lambda: ended(left), SPARE_S)
+            elif not ended(left):
                 os.kill(left, KILL)
 
 
