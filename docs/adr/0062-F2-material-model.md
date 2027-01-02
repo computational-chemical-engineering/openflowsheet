@@ -484,3 +484,41 @@ exit tests). It changes no result of an existing unit.
 - **D5** (ADR 0082 D6). `kinetics_kind` `power_law` 1.0.0 is registered, its body closed by `schemas/kinetics-power-law-v1.schema.json`. A unit that does not declare kinetics
   refuses a set that has them; orders between 0 and 1 and negative orders are refused `rate_order_unsupported`.
 - **D13** (ADR 0082 D6). "Kinetics bodies" leaves the preview list for `power_law` 1.0.0 only; `expression` bodies stay refused.
+
+## Amendment FIT-A1 (Proposed 2027-01-02, package FIT): what the run refuses, `mat-v1` at 1.0, preview
+
+**Status: Proposed.** Design lane (`reviewer`), `docs/reviews/FIT-review.md` sections 2 and 3; work orders FIT-1 and
+FIT-2; `docs/roadmap/1.0-format-fit.md`. No version 2 schema and no record changes.
+
+*Decision (D11 and D13).* The run admits the following documents no longer; each refusal is
+`construct_unavailable(<construct>, <foundation>)`, from `v2_admission`, `compile_v2` and the run alike. "Used" means
+named by a material connection; a definition that no connection uses is ignored.
+
+| When | Construct | Foundation |
+| --- | --- | --- |
+| a used definition has more than one substream | `substreams:<definition>` | X19 |
+| a used definition has one substream of a kind other than `mixed` | `substream_kind:<definition>:<kind>` | X19 |
+| every used definition has one substream, and their ids differ | `substream_ids:<id>+<id>...` (sorted) | X19 |
+| a reaction's `scope` names a substream id that no used definition has | `reaction_scope:<set>` | X19 |
+| a used definition has an attribute | `attribute:<kind>` | X19 |
+| a used definition has a group basis | `conserved_basis:<definition>` | X18 |
+| a sorbent of an isotherm set is in a substream of a used definition | `adsorbed_phase:<component>` | design-lane |
+| another component there has a record whose amount basis is not `mol` | `amount_basis:<component>:<basis>` | `kg`: X19; `segment_mol`: X20 |
+
+Each of these lifted later is an addition (rule R1 of the FIT page).
+
+*Decision (D3, ruling R2).* `mat-v1` is closed at 1.0: `/$defs/mat_v1` and every `$defs` member it reaches are frozen.
+A later form is a new template, `mat-v2`, beside it.
+
+*Decision (D13, ruling R4).* Preview at 1.0: the method set as an object, `overrides[].side`, `phase_assertion`,
+kinetics bodies other than `power_law`, the derived-quantity `expression`, the content of a section, the record type
+`assay` (also ADR 0061 D14) and `segment_types`. No admitted document holds a preview construct. More than one
+substream, the kinds `solid` and `nonconventional`, attributes and group bases are not preview: their form is frozen,
+their meaning is open until the refusal is lifted.
+
+*Reason.* A document that is refused today may get any meaning later; one that is admitted has one already. Of the
+refused documents, some ended in an untyped error and some were computed as another document.
+
+*Alternative rejected:* to leave them admitted and repair each when its field is built (then 1.0 would fix their
+present meaning). *Migration:* none; no `model_version` moves. *Evidence:* `tests/test_format_fit.py`,
+`tests/w3/test_w3s1_grammar.py`, `tests/prisma/test_isotherm_admission.py`.

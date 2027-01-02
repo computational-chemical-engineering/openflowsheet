@@ -13119,3 +13119,39 @@ harvest:
   class: P
   to: []
   note: 'no requirement id is mapped'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[0]
+  sha256: 4dbac8a232fc9a501fdd6273ca05616725e1f45bfe72a86dd1e57ffbc7931626
+  class: P
+  to: []
+  note: 'process note: the CI run that has not happened yet'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[1]
+  sha256: 15234e17fd4a1a63e78d5f8a413e40d2e01fb479a4db988bc12aa2a79c554594
+  class: P
+  to: []
+  note: 'said to a user in CHANGELOG.md and docs-site/guide/limitations.md'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[2]
+  sha256: 8cfddb796b89dd1446c5f8bdb1cbb254eb9258740e328dc5f5fceed1d6aecfc6
+  class: P
+  to: []
+  note: 'the run refuses each of them by its construct; the fields are X18, X19 and X20'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[3]
+  sha256: f011861302f5dab144e10cbd7890990f4ae0810adba077dcad6ee56a629a0401
+  class: P
+  to: []
+  note: 'waits for the user: rule R1 (2) and two proposed amendments'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[4]
+  sha256: 0deac8ade86f1feb3260d907496ccad35de0e14410a59904432352bbae37d8d7
+  class: P
+  to: []
+  note: 'process note: no human sign-off'
+- manifest: evidence/FIT/5b5b16945ae8144c874d9338843161bc639061d4/manifest.json
+  item: limitations[5]
+  sha256: edf54a9c9247f0a2b40082ac265a4c3e04d979c20010f2b629795817b9c0da09
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
