@@ -290,11 +290,22 @@ def private_output():
     return channel
 
 
-def read_messages(messages):
-    """Put each message of the standard input in `messages`, and `None` after `close` or at the end.
+def private_input():
+    """The standard input for the messages alone: a program that the model starts, and the model
+    itself, find an empty input in its place. Otherwise such a program could wait for ever."""
+    channel = os.fdopen(os.dup(sys.stdin.fileno()), encoding="utf-8")
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
+    sys.stdin = open(os.devnull, encoding="utf-8")
+    return channel
+
+
+def read_messages(channel, messages):
+    """Put each message of the channel in `messages`, and `None` after `close` or at the end.
     The end means that nobody waits for an answer, so a calculation that still runs is stopped."""
     try:
-        for line in sys.stdin:
+        for line in channel:
             message = json.loads(line)
             if message["message"] == "close":
                 break
@@ -307,10 +318,10 @@ def read_messages(messages):
 
 def serve(model_class):
     """Answer messages until `close` or the end of the standard input."""
-    channel = private_output()
+    questions, answers = private_input(), private_output()
     session = Session(model_class)
     messages = queue.Queue()
-    threading.Thread(target=read_messages, args=(messages,), daemon=True).start()
+    threading.Thread(target=read_messages, args=(questions, messages), daemon=True).start()
     while (message := messages.get()) is not None:
-        channel.write(json.dumps(session.answer(message), allow_nan=False) + "\n")
-        channel.flush()
+        answers.write(json.dumps(session.answer(message), allow_nan=False) + "\n")
+        answers.flush()

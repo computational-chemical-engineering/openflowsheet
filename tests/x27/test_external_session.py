@@ -190,6 +190,33 @@ serve(Typed)
         assert model.fault is None
 
 
+def test_a_program_of_the_model_has_no_part_in_the_messages(tmp_path: Path) -> None:
+    """Review 2, S5: it reads its standard input to the end, and so does the model itself; what it
+    prints goes to the error output."""
+    body = """
+import subprocess, sys
+from ofs_unit import serve
+from model import ShiftReactor
+
+READS = "import sys; print('read', repr(sys.stdin.read()), flush=True)"
+
+class Starts(ShiftReactor):
+    def calculate(self, u):
+        subprocess.run([sys.executable, "-c", READS], check=True)
+        print("the model read", repr(sys.stdin.read()))
+        return super().calculate(u)
+
+serve(Starts)
+"""
+    change = {"command": ["{python}", "starts.py"]}
+    place = kids.package(tmp_path / "p", files={"starts.py": body}, change=change)
+    with kids.session(place, limits=SessionLimits(call_s=60.0)) as model:
+        for volume in (1.0, 2.0):
+            assert model((*kids.STATE[:-1], volume), "trial").status == "ok"
+    log = (tmp_path / "p-R1" / "child.stderr").read_text("utf-8").splitlines()
+    assert sorted(log) == ["read ''"] * 2 + ["the model read ''"] * 2
+
+
 def test_the_child_sees_the_allowlist_and_a_private_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
