@@ -1859,10 +1859,17 @@ entries:
   - code: port_unconnected
     family: refusal
     kind: input
-    complete: false
-    title: Port unconnected
-    summary: 'Refused: port unconnected.'
-    review: true
+    complete: true
+    title: A port that needs a connection has none
+    args: [instance, port]
+    params:
+      instance: {type: unit}
+      port:     {type: text, label: port}
+    summary: "Port {port!raw} of unit {instance} needs a connection, and no stream or signal is connected to it."
+    why: The model of the unit reads this port in every calculation.
+    action: Connect port {port!raw}, or replace the unit by a model without it.
+    examples:
+    - params: {instance: R1, port: feed}
   - code: specification_kind_unsupported
     family: refusal
     kind: not_supported
@@ -4112,12 +4119,45 @@ entries:
         type: element
         label: component
     summary: Component {c} flows into unit {unit}, but its external model does not know it.
-    why: The instance's `component_map` maps the flowsheet's components to those that the model knows.
-    action: Map {c} to a component of the model, or keep it out of the unit.
+    why: A component of the flowsheet is a component of the model when the two have the same name.
+    action: Give the component the name that it has in the model, or keep {c} out of the unit.
     examples:
     - params:
         unit: R1
         c: Ar
+
+  - code: external_parameter_out_of_range
+    family: refusal
+    kind: input
+    complete: true
+    title: A parameter is outside the range of the external model
+    args:
+    - unit
+    - parameter
+    - value
+    - limit
+    params:
+      unit:
+        type: unit
+        label: unit
+      parameter:
+        type: text
+        label: parameter
+      value:
+        type: number
+        label: value given, in SI units
+      limit:
+        type: number
+        label: nearest value allowed, in SI units
+    summary: "Parameter {parameter!raw} of unit {unit} is {value}; its external model may be called only up to the limit {limit}, both in SI units."
+    why: The description of the model gives for each parameter the range in which the model may be called.
+    action: Give {parameter!raw} a value within the range of the model.
+    examples:
+    - params:
+        unit: R1
+        parameter: volume
+        value: 0.0
+        limit: 0.001
 
   - code: external_ring
     family: refusal

@@ -598,7 +598,7 @@ def test_an_instance_names_its_constant_set(ids: tuple[str, ...], tmp_path: Path
     assert all(found(constants=identifier) == [] for identifier in ids)
 
 
-def test_an_external_unit_and_its_optional_port_are_refused_by_the_compiler(
+def test_the_compiler_judges_an_external_unit_by_its_class(
     tmp_path: Path,
 ) -> None:
     manifest = external_descriptor(_write(tmp_path, _edited(_membrane)), tmp_path)["payload"]
@@ -608,11 +608,18 @@ def test_an_external_unit_and_its_optional_port_are_refused_by_the_compiler(
     assert manifest_problem(manifest) is None
     assert json.loads(json.dumps(manifest)) == manifest
     empty = {"materials": {"definitions": []}, "connections": []}
-    found = _external_refusals(empty, "R1", manifest)
-    assert [(c.code, c.params["construct"]) for c in found] == [
-        ("construct_unavailable", construct)
-        for construct in ("external_unit", "optional_port", "trigger_of_ports")
+    instance = {"id": "R1", "parameters": {}}
+    required = [
+        p["name"]
+        for p in manifest["ports"]
+        if p["kind"] == "material" and p["multiplicity"] != "optional"
     ]
+    found = _external_refusals(empty, instance, manifest)
+    assert [(c.code, c.params["port"]) for c in found] == [
+        ("port_unconnected", port) for port in required
+    ]
+    manifest["execution"]["class"] = "in_process"
+    assert _external_refusals(empty, instance, manifest) == []
 
 
 def test_an_optional_port_takes_one_connection() -> None:
@@ -756,6 +763,14 @@ def test_every_code_of_the_note_has_a_complete_entry() -> None:
     calls = {"external_descriptor", "external_calls", "external_check", "external_unit"}
     codes = {code for code, _ in re.findall(r"`(external_[a-z_]+)([(<])", note)} - calls
     assert len(codes) > 15
-    for code in sorted(codes | {"external_range_limits", "external_stream_unsupported"}):
+    for code in sorted(
+        codes
+        | {
+            "external_parameter_out_of_range",
+            "external_range_limits",
+            "external_stream_unsupported",
+            "port_unconnected",
+        }
+    ):
         entry = CATALOGUE.entry(code)
         assert entry is not None and entry.complete, code

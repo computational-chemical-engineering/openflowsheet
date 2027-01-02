@@ -92,9 +92,11 @@ and every energy port, with more than one end
 `port_multiplicity_unsupported(<c>, <instance>.<port>)`, once per connection after the first (or
 for the one that joins the port to itself).
 
-An external unit (ADR 0084), an `optional` port and a trigger of several ports are not built yet
-(X27-WO5): `construct_unavailable`. An external unit's streams must also be plain, else
-`external_stream_unsupported(<instance>, <port>)` (`external_stream_refusals`).
+An external unit (ADR 0084): its streams are plain and carry the same components, else
+`external_stream_unsupported(<instance>, <port>)`, and its model knows each of them, else
+`external_component_unknown(<instance>, <component>)`; a required port has a stream, else
+`port_unconnected(<instance>, <port>)`; each number of the instance is in the range in which the
+model may be called, else `external_parameter_out_of_range`.
 
 `signal_rows(revision)` resolves the signal connections from a probe into a parameter or a
 specification (ADR 0065 D10, `units_v2.signals`): the probe target as a specification's
@@ -543,17 +545,6 @@ def _multiplicity_refusals(
     return found
 
 
-def _external_constructs(manifest: Mapping[str, Any]) -> Iterator[str]:
-    """The constructs of ADR 0084 that `manifest` declares and the route does not build yet
-    (X27-WO5): the external process itself, an optional port, and a trigger of several ports."""
-    if manifest["execution"]["class"] == "external_process":
-        yield "external_unit"
-    if any(port["multiplicity"] == "optional" for port in manifest["ports"]):
-        yield "optional_port"
-    if any("ports" in form["trigger"] for form in manifest["zero_flow_forms"]):
-        yield "trigger_of_ports"
-
-
 def _plain_stream(definition: Mapping[str, Any], amount_bases: Mapping[str, str]) -> bool:
     """Whether version 1 of an external unit takes the material `definition`: one `mixed`
     substream, the true basis, no attribute and no component on another basis than `mol` (a
@@ -594,14 +585,92 @@ def external_stream_refusals(
     return found
 
 
-def _external_refusals(
-    document: Mapping[str, Any], instance: str, manifest: Mapping[str, Any]
+def _carried_by_port(document: Mapping[str, Any], instance: str) -> dict[str, tuple[str, ...]]:
+    """The components of the stream on each connected material port of `instance`."""
+    components = {
+        d["id"]: tuple(c for part in d.get("substreams", ()) for c in part["components"])
+        for d in document["materials"]["definitions"]
+    }
+    return {
+        connection[end]["port"]: components.get(connection["definition"], ())
+        for connection in document["connections"]
+        if connection["kind"] == "material"
+        for end in ("from", "to")
+        if connection[end].get("instance") == instance
+    }
+
+
+def _unconnected(
+    instance: str, manifest: Mapping[str, Any], connected: Collection[str]
 ) -> list[Coded]:
-    constructs = list(_external_constructs(manifest))
-    found = [_unavailable(construct, "X27-WO5") for construct in constructs]
-    if "external_unit" in constructs:
-        found.extend(external_stream_refusals(document, instance))
+    """`port_unconnected(<instance>, <port>)` for each required material port without a stream."""
+    return [
+        Coded("port_unconnected", {"instance": instance, "port": port["name"]})
+        for port in manifest["ports"]
+        if port["kind"] == "material"
+        and port["multiplicity"] != "optional"
+        and port["name"] not in connected
+    ]
+
+
+def _unknown_components(
+    instance: str, manifest: Mapping[str, Any], carried: Mapping[str, tuple[str, ...]]
+) -> list[Coded]:
+    """The components of the streams that the model does not know, and the ports whose stream
+    carries others than the first one's (DECISION X27-WO5-1: a component is the model's by its
+    name)."""
+    known = manifest["validity"]["domain"].get("components")
+    streams = list(carried.values())
+    every = dict.fromkeys(c for components in streams for c in components)
+    found = [
+        Coded("external_component_unknown", {"unit": instance, "c": c})
+        for c in every
+        if known is not None and c not in known
+    ]
+    return found + [
+        Coded("external_stream_unsupported", {"unit": instance, "port": port})
+        for port, components in carried.items()
+        if set(components) != set(streams[0])
+    ]
+
+
+def _outside_domain(instance: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[Coded]:
+    """`external_parameter_out_of_range` for each number outside the range in which the model may
+    be called: before a child starts, and for a setting the only place where it is judged."""
+    found = []
+    for parameter in manifest["parameters"]:
+        name, entry = parameter["name"], instance["parameters"].get(parameter["name"])
+        if not isinstance(entry, Mapping) or "value" not in entry:
+            continue  # `parameter_refusals` judges its form
+        try:
+            value, _ = convert_input_value(
+                name, entry["value"], entry["unit"], entry["kind"], entry["kind"], name, None, {}
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        low, high = (parameter["domain"].get(end, value) for end in ("min", "max"))
+        if not low <= value <= high:
+            limit = low if value < low else high
+            params = {"unit": instance["id"], "parameter": name}
+            params |= {"value": f"{value:.6g}", "limit": f"{limit:.6g}"}
+            found.append(Coded("external_parameter_out_of_range", params))
     return found
+
+
+def _external_refusals(
+    document: Mapping[str, Any], instance: Mapping[str, Any], manifest: Mapping[str, Any]
+) -> list[Coded]:
+    """What an external unit does not take of the revision (module docstring)."""
+    if manifest["execution"]["class"] != "external_process":
+        return []
+    name = instance["id"]
+    carried = _carried_by_port(document, name)
+    return [
+        *external_stream_refusals(document, name),
+        *_unconnected(name, manifest, carried),
+        *_unknown_components(name, manifest, carried),
+        *_outside_domain(instance, manifest),
+    ]
 
 
 def signal_models(units: Mapping[tuple[str, str], Registered]) -> frozenset[str]:
@@ -974,7 +1043,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
             refusals.append(_legacy_refusal(model["id"]))
             continue
         manifest = unit.document["payload"]
-        refusals.extend(_external_refusals(document, instance["id"], manifest))
+        refusals.extend(_external_refusals(document, instance, manifest))
         role = role_refusal(instance["id"], instance["semantic_role"], manifest)
         if role is not None:
             refusals.append(role)
