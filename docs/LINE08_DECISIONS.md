@@ -742,3 +742,4 @@
 - 2027-01-02 05:57Z wp/FIT merged into main and pushed: CI 53232638924 green on all legs, F0 PASS, 1154 tests; R-1471. In the root checkout `test_m07a_a50` fails on the ignored local folder `evidence/M06/W27` only; it passes in a worktree and in CI.
 - 2027-01-02 06:03Z wp/X27 (WO1, WO2, FIX3, FIX4) merged into main and pushed: CI 53233802861 green on all legs, F0 PASS, 1314 tests (`test_m07a_a50` as in the entry on FIT); R-1472.
 - 2027-01-02 06:03Z CI 53238322969, Windows 1/2: no test failed, two errors from a test name of 200,000 characters (an environment variable). Repaired in X27-FIX6. X27-MANIFEST2 (`sonnet-implementer`) launched for WO3 and WO4. Worktrees census, fit, x27w2, x28fb, x28fc removed (merged, clean, no ignored data); cmp12 stays for its TESPy environment.
+- 2027-01-02 06:13Z X27-MANIFEST2 (`sonnet-implementer`) pass: G1, G4, G8, G9 (Linux only, `G9.PLATFORMS` recorded as fail until CI), G19, G20. Pushed at 2e956e8fb, CI 53258610008.
