@@ -15,8 +15,8 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 - 0.8.0 is released (tag v0.8.0 on fb2aa630f, 2027-01-01 13:41Z; log `docs/REL080_DECISIONS.md`). Session OpenFlowSheet works on 0.9 since then; hub is reached through `hub-tue`; jobs run with owner `OpenFlowSheet`.
 - The way to 1.0: card `ofs-road-to-1-0` C, `docs/roadmap.md` (ADR 0057 Amendment 4). Aim for 0.9: the end of January, no fixed date; the release itself waits for the user.
 - On `main` and pushed since the release: POST080, census (R-1469), comparison rows 1 and 2 (R-1470), FIT (R-1471), X27 WO1 to WO4 (R-1472, R-1477). Later local commits on `main` are records only.
-- **Next free register number: R-1478** (R-1473 to R-1476 are on wp/X28F). Evidence ids: ADR 0059, its last amendment.
-- **Runs now:** X27-REVIEW3 (`reviewer`, worktree x27w5, brief there), the one review of WO5. Background: watchers of CI runs, in this session only; after a restart, look at the runs by their number.
+- **Next free register number: R-1480** (R-1478 is kept for X27-WO5, R-1479 for X28F-S1; R-1473 to R-1476 are on wp/X28F). Evidence ids: ADR 0059, its last amendment.
+- **Runs now:** X27-REVIEW3 (`reviewer`, worktree x27w5, brief there), the one review of WO5. X28F-S1 (`opus-engineer`, worktree x28fs). Background: watchers of CI runs, in this session only; after a restart, look at the runs by their number.
 
 ## Next action
 
@@ -26,7 +26,7 @@ and a PI level loop; a co-simulated unit; a Gibbs reactor; the integrator agrees
 3. **From Sunday 3 January 21:00:** the next comparison rows (`docs/roadmap/1.0-census-ruling.md`, section 6); X28-FIX1 (`architect`): the four points and section 5 of `docs/derivations/X28-check.md` and a prototype run of the vapour start, then the card with ADR 0085 and Q4 to Q6; the state, rules, ledger and skill of the 0.9 line; `release/lines/0.9.json` with F7-LONG.
 4. **Cards to prepare:** R1 (may a refusal be added after 1.0 where a run never ended or its number was wrong; advice yes) with the deprecation ADR and the Proposed amendments of ADR 0062 and 0068; quantity kinds `length`, `area`, `mass` (local branch wp/X27-KINDS) with V17 carry link c_34, one link for all of 0.9 (also PROPOSAL V17-C4); ADR 0079 for SCALE-C.
 
-**Filed, waits for the user:** `ofs-09-trace-check` (version 1). If signed A or B: finding S1 of the review goes in before the release of 0.9; take the action from the filed card. Nothing of it is built without the signature.
+**Card `ofs-09-trace-check` A, VERIFIED** (signed 2 January 15:46 CET, **valid until 9 January 15:46 CET**; tell `hub-tue` by 8 January if the merge will be later). Its action has two parts. (1) X28F-S1: judge every passing state in the last start, and only there; worktree x28fs, wp/X28F-S1 on top of wp/X28F, brief there; conditions of the merge: 0 moved of all runs that converge today without the last start, 3 reactant cases, 400 random steps, an independent review, CI on all legs, F0 on `main` before the push; R-1479. (2) A design with measurements for the same check in the other starts, without a change in `main`: `architect`, from Sunday 3 January 21:00. Then the `executed` text to `hub-tue`.
 
 **Agents.** Ceiling four; aim two until Sunday 21:00, then up to four if other work waits for them; about 7 cores. The limit is enforced from the next start of this session: tell `hub-tue` when no agent runs. Rules: `~/session_communicator/shared/procedures/team-agents.md`. Reports to `hub-tue` on Monday 4 January and Saturday 9 January (then with the work orders left until 1.0): `~/.cache/ofs-team/measure/WORK_ORDERS.md` and `agents.py` there, private; fill "Merged" and "Rework" at each merge. **If "limit reached" appears: stop and wait for the reset (Sunday 3 January 21:00).**
 
