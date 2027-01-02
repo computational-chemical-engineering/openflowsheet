@@ -35,7 +35,7 @@ from openflowsheet.dynamic.operators import step_operator
 from openflowsheet.dynamic.zero_passing import zeros_passed
 from openflowsheet.material.model import SetChangedError
 from openflowsheet.numerics.linear import LinearSolveFailedError, solve_linear
-from openflowsheet.numerics.released_set import released_set
+from openflowsheet.numerics.released_set import released_set as _released
 from openflowsheet.phase.types import FlashError
 
 if TYPE_CHECKING:
@@ -308,7 +308,7 @@ def still_columns(
     would end `below_bound` (F7-absent, rule 4). Both hold for a matrix kept from another iterate:
     the step solves the same linear system."""
     found = _fixed(matrix, residual)
-    found[list(released_set(x, x, lower, list(residual), matrix))] = True
+    found[list(_released(x, x, lower, list(residual), matrix))] = True
     return found
 
 
