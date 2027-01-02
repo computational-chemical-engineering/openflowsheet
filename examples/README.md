@@ -20,6 +20,11 @@ notebook's closing cell states in bold with the value it computes.
 | `heat-recovery.ipynb` | Generic `std.*` units on IAPWS-95 water: a template used twice and an energy connection | — |
 | `rankine-cost-and-gwp.ipynb` | Capital and operating cost and climate impact of the Rankine cycle (E01 assessment, synthetic LCA background) | a source checkout (the Rankine change set) |
 
+**External models.** `external/template/` is the start for an author who wants to use a detailed model, written in any
+tool, as a unit of a flowsheet; its `README.md` needs no knowledge of this repository. `external/shift_reactor/` is a
+second model, with two outlets and its own derivatives. A flowsheet cannot hold such a unit yet (X27-WO5); the model
+side and its process can be used (`src/openflowsheet/adapters/external/session.py`).
+
 **The reactor documents.** `gibbs-reactor.changeset.json` and `equilibrium-reactor.changeset.json` are version 2
 change sets of the water-gas shift, one per equilibrium reactor; `tests/x13/test_x13_examples.py` solves each with the
 command line (`project init`, `api commit_change`, `api solve`). `stirred-tank-reactor.changeset.json` and

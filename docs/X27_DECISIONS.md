@@ -133,3 +133,78 @@ The margin of claim 2 is small: 9.1e-12 against 1e-11, set by the threshold of s
 
 The remedy of finding 1, w = 1 where |q| >= F, was refuted by `docs/reviews/X27-DC3.md`: from about 130 mol/s on it refuses exact models, and it still blocked 14 of 960. Built instead, as the check words it: the right-hand side as A (n - F); w = 1 only where q <= -F; the limit of "Left open" with the correction of those components. The strict expected failure is now a plain test, with the trace at the feed and at its steady flow, and DC3's exact models G1 and G2 are tests.
 Four wrong versions each fail a test: both signs (5 tests), A n - A F (4), no allowance (3), no rule (5). The bit-identity with `fix2.py` of WO3 no longer holds: step 1 differs from it in the roundoff.
+
+## X27-WO4: the session with an external model, the template and the example (2027-01-02)
+
+Code: `adapters/external/session.py` (`ExternalSession`, `SessionLimits`, `CallBudget`), `unit_messages.py` (what is written and what is believed of an answer), `unit_program.py` (the command line), `package_child.py` (the bootstrap of a Python model); `compile/spec.py` (`BlockFailedError`) and `compile/casadi_backend.py`; `units_v2/external_block.py` (`ExternalFault`). Examples: `examples/external/{template,shift_reactor}/`. Tests: `tests/x27/test_external_{session,messages,examples}.py`, `test_block_failure.py`.
+
+**What WO5 and WO6 find.**
+- `ExternalSession(unit, ExternalProgram(description, package, python, environment_root), Opening(...), directory, limits)` is the model that `ExternalCalls` takes. It starts at once (`hello`, `open`), is a context manager, and has `fingerprint`, `seconds` (one per answered call, in the order of `ExternalCalls.made`) and `fault`. One `CallBudget` in the `SessionLimits` of every session of a run. The verifier gets a session and an `ExternalCalls` of its own.
+- **The route does not catch an `ExternalFault` yet.** It leaves `run_v2_compiled` as it is, and a job then ends `internal_error`. The outcome `EVALUATION_ERROR` with the code is WO5's: a clause in `run_v2_compiled` alone is not enough, since the certificate that follows evaluates the same dead block and raises again. `verify/` and the start of a unit can raise it too.
+- The purpose `start` and `verifier` of the record are not purposes of `ExternalCalls`.
+
+**Finding 1, the seam to the run.** Section 9 wants `EVALUATION_ERROR`. But a status `error` of the backend is no way there: `V2Problem._declared_residual` and `_csc` turn every status but `ok` into a `DomainError`, so a crash would be a refused trial. Hence an exception of its own that no layer between the block and the route catches (tested at the first evaluation, within Newton's iteration and in a Jacobian).
+
+**Choices** (each reversible):
+- **X27-WO4-1, the form of a request.** Section 4.2 names the messages but not the member that carries the name: `{"message": "calculate", ...}`.
+- **X27-WO4-2, codes.** New: `external_answer_invalid(<unit>, <reason>)` (NaN, other text on stdout, a wrong length, an unknown member, the names of `open`), `external_start_failed(<unit>, <reason>)`, `external_open_refused(<unit>, <problem>)`, `external_call_limit(<unit>, <limit>)`. An unreadable answer ends the child, since what follows it may answer anything. `ExternalAnswerError` of WO3 has the first code and is no `ValueError` any more.
+- **X27-WO4-3, the files at the start.** `hello` compares the description only. The host also compares the digest of each listed file before it starts the child: `external_environment_changed`. Own commit. Alternative: leave it to the registration.
+- **X27-WO4-4, the module path of a Python model.** The launcher's `-I` hides the files beside a script, so a model could not import its own `ofs_unit.py`. `package_child.py` puts the package, and nothing else, in front; on Windows it runs under `windows_child.py`, whose bytes do not change (the reactor's fingerprint holds them). The working directory is the private one; an argument of `command` that is a file of the package becomes its absolute path. An option of the interpreter other than `-m` is refused.
+- **X27-WO4-5, the start's 120 s** hold for `hello` and `open` together. `close` gives the child 2 s (K6), then the kill chain.
+- **X27-WO4-6, the budget** counts the questions that reach a session, for all units of a run and for values and derivatives alike. Whether the verifier's calls count is the route's choice.
+- **X27-WO4-7, unknown members** of an answer, and reports that the description does not name, are faults: a misspelt `J` would else pass in silence. Alternative: ignore them, which lets a later protocol add members.
+
+**Measured** (TR09, shared)
+| Gate | Result |
+| --- | --- |
+| G8, 24 inputs, 1000 calls of a model that only copies, the template's loop included | median 0.127 ms, 95 % 0.144 ms (limit 1 ms); the test judges the tenth percentile, which load does not move |
+| G8, children | one for two compiles of a run with values and derivatives, one more for the verifier |
+| G9, crash, abort, NaN, text on stdout, wrong length, negative flow, defect 10 δ | each its code within 2 ms |
+| G9, hang in a call with a limit of 2 s; in `hello` and in `open` with 3 s | `external_timeout` after 2.005 s; within 3.1 s |
+| G9, children left | 0 after every test of the file, those that ignore `close` and TERM included |
+| Start to the end of `open`, and the orderly end | 35 ms, 7 ms |
+| The shift reactor against the prototype, 100 states | values 1e-13 and derivatives 1e-10, scaled (limits of the test) |
+
+Run on Linux x86-64 only. The tests have no mark for a platform; macOS and Windows are CI's.
+
+**Mutants**, 32 of 32 caught by the four test files of this work order, in a copy of the tree whose unchanged state passes (99 tests). An earlier run is void: its copy failed without a mutant.
+| Mutant | First test that fails |
+| --- | --- |
+| the limit of a call 10 s later | `test_g9_a_call_that_hangs` |
+| the start has the limit of a call | `test_g9_a_start_that_hangs` |
+| the description's limit is not read | `test_the_limit_is_the_descriptions` |
+| the digest is not compared | `test_g9_a_fault_at_the_start` |
+| the protocol is not compared | `test_g9_a_fault_at_the_start` |
+| the child hashes CR LF as it stands | `test_a_checkout_with_crlf_has_the_same_digest` |
+| a file that changed is accepted | `test_a_file_that_changed_since_the_registration` |
+| the first fault does not stay | `test_g9_a_call_that_hangs` |
+| a fault leaves the child running | `test_g9_a_call_that_hangs` |
+| a fault at the start leaves the child running | `test_g9_a_fault_at_the_start` |
+| `close` does not ask, it only waits | `test_a_refused_trial_goes_on` |
+| no KILL after TERM | `test_a_child_that_ignores_close_and_term_is_killed` |
+| calls are not counted | `test_the_budget_is_of_the_run` |
+| one call more than the limit | `test_the_budget_is_of_the_run` |
+| the whole environment is inherited | `test_the_child_sees_the_allowlist_and_a_private_directory` |
+| a dead child is not noticed while its output is open | `test_a_crash_is_seen_although_a_process_holds_the_output` |
+| no cooperative check while waiting | `test_an_interrupt_ends_the_child` |
+| no cooperative check before a question | `test_an_interrupt_ends_the_child` |
+| NaN is read | `test_g9_a_fault_ends_the_run_with_its_code` |
+| infinity is accepted | `test_g9_a_fault_ends_the_run_with_its_code` |
+| an answer to another question | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the length of y is not compared | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the names of `open` are not compared | `test_g9_a_fault_at_the_start` |
+| a text is shown as it is | `test_a_refused_trial_goes_on` |
+| half a line is an answer | `test_g9_a_fault_ends_the_run_with_its_code` |
+| the length of a line is not judged | `test_a_line_without_end_is_not_read_to_its_end` |
+| the template calculates on when it is left alone | `test_the_child_goes_when_the_program_is_killed` |
+| other text reaches the template's channel | `test_a_refused_trial_goes_on` |
+| bytecode is written in the package | `test_the_child_sees_the_allowlist_and_a_private_directory` |
+| the platform is not asked | `test_an_unregistered_platform` |
+| the backend keeps the failure to itself | `test_g9_the_fault_leaves_the_compiled_problem_typed` |
+| the failure of a derivative is not caught | `test_the_failure_leaves_the_backend_as_it_is` |
+
+**Found by the wider run.** Importing the prototype `recycle.py` in a test replaced the Newton core for every later test of the process (ten failures elsewhere); it now runs in a process of its own. `except BaseException` is not allowed outside `application/` (`tests/test_t07_interrupt.py`), so the session cleans up in `finally`.
+
+**Not covered:** on POSIX a process that the model itself starts is not in the kill chain, as with the launcher; the session notices the model's own end although such a process holds its output. On Windows the job ends it.
+
+**X27-WO4-PIN.** `compiler_sha256` 38e97f7b -> 195809d9 (`compile/spec.py`, `compile/casadi_backend.py`); PERF-2's certificates of F1 (c16da654) and F5D (d4352360) follow. Control: with 38e97f7b forced in this code all four samples give their old digests and the same `x_sha256`.
