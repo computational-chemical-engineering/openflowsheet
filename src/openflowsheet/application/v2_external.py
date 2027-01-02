@@ -45,6 +45,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.compile import UnitToCompile
 from openflowsheet.units_v2.external_block import (
+    Conserved,
     ExternalAnswer,
     ExternalFault,
     Purpose,
@@ -52,20 +53,21 @@ from openflowsheet.units_v2.external_block import (
 )
 from openflowsheet.units_v2.external_unit import ExternalUnit, unit_variable
 from openflowsheet.units_v2.forms import port_dormant
-from openflowsheet.units_v2.types import ParameterValue, WiringV2
+from openflowsheet.units_v2.types import ParameterValue
+from openflowsheet.verify.v2_certificate import UnitTerms
 
 __all__ = [
     "EXTERNAL",
     "ExternalRun",
     "convention_refusals",
     "distinct",
-    "external_balances",
     "external_builder",
     "external_sessions",
     "external_start",
     "for_verifier",
     "is_external",
     "opening_refusals",
+    "with_balances",
 ]
 
 #: The execution class of a model that is a program of its own.
@@ -167,16 +169,27 @@ def distinct(codes: Iterable[Coded]) -> tuple[Coded, ...]:
     return tuple(found)
 
 
-def external_balances(
-    unit: object, wiring: WiringV2
-) -> tuple[tuple[str, Mapping[str, float]], ...]:
-    """What `unit` conserves, for the verifier's check (3); `()` when it is no external unit."""
-    if not isinstance(unit, ExternalUnit):
-        return ()
-    found = unit.conserved(wiring)
+def with_balances(
+    units: Sequence[UnitToCompile], terms: tuple[UnitTerms, ...]
+) -> tuple[UnitTerms, ...]:
+    """`terms`, the verifier's, with what each external unit of `units` conserves: check (3)."""
+    external = {
+        item.binding.instance: item.model.conserved(item.wiring)
+        for item in units
+        if isinstance(item.model, ExternalUnit)
+    }
     return tuple(
-        (name, {c: float(found.matrix[i, k]) for k, c in enumerate(found.components)})
-        for i, name in enumerate(found.rows)
+        replace(unit, external=_named_rows(external[unit.instance]))
+        if unit.instance in external
+        else unit
+        for unit in terms
+    )
+
+
+def _named_rows(conserved: Conserved) -> tuple[tuple[str, Mapping[str, float]], ...]:
+    return tuple(
+        (name, {c: float(conserved.matrix[i, k]) for k, c in enumerate(conserved.components)})
+        for i, name in enumerate(conserved.rows)
     )
 
 
@@ -352,21 +365,22 @@ def convention_refusals(
     """`component_not_reaction_consistent(<c>)` for each component that the conserved rows of an
     external unit let change and whose record has no formation enthalpy: the flowsheet's enthalpy
     would then say nothing of the heat of reaction (design note section 6)."""
-    found: dict[str, Coded] = {}
-    for item in units:
-        if not isinstance(item.model, ExternalUnit):
-            continue
-        conserved = item.model.interface(item.binding.instance, item.wiring).conserved
-        rows = tuple(tuple(Fraction(float(x)) for x in row) for row in conserved.matrix)
-        free = null_space(rows, len(conserved.components))
-        for index, component in enumerate(conserved.components):
-            if not any(nu[index] for nu in free):
-                continue
-            try:
-                check_reaction(records, {component: 1.0}, "g")
-            except ConventionRefusedError as error:
-                found.setdefault(component, error.coded)
-    return list(found.values())
+    external = [(item.model, item.wiring) for item in units if isinstance(item.model, ExternalUnit)]
+    changing = [c for model, wiring in external for c in _changing(model.conserved(wiring))]
+    found = []
+    for component in dict.fromkeys(changing):
+        try:
+            check_reaction(records, {component: 1.0}, "g")
+        except ConventionRefusedError as error:
+            found.append(error.coded)
+    return found
+
+
+def _changing(conserved: Conserved) -> list[str]:
+    """The components whose amounts the conserved rows let change."""
+    rows = tuple(tuple(Fraction(float(x)) for x in row) for row in conserved.matrix)
+    free = null_space(rows, len(conserved.components))
+    return [c for index, c in enumerate(conserved.components) if any(nu[index] for nu in free)]
 
 
 def opening_refusals(

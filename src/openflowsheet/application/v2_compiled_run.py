@@ -141,12 +141,12 @@ from openflowsheet.application.v2_external import (
     ExternalRun,
     convention_refusals,
     distinct,
-    external_balances,
     external_builder,
     external_sessions,
     external_start,
     for_verifier,
     is_external,
+    with_balances,
 )
 from openflowsheet.application.v2_fresh_compile import (
     connection_documents,
@@ -728,7 +728,6 @@ def _instance_terms(building: _Building, instance: Mapping[str, Any]) -> None:
                 nodes,
             ),
             path=plug_path(instance["id"], reactions, nodes, parameters),
-            external=external_balances(unit, wiring),
         )
     )
 
@@ -2694,7 +2693,7 @@ def evidence_at(
         column_nominal=problem.column_nominal,
         solver_model=problem.model,
         points=_evidence_points(compiled),
-        units=topology.terms,
+        units=with_balances(topology.units, topology.terms),
         streams=_stream_slots(topology),
         energy=material.scales,
         phase_report=phase_report,

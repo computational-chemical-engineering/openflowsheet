@@ -152,26 +152,32 @@ def _reaction_rows(
     ]
 
 
+def _mass_row(molar_masses: Sequence[float]) -> tuple[str, list[Fraction]]:
+    largest = max(molar_masses)
+    return "mass", [Fraction(m / largest) for m in molar_masses]
+
+
+def _component_rows(components: Sequence[str]) -> list[tuple[str, list[Fraction]]]:
+    return [(c, [Fraction(int(c == k)) for k in components]) for c in components]
+
+
 def conserved_rows(
     document: Mapping[str, Any], components: Sequence[str], molar_masses: Mapping[str, float]
 ) -> Conserved:
     """The conserved rows A of the description's `conserves` on the carried `components`, of full
     row rank. A row of elements has the element's name; the row of `mass` holds the molar masses as
     shares of the largest."""
-    conserves, width = document["conserves"], len(components)
+    conserves = document["conserves"]
     formulas = {c["name"]: c["formula"] for c in document["components"]}
     if conserves == "mass":
-        largest = max(molar_masses[c] for c in components)
-        named = [("mass", [Fraction(molar_masses[c] / largest) for c in components])]
+        named = [_mass_row([molar_masses[c] for c in components])]
     elif conserves == "components":
-        named = [
-            (c, [Fraction(int(i == k)) for k in range(width)]) for i, c in enumerate(components)
-        ]
+        named = _component_rows(components)
     elif conserves == "elements":
         named = _element_rows(formulas, components)
     else:
         named = _reaction_rows(conserves["reactions"], list(formulas), components)
-    kept = _independent(named, width)
+    kept = _independent(named, len(components))
     matrix = np.array([[float(x) for x in row] for _, row in kept], dtype=np.float64)
     return Conserved(tuple(name for name, _ in kept), tuple(components), matrix)
 
@@ -452,15 +458,17 @@ class ExternalUnit:
         movable parameters. A setting's are judged at admission."""
         ports = {p.name for p in interface.ports}
         movable = {p.name for p in interface.parameters}
+
+        def judged(quantity: str) -> bool:
+            if "." not in quantity:
+                return quantity in movable
+            carried = _quantity_components(quantity) <= {*interface.components}
+            return carried and _quantity_ports(quantity) <= ports
+
         return tuple(
             Range(entry["quantity"], float(entry["min"]), float(entry["max"]))
             for entry in self.document["ranges"][side]
-            if entry["quantity"] in movable
-            or (
-                "." in entry["quantity"]
-                and _quantity_ports(entry["quantity"]) <= ports
-                and _quantity_components(entry["quantity"]) <= {*interface.components}
-            )
+            if judged(entry["quantity"])
         )
 
     def _data_of_parameters(self) -> tuple[Range, ...]:
