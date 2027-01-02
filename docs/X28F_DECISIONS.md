@@ -162,3 +162,9 @@ On the route: tolerances 0 (the stoichiometric reactor fails), the gate removed 
 A first run of this ledger is void: it was started twice into one directory. The second had one failed test, `tests/tx/test_with_f7.py::test_without_the_released_set_some_trace_is_refused`: the move of `_released` had taken away a name that the test patches. The name is back (the commit after 7b0fb20a9); no numerics changed.
 
 **G4.** A converged run composes no further problem (`test_f1_the_empty_tears_come_last`). The seconds of a failed run with the last start were not measured.
+
+**Gates of WO3** (base 16ff5066e).
+- **Wide run** `x28fc-wide` at 2e6136274, the 443 files of WO1 and WO2's run and 45 more that import the Newton core or the catalogue: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`; 11435 passed, 50 skipped, 31 xfailed, **1 failed**:
+  `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`. Cause: the two `message_entry` fixtures hold the catalogue's digest, which a new code moves. Taken again (the digest only, as in 93d3b7436 and 08cd21a77), and the file passes; the wide run was not repeated.
+  WO2b moved the digest too and did not take them again, so `wp/X28F` by itself fails this test.
+- `generator_checks.py --affected 16ff5066e`: 31 of 31 PASS. `tests/test_generator_checks.py`: 43 passed. `ruff`, `mypy` (719 files) clean. `codehealth diff`: DIFF PASS, debt 82.10 -> 81.80.
