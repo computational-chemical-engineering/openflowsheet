@@ -13209,3 +13209,70 @@ harvest:
   class: P
   to: []
   note: 'no requirement id is mapped'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: checks[4]
+  sha256: 95c7afe7d2dec548e74e09809b5db4b446c76b85f2037cee3c49e06e294ac8dc
+  check_id: G9.PLATFORMS
+  class: P
+  to: []
+  note: 'process note: G9 is shown on Linux only; CI is the evidence for the other platforms'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[0]
+  sha256: 68643d5251661b83e593e553ca7fa475e27c0e43c9b92f9ca867c2d9ef4d3d95
+  class: P
+  to: []
+  note: 'nothing of X27 is usable yet: the later work orders'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[1]
+  sha256: 51e1443fbeb0f8f9536de7aff6a9a2c5b8748103c4f3d1dc7cdb236e3d43d2bf
+  class: P
+  to: []
+  note: 'no external unit can be placed, so no user meets this yet; open for WO5b'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[2]
+  sha256: 35b7d5b6406a7a59994a83c63a1795742aebfbb92a7cf1ce8382c95e6018d42a
+  class: P
+  to: []
+  note: 'no external unit can be placed, so no user meets this yet'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[3]
+  sha256: 4ff78b7fa197f9e230723b0c3a34a586c60017a2d3becf5f0a8a8315e9dfdf14
+  class: P
+  to: []
+  note: 'no external unit can be placed, so no user meets this yet'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[4]
+  sha256: c7256154f0b019356eeccd1485d8e7ce7a700e2cc39a411aff776bc8438bd3c1
+  class: P
+  to: []
+  note: 'process note: CI at this head and Windows after FIX6 not run'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[5]
+  sha256: 375e7ffdd57e49248e3d967145cf324ef79471dcf471e74c88431f406621c387
+  class: P
+  to: []
+  note: 'process note: the gates of the later work orders are not run'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[6]
+  sha256: f00a17f4fc1f7f700a89308dbc7dc503c931ff36444daf21dcf0e20921c09798
+  class: P
+  to: []
+  note: 'process note: the full suite and the mutants were not run at this head'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[7]
+  sha256: bf4e2fe05a466bcfce5527120fecaff322d6d5e88885b23a4fb31adc7a9ecbda
+  class: P
+  to: []
+  note: 'process note: the repairs of review 2 are not reviewed again'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[8]
+  sha256: 8361fa9cb70e19dc5e9c6386c710b23a9895c4d0ec0775a53416c9373e0af54a
+  class: P
+  to: []
+  note: 'process note: no human sign-off yet'
+- manifest: evidence/X27/243bacc46d158d0c3592fd78c35783e63d8b774f/manifest.json
+  item: limitations[9]
+  sha256: b883c72e935a2662dbec1b072403f03940e3d547d84dfacd667b7151092840e8
+  class: P
+  to: []
+  note: 'no requirement id is mapped'
