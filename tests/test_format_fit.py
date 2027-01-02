@@ -23,6 +23,7 @@ from openflowsheet.material.layout import AttributeKind
 from openflowsheet.material.phase_id import PhaseId
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.phase.labels import label
+from openflowsheet.records import identify
 from openflowsheet.records.importers.legacy import available_records
 from openflowsheet.records.stack import LegacyStore, StoreStack
 from openflowsheet.records.store import RecordStore
@@ -142,21 +143,23 @@ def _unavailable(construct: str, foundation: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
 
 
-def _refused(document: dict[str, Any]) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
+def _refused(
+    document: dict[str, Any], store: StoreStack = STORE
+) -> tuple[tuple[Coded, ...], tuple[Coded, ...]]:
     """The refusals of `v2_admission`, and those `compile_v2` and the run raise, typed (F4)."""
-    admission = v2_admission(parse(copy.deepcopy(document)), STORE)
+    admission = v2_admission(parse(copy.deepcopy(document)), store)
     assert admission.outcome == "refused"
     raised = []
     for route in (v2_compiled_run.compile_v2, v2_compiled_run.run_v2_compiled):
         with pytest.raises(v2_compiled_run.V2RunRefusedError) as refused:
-            route(copy.deepcopy(document), STORE, F6_COMPILED_V1)
+            route(copy.deepcopy(document), store, F6_COMPILED_V1)
         raised.append(tuple(refused.value.refusals))
     assert raised[0] == raised[1]
     return tuple(admission.refusals), raised[0]
 
 
-def _only(document: dict[str, Any], *expected: Coded) -> None:
-    assert _refused(document) == (expected, expected)
+def _only(document: dict[str, Any], *expected: Coded, store: StoreStack = STORE) -> None:
+    assert _refused(document, store) == (expected, expected)
 
 
 def test_f4_the_plain_sheet_still_runs() -> None:
@@ -239,10 +242,109 @@ def test_f5_a_definition_no_connection_uses_is_not_refused() -> None:
     assert [c for c in admission.refusals if c.code == "construct_unavailable"] == []
 
 
-def test_f5_an_unused_definition_does_not_stop_the_compile() -> None:
-    """With one substream id only: an unused definition that adds a substream id still ends
-    `compile_v2` untyped, as before FIT-1 (`docs/FIT_DECISIONS.md`)."""
-    v2_compiled_run.compile_v2(_with_unused(second_substream=False), STORE, F6_COMPILED_V1)
+def _unused_first_and_narrow(*, second_substream: bool) -> dict[str, Any]:
+    document = _sheet()
+    unused = copy.deepcopy(document["materials"]["definitions"][0])
+    unused["id"] = "unused"
+    unused["substreams"][0]["components"] = ["W"]
+    unused["substreams"] += [_solid()] if second_substream else []
+    document["materials"]["definitions"].insert(0, unused)
+    return document
+
+
+@pytest.mark.parametrize("second_substream", [False, True], ids=["one_substream", "two"])
+@pytest.mark.parametrize("first", [False, True], ids=["last", "first_with_fewer"])
+def test_f5_an_unused_definition_does_not_stop_the_compile(
+    first: bool, second_substream: bool
+) -> None:
+    make = _unused_first_and_narrow if first else _with_unused
+    compiled = v2_compiled_run.compile_v2(
+        make(second_substream=second_substream), STORE, F6_COMPILED_V1
+    )
+    plain = v2_compiled_run.compile_v2(_sheet(), STORE, F6_COMPILED_V1)
+    assert compiled.data_lock_sha256 == plain.data_lock_sha256
+
+
+def _two_definitions(**substream: Any) -> dict[str, Any]:
+    """The sheet with B on a second definition `second`, whose substream is `sheet`'s but for
+    `substream`."""
+    document = _sheet()
+    second = copy.deepcopy(document["materials"]["definitions"][0])
+    second["id"] = "second"
+    second["substreams"][0].update(substream)
+    document["materials"]["definitions"].append(second)
+    document["connections"][1]["definition"] = "second"
+    return document
+
+
+def test_two_definitions_with_different_substream_ids_are_refused() -> None:
+    _only(_two_definitions(id="other"), _unavailable("substream_ids:mixed+other", "X19"))
+
+
+def test_two_definitions_with_one_substream_id_compile() -> None:
+    v2_compiled_run.compile_v2(_two_definitions(id="mixed"), STORE, F6_COMPILED_V1)
+
+
+def test_a_solid_substream_is_refused_in_the_definition_of_a_later_connection() -> None:
+    _only(_two_definitions(kind="solid"), _unavailable("substream_kind:second:solid", "X19"))
+
+
+def test_a_nonconventional_substream_is_refused() -> None:
+    admitted, raised = _refused(_two_definitions(kind="nonconventional"))
+    expected = _unavailable("substream_kind:second:nonconventional", "X19")
+    assert expected in admitted
+    assert expected in raised
+
+
+def test_a_group_basis_with_a_null_preset_is_refused() -> None:
+    document = _sheet()
+    basis = _groups({"H": {"H": 1}, "W": {"W": 1}})
+    basis["preset"] = None
+    _main(document)["conserved_basis"] = basis
+    _only(document, _unavailable("conserved_basis:sheet", "X18"))
+
+
+def test_an_attribute_of_the_whole_substream_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    def later(revision: Any) -> Any:
+        base = revision_context(revision)
+        kinds = {
+            **base.attribute_kinds,
+            KNOWN: AttributeKind("substream", False, False, "molar_flow"),
+        }
+        return replace(base, attribute_kinds=kinds)
+
+    for module in (v2_findings, v2_compiled_run):
+        monkeypatch.setattr(module, "revision_context", later)
+    document = _sheet()
+    _main(document)["attributes"] = [{**_attribute(KNOWN), "components": None}]
+    _only(document, _unavailable(f"attribute:{KNOWN}", "X19"))
+
+
+@pytest.mark.parametrize(
+    ("basis", "kind", "unit", "foundation"),
+    [
+        ("segment_mol", "segment_molar_flow", "mol/s", "X20"),
+        ("kg", "mass_flow", "kg/s", "X19"),
+    ],
+)
+def test_amounts_that_are_not_mol_are_refused(
+    basis: str, kind: str, unit: str, foundation: str
+) -> None:
+    document = _sheet()
+    entry = next(e for e in document["component_set"]["components"] if e["id"] == "H")
+    record = json.loads(json.dumps(dict(STORE.record(entry["record"]))))
+    record["amount_basis"] = basis
+    if basis == "kg":
+        del record["molar_mass"]
+    else:
+        record["molar_mass"]["kind"] = "segment_molar_mass"
+    records = RecordStore.in_memory()
+    entry["record"], _ = records.add(identify(record).record)
+    document["component_set"]["parameter_sets"] = []
+    spec = next(s for s in document["specifications"] if s["id"] == "n_H")
+    spec["kind"], spec["unit"] = kind, unit
+    store = StoreStack(records, LegacyStore(available_records))
+    _only(document, _unavailable(f"amount_basis:H:{basis}", foundation), store=store)
 
 
 def _phase_id_admitted(family: str, qualifier: str) -> bool:

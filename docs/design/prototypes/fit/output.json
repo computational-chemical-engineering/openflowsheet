@@ -76,8 +76,8 @@
     "F": 1.04152,
     "P": 1.04152
    },
-   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19)",
-   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19)"
+   "compile feed-valve-sink, registry of today": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19); construct_unavailable(construct=amount_basis:PS:segment_mol, foundation=X20)",
+   "compile feed-valve-sink, kinds registered": "V2RunRefusedError: construct_unavailable(construct=attribute:poly.lambda0, foundation=X19); construct_unavailable(construct=attribute:poly.lambda2, foundation=X19); construct_unavailable(construct=amount_basis:PS:segment_mol, foundation=X20)"
   },
   "electrolyte": {
    "schema, as written": [],

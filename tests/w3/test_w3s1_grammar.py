@@ -289,6 +289,25 @@ def test_two_substreams_are_construct_unavailable(served: Registry) -> None:
     assert list(below.value.refusals) == [expected]
 
 
+def test_a_scope_of_an_unused_substream_is_construct_unavailable(served: Registry) -> None:
+    """FIT-2: the validator takes a scope from a definition that no connection uses; the run reads
+    no scope, so a reaction would act in `mixed` without a word."""
+    document = _document()
+    (definition,) = document["materials"]["definitions"]
+    unused = copy.deepcopy(definition)
+    unused["id"] = "unused"
+    unused["substreams"][0]["id"] = "elsewhere"
+    document["materials"]["definitions"].append(unused)
+    (reaction_set,) = document["reaction_sets"]
+    for reaction in reaction_set["reactions"]:
+        reaction["scope"] = ["elsewhere"]
+    refused = Coded(
+        "construct_unavailable",
+        {"construct": f"reaction_scope:{reaction_set['id']}", "foundation": "X19"},
+    )
+    assert _refusals(document) == [refused]
+
+
 # -- the admitted path ------------------------------------------------------------------------
 
 

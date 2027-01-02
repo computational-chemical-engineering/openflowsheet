@@ -119,6 +119,7 @@ from openflowsheet.material.layout import ComponentFacts
 from openflowsheet.material.vid import VariableId
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.revision_v2.definitions import used_definitions
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2 import energy, parity
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
@@ -353,14 +354,25 @@ def _definition_unbuilt(definition: Mapping[str, Any]) -> list[Coded]:
 
 
 def _materials_unbuilt(document: Mapping[str, Any]) -> list[Coded]:
-    """`_definition_unbuilt` of every definition that a material connection uses."""
-    used = {c["definition"] for c in document["connections"] if c["kind"] == "material"}
-    return [
-        refused
-        for definition in document["materials"]["definitions"]
-        if definition["id"] in used
-        for refused in _definition_unbuilt(definition)
+    """`_definition_unbuilt` of every used definition, and what the used definitions may not say
+    together: the run has one `mixed` substream, with one id over all of them, and a reaction's
+    scope names substreams that they hold."""
+    definitions = used_definitions(document)
+    found = [refused for d in definitions for refused in _definition_unbuilt(d)]
+    found += [
+        _unavailable(f"substream_kind:{d['id']}:{d['substreams'][0]['kind']}", "X19")
+        for d in definitions
+        if len(d["substreams"]) == 1 and d["substreams"][0]["kind"] != "mixed"
     ]
+    ids = {s["id"] for d in definitions for s in d["substreams"]}
+    if len(ids) > 1 and all(len(d["substreams"]) == 1 for d in definitions):
+        found.append(_unavailable(f"substream_ids:{'+'.join(sorted(ids))}", "X19"))
+    found += [
+        _unavailable(f"reaction_scope:{reaction_set['id']}", "X19")
+        for reaction_set in document.get("reaction_sets", [])
+        if any(not ids.issuperset(r["scope"]) for r in reaction_set["reactions"])
+    ]
+    return found
 
 
 def _unbuilt(
