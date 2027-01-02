@@ -8,8 +8,10 @@ from typing import Any, Final
 import pytest
 
 from openflowsheet.adapters.external.unit_messages import (
+    PROTOCOL,
     BadAnswerError,
     Opening,
+    OtherProtocolError,
     read_answer,
     read_hello,
     read_line,
@@ -112,13 +114,22 @@ def test_opening() -> None:
 
 
 def test_hello() -> None:
-    good = {"protocol": "p", "description_sha256": "0", "fingerprint": {"tool\x07": "1" * 999}}
+    good = {"protocol": PROTOCOL, "description_sha256": "0", "fingerprint": {"tool\x07": "1" * 999}}
     found = read_hello(good)
     assert list(found.fingerprint) == ["tool\\x07"]
     assert len(found.fingerprint["tool\\x07"]) == 303
     for change in ({"protocol": 1}, {"fingerprint": {"tool": 1}}, {"fingerprint": []}):
         with pytest.raises(BadAnswerError):
             read_hello({**good, **change})
+    with pytest.raises(BadAnswerError, match="unknown members: features"):
+        read_hello({**good, "features": []})
+
+
+@pytest.mark.parametrize("other", [{"features": ["batch"]}, {"description_sha256": 1}, {}])
+def test_hello_of_another_protocol(other: dict[str, Any]) -> None:
+    """Review 2, ruling (b): its name is told, whatever else the message holds."""
+    with pytest.raises(OtherProtocolError, match="^the child speaks ofs-unit-v2, not ofs-unit-v1$"):
+        read_hello({"protocol": "ofs-unit-v2", **other})
 
 
 def test_a_text_is_shown_escaped_and_cut() -> None:

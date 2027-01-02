@@ -59,6 +59,7 @@ species; an outlet in the two-phase region of one pure component (T and P do not
 ### 4.2 The messages
 One request line, one answer line, in order. Numbers are JSON numbers in shortest round-trip form; NaN and infinity are not allowed; `null` means "not defined". The child writes nothing else to stdout.
 1. `hello {protocol}` gives `{protocol, description_sha256, fingerprint: {<name>: <version>}}`. Another description or protocol ends the run: `external_environment_changed`.
+   The host reads `protocol` first, and nothing else when it is another one; the members of every message are closed. Answer in the protocol that `hello` names, or give your own name and expect the end.
 2. `open {ports, components, molar_masses, settings, constants}` gives `{status, problems, inputs, outputs}`. This is CAPE-OPEN's "validate". `ports` lists the **connected** ports only; `settings` are the parameters
    that do not move; `constants` is the chosen set. `inputs` and `outputs` are the ordered names of the vectors u and y.
 3. `calculate {id, u}` gives `{id, status, y, reports}`.

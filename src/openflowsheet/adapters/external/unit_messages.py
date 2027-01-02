@@ -22,6 +22,7 @@ __all__ = [
     "BadAnswerError",
     "Hello",
     "Opening",
+    "OtherProtocolError",
     "read_answer",
     "read_hello",
     "read_line",
@@ -36,6 +37,13 @@ TEXT_LIMIT: Final = 300
 TEXTS: Final = 5
 #: Entries of a fingerprint that are kept.
 VERSIONS: Final = 50
+
+
+class OtherProtocolError(Exception):
+    """The child speaks `protocol`, another one than the host: nothing else of it is read."""
+
+    def __init__(self, protocol: str) -> None:
+        super().__init__(f"the child speaks {shown(protocol)}, not {PROTOCOL}")
 
 
 class BadAnswerError(Exception):
@@ -73,9 +81,8 @@ class Opening:
 
 @dataclass(frozen=True)
 class Hello:
-    """What a child says of itself."""
+    """What a child of this protocol says of itself."""
 
-    protocol: str
     description_sha256: str
     fingerprint: Mapping[str, str]
 
@@ -132,12 +139,16 @@ def _text(answer: Mapping[str, Any], name: str) -> str:
 
 
 def read_hello(answer: Mapping[str, Any]) -> Hello:
+    """`protocol` is read first, and the other members only when it is this one: a later protocol
+    may have others. Raises `OtherProtocolError`."""
+    if "protocol" in answer and (protocol := _text(answer, "protocol")) != PROTOCOL:
+        raise OtherProtocolError(protocol)
     _members(answer, ("protocol", "description_sha256", "fingerprint"), ())
     given = answer["fingerprint"]
     if not isinstance(given, dict) or not all(isinstance(v, str) for v in given.values()):
         _bad("fingerprint", "fingerprint is not an object of texts")
     versions = {shown(name): shown(value) for name, value in list(given.items())[:VERSIONS]}
-    return Hello(_text(answer, "protocol"), _text(answer, "description_sha256"), versions)
+    return Hello(_text(answer, "description_sha256"), versions)
 
 
 def read_opened(answer: Mapping[str, Any], opening: Opening) -> str | None:

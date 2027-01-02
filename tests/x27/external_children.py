@@ -117,7 +117,7 @@ for line in sys.stdin:
     if kind == "hello" and fault == "digest":
         answer["description_sha256"] = "0" * 64
     if kind == "hello" and fault == "protocol":
-        answer["protocol"] = "ofs-unit-v2"
+        answer.update(protocol="ofs-unit-v2", features=["batch"])
     if kind == "open" and fault == "names":
         answer["inputs"] = answer["inputs"][::-1]
     if kind == "calculate":

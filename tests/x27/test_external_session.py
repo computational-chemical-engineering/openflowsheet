@@ -335,7 +335,7 @@ def test_the_limit_is_the_descriptions(tmp_path: Path) -> None:
         ("exit_hello", "external_crashed", "exit code 3"),
         ("text_hello", INVALID, "not a JSON message"),
         ("digest", "external_environment_changed", "another description"),
-        ("protocol", "external_environment_changed", "speaks ofs-unit-v2"),
+        ("protocol", "external_environment_changed", r"speaks ofs-unit-v2, not ofs-unit-v1$"),
         ("names", INVALID, "the inputs are not feed.n.CO"),
         ("exit_open", "external_crashed", "exit code 3"),
     ],

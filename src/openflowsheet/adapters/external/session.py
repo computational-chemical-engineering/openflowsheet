@@ -51,6 +51,7 @@ from openflowsheet.adapters.external.unit_messages import (
     PROTOCOL,
     BadAnswerError,
     Opening,
+    OtherProtocolError,
     read_answer,
     read_hello,
     read_line,
@@ -233,10 +234,11 @@ class ExternalSession:
         """`hello` and `open`, within one limit."""
         deadline = time.monotonic() + self.limits.start_s
         request = {"message": "hello", "protocol": PROTOCOL}
-        with self._reading():
-            hello = read_hello(read_line(self._answer(request, deadline)))
-        if hello.protocol != PROTOCOL:
-            self._changed(f"the child speaks {shown(hello.protocol)}, not {PROTOCOL}")
+        try:
+            with self._reading():
+                hello = read_hello(read_line(self._answer(request, deadline)))
+        except OtherProtocolError as error:
+            self._changed(str(error))
         if hello.description_sha256 != self.program.description.sha256:
             self._changed("the child reads another description than was registered")
         self.fingerprint = hello.fingerprint
