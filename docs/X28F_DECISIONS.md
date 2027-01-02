@@ -219,3 +219,10 @@ A converged run composes no further problem, as in WO3. So a failed run costs on
 A balance over the plant does not find the error: it closes to 3e-19 mol/s in the wrong results too. Without a reaction of the trace the 18 runs of `check/trace_today.py opening` and `reuse` are right.
 
 **Found by the generator checks.** `case_census` (new on main) names rows of `docs/derivations/X13-spec.md` by line, and WO2's added line had moved them by one: 49 errors. That line is now joined to the one above it; no word changes, and the check passes.
+
+**Gates of WO4** (base 02738d131; last commit in `src` e764f0148).
+- **G2, ledger** (`x28fd-ledger3`, at 92550eb71, against WO3's `x28fc-ledger2`): 265 files, none failed; 953 runs in both, 801 converged before, **0 moved**, iterations included. 152 failed before: 147 the same bytes, 5 are the exceptions whose text has an object's address. The 14 runs in one file only are of the new and renamed tests.
+  Main's merge moved no run. Two earlier starts of this ledger were stopped by hand, because `src` changed (the notice's text, code health); they are not used.
+- **Newly converged:** 35554.6637 and 35554.664 W, compared with the line through the duties above (table above).
+- **Wide run** `x28fd-wide` (WO3's 488 files and three more), started at 28cbdb667: `F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`; 11536 passed, 49 skipped, 30 xfailed, none failed. It has the message fixtures.
+- `generator_checks.py --affected` main's merge base: 31 of 32 PASS, then `case_census` repaired (above) and run alone: PASS. `ruff`, `mypy` (719 files) clean. `codehealth diff` against main's merge base: DIFF PASS, debt 92.10 -> 90.80.
